@@ -1,0 +1,68 @@
+# Contributing
+
+## Setup
+
+You need [uv](https://docs.astral.sh/uv/) and the Node.js version in [.nvmrc](../../.nvmrc).
+
+```bash
+npm run setup                                         # server, tools and client
+npx playwright install chromium                       # browser for the end-to-end tests
+```
+
+`npm run setup` also installs the hook that checks commit messages.
+
+## Development
+
+Run these in two terminals and open <http://localhost:8000>:
+
+```bash
+npm run watch       # compiles the client on every change
+npm run start:dev   # the server with automatic reload; serves the client's source target
+```
+
+Start the server after the first compilation has finished, since it looks for the client only at startup.
+
+The client is a standard qooxdoo project. In `client/`, all commands of the qooxdoo compiler work as documented, for example `npx qx pkg list`. `qx compile` and `qx test` need `--force`, because `qxl.logpane`, a dependency of the test runner, does not yet declare support for qooxdoo 8. The npm scripts set it.
+
+## Checks
+
+| Command | What it does |
+| --- | --- |
+| `npm run lint` | ruff and mypy for the server, `qx lint` for the client |
+| `npm run test:server` | pytest, in `server/` and `plugins/` |
+| `npm run test:client` | `qx test`: qooxdoo unit tests in the namespace `bibliograph.test`, run by [qxl.testtapper](https://github.com/qooxdoo/qxl.testtapper) in Chromium |
+| `npm run build` | The build target of the client. The end-to-end tests need it |
+| `npm run test:e2e` | Playwright tests against the server with the compiled client |
+| `npm test` | All tests; run `npm run build` first |
+
+`uv run ruff check --fix` and `uv run ruff format` fix most findings.
+
+## Branches
+
+There is only `main` for now. Create a branch from it and open a pull request. When releases start, the branch `devel` can be added as in [PDF-TEI-Editor](https://github.com/mpilhlt/pdf-tei-editor), so that `main` holds only released code.
+
+## Commit messages
+
+Commit messages and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org):
+
+```text
+<type>[(scope)][!]: <description>
+
+[body]
+
+[footer]
+```
+
+Types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` and `revert`. Once releases are on, they decide the next version:
+
+| Commit | Version |
+| --- | --- |
+| `fix:`, `perf:` | patch |
+| `feat:` | minor |
+| `!` after the type, or a footer `BREAKING CHANGE:` | major |
+| all others | no release |
+
+- Use the present tense: "add search", not "added search".
+- Explain in the body why the change was made. The diff shows what changed.
+- Refer to issues in the footer, for example `Fixes #142`.
+- When you squash a pull request, its title becomes the commit message.

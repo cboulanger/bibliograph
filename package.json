@@ -1,0 +1,38 @@
+{
+  "name": "bibliograph",
+  "version": "4.0.0-dev",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=26.13"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "setup": "uv sync && npm install && npm --prefix client install",
+    "build": "npm --prefix client run build",
+    "start:dev": "BIBLIOGRAPH_CLIENT_DIR=client/compiled/source uv run uvicorn bibliograph.app:create_app --factory --app-dir server --reload --reload-dir server --reload-dir plugins",
+    "watch": "npm --prefix client run watch",
+    "lint": "npm run lint:server && npm run lint:client",
+    "lint:server": "uv run ruff check && uv run ruff format --check && uv run mypy",
+    "lint:client": "npm --prefix client run lint",
+    "test": "npm run test:server && npm run test:client && npm run test:e2e",
+    "test:server": "uv run pytest",
+    "test:client": "npm --prefix client test",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@semantic-release/changelog": "7.0.0",
+    "@semantic-release/git": "11.0.1",
+    "conventional-changelog-conventionalcommits": "10.4.3",
+    "husky": "9.1.7",
+    "semantic-release": "26.0.2"
+  },
+  "overrides": {
+    "handlebars": "4.7.10",
+    "@semantic-release/npm": {
+      "npm": "npm:@semantic-release/error@4.0.0"
+    }
+  }
+}

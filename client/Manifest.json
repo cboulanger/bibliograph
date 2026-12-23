@@ -1,0 +1,22 @@
+{
+  "$schema": "https://qooxdoo.org/schema/Manifest-2-0-0.json",
+  "info": {
+    "name": "bibliograph",
+    "summary": "Bibliograph client",
+    "description": "Core of the Bibliograph 4 client: layout, login, state, object IDs and extension points",
+    "homepage": "https://github.com/cboulanger/bibliograph",
+    "license": "MIT",
+    "authors": [],
+    "version": "4.0.0-dev"
+  },
+  "provides": {
+    "namespace": "bibliograph",
+    "encoding": "utf-8",
+    "class": "source/class",
+    "resource": "source/resource",
+    "translation": "source/translation"
+  },
+  "requires": {
+    "@qooxdoo/framework": "^8.0.0-beta.3"
+  }
+}
