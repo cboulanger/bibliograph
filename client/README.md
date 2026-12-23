@@ -1,5 +1,12 @@
 # Client core
 
-The qooxdoo v8 application: layout, login, state, object IDs and extension points. So far it only shows the application name, so that the tools have something to compile and test.
+The qooxdoo v8 application, a standard qooxdoo project. Classes in `source/class/bibliograph/`:
 
-This is a standard qooxdoo project, see [Contributing](../docs/development/contributing.md).
+| Class | Content |
+| --- | --- |
+| `Application`, `CorePlugin`, `ui/` | Login, window, dialogs, and the state and actions of the core |
+| `api`, `annotation`, `declare`, `Plugin`, `Context` | Everything that plugins may use |
+| `runtime/` | State store, and starting and stopping of plugins. Does not depend on the interface |
+| `io/` | Calls of the server by operation ID, and its events |
+
+`compile.js` adds the clients of all plugins. See [Contributing](../docs/development/contributing.md) and [Plugin development](../docs/development/plugin-development.md).

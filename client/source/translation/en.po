@@ -1,0 +1,35 @@
+#: bibliograph/Application.js
+msgid "Log out"
+msgstr ""
+
+#: bibliograph/Application.js
+msgid "Please enter the password or key for “%1”."
+msgstr ""
+
+#: bibliograph/CorePlugin.js
+msgid "There is no such library, or you have no access to it"
+msgstr ""
+
+#: bibliograph/ui/Dialog.js
+msgid "OK"
+msgstr ""
+
+#: bibliograph/ui/Dialog.js
+msgid "Cancel"
+msgstr ""
+
+#: bibliograph/ui/Dialog.js
+msgid "More information"
+msgstr ""
+
+#: bibliograph/ui/Login.js
+msgid "User name"
+msgstr ""
+
+#: bibliograph/ui/Login.js
+msgid "Password"
+msgstr ""
+
+#: bibliograph/ui/Login.js
+msgid "Log in"
+msgstr ""

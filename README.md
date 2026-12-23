@@ -2,7 +2,7 @@
 
 Bibliograph is an open source web application for the collaborative collection, editing and publishing of bibliographic data.
 
-Version 4.0 is a complete reimplementation. **It is at the design stage and cannot be used yet.**
+Version 4.0 is a complete reimplementation. **It is under development and cannot be used yet:** there is a core with a sample plugin, but no bibliographic features.
 
 - **Client:** [qooxdoo](https://qooxdoo.org) v8, written in ES6 classes
 - **Server:** Python with [FastAPI](https://fastapi.tiangolo.com)
@@ -17,7 +17,7 @@ Version 4.0 is a complete reimplementation. **It is at the design stage and cann
 
 ## Development
 
-See [Contributing](docs/development/contributing.md) and [CI/CD pipeline](docs/development/ci-cd-pipeline.md). There are no releases yet.
+See [Contributing](docs/development/contributing.md), [Plugin development](docs/development/plugin-development.md) and [CI/CD pipeline](docs/development/ci-cd-pipeline.md). There are no releases yet.
 
 ## Structure
 

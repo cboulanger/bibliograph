@@ -1,0 +1,254 @@
+"""Routes of the core below `/api/v1`. The operation IDs are `core.<function>`; the client calls routes by them."""
+
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Request, Response
+from fastapi.responses import FileResponse, StreamingResponse
+from pydantic import BaseModel, Field
+
+from bibliograph.access import SESSION_LIFETIME, Access, User
+from bibliograph.core import SESSION_COOKIE, Core, current_user
+from bibliograph.errors import NotFound
+from bibliograph.events import ClientEvent
+from bibliograph.runtime.annotations import Permission
+from bibliograph.runtime.manager import Status
+from bibliograph.secret_store import SecretScope
+
+
+class Health(BaseModel):
+    """Answer of the health check."""
+
+    status: str
+
+
+class Credentials(BaseModel):
+    """What the user enters to log in."""
+
+    username: str = Field(max_length=200)
+    password: str = Field(max_length=1000)
+
+
+class UserInfo(BaseModel):
+    """The user of the session."""
+
+    id: str
+    username: str
+    name: str
+    is_admin: bool
+
+
+class LibraryInfo(BaseModel):
+    """A library that the user can reach."""
+
+    id: str
+    name: str
+    right: Literal["view", "edit", "manage"]
+
+
+class Session(BaseModel):
+    """What the client needs to know after login."""
+
+    user: UserInfo | None
+    libraries: list[LibraryInfo] = []
+
+
+class ActivePlugin(BaseModel):
+    """A running plugin, for the client to start its counterpart."""
+
+    id: str
+    requires: list[str]
+    late: list[str]
+    optional: list[str]
+    extensions: list[str]
+    """URLs of the client extensions"""
+
+
+class PluginInfo(BaseModel):
+    """An installed plugin, for administrators."""
+
+    id: str
+    name: str
+    version: str
+    description: str
+    required: bool
+    enabled: bool
+    status: Status
+    error: str
+
+
+class PluginSwitch(BaseModel):
+    """Whether a plugin is switched on."""
+
+    enabled: bool
+
+
+class SecretInfo(BaseModel):
+    """A service that needs a secret. The value is never part of an answer."""
+
+    id: str
+    label: str
+    scope: SecretScope
+    description: str
+    help_url: str
+    stored: bool
+
+
+class SecretValue(BaseModel):
+    """A new secret."""
+
+    value: str = Field(max_length=10_000, repr=False)
+
+
+class PluginsChanged(ClientEvent, name="core.plugins_changed"):
+    """Plugins were started or stopped."""
+
+    def visible_to(self, user: User, access: Access) -> bool:
+        return True
+
+
+SessionUser = Annotated[User, Depends(current_user)]
+
+
+def core_router(core: Core) -> APIRouter:
+    """The routes of the core."""
+    router = APIRouter(prefix="/api/v1", tags=["core"])
+    admin = [Depends(core.permission(Permission.ADMIN))]
+
+    def session_of(user: User | None) -> Session:
+        if user is None:
+            return Session(user=None)
+        libraries = [
+            LibraryInfo.model_validate(
+                {"id": library.id, "name": library.name, "right": Permission[library.right.name].value}
+            )
+            for library in core.access.libraries(user)
+        ]
+        info = UserInfo(id=user.id, username=user.username, name=user.name, is_admin=user.is_admin)
+        return Session(user=info, libraries=libraries)
+
+    @router.get("/health")
+    def health() -> Health:
+        return Health(status="ok")
+
+    # Session
+
+    @router.get("/session")
+    def session(request: Request) -> Session:
+        """The current session. Without login, `user` is null."""
+        return session_of(core.session_user(request))
+
+    @router.post("/session")
+    def login(credentials: Credentials, request: Request, response: Response) -> Session:
+        """Check the password and set the session cookie."""
+        client = request.client.host if request.client else ""
+        user, token = core.access.login(credentials.username, credentials.password, client)
+        response.set_cookie(
+            SESSION_COOKIE,
+            token,
+            max_age=int(SESSION_LIFETIME),
+            httponly=True,
+            samesite="strict",
+            secure=core.settings.secure_cookies,
+        )
+        return session_of(user)
+
+    @router.delete("/session", status_code=204)
+    def logout(request: Request, response: Response) -> None:
+        """End the session."""
+        token = request.cookies.get(SESSION_COOKIE)
+        if token:
+            core.access.logout(token)
+        response.delete_cookie(SESSION_COOKIE, httponly=True, samesite="strict", secure=core.settings.secure_cookies)
+
+    @router.get("/events", response_class=StreamingResponse)
+    async def events(user: SessionUser, request: Request) -> StreamingResponse:
+        """Events for this browser tab, as server-sent events."""
+        return StreamingResponse(
+            core.events.stream(user, lambda: core.session_user(request)),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+        )
+
+    # Plugins
+
+    @router.get("/active-plugins")
+    def active_plugins(user: SessionUser) -> list[ActivePlugin]:
+        """The running plugins; those that others need come first."""
+        plugins = []
+        for entry in core.plugins.running():
+            assert entry.manifest is not None
+            dependencies = entry.manifest.dependencies
+            plugins.append(
+                ActivePlugin(
+                    id=entry.id,
+                    requires=dependencies.required,
+                    late=dependencies.late,
+                    optional=dependencies.optional,
+                    extensions=[f"/api/v1/extensions/{entry.id}/{name}" for name in entry.extensions],
+                )
+            )
+        return plugins
+
+    @router.get("/extensions/{plugin}/{path:path}", response_class=FileResponse)
+    def extension(plugin: str, path: str, user: SessionUser) -> FileResponse:
+        """A file in the directory `extensions` of a running plugin."""
+        entry = next((entry for entry in core.plugins.running() if entry.id == plugin), None)
+        if entry is not None:
+            directory = (entry.directory / "extensions").resolve()
+            file = (directory / path).resolve()
+            if file.is_relative_to(directory) and file.is_file():
+                media_type = "text/javascript" if file.suffix in (".js", ".mjs") else None
+                return FileResponse(file, media_type=media_type, headers={"Cache-Control": "no-cache"})
+        raise NotFound("There is no such file")
+
+    @router.get("/plugins", dependencies=admin)
+    def plugins() -> list[PluginInfo]:
+        """All installed plugins."""
+        return [
+            PluginInfo(
+                id=entry.id,
+                name=entry.manifest.name if entry.manifest else entry.id,
+                version=entry.manifest.version if entry.manifest else "",
+                description=entry.manifest.description if entry.manifest else "",
+                required=bool(entry.manifest and entry.manifest.required),
+                enabled=core.plugins.is_enabled(entry.id),
+                status=entry.status,
+                error=entry.error,
+            )
+            for entry in core.plugins.entries.values()
+        ]
+
+    @router.put("/plugins/{plugin}", dependencies=admin, status_code=204)
+    async def switch_plugin(plugin: str, switch: PluginSwitch) -> None:
+        """Switch a plugin on or off. Open clients follow without a reload."""
+        await core.plugins.set_enabled(plugin, switch.enabled)
+        core.events.emit(PluginsChanged())
+
+    # Secrets
+
+    @router.get("/secrets")
+    def secrets(user: SessionUser) -> list[SecretInfo]:
+        """The services that can use a secret, and whether one is stored for the user."""
+        return [
+            SecretInfo(
+                id=service.id,
+                label=service.label,
+                scope=service.scope,
+                description=service.description,
+                help_url=service.help_url,
+                stored=core.secrets.has(service.id, user),
+            )
+            for service in core.secrets.services()
+        ]
+
+    @router.put("/secrets/{service}", status_code=204)
+    def store_secret(service: str, secret: SecretValue, user: SessionUser) -> None:
+        """Store or replace a secret."""
+        core.secrets.set(service, user, secret.value)
+
+    @router.delete("/secrets/{service}", status_code=204)
+    def delete_secret(service: str, user: SessionUser) -> None:
+        """Delete a secret."""
+        core.secrets.delete(service, user)
+
+    return router

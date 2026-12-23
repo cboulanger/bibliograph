@@ -1,0 +1,81 @@
+"""Helpers for the tests of the core and of plugins. Fixtures that use them are in `conftest.py`."""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from bibliograph.access import Right, User
+from bibliograph.app import create_app
+from bibliograph.config import Settings
+from bibliograph.core import Core
+
+PASSWORD = "correct horse"
+
+
+@dataclass
+class RunningApp:
+    """A running application with an empty data directory. The administrator is `admin`."""
+
+    app: FastAPI
+    client: TestClient
+    """Without a session"""
+
+    @property
+    def core(self) -> Core:
+        """The core, to prepare data and to look at results."""
+        core: Core = self.app.state.core
+        return core
+
+    def login(self, username: str) -> TestClient:
+        """A client with a session of this user, who has to exist and to have the usual password."""
+        client = TestClient(self.app)
+        response = client.post("/api/v1/session", json={"username": username, "password": PASSWORD})
+        assert response.status_code == 200, response.text
+        return client
+
+    def add_user(self, username: str, library: str = "", right: Right | None = None) -> TestClient:
+        """Create a user, give them a right to a library, and log them in.
+
+        Args:
+            username: Login name
+            library: ID of a library. It is created with a project of the same name if it does not exist
+            right: Role in that project
+        """
+        user = self.core.access.add_user(username, PASSWORD)
+        if library:
+            self.add_member(library, user, right)
+        return self.login(username)
+
+    def add_member(self, library: str, user: User, right: Right | None) -> None:
+        """Give a user a right to a library, see `add_user`."""
+        access = self.core.access
+        if library not in [existing.id for existing in self.core.libraries.list()]:
+            self.core.libraries.add(library, library)
+            access.set_library(access.add_project(library).id, library)
+        access.set_member(access.find_project(library).id, user.id, right)
+
+    def settle(self) -> None:
+        """Wait until all event handlers have finished."""
+        assert self.client.portal is not None
+        self.client.portal.call(self.core.events.settled)
+
+
+def make_app(data_dir: Path, *plugins: str, plugin_dirs: tuple[Path, ...] | None = None) -> FastAPI:
+    """Create an application without a compiled client.
+
+    Args:
+        data_dir: Directory for the data
+        plugins: Optional plugins to switch on
+        plugin_dirs: Where plugins are, by default those of the repository
+    """
+    settings = Settings(
+        data_dir=data_dir,
+        client_dir=data_dir / "no-client",
+        enabled_plugins=frozenset(plugins),
+        admin_password=PASSWORD,
+    )
+    if plugin_dirs is not None:
+        settings = Settings(**{**settings.__dict__, "plugin_dirs": plugin_dirs})
+    return create_app(settings)

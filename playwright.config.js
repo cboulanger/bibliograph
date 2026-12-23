@@ -13,7 +13,8 @@ export default defineConfig({
     trace: "retain-on-failure"
   },
   webServer: {
-    command: `uv run uvicorn bibliograph.app:create_app --factory --app-dir server --port ${port}`,
+    command: `uv run python tests/e2e/server.py ${port}`,
+    env: { PYTHONPATH: "server" },
     url: `http://127.0.0.1:${port}/api/v1/health`,
     reuseExistingServer: false
   }

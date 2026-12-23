@@ -15,7 +15,17 @@
   "locales": ["en", "de"],
   "environment": {
     "qx.icontheme": "Tango",
-    "module.objectid": true
+    "module.objectid": true,
+    "qx.command.bindEnabled": true
+  },
+  "eslintConfig": {
+    "globals": {
+      "AbortController": "readonly",
+      "EventSource": "readonly",
+      "URLSearchParams": "readonly",
+      "clearTimeout": "readonly",
+      "setTimeout": "readonly"
+    }
   },
   "applications": [
     {
@@ -23,14 +33,16 @@
       "theme": "qx.theme.Simple",
       "name": "bibliograph",
       "title": "Bibliograph",
-      "bootPath": "source/boot"
+      "bootPath": "source/boot",
+      "include": ["qx.ui.*"],
+      "exclude": ["qx.ui.mobile.*", "qx.ui.website.*", "qx.ui.list.demo.*"]
     },
     {
       "class": "qxl.testtapper.Application",
       "theme": "qx.theme.Simple",
       "name": "testtapper",
       "environment": {
-        "qxl.testtapper.testNameSpace": "bibliograph.test"
+        "qxl.testtapper.testNameSpace": "bibliograph"
       },
       "include": ["bibliograph.test.*"]
     }

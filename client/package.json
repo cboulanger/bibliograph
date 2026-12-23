@@ -11,7 +11,7 @@
     "compile": "qx compile --force",
     "build": "qx compile --force --target build --app-name bibliograph",
     "watch": "qx compile --force --watch",
-    "lint": "qx lint --warn-as-error",
+    "lint": "qx lint --warn-as-error && for client in ../plugins/*/client; do test ! -d \"$client\" || (cd \"$client\" && qx lint --format stylish --warn-as-error) || exit 1; done",
     "test": "qx test --force"
   },
   "devDependencies": {

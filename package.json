@@ -11,7 +11,7 @@
     "prepare": "husky",
     "setup": "uv sync && npm install && git submodule update --init && npm --prefix client install && npm --prefix client run build:qooxdoo",
     "build": "npm --prefix client run build",
-    "start:dev": "BIBLIOGRAPH_CLIENT_DIR=client/compiled/source uv run uvicorn bibliograph.app:create_app --factory --app-dir server --reload --reload-dir server --reload-dir plugins",
+    "start:dev": "BIBLIOGRAPH_CLIENT_DIR=client/compiled/source uv run uvicorn bibliograph.app:create_app --factory --app-dir server --reload --reload-dir server --reload-dir plugins --timeout-graceful-shutdown 1",
     "watch": "npm --prefix client run watch",
     "lint": "npm run lint:server && npm run lint:client",
     "lint:server": "uv run ruff check && uv run ruff format --check && uv run mypy",

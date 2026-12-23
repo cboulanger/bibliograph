@@ -1,0 +1,15 @@
+#: bibliograph/plugins/sample/Plugin.js
+msgid "Add note"
+msgstr "Notiz hinzufügen"
+
+#: bibliograph/plugins/sample/Plugin.js
+msgid "Sign"
+msgstr "Unterschreiben"
+
+#: bibliograph/plugins/sample/Plugin.js
+msgid "Notes"
+msgstr "Notizen"
+
+#: bibliograph/plugins/sample/Plugin.js
+msgid "Text of the note"
+msgstr "Text der Notiz"

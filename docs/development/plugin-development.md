@@ -1,0 +1,111 @@
+# Plugin development
+
+The core contains only what all plugins need. Every feature is a plugin: a directory `plugins/<id>/` that can be switched off or deleted without any other change. The plugin [sample](../../plugins/sample) uses every part described here and is meant to be read next to this page.
+
+| Path in `plugins/<id>/` | Content |
+| --- | --- |
+| `plugin.toml` | Manifest. The only file that is necessary |
+| `server/__init__.py` | Class `Plugin` with the server side |
+| `client/` | qooxdoo library with the client side, compiled together with the core |
+| `extensions/*.js` | Client code that is not compiled, loaded when the application starts |
+| `tests/` | pytest tests, and Playwright tests in `tests/e2e/` |
+
+## Manifest
+
+```toml
+id = "sample"       # lower-case letters, digits and "_"; same as the directory
+name = "Sample"
+version = "1.0.0"
+api = 1             # version of the plugin API
+enabled = false     # optional: off until an administrator switches it on
+# required = true   # optional: the application does not work without it
+
+[dependencies]      # optional: IDs of other plugins
+required = []       # have to run, and start earlier
+late = []           # have to run, but may start later, so two plugins can depend on each other
+optional = []       # start earlier if they are switched on
+```
+
+The ID is also the Python module `bibliograph_plugins.<id>` and the qooxdoo namespace `bibliograph.plugins.<id>`. If a plugin cannot start, it and those that need it are stopped, and the rest of the application continues.
+
+## Rules
+
+- Methods take part because they are annotated. Their names have no meaning.
+- Server code imports only `bibliograph.plugin_api` from the core. Client code uses only `bibliograph.api`, `bibliograph.annotation`, `bibliograph.declare`, `bibliograph.Plugin` and its context.
+- Use another plugin only if it is a dependency, and only through its class `api` or the interfaces it provides.
+- Tables start with the ID of the plugin.
+- Contributed widgets have an object ID that is the plugin's ID or starts with it and a hyphen.
+
+`server/tests/test_isolation.py` checks the references between core and plugins, and the CI job `isolation` runs all tests of the core without the optional plugins.
+
+## Server
+
+`Plugin` extends `bibliograph.plugin_api.Plugin`. These annotations are available:
+
+| Annotation | The method |
+| --- | --- |
+| `@get(path, permission)`, `@post`, `@put`, `@patch`, `@delete` | is a route below `/api/v1/plugins/<id>`, with all features of FastAPI |
+| `@on(EventClass)` | handles an event, after the request that caused it |
+| `@provides(Interface)` | returns an implementation, which others find with `context.service(Interface)` |
+| `@job(name)` | does the work of a background job, which `context.submit_job` starts |
+| `@migration(File.APP or File.LIBRARY, version)` | creates or changes tables of the plugin |
+| `@on_start` | runs when the plugin starts |
+
+**Permissions:** a route is for users who are logged in, unless it names another `Permission`. `VIEW`, `EDIT` and `MANAGE` need the path parameter `{library}` and are checked before the method runs. A library that the user may not see is answered with 404.
+
+**Context:** `self.context` gives access to `libraries`, `database` (`app.db`), `settings`, `secrets`, `access`, `emit()`, `services()`, `submit_job()`, `logger` and `on_stop()`.
+
+**Events for the client:** subclasses of `LibraryEvent` reach everybody who can see the library. Subclasses of `ClientEvent` decide themselves who receives them. Other events stay on the server.
+
+**Secrets:** register a service with `context.secrets.register()`, then call `context.secrets.get()`. If the secret is missing, the client asks the user for it and repeats the request.
+
+## Client
+
+`client/` is a qooxdoo library with a `Manifest.json`. `client/compile.js` of the core finds it, so it does not have to be registered. It contains two classes:
+
+- `bibliograph.plugins.<id>.Plugin` extends `bibliograph.Plugin` and is started after login.
+- `bibliograph.plugins.<id>.api` declares what others can use: `state`, `points`, `actions` and `events`, see `bibliograph.declare`.
+
+| Annotation | The method |
+| --- | --- |
+| `@phase(phase)` | runs in the phase `setup` or `ready` of the start |
+| `@contributes(point)` | returns widgets or other objects for an extension point |
+| `@observe(...keys)` | updates the interface when the state has changed |
+| `@computed(key, sources)` | returns the value of a key that follows from others |
+| `@loaded(key, sources)` | the same for values from the server; outdated answers are dropped |
+| `@handles(action)` | carries out an action, and can change the state of the plugin with `set()` |
+| `@on(event)` | handles an event of the client or the server |
+
+**State:** a plugin lists the keys it owns in `static state`. Only actions change them, all changes of one action at once. Observers cannot change the state, so an update never starts another one. If one value follows from another, use `@computed` or `@loaded`.
+
+**Server calls:** `context.request("list_notes", { library })` calls the method `list_notes` of the server plugin. Never write URLs.
+
+**Other helpers of the context:** `get()`, `call()`, `emit()`, `collect()`, `watch()`, `bind()`, `command()`, `dialogs`, `signal` and `onStop()`. Everything added through the context or an annotation disappears when the plugin stops.
+
+**Limits of the compiler:** do not collect the rest of an object in a pattern (`const { a, ...rest } = b`). Babel then declares a global variable, and two such files break each other. Also avoid nested patterns with default values in declarations.
+
+### Extensions
+
+An extension is an ES module in `extensions/` that exports a class. It receives the same context, uses the global variables `qx` and `bibliograph`, and lists its annotations in a table, because browsers do not support decorators yet:
+
+```javascript
+export default class Counter {
+  static annotations = { showNumber: bibliograph.annotation.observe(bibliograph.plugins.sample.api.state.notes) };
+}
+```
+
+A plugin can consist of extensions only. Then the client does not have to be compiled again when it is added.
+
+### Object IDs
+
+The parts of the window are `application/toolbar`, `application/sidebar`, `application/workspace` and `application/statusbar`. A contribution with the ID `sample` in the workspace is `application/workspace/sample`, and `addOwnedQxObject(list, "list")` makes its list `application/workspace/sample/list`. IDs that others may use are documented in the class `api`.
+
+### Translations
+
+Compiled plugins use `this.tr()` and `source/translation/<language>.po` in their own library. Write these files by hand: `qx compile --update-po-files` puts the texts of plugins into the files of the core, because their namespace starts with that of the core. Remove them there. Extensions use `context.addTranslations()` and `context.tr()`.
+
+## Tests
+
+- **Server:** the fixture `start_app("sample")` in `conftest.py` runs an application with the given plugins. `add_user("ann", "books", Right.EDIT)` returns a client that is logged in.
+- **Client:** classes in `bibliograph.plugins.<id>.test` run with `npm run test:client`.
+- **End to end:** `tests/e2e/helpers.js` logs in, finds widgets by object ID and switches plugins on and off.

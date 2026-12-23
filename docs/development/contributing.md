@@ -34,13 +34,39 @@ npm run start:dev   # the server with automatic reload; serves the client's sour
 
 Start the server after the first compilation has finished, since it looks for the client only at startup.
 
-The client is a standard qooxdoo project. In `client/`, all commands of the qooxdoo compiler work as documented, for example `npx qx pkg list`. `qx compile` and `qx test` need `--force`, because `qxl.logpane`, a dependency of the test runner, does not yet declare support for qooxdoo 8. The npm scripts set it.
+### Users and libraries
+
+There is no user interface for these yet. Create a user and a library with these commands:
+
+```bash
+cd server
+uv run python -m bibliograph add-user ann --admin       # asks for a password
+uv run python -m bibliograph add-project Test
+uv run python -m bibliograph add-member Test ann --role manager
+uv run python -m bibliograph add-library Test books --name Books
+```
+
+The data is in `data/`. These environment variables change the defaults:
+
+| Variable | Meaning |
+| --- | --- |
+| `BIBLIOGRAPH_DATA_DIR` | Directory of the databases, on a local disk |
+| `BIBLIOGRAPH_CLIENT_DIR` | Compiled client |
+| `BIBLIOGRAPH_PLUGIN_DIRS` | Directories with plugins, separated like `PATH` |
+| `BIBLIOGRAPH_ENABLED_PLUGINS` | IDs of plugins that are on although their manifest leaves them off, for example `sample` |
+| `BIBLIOGRAPH_ADMIN_PASSWORD` | Creates the user `admin` if there are no users |
+| `BIBLIOGRAPH_SECRETS_KEY` | Key that encrypts stored secrets. Without it, a key file is created in the data directory |
+| `BIBLIOGRAPH_SECURE_COOKIES` | Set it to `1` behind HTTPS |
+
+### Client
+
+The client is a standard qooxdoo project, except that `client/compile.js` adds the clients of all [plugins](plugin-development.md). In `client/`, all commands of the qooxdoo compiler work as documented, for example `npx qx pkg list`. `qx compile` and `qx test` need `--force`, because `qxl.logpane`, a dependency of the test runner, does not yet declare support for qooxdoo 8. The npm scripts set it.
 
 ## Checks
 
 | Command | What it does |
 | --- | --- |
-| `npm run lint` | ruff and mypy for the server, `qx lint` for the client |
+| `npm run lint` | ruff and mypy for the server, `qx lint` for the client and those of the plugins |
 | `npm run test:server` | pytest, in `server/` and `plugins/` |
 | `npm run test:client` | `qx test`: qooxdoo unit tests in the namespace `bibliograph.test`, run by [qxl.testtapper](https://github.com/qooxdoo/qxl.testtapper) in Chromium |
 | `npm run build` | The build target of the client. The end-to-end tests need it |
