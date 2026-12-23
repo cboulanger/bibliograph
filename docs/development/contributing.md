@@ -13,7 +13,7 @@ npx playwright install chromium                       # browser for the end-to-e
 
 ### qooxdoo
 
-The client uses the [fork of qooxdoo](https://github.com/cboulanger/qooxdoo), whose compiler supports [ES6 classes with decorators](https://github.com/cboulanger/qooxdoo/blob/claude/project-thread-f5jar5/docs/core/es6_classes.md). It is a Git submodule in `client/qooxdoo`, so the client is always built with the commit recorded in this repository. When that commit changes, for example after `git pull`, run:
+The client uses the [fork of qooxdoo](https://github.com/cboulanger/qooxdoo), whose compiler supports [ES6 classes with decorators](https://github.com/cboulanger/qooxdoo/blob/branch_8_0_beta/docs/core/es6_classes.md). It is a Git submodule in `client/qooxdoo`, so the client is always built with the commit recorded in this repository. When that commit changes, for example after `git pull`, run:
 
 ```bash
 git submodule update --init
