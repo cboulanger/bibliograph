@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Node and qooxdoo
+node_modules/
+compiled/
+qx_packages/
+
+# Data and secrets
+/data/
+.env
+.env.*
+!.env.example
+
+# Editors and system files
+.idea/
+.vscode/
+.DS_Store

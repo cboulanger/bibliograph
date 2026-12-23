@@ -1,0 +1,42 @@
+# Bibliograph 4.0
+
+Bibliograph is an open source web application for the collaborative collection, editing and publishing of bibliographic data.
+
+Version 4.0 is a complete reimplementation. **It is at the design stage and cannot be used yet.**
+
+- **Client:** [qooxdoo](https://qooxdoo.org) v8, written in ES6 classes
+- **Server:** Python with [FastAPI](https://fastapi.tiangolo.com)
+- **Architecture:** a small core on both sides, with almost all features in plugins
+
+## Design documents
+
+- [Modernization spec](https://github.com/cboulanger/bibliograph/issues/336)
+- [Proposal: ES6 classes and decorators for qooxdoo v8](https://github.com/cboulanger/bibliograph/issues/333)
+- [Study: XML markup for qooxdoo dialogs and forms](https://github.com/cboulanger/bibliograph/issues/334)
+- [Review: plugin runtime of PDF-TEI-Editor, and a new design for Bibliograph](https://github.com/cboulanger/bibliograph/issues/335)
+
+## Structure
+
+| Directory | Content |
+| --- | --- |
+| `client/` | Core of the qooxdoo application |
+| `server/` | Core of the FastAPI server |
+| `plugins/` | One directory per feature, with its server and client code |
+
+## Earlier versions
+
+Version 3 is no longer developed. Its code and history are in the branch [`legacy_v3`](https://github.com/cboulanger/bibliograph/tree/legacy_v3), and version 2 is in [`legacy_v2`](https://github.com/cboulanger/bibliograph/tree/legacy_v2). This branch starts without their history.
+
+## Credits
+
+Bibliograph was created by Christian Boulanger. Many people helped with the earlier versions:
+
+- Gerrit Oldenburg (Humboldt-Universität zu Berlin) supported and maintained the software at Humboldt-Universität.
+- Serge Barysiuk assisted with UI generation and designed the application logo.
+- Julika Rosenstock wrote the first end user documentation. Till Rathschlag and Anna Luetkefend expanded and translated it.
+- [rad-pat](https://github.com/rad-pat) contributed code.
+- The [Department of Law, Humboldt-Universität zu Berlin](http://www.rewi.hu-berlin.de) provided funding.
+
+## Licence
+
+[MIT](LICENSE)
