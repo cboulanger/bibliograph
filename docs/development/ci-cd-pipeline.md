@@ -10,7 +10,9 @@ Adapted from [PDF-TEI-Editor](https://github.com/mpilhlt/pdf-tei-editor/blob/mai
 | [commit-messages.yml](../../.github/workflows/commit-messages.yml) | Pull requests | Checks the title and all commits with [commit_msg.py](../../.husky/commit_msg.py), the script of the commit hook |
 | [release.yml](../../.github/workflows/release.yml) | Pushes to `main` and `beta` | semantic-release. **Switched off**, see below |
 
-[Dependabot](../../.github/dependabot.yml) updates dependencies weekly, except qooxdoo, which is pinned and updated on purpose.
+[Dependabot](../../.github/dependabot.yml) updates dependencies weekly, except qooxdoo, which is pinned to a commit and updated on purpose, see [qooxdoo](contributing.md#qooxdoo).
+
+**qooxdoo compiler:** the jobs `client` and `e2e` build it from the submodule `client/qooxdoo`. The result is cached for each commit of the submodule, so only the first run after an update takes about two minutes longer.
 
 **Compiler warnings:** the `client` job fails if the qooxdoo compiler warns about a class, for example because of an unknown symbol. The compiler's own option `--warn-as-error` cannot be used together with `--force`, see [Development](contributing.md#development).
 

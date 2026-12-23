@@ -7,6 +7,7 @@
     "node": ">=26.13"
   },
   "scripts": {
+    "build:qooxdoo": "cd qooxdoo && node bootstrap-compiler --initial-only && npm run prepack",
     "compile": "qx compile --force",
     "build": "qx compile --force --target build --app-name bibliograph",
     "watch": "qx compile --force --watch",
@@ -14,7 +15,7 @@
     "test": "qx test --force"
   },
   "devDependencies": {
-    "@qooxdoo/framework": "8.0.0-beta.3",
+    "@qooxdoo/framework": "file:qooxdoo",
     "playwright": "1.66.1"
   }
 }

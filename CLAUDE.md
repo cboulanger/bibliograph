@@ -20,6 +20,7 @@ If the documentation does not match the code, or you learn something that is mis
 ## Directories
 
 - `client/`: the qooxdoo application, a standard qooxdoo project with its own `package.json`, `Manifest.json` and `compile.json`
+- `client/qooxdoo/`: Git submodule with the [fork of qooxdoo](https://github.com/cboulanger/qooxdoo), pinned to a commit. Change it only in the fork
 - `server/`: the FastAPI application (`server/bibliograph`) and its tests (`server/tests`)
 - `plugins/<id>/`: one directory per feature, with `server/`, `client/` and `extensions/`
 - `tests/e2e/`: end-to-end tests of the core
@@ -28,7 +29,8 @@ If the documentation does not match the code, or you learn something that is mis
 
 - Run Python with `uv run python` and JavaScript with `node`. Run the qooxdoo compiler through the npm scripts in `client/package.json`.
 - **Use the normal qooxdoo compiler setup.** Configure the client in `compile.json` and `Manifest.json`, and add qooxdoo libraries with `npx qx pkg install` in `client/` (commit `qx-lock.json`). Write no build scripts of your own.
-- **Never make up APIs.** Read the class or module before you use a method. qooxdoo 8 differs from version 7; its source is in `client/node_modules/@qooxdoo/framework/source/class`.
+- **Never make up APIs.** Read the class or module before you use a method. qooxdoo 8 differs from version 7; its source is in `client/qooxdoo/source/class`.
+- **ES6 classes:** write client classes as ES6 classes with the decorators of `qx.decorator`, see `client/qooxdoo/docs/core/es6_classes.md`. Mixins, interfaces and themes use `qx.Mixin.define` etc.
 - **Object IDs:** interface parts that others may use have a qooxdoo object ID. Tests find widgets by ID, through `qx.core.Id.getQxObject("application/…")` or the attribute `data-qx-object-id`, never by text or CSS class.
 - **JSDoc:** every function has a JSDoc header with specific types, not `Object`.
 - **Python types:** mypy runs in strict mode. Do not use `Any` when the type is known, or `dict` and `tuple` without parameters.

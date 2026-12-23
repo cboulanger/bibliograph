@@ -1,0 +1,4 @@
+[submodule "client/qooxdoo"]
+	path = client/qooxdoo
+	url = https://github.com/cboulanger/qooxdoo
+	shallow = true
