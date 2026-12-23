@@ -7,9 +7,8 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: commit-messages-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+# No `concurrency`: a push and an edit of the title start two runs for the same commit, and a
+# cancelled run would leave the pull request marked as failing although the other one passed
 
 jobs:
   conventional-commits:
