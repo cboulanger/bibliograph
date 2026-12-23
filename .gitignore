@@ -3,17 +3,26 @@ __pycache__/
 *.py[cod]
 .venv/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # Node and qooxdoo
 node_modules/
 compiled/
 qx_packages/
 
+# Playwright
+test-results/
+playwright-report/
+
 # Data and secrets
 /data/
 .env
 .env.*
 !.env.example
+
+# Personal Claude Code preferences
+.claude/settings.local.json
 
 # Editors and system files
 .idea/

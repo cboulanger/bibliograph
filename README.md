@@ -15,6 +15,10 @@ Version 4.0 is a complete reimplementation. **It is at the design stage and cann
 - [Study: XML markup for qooxdoo dialogs and forms](https://github.com/cboulanger/bibliograph/issues/334)
 - [Review: plugin runtime of PDF-TEI-Editor, and a new design for Bibliograph](https://github.com/cboulanger/bibliograph/issues/335)
 
+## Development
+
+See [Contributing](docs/development/contributing.md) and [CI/CD pipeline](docs/development/ci-cd-pipeline.md). There are no releases yet.
+
 ## Structure
 
 | Directory | Content |
@@ -22,6 +26,8 @@ Version 4.0 is a complete reimplementation. **It is at the design stage and cann
 | `client/` | Core of the qooxdoo application |
 | `server/` | Core of the FastAPI server |
 | `plugins/` | One directory per feature, with its server and client code |
+| `tests/` | End-to-end tests of the core |
+| `docs/` | Documentation |
 
 ## Earlier versions
 

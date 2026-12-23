@@ -1,0 +1,47 @@
+# CLAUDE.md
+
+Guidance for code assistants working in this repository. Bibliograph 4 is a new application: a small core on both sides, with almost everything else in plugins. The [modernization spec](https://github.com/cboulanger/bibliograph/issues/336) describes the target.
+
+## General rules
+
+- Be concise. Leave out motivational or congratulatory language.
+- If you think there might be a problem with the user's idea, push back and suggest alternatives.
+- Version 3 (branch `legacy_v3`) is a reference for features only. Take no code from it, and add nothing for compatibility with it.
+- The core gets no feature that a plugin could provide. If a feature needs something new from the core, add an extension point.
+- **Specs and history documents** go in monthly folders, `docs/history/YYYY-MM/YYYY-MM-DD-<topic>.md`. Do not commit implementation plans.
+
+## Documentation
+
+- [Contributing](docs/development/contributing.md): setup, commands, branches, commit messages
+- [CI/CD pipeline](docs/development/ci-cd-pipeline.md): workflows, and how to switch on releases. Read it before you change a workflow
+
+If the documentation does not match the code, or you learn something that is missing there, update it.
+
+## Directories
+
+- `client/`: the qooxdoo application, a standard qooxdoo project with its own `package.json`, `Manifest.json` and `compile.json`
+- `server/`: the FastAPI application (`server/bibliograph`) and its tests (`server/tests`)
+- `plugins/<id>/`: one directory per feature, with `server/`, `client/` and `extensions/`
+- `tests/e2e/`: end-to-end tests of the core
+
+## Rules
+
+- Run Python with `uv run python` and JavaScript with `node`. Run the qooxdoo compiler through the npm scripts in `client/package.json`.
+- **Use the normal qooxdoo compiler setup.** Configure the client in `compile.json` and `Manifest.json`, and add qooxdoo libraries with `npx qx pkg install` in `client/` (commit `qx-lock.json`). Write no build scripts of your own.
+- **Never make up APIs.** Read the class or module before you use a method. qooxdoo 8 differs from version 7; its source is in `client/node_modules/@qooxdoo/framework/source/class`.
+- **Object IDs:** interface parts that others may use have a qooxdoo object ID. Tests find widgets by ID, through `qx.core.Id.getQxObject("application/…")` or the attribute `data-qx-object-id`, never by text or CSS class.
+- **JSDoc:** every function has a JSDoc header with specific types, not `Object`.
+- **Python types:** mypy runs in strict mode. Do not use `Any` when the type is known, or `dict` and `tuple` without parameters.
+- **Python strings:** write long strings as one literal, not as adjacent literals.
+- **Untrusted input:** never compile input from requests or files into a regular expression, and never search such data with a pattern that can match the same characters in several ways, such as `\s+[^>]*`.
+- **Tests:** add or update tests with every change, and run those for the changed part before you push. After pushing, follow the checks of the pull request until they finish.
+- **Temporary debug output** contains `DEBUG`, so that it can be found and removed.
+- **Markdown:** table cells have spaces around their content, and code blocks name their language.
+- **Secrets:** never read or print `.env` files or other credentials. Load them into the environment of a command instead.
+
+## Commits and releases
+
+- Commit messages and pull request titles follow [Conventional Commits](docs/development/contributing.md#commit-messages). A hook and CI check this.
+- Work on a branch and open a pull request to `main`.
+- Close issues through the commit message (`Fixes #123`), not by hand.
+- **Releases are switched off.** When they are on, semantic-release sets the version. Never edit the `version` in `package.json` or `CHANGELOG.md`, and never create `v*` tags, except for the baseline tag described in the pipeline document.

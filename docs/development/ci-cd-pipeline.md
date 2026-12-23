@@ -1,0 +1,49 @@
+# CI/CD pipeline
+
+Adapted from [PDF-TEI-Editor](https://github.com/mpilhlt/pdf-tei-editor/blob/main/docs/development/ci-cd-pipeline.md).
+
+## Workflows
+
+| Workflow | Runs on | What it does |
+| --- | --- | --- |
+| [pr-tests.yml](../../.github/workflows/pr-tests.yml) | Pull requests, pushes to `main` | Jobs `server`, `client` and `e2e`. The job `test` sums them up, so that a branch rule needs to require only this one |
+| [commit-messages.yml](../../.github/workflows/commit-messages.yml) | Pull requests | Checks the title and all commits with [commit_msg.py](../../.husky/commit_msg.py), the script of the commit hook |
+| [release.yml](../../.github/workflows/release.yml) | Pushes to `main` and `beta` | semantic-release. **Switched off**, see below |
+
+[Dependabot](../../.github/dependabot.yml) updates dependencies weekly, except qooxdoo, which is pinned and updated on purpose.
+
+**Compiler warnings:** the `client` job fails if the qooxdoo compiler warns about a class, for example because of an unknown symbol. The compiler's own option `--warn-as-error` cannot be used together with `--force`, see [Development](contributing.md#development).
+
+## Not here yet
+
+These parts of PDF-TEI-Editor's pipeline follow when there is something to run them on:
+
+- the isolation job, which removes all optional plugins and runs the tests: with the first optional plugin
+- container images, the demo and the release preview on pull requests: with the first release
+- the back-merge after a release: if the branch `devel` is added
+
+## Releases
+
+Releases use [semantic-release](https://github.com/semantic-release/semantic-release) with the configuration in [.releaserc.json](../../.releaserc.json). It reads the commit messages since the last `v*` tag, sets the version in the root `package.json`, updates `CHANGELOG.md`, and creates the tag and the GitHub release. Nothing is published to npm. The other version numbers, in `client/` and `pyproject.toml`, are not used.
+
+`release.yml` does nothing until the repository variable `RELEASES_ENABLED` is `true`.
+
+### Switching releases on
+
+1. Set a baseline tag on the first commit of `main`. Without one, semantic-release starts at 1.0.0.
+
+   ```bash
+   git tag v3.99.0 "$(git rev-list --max-parents=0 origin/main)"
+   git push origin v3.99.0
+   ```
+
+2. Make sure that a commit since then is marked as breaking, for example `feat!: first functional prototype`. The next version is then 4.0.0.
+3. For a prerelease, create the branch `beta` from `main`. Pushes to it publish 4.0.0-beta.1, 4.0.0-beta.2 and so on. While a beta is open, `main` must not publish, or it releases 4.0.0. Restrict the condition in `release.yml` to `beta` until then.
+4. If a branch rule protects `main` or `beta`, add a deploy key with write access to its bypass list and store the private key in the secret `RELEASE_DEPLOY_KEY`. The release commit is pushed with it. PDF-TEI-Editor describes this [step by step](https://github.com/mpilhlt/pdf-tei-editor/blob/main/docs/development/semantic-release-setup.md).
+5. Switch on:
+
+   ```bash
+   gh variable set RELEASES_ENABLED --body true
+   ```
+
+To see the next version without publishing, run `GH_TOKEN=$(gh auth token) npx semantic-release --dry-run --no-ci` on `main` or `beta`.

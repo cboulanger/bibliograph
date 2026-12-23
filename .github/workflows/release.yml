@@ -1,0 +1,51 @@
+name: Release
+
+# Switched off until the first functional prototype: every job is skipped unless the
+# repository variable RELEASES_ENABLED is `true`. See docs/development/ci-cd-pipeline.md.
+
+on:
+  push:
+    branches:
+      - main
+      - beta  # prerelease channel: publishes X.Y.Z-beta.N (see .releaserc.json)
+  workflow_dispatch:
+
+permissions:
+  contents: write        # release commit and tag
+  issues: write          # @semantic-release/github
+  pull-requests: write   # @semantic-release/github
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: vars.RELEASES_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Run semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx semantic-release
