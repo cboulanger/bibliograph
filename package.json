@@ -9,7 +9,7 @@
   },
   "scripts": {
     "prepare": "husky",
-    "setup": "uv sync && npm install && npm --prefix client install",
+    "setup": "uv sync && npm install && git submodule update --init && npm --prefix client install && npm --prefix client run build:qooxdoo",
     "build": "npm --prefix client run build",
     "start:dev": "BIBLIOGRAPH_CLIENT_DIR=client/compiled/source uv run uvicorn bibliograph.app:create_app --factory --app-dir server --reload --reload-dir server --reload-dir plugins",
     "watch": "npm --prefix client run watch",

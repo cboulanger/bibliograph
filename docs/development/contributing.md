@@ -9,7 +9,19 @@ npm run setup                                         # server, tools and client
 npx playwright install chromium                       # browser for the end-to-end tests
 ```
 
-`npm run setup` also installs the hook that checks commit messages.
+`npm run setup` also installs the hook that checks commit messages, and builds the qooxdoo compiler, which takes about two minutes.
+
+### qooxdoo
+
+The client uses the [fork of qooxdoo](https://github.com/cboulanger/qooxdoo), whose compiler supports [ES6 classes with decorators](https://github.com/cboulanger/qooxdoo/blob/branch_8_0_beta/docs/core/es6_classes.md). It is a Git submodule in `client/qooxdoo`, so the client is always built with the commit recorded in this repository. When that commit changes, for example after `git pull`, run:
+
+```bash
+git submodule update --init
+npm --prefix client install
+npm --prefix client run build:qooxdoo
+```
+
+To use another commit, check it out in `client/qooxdoo`, run the last two commands, and commit `client/qooxdoo` together with `client/package-lock.json`.
 
 ## Development
 

@@ -16,7 +16,7 @@ updates:
         applies-to: security-updates
         patterns: ["*"]
 
-  # qooxdoo compiler and its test runner
+  # Test runner of the client, and the dependencies of the qooxdoo compiler
   - package-ecosystem: "npm"
     directory: "/client"
     schedule:
@@ -24,9 +24,6 @@ updates:
     commit-message:
       prefix: "build"
       include: "scope"
-    ignore:
-      # Pinned and updated on purpose
-      - dependency-name: "@qooxdoo/framework"
     groups:
       client-version-updates:
         applies-to: version-updates
