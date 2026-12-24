@@ -1,5 +1,6 @@
 """The authority files, and how each of them is asked."""
 
+import html
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from urllib.parse import quote
@@ -282,7 +283,9 @@ class Gnd(Source):
         if record is None:
             raise NotFound("The entry has no name, or is neither a person, an organisation nor a place")
         # An entry can have moved to another number
-        return record.model_copy(update={"pid": pid, "equivalents": [*record.equivalents, record.pid]})
+        return record.model_copy(
+            update={"pid": pid, "equivalents": [each for each in (record.pid, *record.equivalents) if each != pid]}
+        )
 
     @staticmethod
     def _record(entry: _GndEntry, kind: EntityKind) -> Record | None:
@@ -409,8 +412,10 @@ class Journals(Source):
 
     @staticmethod
     def _record(journal: _Journal) -> Record | None:
-        pids = [pid for number in journal.ISSN if (pid := issn_pid(number))]
-        if not pids or not journal.title:
+        # Crossref repeats some numbers, and has HTML in some titles
+        pids = list(dict.fromkeys(pid for number in journal.ISSN if (pid := issn_pid(number))))
+        title = html.unescape(journal.title)
+        if not pids or not title:
             return None
-        note = _note(" ".join(pid.removeprefix(ISSN) for pid in pids), journal.publisher)
-        return Record(pid=pids[0], kind=EntityKind.JOURNAL, name=journal.title, note=note, equivalents=pids[1:])
+        note = _note(" ".join(pid.removeprefix(ISSN) for pid in pids), html.unescape(journal.publisher))
+        return Record(pid=pids[0], kind=EntityKind.JOURNAL, name=title, note=note, equivalents=pids[1:])

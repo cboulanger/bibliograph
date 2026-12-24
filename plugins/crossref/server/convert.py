@@ -121,7 +121,7 @@ def convert(work: Work) -> ItemChange:
         "place": work.place,
         "edition": work.edition,
         "ISSN": ", ".join(issns),
-        "ISBN": ", ".join(isbn.rpartition("/")[2] for isbn in work.ISBN),
+        "ISBN": " ".join(isbn.rpartition("/")[2] for isbn in work.ISBN),
         "DOI": work.DOI,
         "abstractNote": plain_text(work.abstract, paragraphs=True),
         "language": work.language,

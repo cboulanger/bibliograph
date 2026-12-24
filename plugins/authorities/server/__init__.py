@@ -167,7 +167,9 @@ class Plugin(BasePlugin, Authorities):
     def _search(source: Source, text: str, kind: EntityKind) -> list[Record]:
         pid = source.pid(text)
         if pid is None:
-            return source.search(text, kind, FOUND)
+            wanted = _sorted_words(text)
+            # Crossref has "Nature" after "Naturen" and others. The rest stays in the order of the service
+            return sorted(source.search(text, kind, FOUND), key=lambda record: _sorted_words(record.name) != wanted)
         try:
             return [source.fetch(pid)]
         except NotFound:
@@ -178,3 +180,8 @@ class Plugin(BasePlugin, Authorities):
         if source is None:
             raise NotFound("No authority file has such identifiers")
         return source.fetch(pid)
+
+
+def _sorted_words(name: str) -> list[str]:
+    """To compare names without regard to the order, as in `Goethe, Johann` and `Johann Goethe`."""
+    return sorted(words_of(sort_text(name)))

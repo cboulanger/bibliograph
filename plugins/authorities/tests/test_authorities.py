@@ -131,7 +131,9 @@ def test_search(ann: TestClient) -> None:
         "name": "Brown University",
         "note": "Providence, United States",
     }
-    [journal] = find(ann, "journals", "journal", "findings")
+    exact, journal, other = find(ann, "journals", "journal", "findings")
+    assert (exact["name"], other["name"]) == ("Findings", "Findings & Conclusions")
+    assert journal["note"] == "0378-5955 2434-561X, Findings Press"
     assert (journal["pid"], journal["name"]) == ("urn:issn:0378-5955", "Journal of Findings")
     # An identifier finds its entry
     assert find(ann, "orcid", "person", "0000-0002-1825-0097")[0]["name"] == "Carberry, Josiah"
