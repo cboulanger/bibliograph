@@ -7,6 +7,7 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "citeproc-py>=0.13.2",
     "cryptography>=50.0.2",
     "fastapi>=0.119.0",
     "fastapi-jobqueue",
@@ -47,6 +48,10 @@ disable_error_code = ["type-abstract"]
 module = "fastapi_jobqueue"
 ignore_missing_imports = true
 follow_untyped_imports = true
+
+[[tool.mypy.overrides]]
+module = ["citeproc.*", "lxml.*"]
+ignore_missing_imports = true
 
 [tool.ruff]
 line-length = 120

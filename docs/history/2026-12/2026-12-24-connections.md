@@ -40,3 +40,15 @@ Phase 5 of the [modernization spec](https://github.com/cboulanger/bibliograph/is
 - **Certificates are always checked.** Servers with a certificate of their own need it in the store of the system, or in the file that the variable `SSL_CERT_FILE` names. For `ldap://`, StartTLS is on unless an administrator switches it off.
 - **The plugin is off by default**, because most installations have no LDAP server. The library is `ldap3`, which needs no C libraries.
 - **Tried with OpenLDAP** with and without encryption, with a wrong certificate, and with an anonymous search. The tests use the simulated server of `ldap3`.
+
+## Citations
+
+- **`citeproc-py` formats on the server.** `citeproc-js` is the reference implementation and more complete, but its licence (CPAL or AGPL) does not fit the MIT licence of Bibliograph without a decision about it. There are no Python packages of `citeproc-lua` and `hayagriva`. All of them read the same styles, so the engine can be exchanged in `engine.py`.
+- **`adaptations.py` corrects the engine** by replacing some of its methods: names with `initialize="false"`, titles that take the place of missing names and then appeared twice, punctuation in American quotation marks, German ordinal numbers, the space after numbers in the bibliography. It also remembers the macros of a style; before, 100 items in the Chicago style took 47 seconds, now about 3.
+- **The engine does not escape HTML.** A title with a script would have run in the browser. So `<`, `>` and `&` are replaced by private characters before it formats, and by entities afterwards. Only the tags that Zotero allows in titles survive.
+- **At most 100 items at once**, because some styles compare all items to distinguish them. A bibliography in a file is a matter of the export, which has no limit.
+- **Citations use printed names,** as decided on 23 December, not those of the authority files.
+- **14 styles are included,** with their licence (CC BY-SA 3.0) in `server/styles/README.md`. Installations add others as files in `data/plugins/citations/styles`; they are read when the plugin starts. DIN 1505-2 is replaced by its successor ISO 690, and the NLM style is left out because the engine formats its dates wrongly.
+- **The words of a style follow the language of the interface,** unless the style is made for one language. An item without a language counts as one in this language, because only English titles get capital letters.
+- **Copying gives formatted and plain text.** Browsers offer the clipboard only with HTTPS. Without it, the older command `copy` is used.
+- **Known limits:** no citations with several items, page numbers or prefixes, and no plugin for word processors. These can use the route `format_items` later.

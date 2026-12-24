@@ -1,0 +1,8 @@
+id = "citations"
+name = "Citations"
+version = "1.0.0"
+api = 1
+description = "Bibliographies and references in the text in many styles."
+
+[dependencies]
+required = ["references", "preferences"]
