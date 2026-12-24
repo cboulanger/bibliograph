@@ -1,6 +1,6 @@
 # Plugin development
 
-The core contains only what all plugins need. Every feature is a plugin: a directory `plugins/<id>/` that can be switched off or deleted without any other change. The plugin [sample](../../plugins/sample) uses every part described here and is meant to be read next to this page.
+The core contains only what all plugins need. Every feature is a plugin: a directory `plugins/<id>/` that can be switched off or deleted without any other change. Only the plugins with `required = true` are always there. The plugin [sample](../../plugins/sample) uses every part described here and is meant to be read next to this page.
 
 | Path in `plugins/<id>/` | Content |
 | --- | --- |
@@ -59,6 +59,25 @@ The ID is also the Python module `bibliograph_plugins.<id>` and the qooxdoo name
 
 **Secrets:** register a service with `context.secrets.register()`, then call `context.secrets.get()`. If the secret is missing, the client asks the user for it and repeats the request.
 
+### Content of libraries
+
+Items, folders and names are described in [library_api.py](../../server/bibliograph/library_api.py), which is part of `bibliograph.plugin_api`. Do not read the tables of the plugin `references`; use its service:
+
+```python
+content = self.context.service(LibraryStore).open(library, user)
+page = content.find(ItemQuery(sort=SortKey.TITLE))
+[result] = content.save([ItemChange(key=item.key, version=item.version, fields={"title": "New"})])
+```
+
+- **Versions:** a change states the version it is based on, 0 for a new item. If somebody was faster, `status` is `conflict` and `current` contains the present state. Check the status of every result, because each object succeeds or fails on its own.
+- **Parts:** what an `ItemChange` does not mention stays as it is. An empty text removes a field, null removes an identifier.
+- **Names:** `fields` and `creators` contain names as printed. Use these for citations and exports. `ShownCreator.name` and `Item.names` contain the names that belong to the PIDs, for lists.
+- **Fields** differ between types. Find the title, date and so on with `content.schema.field_for(type, "title")`.
+- **Events:** the store emits `LibraryChanged` after every change.
+- The methods block, and can take long for libraries of other systems. Routes without `async` run in a thread already.
+
+**Libraries of other systems:** a plugin provides a `LibraryProvider` with a `kind`. Libraries with this kind (`python -m bibliograph add-library --kind …`) belong to it. It delivers changes since a version and accepts writes, the store does the rest. [simulated_remote](../../tests/plugins/simulated_remote/server/__init__.py) is a complete example.
+
 ## Client
 
 `client/` is a qooxdoo library with a `Manifest.json`. `client/compile.js` of the core finds it, so it does not have to be registered. It contains two classes:
@@ -108,4 +127,5 @@ Compiled plugins use `this.tr()` and `source/translation/<language>.po` in their
 
 - **Server:** the fixture `start_app("sample")` in `conftest.py` runs an application with the given plugins. `add_user("ann", "books", Right.EDIT)` returns a client that is logged in.
 - **Client:** classes in `bibliograph.plugins.<id>.test` run with `npm run test:client`.
+- **Both kinds of libraries:** a feature that reads or writes the content of libraries has to work with those of other systems too. Start the application with `simulated_remote` from `tests/plugins`, and run the test for the kinds `local` and `remote`, as in [test_folders.py](../../plugins/folders/tests/test_folders.py).
 - **End to end:** `tests/e2e/helpers.js` logs in, finds widgets by object ID and switches plugins on and off.

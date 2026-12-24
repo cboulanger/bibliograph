@@ -71,4 +71,5 @@ APP_MIGRATIONS: tuple[Migration, ...] = (
         );
         """,
     ),
+    sql(CORE, 2, "ALTER TABLE libraries ADD COLUMN kind TEXT NOT NULL DEFAULT 'local'"),
 )

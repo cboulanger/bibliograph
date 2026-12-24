@@ -26,7 +26,7 @@ def providers() -> list[tuple[str, LoginProvider]]:
 def access(tmp_path: Path, providers: list[tuple[str, LoginProvider]]) -> Access:
     database = Database(tmp_path / "app.db", lambda: APP_MIGRATIONS)
     with database.write() as connection:
-        connection.executemany("INSERT INTO libraries VALUES (?, ?)", [("a", "A"), ("b", "B")])
+        connection.executemany("INSERT INTO libraries (id, name) VALUES (?, ?)", [("a", "A"), ("b", "B")])
     return Access(database, lambda: providers)
 
 

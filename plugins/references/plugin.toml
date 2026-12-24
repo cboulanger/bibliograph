@@ -1,0 +1,6 @@
+id = "references"
+name = "References"
+version = "1.0.0"
+api = 1
+description = "Items of libraries with their fields, persons and names: storage, table and editor."
+required = true

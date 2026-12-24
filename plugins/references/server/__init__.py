@@ -1,0 +1,146 @@
+"""Items of libraries: storage for all kinds of libraries, and the routes for the table and the editor."""
+
+import sqlite3
+import threading
+from collections import defaultdict
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Annotated
+
+from bibliograph.plugin_api import (
+    LOCAL,
+    CurrentUser,
+    Entity,
+    EntityKind,
+    File,
+    InvalidRequest,
+    Item,
+    ItemChange,
+    ItemPage,
+    ItemQuery,
+    LibraryContent,
+    LibraryProvider,
+    LibraryStore,
+    LibraryUnavailable,
+    NotFound,
+    Permission,
+    PluginContext,
+    Schema,
+    User,
+    WriteResult,
+    delete,
+    get,
+    migration,
+    post,
+    provides,
+    put,
+)
+from bibliograph.plugin_api import Plugin as BasePlugin
+from fastapi import Query
+from pydantic import BaseModel, Field
+
+from .content import Content
+from .tables import create
+
+MAX_CHANGES = 1000
+"""Per request. More are the work of a job"""
+
+
+class LibraryDescription(BaseModel):
+    """What the client needs to know to show and edit a library."""
+
+    schema_: Schema = Field(alias="schema")
+    can_edit: bool
+    """Whether the system that the content belongs to allows changes. The user's right is checked in addition"""
+
+
+class Store(LibraryStore):
+    """Opens libraries."""
+
+    def __init__(self, context: PluginContext):
+        self._context = context
+        self._schema = Schema.model_validate_json((Path(__file__).parent / "schema.json").read_text(encoding="utf-8"))
+        self._locks: defaultdict[str, threading.RLock] = defaultdict(threading.RLock)
+
+    def open(self, library_id: str, user: User) -> LibraryContent:
+        """The content of a library, whichever system it belongs to."""
+        library = self._context.libraries.get(library_id)
+        schema, remote = self._schema, None
+        if library.kind != LOCAL:
+            providers = [each for each in self._context.services(LibraryProvider) if each.kind == library.kind]
+            if not providers:
+                raise LibraryUnavailable(f"The plugin for libraries of the kind '{library.kind}' does not run")
+            schema, remote = providers[0].schema, providers[0].open(library, user)
+        database = self._context.libraries.open(library_id)
+        return Content(library_id, database, schema, remote, self._locks[library_id], self._context.emit)
+
+
+class Plugin(BasePlugin):
+    """The server side of the plugin."""
+
+    @migration(File.LIBRARY, 1)
+    def create_tables(self, connection: sqlite3.Connection) -> None:
+        """Items, folders and entities."""
+        create(connection)
+
+    @provides(LibraryStore)
+    def store(self) -> LibraryStore:
+        """Other plugins use the same store."""
+        self._store = Store(self.context)
+        return self._store
+
+    @get("/libraries/{library}", Permission.VIEW)
+    def describe_library(self, library: str, user: CurrentUser) -> LibraryDescription:
+        """Types and fields of a library, and whether it can be changed."""
+        content = self._store.open(library, user)
+        return LibraryDescription(schema=content.schema, can_edit=content.can_edit())
+
+    @post("/libraries/{library}/refresh", Permission.VIEW, status_code=204)
+    def refresh_library(self, library: str, user: CurrentUser) -> None:
+        """Fetch changes from the system that the content belongs to. An event tells about them."""
+        self._store.open(library, user).refresh()
+
+    @get("/libraries/{library}/items", Permission.VIEW)
+    def find_items(self, library: str, query: Annotated[ItemQuery, Query()], user: CurrentUser) -> ItemPage:
+        """Search and sort items."""
+        return self._store.open(library, user).find(query)
+
+    @get("/libraries/{library}/items/{key}", Permission.VIEW)
+    def get_item(self, library: str, key: str, user: CurrentUser) -> Item:
+        """One item with everything that belongs to it."""
+        items = self._store.open(library, user).get([key])
+        if not items:
+            raise NotFound("This item does not exist any more")
+        return items[0]
+
+    @post("/libraries/{library}/items", Permission.EDIT)
+    def save_items(self, library: str, changes: list[ItemChange], user: CurrentUser) -> list[WriteResult[Item]]:
+        """Create and change items. There is a result for each, in the same order."""
+        _check_number(changes)
+        return self._store.open(library, user).save(changes)
+
+    @post("/libraries/{library}/deleted-items", Permission.EDIT)
+    def delete_items(self, library: str, versions: dict[str, int], user: CurrentUser) -> list[WriteResult[Item]]:
+        """Delete items with their notes and attachments. The body has the versions by the keys."""
+        _check_number(list(versions))
+        return self._store.open(library, user).delete(versions)
+
+    @get("/libraries/{library}/entities", Permission.VIEW)
+    def list_entities(self, library: str, user: CurrentUser, kind: EntityKind | None = None) -> list[Entity]:
+        """The names that the library itself knows for identifiers."""
+        return self._store.open(library, user).entities(kind)
+
+    @put("/libraries/{library}/entities", Permission.EDIT, status_code=204)
+    def save_entity(self, library: str, entity: Entity, user: CurrentUser) -> None:
+        """Add or replace the name for an identifier."""
+        self._store.open(library, user).save_entity(entity)
+
+    @delete("/libraries/{library}/entities", Permission.EDIT, status_code=204)
+    def delete_entity(self, library: str, pid: str, user: CurrentUser) -> None:
+        """Forget the name for an identifier. Items keep the identifier."""
+        self._store.open(library, user).delete_entity(pid)
+
+
+def _check_number(changes: Sequence[object]) -> None:
+    if len(changes) > MAX_CHANGES:
+        raise InvalidRequest(f"A request can change at most {MAX_CHANGES} items")

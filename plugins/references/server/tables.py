@@ -1,0 +1,82 @@
+"""Tables of the plugin in the file of each library."""
+
+import sqlite3
+
+STATEMENTS = (
+    # `version` counts the changes in this file. `remote_version` is the last known version in the other system, if any
+    "CREATE TABLE references_state (version INTEGER NOT NULL, remote_version INTEGER NOT NULL)",
+    "INSERT INTO references_state VALUES (0, 0)",
+    """CREATE TABLE references_folders (
+        key TEXT PRIMARY KEY,
+        version INTEGER NOT NULL,
+        remote_version INTEGER NOT NULL,
+        name TEXT NOT NULL,
+        parent TEXT REFERENCES references_folders ON DELETE CASCADE
+    )""",
+    "CREATE INDEX references_folders_parent ON references_folders (parent)",
+    "CREATE INDEX references_folders_version ON references_folders (version)",
+    # `title`, `year` and `publication` repeat fields for the table; those with `_sort` are for sorting
+    """CREATE TABLE references_items (
+        key TEXT PRIMARY KEY,
+        version INTEGER NOT NULL,
+        remote_version INTEGER NOT NULL,
+        type TEXT NOT NULL,
+        parent TEXT REFERENCES references_items ON DELETE CASCADE,
+        fields TEXT NOT NULL,  -- JSON
+        tags TEXT NOT NULL,    -- JSON
+        created TEXT NOT NULL,
+        modified TEXT NOT NULL,
+        title TEXT NOT NULL,
+        title_sort TEXT NOT NULL,
+        year TEXT NOT NULL,
+        publication TEXT NOT NULL,
+        publication_sort TEXT NOT NULL,
+        publication_field TEXT  -- where the type keeps the title of the journal, book etc.
+    )""",
+    "CREATE INDEX references_items_parent ON references_items (parent, title_sort)",
+    "CREATE INDEX references_items_version ON references_items (version)",
+    """CREATE TABLE references_creators (
+        item TEXT NOT NULL REFERENCES references_items ON DELETE CASCADE,
+        position INTEGER NOT NULL,
+        role TEXT NOT NULL,
+        family TEXT NOT NULL,
+        given TEXT,  -- NULL: the name has only one part
+        pid TEXT,
+        sort TEXT NOT NULL,
+        PRIMARY KEY (item, position)
+    ) WITHOUT ROWID""",
+    "CREATE INDEX references_creators_pid ON references_creators (pid) WHERE pid IS NOT NULL",
+    # Identifiers of fields that contain a name
+    """CREATE TABLE references_pids (
+        item TEXT NOT NULL REFERENCES references_items ON DELETE CASCADE,
+        field TEXT NOT NULL,
+        pid TEXT NOT NULL,
+        PRIMARY KEY (item, field)
+    ) WITHOUT ROWID""",
+    "CREATE INDEX references_pids_pid ON references_pids (pid)",
+    """CREATE TABLE references_folder_items (
+        folder TEXT NOT NULL REFERENCES references_folders ON DELETE CASCADE,
+        item TEXT NOT NULL REFERENCES references_items ON DELETE CASCADE,
+        PRIMARY KEY (folder, item)
+    ) WITHOUT ROWID""",
+    "CREATE INDEX references_folder_items_item ON references_folder_items (item)",
+    """CREATE TABLE references_entities (
+        pid TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        name TEXT NOT NULL,
+        sort TEXT NOT NULL,
+        note TEXT NOT NULL
+    )""",
+    """CREATE TABLE references_deleted (
+        kind TEXT NOT NULL,  -- 'item' or 'folder'
+        key TEXT NOT NULL,
+        version INTEGER NOT NULL,
+        PRIMARY KEY (kind, key)
+    ) WITHOUT ROWID""",
+)
+
+
+def create(connection: sqlite3.Connection) -> None:
+    """Create all tables."""
+    for statement in STATEMENTS:
+        connection.execute(statement)
