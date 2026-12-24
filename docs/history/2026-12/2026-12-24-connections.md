@@ -32,3 +32,11 @@ Phase 5 of the [modernization spec](https://github.com/cboulanger/bibliograph/is
 - **Point `names` of `references`:** plugins contribute how users find an entry. Without a contribution, there is no button.
 - **GND through lobid**, because its answers are JSON and need no key. **Journals through Crossref**, because the ISSN portal has no free interface. **GeoNames** needs the name of a user, which an administrator enters as a key; before, it is not offered.
 - **Printed names go to these services only** when a user searches. Identifiers of items are sent to fetch their names. Switch the plugin off if an installation may not do this.
+
+## LDAP
+
+- **Who may log in is decided by the filter for users.** The first login creates the user in Bibliograph. As the spec says, groups are taken over, but give access to nothing yet.
+- **First a search, then a login with the entry that was found.** This also works if users are in several branches, and one filter fits OpenLDAP and Active Directory. If the filter finds several entries, nobody is logged in.
+- **Certificates are always checked.** Servers with a certificate of their own need it in the store of the system, or in the file that the variable `SSL_CERT_FILE` names. For `ldap://`, StartTLS is on unless an administrator switches it off.
+- **The plugin is off by default**, because most installations have no LDAP server. The library is `ldap3`, which needs no C libraries.
+- **Tried with OpenLDAP** with and without encryption, with a wrong certificate, and with an anonymous search. The tests use the simulated server of `ldap3`.
