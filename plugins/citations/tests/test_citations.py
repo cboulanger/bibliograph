@@ -7,6 +7,7 @@ import pytest
 from bibliograph.access import Right
 from bibliograph.config import ROOT
 from bibliograph.testing import RunningApp
+from citeproc import model
 from fastapi.testclient import TestClient
 
 from conftest import StartApp
@@ -205,6 +206,16 @@ def test_styles_of_the_installation(app: RunningApp, ann: TestClient) -> None:
     styles = {style["id"]: style["title"] for style in ann.get(f"{PLUGIN}/styles").json()}
     assert styles["ours"] == "Our style"
     assert "broken" not in styles
+
+
+def test_switching_on_again_and_again(app: RunningApp, ann: TestClient) -> None:
+    admin = app.login("admin")
+    before = texts(cite(ann, [ARTICLE, CHAPTER], "chicago-author-date"))
+    for enabled in (False, True) * 5:
+        assert admin.put("/api/v1/plugins/citations", json={"enabled": enabled}).status_code == 204
+    assert texts(cite(ann, [ARTICLE, CHAPTER], "chicago-author-date")) == before
+    originals = vars(model)["bibliograph_originals"]
+    assert all(function.__module__.startswith("citeproc") for function in originals.values())
 
 
 def test_large_selections_and_several_users(ann: TestClient) -> None:

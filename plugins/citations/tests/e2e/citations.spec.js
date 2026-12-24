@@ -12,6 +12,8 @@ test("copy a bibliography", async ({ page, context }) => {
   await addItems(page, "books", [{ type: "book", fields, creators }]);
   await row(page, "Knuth, Donald E.").click();
   await widget(page, "application/toolbar/citations").click();
+  // Shows the reason if there is no bibliography
+  await expect(widget(page, `${WINDOW}/message`)).toHaveText("");
   await expect(widget(page, `${WINDOW}/bibliography`)).toContainText("Knuth, D. E. (1984). Literate Programming <script>");
   await expect(widget(page, `${WINDOW}/references`)).toHaveText("(Knuth, 1984)");
 

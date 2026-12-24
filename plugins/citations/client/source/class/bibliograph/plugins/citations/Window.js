@@ -158,7 +158,7 @@ class Window extends qx.ui.window.Window {
       this.getQxObject("bibliography").setValue(Window.#paragraphs(entries.map(({ html }) => html)));
       this.getQxObject("references").setValue(Window.#paragraphs(entries.map(entry => entry.citation_html)));
       buttons.forEach(button => button.setEnabled(entries.length > 0));
-      this.#report("");
+      this.#report(entries.length ? "" : this.tr("There is nothing to cite."));
     });
   }
 

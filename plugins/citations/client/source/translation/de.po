@@ -41,3 +41,7 @@ msgstr "Der Browser erlaubt das nicht. Bitte markieren Sie den Text und kopieren
 #: bibliograph/plugins/citations/Window.js
 msgid "Copied."
 msgstr "Kopiert."
+
+#: bibliograph/plugins/citations/Window.js
+msgid "There is nothing to cite."
+msgstr "Es gibt nichts zu zitieren."
