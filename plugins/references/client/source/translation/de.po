@@ -141,3 +141,27 @@ msgstr "Meine Fassung behalten"
 #: bibliograph/plugins/references/Editor.js
 msgid "Link this name"
 msgstr "Diesen Namen verknüpfen"
+
+#: bibliograph/plugins/references/Notes.js
+msgid "Add note"
+msgstr "Notiz hinzufügen"
+
+#: bibliograph/plugins/references/Notes.js
+msgid "Delete note"
+msgstr "Notiz löschen"
+
+#: bibliograph/plugins/references/Notes.js
+msgid "Notes"
+msgstr "Notizen"
+
+#: bibliograph/plugins/references/Notes.js
+msgid "Attachments"
+msgstr "Anhänge"
+
+#: bibliograph/plugins/references/Notes.js
+msgid "This note has a format that cannot be edited here."
+msgstr "Diese Notiz hat eine Formatierung, die hier nicht bearbeitet werden kann."
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Delete this note? This cannot be undone."
+msgstr "Diese Notiz löschen? Das lässt sich nicht rückgängig machen."

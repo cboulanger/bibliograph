@@ -35,7 +35,8 @@ class CreatorsField extends qx.ui.container.Composite {
     this.#choose = choose;
     this.#list = new qx.ui.container.Composite(new qx.ui.layout.VBox(4));
     this.add(this.#list);
-    const buttons = new qx.ui.container.Composite(new qx.ui.layout.HBox(5));
+    // In a narrow editor, one is below the other
+    const buttons = new qx.ui.container.Composite(new qx.ui.layout.Flow(5, 4));
     buttons.add(this.getQxObject("add-person"));
     buttons.add(this.getQxObject("add-organization"));
     this.add(buttons);

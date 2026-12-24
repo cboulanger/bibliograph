@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
 
 const EDITOR = "application/workspace/references/editor";
 const TITLE = `${EDITOR}/field-title`;
@@ -195,4 +195,54 @@ test("viewers cannot change anything", async ({ page }) => {
     [TITLE, "application/toolbar/references-add", "application/toolbar/references-delete", "application/sidebar/folders/add"]
   );
   expect(enabled).toEqual([false, false, false, false]);
+});
+
+for (const library of ["books", "remote"]) {
+  test(`notes and attachments in ${library}`, async ({ page, browser }) => {
+    const NOTES = `${EDITOR}/notes`;
+    await open(page, "ann", library);
+    await addBook(page, "With a note");
+    await widget(page, `${NOTES}/add`).click();
+    await enter(page, `${NOTES}/note-0`, "First <line>\nSecond line");
+
+    // Somebody else sees it, and adds another one
+    const other = await (await browser.newContext()).newPage();
+    await open(other, "carl", library);
+    await row(other, "With a note").click();
+    await expect(widget(other, `${NOTES}/note-0`)).toHaveValue("First <line>\nSecond line");
+    await widget(page, `${NOTES}/note-0`).focus();
+    await widget(page, `${NOTES}/note-0`).pressSequentially("unfinished ");
+    await widget(other, `${NOTES}/add`).click();
+    await enter(other, `${NOTES}/note-1`, "Another note");
+    await expect(widget(page, `${NOTES}/note-1`)).toHaveValue("Another note");
+    // What the user is just writing stays, with the focus
+    await expect(widget(page, `${NOTES}/note-0`)).toHaveValue(/unfinished/);
+    await expect(widget(page, `${NOTES}/note-0`)).toBeFocused();
+    await widget(page, `${NOTES}/note-0`).press("Tab");
+    await expect(widget(other, `${NOTES}/note-0`)).toHaveValue(/unfinished/);
+
+    await widget(other, `${NOTES}/delete-1`).click();
+    await widget(other, "application/dialog/ok").click();
+    await expect(widget(page, `${NOTES}/note-1`)).toHaveCount(0);
+    await expect(widget(page, `${NOTES}/note-0`)).toHaveValue(/unfinished/);
+    await other.context().close();
+  });
+}
+
+test("notes with a format and attachments are only shown", async ({ page }) => {
+  await open(page, "ann", "books");
+  await addItems(page, "books", [
+    { key: "FORMATTED", type: "book", fields: { title: "From Zotero" } },
+    { type: "note", parent: "FORMATTED", fields: { note: "<p>An <b>important</b> note<img src=x onerror=alert(1)></p>" } },
+    { type: "attachment", parent: "FORMATTED", fields: { title: "Full <text>", url: "https://example.org/a.pdf" } },
+    { type: "attachment", parent: "FORMATTED", fields: { title: "Bad", url: "javascript:alert(1)" } }
+  ]);
+  await row(page, "From Zotero").click();
+  await expect(widget(page, `${EDITOR}/notes/note-0`)).toHaveValue("An important note");
+  await expect(widget(page, `${EDITOR}/notes/note-0`)).toBeDisabled();
+  const links = [0, 1].map(number => widget(page, `${EDITOR}/notes/attachment-${number}`));
+  await expect(links[0].locator("a")).toHaveAttribute("href", "https://example.org/a.pdf");
+  await expect(links[0]).toHaveText("Full <text>");
+  await expect(links[1]).toHaveText("Bad");
+  await expect(links[1].locator("a")).toHaveCount(0);
 });

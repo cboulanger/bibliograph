@@ -19,7 +19,7 @@ Phase 5 of the [modernization spec](https://github.com/cboulanger/bibliograph/is
 - **Catalogues speak SRU and MARC 21.** One parser reads all of them, and administrators can add catalogues in the settings, one line for each. K10plus and the German National Library are built in. The text of the user becomes one condition for each word, without the characters that have a meaning in the query language.
 - **Persons who only examined a thesis or owned a copy are left out**, as well as printers.
 - **Limits:** OpenAlex and Crossref show at most the first 10,000 results. OpenAlex supplies names as one text, so the family name is a guess for names with several parts.
-- **Not tried with the real services:** the environment in which this was written cannot reach them. The tests use answers written after the documentation of the services.
+- **Tried with the real services** on 2026-12-24: Crossref, OpenAlex and the German National Library gave sensible items. K10plus reset every connection from there, so it is untried. The tests use answers written after the documentation of the services.
 
 ## Authorities
 
@@ -31,6 +31,7 @@ Phase 5 of the [modernization spec](https://github.com/cboulanger/bibliograph/is
 - **Nothing is linked by name.** The window searches for the printed name, but never selects a result. It also creates entries of the library (`urn:uuid:…`) for names that no file has, and lets a library show another name for an entry.
 - **Point `names` of `references`:** plugins contribute how users find an entry. Without a contribution, there is no button.
 - **GND through lobid**, because its answers are JSON and need no key. **Journals through Crossref**, because the ISSN portal has no free interface. **GeoNames** needs the name of a user, which an administrator enters as a key; before, it is not offered.
+- **Tried with the real services** on 2026-12-24: ORCID, ROR and Crossref's list of journals. Exact names come first since then, because `Nature` was the ninth result for `Nature`. Crossref needs 5 to 13 seconds for one journal, which only the background work notices. lobid.org reset every connection, so the GND is untried, and GeoNames needs the name of a user.
 - **Printed names go to these services only** when a user searches. Identifiers of items are sent to fetch their names. Switch the plugin off if an installation may not do this.
 
 ## LDAP
@@ -66,3 +67,16 @@ Phase 5 of the [modernization spec](https://github.com/cboulanger/bibliograph/is
 - **The file with users and rights** (`app.db`) is copied too, to `data/plugins/backup/app`. It can only be restored by hand: stop the server, put the file in the place of `data/app.db`, and delete `app.db-wal` and `app.db-shm`.
 - **Snapshots are on the same disk.** Against the loss of the disk, copy the directory `data/plugins/backup` to another place. Its files with the ending `.db` are complete at any time, unlike the databases in use.
 - **The toolbar can scroll now.** With the new buttons, it was wider than small windows, and "Log out" was cut off.
+
+## Notes
+
+- **Notes are HTML, as in Zotero, and the editor shows plain text.** A line is a paragraph. A note with any other format, for example with bold words, is shown without it and cannot be changed, because saving would lose the format. An editor for formatted text can come as a plugin.
+- **Notes are items with their own versions,** so two users can write in different notes of an item. If both change the same one, they are asked, as for fields.
+- **What the user is writing stays in place** with the focus when somebody else adds or deletes a note.
+- **Attachments are only listed,** with a link if they have an address that starts with `http`. There is no storage for files yet.
+- **Exports contain the notes** as plain text: `N1` in RIS, `annote` in BibTeX, and a column `note` in CSV. BibTeX and CSV files give them back as one note for each item. `N1` in RIS files goes to the field `extra` as before, because it has all kinds of remarks there.
+- **The search index contains the text of a note** and not its tags.
+
+## Found on the way
+
+- **The tree of folders waits while a mouse button is pressed.** Changes of other users replaced its nodes, so a folder that was being dragged at that moment was not moved. The changes appear when the button is released. Widgets that can be dragged or dropped on should not be replaced during a drag.

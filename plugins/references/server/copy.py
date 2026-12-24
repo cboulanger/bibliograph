@@ -21,6 +21,7 @@ from bibliograph.plugin_api import (
     Search,
     ShownCreator,
     SortKey,
+    note_text,
     sort_text,
 )
 
@@ -250,6 +251,16 @@ class Copy:
         self._connection.execute("DELETE FROM references_deleted WHERE kind = 'item' AND key = ?", (key,))
         self._index({key: content})
 
+    def children(self, keys: Sequence[str]) -> list[str]:
+        """The keys of the notes and attachments of items, the oldest first."""
+        return [
+            row["key"]
+            for row in self._connection.execute(
+                f"SELECT key FROM references_items WHERE parent IN {_LIST} AND NOT trashed ORDER BY created, rowid",
+                (json.dumps(list(keys)),),
+            )
+        ]
+
     def count_from(self, before: "Copy") -> None:
         """Mark everything as changed after the last change of `before`, whose place this content takes.
 
@@ -440,7 +451,7 @@ def _pids(content: ItemContent) -> Iterator[str]:
 def _texts(content: ItemContent, names: Mapping[str, str]) -> Iterator[tuple[str, str]]:
     """What can be found of an item, with the place of each text. Names of entities come in addition to printed names."""
     for field, text in content.fields.items():
-        yield f"field:{field}", text
+        yield f"field:{field}", note_text(text) if field == "note" else text
         name = names.get(content.pids.get(field, ""))
         if name and name != text:
             yield f"field:{field}", name

@@ -233,6 +233,31 @@ def test_round_trip_in_all_formats(app: RunningApp, ann: TestClient, format_id: 
         assert after[title]["tags"] == item["tags"]
 
 
+@pytest.mark.parametrize("library", ["local", "remote"])
+def test_notes_in_files(app: RunningApp, ann: TestClient, library: str) -> None:
+    add(
+        ann,
+        library,
+        {"key": "BOOK", "type": "book", "fields": {"title": "With notes"}},
+        {"type": "note", "parent": "BOOK", "fields": {"note": "<p>First &amp; <b>best</b></p><p>= 50 %</p>"}},
+        {"type": "note", "parent": "BOOK", "fields": {"note": "Second"}},
+        {"key": "OTHER", "type": "book", "fields": {"title": "Without"}},
+    )
+    ris = export(ann, library, "ris")
+    assert ris.count("N1  - ") == 2 and "N1  - First & best = 50 %\r\n" in ris
+    for format_id in ("bibtex", "csv"):
+        result = load(app, ann, "second", export(ann, library, format_id), format=format_id)
+        assert (result["imported"], result["problems"]) == (2, [])
+        by_title = items(ann, "second")
+        assert by_title.keys() == {"With notes", "Without"}
+        book = by_title["With notes"]
+        [note] = ann.get(f"{REFERENCES}/second/items/{book['key']}/children").json()
+        for part in ("First &amp; best", "= 50 %", "Second"):
+            assert part in note["fields"]["note"]
+        versions = {item["key"]: item["version"] for item in by_title.values()}
+        ann.post(f"{REFERENCES}/second/deleted-items", json=versions)
+
+
 def test_export_of_a_part(ann: TestClient) -> None:
     add(ann, "local", *({"key": key, "type": "book", "fields": {"title": key}} for key in "ABC"))
     assert export(ann, "local", "ris", items=["C", "A"]).count("TY  - BOOK") == 2

@@ -24,6 +24,7 @@ class api {
    *   `search`, it shows what this search finds, with `trashed`, the trash
    * - `selection`: keys of the selected items
    * - `item`: the item if exactly one is selected, or null, also for a moment while it is loaded
+   * - `children`: `{item, list}`, the notes and attachments of the selected item, or null while they are loaded
    * - `revision`: changes when lists of items have to be loaded again
    */
   static state = bibliograph.declare.state("references", {
@@ -33,6 +34,7 @@ class api {
     query: { check: "Object", init: Object.freeze({}) },
     selection: { check: "Array", init: Object.freeze([]) },
     item: { check: "Object", nullable: true },
+    children: { check: "Object", nullable: true },
     revision: { check: "Integer", init: 0 },
     itemRevision: { check: "Integer", init: 0 },
     refreshes: { check: "Integer", init: 0 }

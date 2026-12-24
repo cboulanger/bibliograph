@@ -68,7 +68,8 @@ class Plugin extends bibliograph.Plugin {
     model.addListener("dataChanged", () => this.#showNumber());
     this.table = new Table(model);
     this.table.addListener("select", event => this.#attempt(() => this.context.call(actions.select, event.getData())));
-    this.editor = new Editor();
+    this.notes = this.#createNotes();
+    this.editor = new Editor(this.notes);
     this.editor.addListener("edited", event => this.#save(this.#draft, event.getData()));
     this.editor.addListener("convert", event => this.#convert(this.#draft, event.getData()));
     const panes = new qx.ui.splitpane.Pane("horizontal").set({ decorator: null });
@@ -193,6 +194,23 @@ class Plugin extends bibliograph.Plugin {
     return item;
   }
 
+  /**
+   * @param {{item: bibliograph.plugins.references.Draft.Item|null}} state
+   * @param {{signal: AbortSignal}} helpers
+   * @returns {Promise<{item: string, list: bibliograph.plugins.references.Notes.Child[]}>|null}
+   */
+  @bibliograph.annotation.loaded(bibliograph.plugins.references.api.state.children, [
+    bibliograph.plugins.references.api.state.item,
+    bibliograph.plugins.references.api.state.revision
+  ])
+  async loadChildren({ item }, { signal }) {
+    if (!item) {
+      return null;
+    }
+    const library = this.context.get(bibliograph.api.state.library);
+    return { item: item.key, list: await this.context.request("list_children", { library, key: item.key }, { signal }) };
+  }
+
   // Showing the state
 
   /**
@@ -279,6 +297,19 @@ class Plugin extends bibliograph.Plugin {
       this.editor.showMessage("");
     }
     this.#showDraft(this.#draft);
+  }
+
+  /**
+   * @param {{children: {item: string, list: bibliograph.plugins.references.Notes.Child[]}|null, editable: boolean}} state
+   */
+  @bibliograph.annotation.observe(
+    bibliograph.plugins.references.api.state.children,
+    bibliograph.plugins.references.api.state.editable
+  )
+  showChildren({ children, editable }) {
+    if (children && children.item === this.#draft?.item.key) {
+      this.notes.show(children.item, children.list, editable);
+    }
   }
 
   /** Lets users link names, if a plugin offers it */
@@ -467,14 +498,45 @@ class Plugin extends bibliograph.Plugin {
 
   /**
    * @param {bibliograph.plugins.references.Draft.Item} item
+   * @param {(value: string) => string} [show] turns a value into the text for a question
    * @returns {bibliograph.plugins.references.Draft}
    */
-  #createDraft(item) {
+  #createDraft(item, show = value => value) {
     const library = this.context.get(bibliograph.api.state.library);
     return new bibliograph.plugins.references.Draft({
       item,
       send: async change => (await this.context.request("save_items", { library, body: [change] }))[0],
-      choose: (part, mine, theirs) => this.#choose(part, mine, theirs)
+      choose: (part, mine, theirs) => this.#choose(part, show(mine), show(theirs))
+    });
+  }
+
+  /**
+   * @returns {bibliograph.plugins.references.Notes}
+   */
+  #createNotes() {
+    const { NoteText } = bibliograph.plugins.references;
+    const save = async changes => {
+      const library = this.context.get(bibliograph.api.state.library);
+      const [result] = await this.context.request("save_items", { library, body: [changes] });
+      if (result.status !== "saved") {
+        throw new Error(result.message);
+      }
+      return result.key;
+    };
+    return new bibliograph.plugins.references.Notes({
+      createDraft: note => this.#createDraft(note, NoteText.toText),
+      save: async (draft, parts) => Boolean(await this.#attempt(() => draft.change(parts).then(() => true))),
+      create: parent => this.#attempt(() => save({ type: "note", parent })),
+      remove: (note, isEmpty) =>
+        this.#attempt(async () => {
+          if (isEmpty || (await this.context.dialogs.confirm(this.tr("Delete this note? This cannot be undone.")))) {
+            const library = this.context.get(bibliograph.api.state.library);
+            const [result] = await this.context.request("delete_items", { library, body: { [note.key]: note.version } });
+            if (result.status !== "saved") {
+              throw new Error(result.message);
+            }
+          }
+        })
     });
   }
 

@@ -1,15 +1,17 @@
 """Tables in CSV format, for spreadsheets.
 
-The first line has the names of the fields, `type`, `tags` and the roles of persons. Persons and tags are separated by
+The first line has the names of the fields, `type`, `tags`, `note` and the roles of persons. Persons and tags are separated by
 semicolons.
 """
 
 import csv
 import io
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 
 from bibliograph.plugin_api import Creator, FileContent, FileFormat, InvalidRequest, Item, ItemChange, Schema
 from pydantic import ValidationError
+
+from .notes import NOTE, join, with_note
 
 SEPARATOR = "; "
 FORMULA = ("=", "+", "-", "@", "\t")
@@ -48,26 +50,30 @@ class Table(FileFormat):
                 cells = {name: _plain(cell) for name, cell in zip(columns, row, strict=False) if name and cell.strip()}
                 if cells:
                     try:
-                        items.append(_read_item(cells, schema, problems, rows.line_num))
+                        note = cells.pop(NOTE, "")
+                        items += with_note(_read_item(cells, schema, problems, rows.line_num), note, schema)
                     except ValidationError as error:
                         problems.append(f"Line {rows.line_num}: {error.errors()[0]['msg']}")
         except csv.Error as error:
             raise InvalidRequest(f"This is no table: {error}") from error
         return FileContent(items=items, problems=problems)
 
-    def write(self, items: Sequence[Item], schema: Schema) -> str:
+    def write(self, items: Sequence[Item], schema: Schema, notes: Mapping[str, Sequence[str]]) -> str:
         """Write all items, with a column for everything that at least one of them has."""
         roles = _in_order((role for info in schema.types.values() for role in info.creators), _roles(items))
         fields = _in_order((name for info in schema.types.values() for name in info.fields), _fields(items))
         output = io.StringIO()
         writer = csv.writer(output)
-        writer.writerow(["type", *roles, *fields, "tags"])
+        last = [NOTE] if notes else []
+        writer.writerow(["type", *roles, *fields, "tags", *last])
         for item in items:
             persons = [
                 SEPARATOR.join(_write_name(creator) for creator in item.creators if creator.role == role)
                 for role in roles
             ]
             cells = [item.type, *persons, *(item.fields.get(field, "") for field in fields), SEPARATOR.join(item.tags)]
+            if notes:
+                cells.append(join(notes.get(item.key, ())))
             writer.writerow([_safe(cell) for cell in cells])
         # The mark at the beginning tells Excel that this is UTF-8
         return f"\ufeff{output.getvalue()}"

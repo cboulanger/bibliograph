@@ -2,7 +2,8 @@
  * The form for one item, built from the schema of the library. Changes are saved when the user leaves a field.
  *
  * Object IDs of the fields are `type`, `creators`, `tags` and `field-<name>`, and `link-field-<name>` below a field with
- * a linked name. The buttons to link names are `choose-field-<name>`.
+ * a linked name. The buttons to link names are `choose-field-<name>`. For `notes`, see
+ * {@link bibliograph.plugins.references.Notes}.
  */
 @qx.decorator.Class({
   name: "bibliograph.plugins.references.Editor",
@@ -37,13 +38,20 @@ class Editor extends qx.ui.container.Composite {
   /** Whether the program is filling in the fields */
   #filling = false;
 
-  constructor() {
+  /**
+   * @param {bibliograph.plugins.references.Notes} notes shown below the form
+   */
+  constructor(notes) {
     super(new qx.ui.layout.VBox());
     this.set({ minWidth: 300 });
     this.#form = new qx.ui.container.Composite(new qx.ui.layout.Grid(8, 6)).set({ padding: 10 });
     this.#form.getLayout().setColumnFlex(1, 1);
     this.#form.getLayout().setColumnMaxWidth(0, 140);
-    this.#scroll = new qx.ui.container.Scroll(this.#form);
+    const content = new qx.ui.container.Composite(new qx.ui.layout.VBox());
+    content.add(this.#form);
+    content.add(notes);
+    this.addOwnedQxObject(notes, "notes");
+    this.#scroll = new qx.ui.container.Scroll(content);
     this.add(this.getQxObject("message"));
     this.add(this.#scroll, { flex: 1 });
     this.#scroll.exclude();
@@ -84,6 +92,7 @@ class Editor extends qx.ui.container.Composite {
   /** Removes the form */
   clear() {
     this.#item = null;
+    this.getQxObject("notes").clear();
     this.#scroll.exclude();
   }
 
@@ -118,6 +127,8 @@ class Editor extends qx.ui.container.Composite {
     this.#showLinks(item);
     this.#scroll.show();
     if (other) {
+      // They are loaded separately
+      this.getQxObject("notes").clear();
       this.#scroll.scrollToY(0);
     }
   }

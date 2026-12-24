@@ -169,6 +169,10 @@ def test_notes_belong_to_items(library: Setup) -> None:
     assert note["status"] == "saved"
     assert [item["key"] for item in library.find()] == ["BOOK"]
     assert [item["key"] for item in library.find(parent="BOOK")] == [note["key"]]
+    [found] = library.ann.get(f"{BASE}/items/BOOK/children").json()
+    assert (found["parent"], found["fields"]) == ("BOOK", {"note": "Text"})
+    [changed] = library.save({"key": note["key"], "version": note["current"]["version"], "fields": {"note": "Other"}})
+    assert (changed["status"], changed["current"]["parent"]) == ("saved", "BOOK")
     library.ann.post(f"{BASE}/deleted-items", json={"BOOK": book["current"]["version"]})
     assert library.ann.get(f"{BASE}/items/{note['key']}").status_code == 404
 
