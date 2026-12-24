@@ -1,0 +1,175 @@
+{
+  "https://pub.orcid.org/v3.0/expanded-search/": {
+    "expanded-result": [
+      {
+        "orcid-id": "0000-0002-1825-0097",
+        "given-names": "Josiah",
+        "family-names": "Carberry",
+        "credit-name": null,
+        "institution-name": [
+          "Brown University"
+        ]
+      }
+    ],
+    "num-found": 1
+  },
+  "https://pub.orcid.org/v3.0/0000-0002-1825-0097/person": {
+    "name": {
+      "given-names": {
+        "value": "Josiah"
+      },
+      "family-name": {
+        "value": "Carberry"
+      },
+      "credit-name": null
+    }
+  },
+  "https://lobid.org/gnd/search": {
+    "totalItems": 1,
+    "member": [
+      {
+        "id": "https://d-nb.info/gnd/118540238",
+        "type": [
+          "AuthorityResource",
+          "Person",
+          "DifferentiatedPerson"
+        ],
+        "preferredName": "Goethe, Johann Wolfgang von",
+        "dateOfBirth": [
+          "1749-08-28"
+        ],
+        "dateOfDeath": [
+          "1832-03-22"
+        ],
+        "professionOrOccupation": [
+          {
+            "id": "https://d-nb.info/gnd/4053309-8",
+            "label": "Schriftsteller"
+          }
+        ],
+        "sameAs": [
+          {
+            "id": "https://orcid.org/0000-0002-1825-0097"
+          },
+          {
+            "id": "https://viaf.org/viaf/24602065"
+          }
+        ]
+      }
+    ]
+  },
+  "https://lobid.org/gnd/118540238.json": {
+    "id": "https://d-nb.info/gnd/118540238",
+    "type": [
+      "AuthorityResource",
+      "Person",
+      "DifferentiatedPerson"
+    ],
+    "preferredName": "Goethe, Johann Wolfgang von",
+    "dateOfBirth": [
+      "1749-08-28"
+    ],
+    "dateOfDeath": [
+      "1832-03-22"
+    ],
+    "professionOrOccupation": [
+      {
+        "id": "https://d-nb.info/gnd/4053309-8",
+        "label": "Schriftsteller"
+      }
+    ],
+    "sameAs": [
+      {
+        "id": "https://orcid.org/0000-0002-1825-0097"
+      },
+      {
+        "id": "https://viaf.org/viaf/24602065"
+      }
+    ]
+  },
+  "https://api.ror.org/v2/organizations": {
+    "number_of_results": 1,
+    "items": [
+      {
+        "id": "https://ror.org/05gq02987",
+        "names": [
+          {
+            "value": "Brown",
+            "types": [
+              "alias"
+            ],
+            "lang": null
+          },
+          {
+            "value": "Brown University",
+            "types": [
+              "ror_display",
+              "label"
+            ],
+            "lang": "en"
+          }
+        ],
+        "locations": [
+          {
+            "geonames_details": {
+              "name": "Providence",
+              "country_name": "United States"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "https://api.ror.org/v2/organizations/05gq02987": {
+    "id": "https://ror.org/05gq02987",
+    "names": [
+      {
+        "value": "Brown",
+        "types": [
+          "alias"
+        ],
+        "lang": null
+      },
+      {
+        "value": "Brown University",
+        "types": [
+          "ror_display",
+          "label"
+        ],
+        "lang": "en"
+      }
+    ],
+    "locations": [
+      {
+        "geonames_details": {
+          "name": "Providence",
+          "country_name": "United States"
+        }
+      }
+    ]
+  },
+  "https://api.crossref.org/journals": {
+    "message": {
+      "items": [
+        {
+          "title": "Journal of Findings",
+          "publisher": "Findings Press",
+          "ISSN": [
+            "0378-5955",
+            "2434-561X"
+          ]
+        }
+      ]
+    }
+  },
+  "https://api.crossref.org/journals/0378-5955": {
+    "message": {
+      "title": "Journal of Findings",
+      "publisher": "Findings Press",
+      "ISSN": [
+        "0378-5955",
+        "2434-561X"
+      ]
+    }
+  }
+}

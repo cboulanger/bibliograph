@@ -137,3 +137,7 @@ msgstr "Andere Fassung behalten"
 #: bibliograph/plugins/references/Plugin.js
 msgid "Keep my version"
 msgstr "Meine Fassung behalten"
+
+#: bibliograph/plugins/references/Editor.js
+msgid "Link this name"
+msgstr "Diesen Namen verknüpfen"

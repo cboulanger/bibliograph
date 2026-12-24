@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from itertools import batched
 
 from bibliograph.plugin_api import (
+    Authorities,
     Changes,
     Creator,
     Database,
@@ -74,6 +75,7 @@ class Content(LibraryContent):
         parse: Callable[[str, Schema], Search | None],
         lock: threading.RLock,
         emit: Callable[[LibraryChanged], None],
+        authorities: Authorities | None,
     ):
         """
         Args:
@@ -84,6 +86,7 @@ class Content(LibraryContent):
             parse: Translates what users enter to search for something
             lock: Held while something is written, the same for all users of the library
             emit: Announces changes
+            authorities: Knows names from authority files
         """
         self._library_id = library_id
         self._database = database
@@ -92,6 +95,7 @@ class Content(LibraryContent):
         self._parse = parse
         self._lock = lock
         self._emit = emit
+        self._authorities = authorities
 
     # Reading
 
@@ -105,12 +109,12 @@ class Content(LibraryContent):
     def find(self, query: ItemQuery) -> ItemPage:
         search = self._parse(query.search, self._schema)
         with self._reading() as copy:
-            return copy.find(query, search)
+            return copy.find(query, search, self._equivalents(query.pid))
 
     def find_keys(self, query: ItemQuery) -> list[str]:
         search = self._parse(query.search, self._schema)
         with self._reading() as copy:
-            return copy.find_keys(query, search)
+            return copy.find_keys(query, search, self._equivalents(query.pid))
 
     def get(self, keys: Sequence[str]) -> list[Item]:
         with self._reading() as copy:
@@ -304,8 +308,33 @@ class Content(LibraryContent):
         with self._lock, self._writing() as copy:
             if not copy.delete_entity(pid):
                 raise NotFound("The library does not know this identifier")
+            self._add_names(copy, [pid])
             version = copy.version()
         self._emit(LibraryChanged(library=self._library_id, version=version, names=True))
+
+    def renew_names(self, pids: Sequence[str]) -> None:
+        """Take over names from the authority files.
+
+        Args:
+            pids: Those that have changed. If it is empty, all for which there is no name yet
+        """
+        with self._reading() as copy:
+            used = copy.pids(pids)
+        if not used:
+            return
+        with self._lock, self._writing() as copy:
+            changed = self._add_names(copy, used)
+            version = copy.version()
+        if changed:
+            self._emit(LibraryChanged(library=self._library_id, version=version, names=True))
+
+    def _add_names(self, copy: Copy, pids: Sequence[str]) -> bool:
+        names = self._authorities.names(pids) if self._authorities and pids else {}
+        changed = [entity.pid for entity in names.values() if copy.put_name(entity)]
+        return bool(changed)
+
+    def _equivalents(self, pid: str | None) -> list[str]:
+        return self._authorities.equivalents(pid) if self._authorities and pid else []
 
     # The other system
 
@@ -318,6 +347,7 @@ class Content(LibraryContent):
             changes = self._remote.changes(since)
             with self._writing() as copy:
                 items, folders = self._apply(copy, changes)
+                self._add_names(copy, copy.pids_of(items))
                 copy.set_remote_version(changes.version)
                 version = copy.version()
         self._announce(version, items, folders)
@@ -373,18 +403,20 @@ class Content(LibraryContent):
         answers = send(self._remote, writes) if self._remote and writes else {}
         failed = {key: answer for key, answer in answers.items() if answer.status is not Status.SAVED}
         accepted = [write for write in writes if write.key not in failed]
+        is_item = any(isinstance(write.new or (write.old and write.old.current), Item) for write in accepted)
         touched: list[str] = []
         with self._writing() as copy:
             version = copy.next_version() if accepted else copy.version()
             for write in accepted:
                 answer = answers.get(write.key)
                 touched += store(copy, write, version, answer.version if answer else write.remote_version)
+            if is_item:
+                self._add_names(copy, copy.pids_of(touched))
         if failed:
             self.refresh()
         with self._reading() as copy:
             current = read(copy, [write.key for write in writes])
         if accepted:
-            is_item = any(isinstance(write.new or (write.old and write.old.current), Item) for write in accepted)
             self._announce(version, touched if is_item else [], [] if is_item else touched)
 
         def result(entry: _Write[T] | WriteResult[T]) -> WriteResult[T]:

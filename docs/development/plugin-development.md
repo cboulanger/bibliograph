@@ -65,6 +65,8 @@ The ID is also the Python module `bibliograph_plugins.<id>` and the qooxdoo name
 
 End-to-end tests reach no service either. The file `tests/web.json` of a plugin contains the answers, by address without parameters.
 
+**Names from authority files:** the interface `Authorities` is provided by the plugin `authorities`, and `references` shows its names. Other plugins get names from the items that `LibraryStore` returns and need not ask it. On the client, plugins that offer another way to find an entry contribute to `points.names` of `references`.
+
 **Services with items to import:** provide `ItemSources`. The plugin `sources` then offers your services in its search and adds the results to a library. Return items with the general names of Zotero's fields, such as `publicationTitle`: `sources` replaces them by those of the type and keeps the rest in `extra`. Add identifiers of persons and journals only if the service supplies them, never by comparing names. The functions `doi_of`, `isbn_of`, `issn_pid`, `orcid_pid` and `gnd_pid` recognize identifiers and write them in the one way that Bibliograph uses. `crossref` is an example.
 
 ### Content of libraries

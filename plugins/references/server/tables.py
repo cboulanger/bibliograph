@@ -89,6 +89,10 @@ SEARCH_STATEMENTS = (
 )
 
 
+# Names from authority files, so that sorting and searching need only this file. They are 0 in `own`
+NAMES_STATEMENT = "ALTER TABLE references_entities ADD COLUMN own INTEGER NOT NULL DEFAULT 1"
+
+
 def create(connection: sqlite3.Connection) -> None:
     """Create all tables."""
     for statement in STATEMENTS:
@@ -99,3 +103,8 @@ def add_search(connection: sqlite3.Connection) -> None:
     """Create the trash and the search index. The index is still empty."""
     for statement in SEARCH_STATEMENTS:
         connection.execute(statement)
+
+
+def add_names(connection: sqlite3.Connection) -> None:
+    """Distinguish names that the library has given from those of authority files."""
+    connection.execute(NAMES_STATEMENT)

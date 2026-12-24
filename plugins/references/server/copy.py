@@ -93,9 +93,15 @@ class Copy:
 
     # Items
 
-    def find(self, query: ItemQuery, search: Search | None) -> ItemPage:
-        """Search and sort items. `search` is the translation of the text in the query."""
-        where, values = self._where(query, search)
+    def find(self, query: ItemQuery, search: Search | None, pids: Sequence[str]) -> ItemPage:
+        """Search and sort items.
+
+        Args:
+            query: What is wanted
+            search: Translation of the text in the query
+            pids: The identifier in the query, and equivalent ones
+        """
+        where, values = self._where(query, search, pids)
         total = self._connection.execute(f"SELECT COUNT(*) FROM references_items items WHERE {where}", values)
         rows = self._connection.execute(
             f"""
@@ -112,15 +118,15 @@ class Copy:
             items=[ItemRow(**row, creators=_summary(creators.get(row["key"], []))) for row in rows],
         )
 
-    def find_keys(self, query: ItemQuery, search: Search | None) -> list[str]:
+    def find_keys(self, query: ItemQuery, search: Search | None, pids: Sequence[str]) -> list[str]:
         """The keys of all items that `find` returns page by page."""
-        where, values = self._where(query, search)
+        where, values = self._where(query, search, pids)
         return [
             row["key"] for row in self._connection.execute(f"SELECT items.key {self._sorted(query, where)}", values)
         ]
 
     @staticmethod
-    def _where(query: ItemQuery, search: Search | None) -> tuple[str, dict[str, str | int | None]]:
+    def _where(query: ItemQuery, search: Search | None, pids: Sequence[str]) -> tuple[str, dict[str, str | int | None]]:
         """The condition for a query, with its values."""
         conditions = ["items.parent IS :parent", "items.trashed = :trashed"]
         values: dict[str, str | int | None] = query.model_dump(mode="json")
@@ -128,8 +134,9 @@ class Copy:
             conditions.append("items.key IN (SELECT item FROM references_folder_items WHERE folder = :folder)")
         if query.pid is not None:
             conditions.append(
-                "items.key IN (SELECT item FROM references_creators WHERE pid = :pid UNION SELECT item FROM references_pids WHERE pid = :pid)"
+                "items.key IN (SELECT item FROM references_creators WHERE pid IN (SELECT value FROM json_each(:pids)) UNION SELECT item FROM references_pids WHERE pid IN (SELECT value FROM json_each(:pids)))"
             )
+            values["pids"] = json.dumps(pids or [query.pid])
         if search is not None:
             conditions.append(condition(search, values))
         return " AND ".join(conditions), values
@@ -272,9 +279,9 @@ class Copy:
     # Entities
 
     def entities(self, kind: EntityKind | None) -> list[Entity]:
-        """What the library knows about names, sorted by name."""
+        """What the library itself knows about names, sorted by name."""
         rows = self._connection.execute(
-            "SELECT pid, kind, name, note FROM references_entities WHERE :kind IS NULL OR kind = :kind ORDER BY sort, note, pid",
+            "SELECT pid, kind, name, note FROM references_entities WHERE own AND (:kind IS NULL OR kind = :kind) ORDER BY sort, note, pid",
             {"kind": kind},
         )
         return [Entity(**row) for row in rows]
@@ -282,14 +289,52 @@ class Copy:
     def put_entity(self, entity: Entity) -> None:
         """Add or replace an entity."""
         self._connection.execute(
-            "INSERT OR REPLACE INTO references_entities (pid, kind, name, note, sort) VALUES (?, ?, ?, ?, ?)",
+            "INSERT OR REPLACE INTO references_entities (pid, kind, name, note, sort, own) VALUES (?, ?, ?, ?, ?, 1)",
             (entity.pid, entity.kind, entity.name, entity.note, sort_text(entity.name)),
         )
         self._index_name(entity.pid)
 
+    def put_name(self, entity: Entity) -> bool:
+        """Keep a name from an authority file, unless the library has its own. Returns whether something has changed."""
+        old = self._connection.execute(
+            "SELECT name, own FROM references_entities WHERE pid = ?", (entity.pid,)
+        ).fetchone()
+        if old and (old["own"] or old["name"] == entity.name):
+            return False
+        self._connection.execute(
+            "INSERT OR REPLACE INTO references_entities (pid, kind, name, note, sort, own) VALUES (?, ?, ?, ?, ?, 0)",
+            (entity.pid, entity.kind, entity.name, entity.note, sort_text(entity.name)),
+        )
+        self._index_name(entity.pid)
+        return True
+
+    def pids(self, among: Sequence[str]) -> list[str]:
+        """Identifiers that occur in items.
+
+        Args:
+            among: Only these. If it is empty, all for which there is no name
+        """
+        condition = (
+            f"pid IN {_LIST}" if among else "pid IS NOT NULL AND pid NOT IN (SELECT pid FROM references_entities)"
+        )
+        wanted = (json.dumps(list(among)),) * 2 if among else ()
+        rows = self._connection.execute(
+            f"SELECT pid FROM references_creators WHERE {condition} UNION SELECT pid FROM references_pids WHERE {condition}",
+            wanted,
+        )
+        return [row["pid"] for row in rows]
+
+    def pids_of(self, keys: Sequence[str]) -> list[str]:
+        """Identifiers in these items for which there is no name."""
+        rows = self._connection.execute(
+            f"SELECT pid FROM (SELECT pid FROM references_creators WHERE pid IS NOT NULL AND item IN {_LIST} UNION SELECT pid FROM references_pids WHERE item IN {_LIST}) WHERE pid NOT IN (SELECT pid FROM references_entities)",
+            (json.dumps(list(keys)),) * 2,
+        )
+        return [row["pid"] for row in rows]
+
     def delete_entity(self, pid: str) -> bool:
-        """Delete an entity and return whether there was one."""
-        found = self._connection.execute("DELETE FROM references_entities WHERE pid = ?", (pid,)).rowcount > 0
+        """Delete an entity of the library and return whether there was one."""
+        found = self._connection.execute("DELETE FROM references_entities WHERE pid = ? AND own", (pid,)).rowcount > 0
         self._index_name(pid)
         return found
 

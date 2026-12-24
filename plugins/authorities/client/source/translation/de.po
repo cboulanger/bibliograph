@@ -1,0 +1,55 @@
+#: bibliograph/plugins/authorities/Plugin.js
+msgid "This library"
+msgstr "Diese Bibliothek"
+
+#: bibliograph/plugins/authorities/Chooser.js
+msgid "Whom or what does “%1” stand for?"
+msgstr "Für wen oder was steht „%1“?"
+
+#: bibliograph/plugins/authorities/Chooser.js
+msgid "Name or identifier"
+msgstr "Name oder Kennung"
+
+#: bibliograph/plugins/authorities/Chooser.js
+msgid "Search"
+msgstr "Suchen"
+
+#: bibliograph/plugins/authorities/Chooser.js
+msgid "Link"
+msgstr "Verknüpfen"
+
+#: bibliograph/plugins/authorities/Chooser.js
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: bibliograph/plugins/authorities/Chooser.js
+msgid "New entry"
+msgstr "Neuer Eintrag"
+
+#: bibliograph/plugins/authorities/Chooser.js
+msgid "Name of the new entry in this library"
+msgstr "Name des neuen Eintrags in dieser Bibliothek"
+
+#: bibliograph/plugins/authorities/Chooser.js
+msgid "Rename"
+msgstr "Umbenennen"
+
+#: bibliograph/plugins/authorities/Chooser.js
+msgid "Which name shall this library show? If you leave it empty, it is the one of the authority file."
+msgstr "Welchen Namen soll diese Bibliothek zeigen? Wenn Sie nichts eingeben, ist es der aus der Normdatei."
+
+#: bibliograph/plugins/authorities/Chooser.js
+msgid "Show all items"
+msgstr "Alle Einträge zeigen"
+
+#: bibliograph/plugins/authorities/Chooser.js
+msgid "Searching …"
+msgstr "Suche läuft …"
+
+#: bibliograph/plugins/authorities/Chooser.js
+msgid "Which one is right?"
+msgstr "Welcher ist der richtige?"
+
+#: bibliograph/plugins/authorities/Chooser.js
+msgid "Nothing was found."
+msgstr "Es wurde nichts gefunden."
