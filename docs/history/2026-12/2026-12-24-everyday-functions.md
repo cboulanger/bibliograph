@@ -1,0 +1,54 @@
+# Everyday functions
+
+Phase 4 of the [modernization spec](https://github.com/cboulanger/bibliograph/issues/336). How to use it: [Content of libraries](../../development/plugin-development.md#content-of-libraries).
+
+## What was built on the server
+
+- **Store:** a search index, and a trash as a property of items.
+- **Plugin `search`:** the query language, search in all libraries, and saved searches.
+- **Plugin `trash`:** moves items into the trash and back, and empties it.
+- **Plugin `clipboard`:** copies items to another library, with notes, attachments, identifiers and their names.
+- **Plugin `import_export`:** reads and writes BibTeX, RIS and CSV.
+
+## Decisions about search
+
+- **The index belongs to the store, the language to the plugin `search`.** The store has to update the index together with the items, and its index is of use to other plugins. A `QueryLanguage` translates what users enter into conditions, so another plugin can offer a different language.
+- **One row in the index for each field, person and tag.** Therefore, `publisher:reclam` works for all fields of all schemas, also those of other systems, without a list of columns.
+- **The index contains printed names and those that belong to identifiers.** Both can be found. If a name changes, the store updates the index of its items at once. The spec has a job for this; it can follow with `authorities.db`, where one name can occur in all libraries.
+- **Words match the beginning of words,** without regard to case and accents. `"…"` finds exact words. Operators are written in capitals, so that titles with "and" or "or" can be entered as they are.
+- **Mistakes are reported,** for example an unknown field, instead of finding nothing.
+- **Search in all libraries reads only the rows it shows.** Each library sorts its own results, and they are merged page by page.
+- **Saved searches belong to a library** and are shared by its users, as in Zotero.
+
+**Test with real data,** as the risk table of the spec asks for: 11,615 different entries from the bibliographies in TeX Live, mostly those of Nelson Beebe, repeated up to 50,000 items. A request, including the sorted rows, took:
+
+| Search | 1 library with 50,000 items | 100 libraries with 500 items each |
+| --- | --- | --- |
+| One word, 1,423 hits | 0.2 s | 0.4 s |
+| Two words, 4,130 hits | 0.5 s | 0.4 s |
+| `the`, 19,542 hits | 0.3 s | 0.4 s |
+| `author:knuth year:1980-1990` | 0.2 s | 0.5 s |
+
+Storing an item takes 0.5 to 0.9 ms, including the index. The index needs SQLite 3.43 or newer.
+
+## Decisions about trash and clipboard
+
+- **`trashed` is a property of an item,** as in Zotero. Notes and attachments follow their item, and folders are kept for the case that it is restored.
+- **Moving to the trash never conflicts** with other changes, because it can be undone. Emptying it does not delete an item that somebody restores at the same moment.
+- **Copying is a job that can be repeated.** The key of a copy follows from the job and the original, so a job that runs again after a restart creates nothing twice.
+- **What the other library has no field for is reported,** not dropped silently.
+
+## Decisions about import and export
+
+- **Printed names are never changed.** The test of phase 4 imports a BibTeX file, edits it, exports it and compares all names. The 11,615 real entries mentioned above also keep all names, and so do names with commas, "and", braces and LaTeX characters.
+- **BibTeX is read by our own parser.** What we need is small, and libraries differ in how they treat names and mistakes. A missing brace damages only one entry.
+- **What our fields cannot hold is kept** in the field `extra` as `tex.<field>: <value>`, as Better BibTeX does for Zotero, and is exported again.
+- **Exported files are UTF-8,** not ASCII with LaTeX commands. All current BibTeX programs can read it.
+- **An import is a job, but reading the file is not.** So mistakes in the file are reported at once. The content stays in memory, because the job queue would store it in its database. After a restart, the user has to import the file again.
+- **Duplicates are not detected.** This comes with the plugin `duplicates` after 4.0.
+- **CSV cells that a spreadsheet would run as a formula** start with an apostrophe, which the import removes.
+- **RIS cannot distinguish** "Smith, Inc." from a family and a given name. BibTeX is the format without losses.
+
+## Not included
+
+- Notes and attachments are not exported.

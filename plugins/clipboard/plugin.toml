@@ -1,0 +1,8 @@
+id = "clipboard"
+name = "Clipboard"
+version = "1.0.0"
+api = 1
+description = "Copies items to other folders and libraries."
+
+[dependencies]
+required = ["references", "folders"]

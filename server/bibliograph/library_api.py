@@ -1,14 +1,18 @@
-"""What the content of a library looks like, and the two interfaces around it.
+"""What the content of a library looks like, and the interfaces around it.
 
 The core does not use this module. It is here because plugins share it, and plugins do not import each other:
 
 - `LibraryStore` gives access to the content of all libraries. The plugin that keeps the content provides it; plugins that
   work with references or folders use it with `context.service(LibraryStore)`.
+- `QueryLanguage` translates what users enter to search for something.
+- `FileFormats` adds formats for import and export.
 - `LibraryProvider` connects libraries whose content belongs to another system, such as Zotero. The store keeps a copy of
   them in the file of the library, so reading, sorting and searching work the same way for all libraries.
 """
 
 import re
+import secrets
+import unicodedata
 from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 from enum import StrEnum
@@ -22,6 +26,21 @@ from bibliograph.libraries import Library
 
 _KEY = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _PID = re.compile(r"[a-z][a-z0-9+.-]{0,30}:[^\s<>\"]{1,400}")
+
+
+KEY_LETTERS = "23456789ABCDEFGHIJKLMNPQRSTUVWXYZ"
+"""Letters of new keys: those of Zotero, which accepts keys that the client has chosen"""
+
+
+def new_key() -> str:
+    """A random key for an item or folder."""
+    return "".join(secrets.choice(KEY_LETTERS) for _ in range(8))
+
+
+def sort_text(text: str) -> str:
+    """The text without case and accents, so that `Ä` comes next to `A`. Searches compare the same texts."""
+    decomposed = unicodedata.normalize("NFKD", text.casefold())
+    return "".join(character for character in decomposed if not unicodedata.combining(character)).strip()
 
 
 def _check_key(value: str) -> str:
@@ -94,6 +113,10 @@ class Schema(BaseModel):
     labels: dict[str, Labels]
     """By language. There is always `en`"""
 
+    def fields_for(self, base: str) -> list[str]:
+        """All fields for something general such as the title, whatever the types call them."""
+        return [name for name, info in self.fields.items() if name == base or info.base == base]
+
     def field_for(self, item_type: str, base: str) -> str | None:
         """The field in which a type keeps the title, the date or another general field."""
         info = self.types.get(item_type)
@@ -137,6 +160,8 @@ class ItemContent(BaseModel):
     creators: list[Creator] = []
     tags: list[str] = []
     folders: list[str] = []
+    trashed: bool = False
+    """The item is in the trash, together with its notes and attachments. It keeps its folders"""
 
 
 class Item(ItemContent):
@@ -172,6 +197,7 @@ class ItemChange(BaseModel):
     """All creators in their order"""
     tags: Annotated[list[ShortText], Field(max_length=1000)] | None = None
     folders: Annotated[list[Key], Field(max_length=1000)] | None = None
+    trashed: bool | None = None
 
 
 class ItemRow(BaseModel):
@@ -209,10 +235,65 @@ class ItemQuery(BaseModel):
     """Only the notes and attachments of this item. Otherwise, these are left out"""
     pid: Pid | None = None
     """Only items that contain this identifier"""
+    trashed: bool = False
+    """Only items in the trash. Otherwise, these are left out"""
+    search: Annotated[str, Field(max_length=1000)] = ""
+    """What to search for, in the language of the `QueryLanguage`"""
     sort: SortKey = SortKey.CREATORS
     descending: bool = False
-    offset: int = Field(0, ge=0)
-    limit: int = Field(100, ge=1, le=1000)
+    offset: int = Field(default=0, ge=0)
+    limit: int = Field(default=100, ge=1, le=1000)
+
+
+# Conditions of a search
+
+
+class Words(BaseModel):
+    """Words that follow each other, without regard to case and accents."""
+
+    text: str
+    exact: bool = False
+    """Whether the last word is complete. Otherwise, it can be the beginning of a word"""
+    places: frozenset[str] | None = None
+    """Where to look: `field:<name>`, `role:<name>` for persons, or `tags`. Null: everywhere"""
+
+
+class Years(BaseModel):
+    """A range of years. Null: no limit at this end."""
+
+    first: str | None
+    last: str | None
+
+
+class Types(BaseModel):
+    """Items of one of these types."""
+
+    types: frozenset[str]
+
+
+class AllOf(BaseModel):
+    """All conditions are true."""
+
+    parts: "list[Search]"
+
+
+class AnyOf(BaseModel):
+    """At least one condition is true."""
+
+    parts: "list[Search]"
+
+
+class NoneOf(BaseModel):
+    """No condition is true."""
+
+    parts: "list[Search]"
+
+
+Search = Words | Years | Types | AllOf | AnyOf | NoneOf
+"""A condition that items fulfil, usually made of others"""
+
+for _model in (AllOf, AnyOf, NoneOf):
+    _model.model_rebuild()
 
 
 class ItemPage(BaseModel):
@@ -327,6 +408,10 @@ class LibraryContent(ABC):
         """Search and sort items."""
 
     @abstractmethod
+    def find_keys(self, query: ItemQuery) -> list[str]:
+        """The keys of all items that `find` would return, in this order. Ignores `offset` and `limit`."""
+
+    @abstractmethod
     def get(self, keys: Sequence[str]) -> list[Item]:
         """Items by their keys, in the same order. Those that do not exist are left out."""
 
@@ -375,12 +460,63 @@ class LibraryContent(ABC):
         """Fetch what has changed in the other system. Does nothing for libraries that have none."""
 
 
+class QueryLanguage(ABC):
+    """Understands what users enter to search for something."""
+
+    @abstractmethod
+    def parse(self, text: str, schema: Schema) -> Search | None:
+        """Translate a search, or return None if the text contains no condition.
+
+        Raises:
+            InvalidRequest: If the text makes no sense, with a message for the user
+        """
+
+
 class LibraryStore(ABC):
     """Gives access to the content of libraries."""
 
     @abstractmethod
     def open(self, library_id: str, user: User) -> LibraryContent:
         """The content of a library, on behalf of a user whose rights were checked before."""
+
+
+class FileContent(BaseModel):
+    """What was found in a file."""
+
+    items: list[ItemChange]
+    """New items without keys. Notes follow the item they belong to, and both have a key then"""
+    problems: list[str] = []
+    """What could not be read, as messages for the user"""
+
+
+class FileFormat(ABC):
+    """A format of files with items."""
+
+    id: str
+    label: str
+    extensions: tuple[str, ...]
+    """Endings of file names, such as `.bib`. The first one is for new files"""
+    media_type: str
+
+    @abstractmethod
+    def recognizes(self, text: str) -> bool:
+        """Whether a text looks like this format, for files with another ending."""
+
+    @abstractmethod
+    def read(self, text: str, schema: Schema) -> FileContent:
+        """Read a file. Mistakes in one place do not stop the rest."""
+
+    @abstractmethod
+    def write(self, items: Sequence[Item], schema: Schema) -> str:
+        """The content of a file with these items. Names are written as printed."""
+
+
+class FileFormats(ABC):
+    """The formats that a plugin adds."""
+
+    @abstractmethod
+    def formats(self) -> Sequence[FileFormat]:
+        """All formats."""
 
 
 class RemoteItem(BaseModel):

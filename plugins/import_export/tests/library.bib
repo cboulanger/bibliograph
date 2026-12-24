@@ -1,0 +1,37 @@
+Text outside of entries is a comment.
+@comment{jabref-meta: x}
+@string{ tug = "TUGboat" }
+@STRING(pub = {M{\"u}ller \& S{\"o}hne})
+
+@article{knuth:1986,
+  author    = "Donald E. Knuth and Ludwig van Beethoven and {World Bank} and others",
+  title     = {The {\TeX}book: {DNA} and $\pi^2$},
+  journal   = tug,
+  volume    = 7, number = {1},
+  pages     = {95--98},
+  month     = apr,
+  year      = 1986,
+  keywords  = {fonts, computer typesetting},
+  note      = {Reprinted 100\% as is},
+  acknowledgement = "Thanks to " # tug,
+  doi       = {10.1000/a_b},
+}
+
+@InCollection{goethe,
+  author    = {von Goethe, Johann Wolfgang and Martin Luther King, Jr. and King, Jr., Martin Luther and {\v{S}}afa{\v{r}}{\'\i}k, P. J.},
+  title     = {Ein M{\"a}rchen},
+  crossref  = {book},
+}
+
+@book{broken, title = {A brace is missing, year = 1900 }
+
+@Book{book,
+  editor    = {{\'E}variste Galois and Barnes, {Smith and Sons, Inc.} and de la Vall{\'e}e Poussin, C.},
+  title     = "Der gro{\ss}e ``Band''",
+  publisher = pub,
+  address   = {K{\o}benhavn},
+  date      = {1808/1810},
+  isbn      = {3-11},
+}
+
+@mastersthesis{thesis, author = {Pl{\'a}ton}, title = {On things}, school = {Universit{\"a}t Z{\"u}rich}, year = {ca. 1920}}

@@ -1,0 +1,115 @@
+import asyncio
+import time
+from pathlib import Path
+from typing import Any
+
+import pytest
+from bibliograph.access import Right
+from bibliograph.config import ROOT
+from bibliograph.testing import RunningApp
+from fastapi.testclient import TestClient
+
+from conftest import StartApp
+
+REFERENCES = "/api/v1/plugins/references/libraries"
+COPIES = "/api/v1/plugins/clipboard/libraries"
+PID = "urn:uuid:1"
+
+Json = dict[str, Any]
+
+
+@pytest.fixture
+def app(start_app: StartApp) -> RunningApp:
+    directories: tuple[Path, ...] = (ROOT / "plugins", ROOT / "tests" / "plugins")
+    app = start_app("simulated_remote", plugin_dirs=directories)
+    project = app.core.access.add_project("books")
+    for library, kind in (("local", "local"), ("second", "local"), ("remote", "remote")):
+        app.core.libraries.add(library, library, kind)
+        app.core.access.set_library(project.id, library)
+    app.core.libraries.add("other", "Other")
+    return app
+
+
+@pytest.fixture
+def ann(app: RunningApp) -> TestClient:
+    user = app.core.access.add_user("ann", "correct horse")
+    app.core.access.set_member(app.core.access.find_project("books").id, user.id, Right.EDIT)
+    return app.login("ann")
+
+
+def copy(app: RunningApp, client: TestClient, source: str, target: str, **more: Any) -> Json:
+    response = client.post(f"{COPIES}/{target}/copies", json={"library": source, **more})
+    assert response.status_code == 200, response.text
+    store = app.core.jobs.manager.store
+    for _ in range(200):
+        job = store.get(response.json()["job"])
+        assert job is not None
+        if job.finished:
+            assert isinstance(job.result, dict), job.error
+            return job.result
+        time.sleep(0.02)
+    raise TimeoutError
+
+
+def items(client: TestClient, library: str) -> list[Json]:
+    rows = client.get(f"{REFERENCES}/{library}/items", params={"sort": "title"}).json()["items"]
+    return [client.get(f"{REFERENCES}/{library}/items/{row['key']}").json() for row in rows]
+
+
+@pytest.mark.parametrize(("source", "target"), [("local", "second"), ("local", "remote"), ("remote", "local")])
+def test_copy_to_another_library(app: RunningApp, ann: TestClient, source: str, target: str) -> None:
+    creators = [{"role": "author", "family": "Smith", "given": "J.", "pid": PID}, {"role": "editor", "family": "Bank"}]
+    book = {"key": "BOOK", "type": "book", "fields": {"title": "A", "publisher": "Reclam"}, "creators": creators}
+    note = {"type": "note", "parent": "BOOK", "fields": {"note": "Text"}}
+    ann.post(f"{REFERENCES}/{source}/items", json=[{**book, "tags": ["x"]}, note])
+    ann.put(f"{REFERENCES}/{source}/entities", json={"pid": PID, "kind": "person", "name": "Smith, Jane"})
+    ann.post(f"/api/v1/plugins/folders/libraries/{target}/folders", json=[{"key": "F", "name": "F"}])
+
+    result = copy(app, ann, source, target, items=["BOOK", "GONE"], folder="F")
+    assert result == {"library": target, "copied": 1, "problems": [], "more_problems": 0}
+    [copied] = items(ann, target)
+    assert copied["fields"] == {"title": "A", "publisher": "Reclam"}
+    assert [(each["family"], each["given"], each["name"]) for each in copied["creators"]] == [
+        ("Smith", "J.", "Smith, Jane"),
+        ("Bank", None, "Bank"),
+    ]
+    assert (copied["tags"], copied["folders"]) == (["x"], ["F"])
+    children = ann.get(f"{REFERENCES}/{target}/items", params={"parent": copied["key"]}).json()
+    assert children["total"] == 1
+
+
+def test_what_does_not_fit(app: RunningApp, ann: TestClient) -> None:
+    changes = [
+        {"key": "BOOK", "type": "book", "fields": {"title": "A", "ISBN": "1"}},
+        {"key": "LAW", "type": "statute", "fields": {"nameOfAct": "B"}},
+    ]
+    ann.post(f"{REFERENCES}/local/items", json=changes)
+    result = copy(app, ann, "local", "remote", items=["BOOK", "LAW"])
+    assert result["copied"] == 1
+    assert result["problems"] == ["A: the library has no fields for ISBN", "B: the library has no type 'statute'"]
+
+
+def test_repeating_the_job_changes_nothing(app: RunningApp, ann: TestClient) -> None:
+    ann.post(f"{REFERENCES}/local/items", json=[{"key": "BOOK", "type": "book", "fields": {"title": "A"}}])
+    copy(app, ann, "local", "second", items=["BOOK"])
+    [copied] = items(ann, "second")
+    manager = app.core.jobs.manager
+    [finished] = manager.store.list()
+
+    class Context:
+        job_id = finished.id
+
+        def report_threadsafe(self, **_: int) -> None:
+            """Nobody is waiting."""
+
+    # As if the server had stopped before the job was marked as done
+    job_type = manager.types["clipboard.copy"]
+    again = asyncio.run(job_type.handler(Context(), job_type.params_model.model_validate(finished.params)))
+    assert again["copied"] == 1
+    assert items(ann, "second") == [copied]
+
+
+def test_rights(app: RunningApp, ann: TestClient) -> None:
+    body = {"library": "other", "items": ["A"]}
+    assert ann.post(f"{COPIES}/local/copies", json=body).status_code == 404
+    assert ann.post(f"{COPIES}/local/copies", json={**body, "library": "local"}).status_code == 400
