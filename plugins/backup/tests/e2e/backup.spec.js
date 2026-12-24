@@ -6,8 +6,8 @@ const BUTTON = "application/toolbar/backup";
 
 test("create and restore a backup", async ({ page }) => {
   await login(page, "mia");
-  await openLibrary(page, "books");
-  await addItems(page, "books", [{ type: "book", fields: { title: "In the backup" } }]);
+  await openLibrary(page, "restored");
+  await addItems(page, "restored", [{ type: "book", fields: { title: "In the backup" } }]);
   await expect(row(page, "In the backup")).toBeVisible();
   await widget(page, BUTTON).click();
   await expect(widget(page, `${WINDOW}/message`)).toHaveText("There are no backups yet.");
@@ -15,7 +15,7 @@ test("create and restore a backup", async ({ page }) => {
   await expect(widget(page, `${WINDOW}/message`)).toHaveText("The backup was created.");
   await widget(page, `${WINDOW}/close`).click();
 
-  await addItems(page, "books", [{ type: "book", fields: { title: "Added later" } }]);
+  await addItems(page, "restored", [{ type: "book", fields: { title: "Added later" } }]);
   await row(page, "Added later").click();
   await widget(page, BUTTON).click();
   await widget(page, `${WINDOW}/list`).getByText("made by hand").click();

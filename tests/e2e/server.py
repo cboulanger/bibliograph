@@ -2,7 +2,8 @@
 
 All users have the password that `helpers.js` uses. Ann and Carl can edit "Books" and "Remote books", which belongs to the
 simulated system in `tests/plugins`. Bob can see these, Ann can also see "Old books", and the administrator can reach no
-library.
+library. Mia manages these two and "Restored books", which nobody else uses: tests run at the same time, and restoring a
+library would remove what another test has just added.
 """
 
 import os
@@ -53,6 +54,10 @@ def main() -> None:
         access.set_member(old_project.id, ann.id, Right.VIEW)
         core.libraries.add("old", "Old books")
         access.set_library(old_project.id, "old")
+        own_project = access.add_project("Project of Mia")
+        access.set_member(own_project.id, mia.id, Right.MANAGE)
+        core.libraries.add("restored", "Restored books")
+        access.set_library(own_project.id, "restored")
         app = create_app(settings)
         # No test depends on services in the internet
         app.state.core.web.answer_with(recorded_answers(settings.plugin_dirs))
