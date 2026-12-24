@@ -11,6 +11,9 @@ class Application extends qx.application.Standalone {
   /** The only URL besides the API description in {@link bibliograph.io.Server}; EventSource needs one */
   static EVENTS_URL = "/api/v1/events";
 
+  /** Where the browser keeps the choice between light and dark, so that it applies before login too */
+  static COLOR_SCHEME = "bibliograph.colorScheme";
+
   /** @type {bibliograph.runtime.Store} */
   #store;
 
@@ -44,6 +47,8 @@ class Application extends qx.application.Standalone {
     if (qx.core.Environment.get("qx.debug")) {
       qx.log.appender.Native;
     }
+    // Before the first widget, so that nothing is drawn twice
+    this.setColorScheme(window.localStorage.getItem(Application.COLOR_SCHEME));
     this.#dialogs = new bibliograph.ui.Dialogs(this);
     this.#server = new bibliograph.io.Server({
       onSecretRequired: details => this.#askForSecret(details),
@@ -115,6 +120,21 @@ class Application extends qx.application.Standalone {
    */
   report(label, error) {
     this.error(`${label}: ${error?.message ?? error}`, error);
+  }
+
+  /**
+   * Chooses the light or the dark version of the theme, also for the next start in this browser
+   *
+   * @param {string|null} choice "light" or "dark"; anything else follows the system
+   */
+  setColorScheme(choice) {
+    const known = ["light", "dark"].includes(choice);
+    qxl.bootlace.ColorScheme.getInstance().setChoice(known ? choice : "system");
+    if (known) {
+      window.localStorage.setItem(Application.COLOR_SCHEME, choice);
+    } else {
+      window.localStorage.removeItem(Application.COLOR_SCHEME);
+    }
   }
 
   /**

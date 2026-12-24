@@ -54,6 +54,14 @@ class CorePlugin extends bibliograph.Plugin {
   }
 
   /**
+   * @param {"system"|"light"|"dark"} choice
+   */
+  @bibliograph.annotation.handles(bibliograph.api.actions.setColorScheme)
+  setColorScheme(choice) {
+    this.#application.setColorScheme(choice);
+  }
+
+  /**
    * The first library is open until the user chooses another one. That one stays open if the list of libraries changes
    *
    * @param {{libraries: Array<{id: string}>}} state

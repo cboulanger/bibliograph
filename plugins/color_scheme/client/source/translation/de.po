@@ -1,0 +1,15 @@
+#: bibliograph/plugins/color_scheme/Plugin.js
+msgid "Colors"
+msgstr "Farben"
+
+#: bibliograph/plugins/color_scheme/Plugin.js
+msgid "As in the operating system"
+msgstr "Wie im Betriebssystem"
+
+#: bibliograph/plugins/color_scheme/Plugin.js
+msgid "Light"
+msgstr "Hell"
+
+#: bibliograph/plugins/color_scheme/Plugin.js
+msgid "Dark"
+msgstr "Dunkel"

@@ -88,7 +88,7 @@ class Plugin extends bibliograph.Plugin {
   @bibliograph.annotation.contributes(bibliograph.api.points.statusbar)
   status() {
     this.number = new qx.ui.basic.Label();
-    const problem = new qx.ui.basic.Label().set({ textColor: "red" });
+    const problem = new qx.ui.basic.Label().set({ textColor: "invalid" });
     this.context.bind(bibliograph.plugins.references.api.state.problem, problem, "value");
     return [
       { id: "references-number", widget: this.number, order: -10 },

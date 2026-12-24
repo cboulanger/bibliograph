@@ -24,6 +24,7 @@ See [Contributing](docs/development/contributing.md), [Plugin development](docs/
 | Directory | Content |
 | --- | --- |
 | `client/` | Core of the qooxdoo application |
+| `themes/` | Theme of the client |
 | `server/` | Core of the FastAPI server |
 | `plugins/` | One directory per feature, with its server and client code |
 | `tests/` | End-to-end tests of the core |
