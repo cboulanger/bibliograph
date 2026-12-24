@@ -1,0 +1,9 @@
+id = "access_admin"
+name = "Administration"
+version = "1.0.0"
+api = 1
+description = "Users, groups, projects and libraries."
+required = true
+
+[dependencies]
+required = ["preferences"]

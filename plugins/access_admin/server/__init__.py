@@ -1,0 +1,389 @@
+"""Administration of users, groups, projects and libraries. Managers of a project can change that project."""
+
+from bibliograph.plugin_api import (
+    LOCAL,
+    Access,
+    ClientEvent,
+    CurrentUser,
+    Forbidden,
+    InvalidRequest,
+    LibraryProvider,
+    NotFound,
+    Permission,
+    Right,
+    User,
+    delete,
+    get,
+    post,
+    put,
+)
+from bibliograph.plugin_api import Plugin as BasePlugin
+from pydantic import BaseModel, Field
+
+ROLES = {"viewer": Right.VIEW, "editor": Right.EDIT, "manager": Right.MANAGE}
+ROLE_NAMES = {right: name for name, right in ROLES.items()}
+
+
+class UserInfo(BaseModel):
+    """A user."""
+
+    id: str
+    username: str
+    name: str
+    email: str
+    is_admin: bool
+    is_active: bool
+    provider: str | None
+    """ID of the plugin that checks the password, null if it is stored here"""
+
+
+class PersonInfo(BaseModel):
+    """A user in a group."""
+
+    username: str
+    name: str
+
+
+class MemberInfo(PersonInfo):
+    """A user in a project."""
+
+    role: str
+
+
+class GroupInfo(BaseModel):
+    """A group."""
+
+    id: str
+    name: str
+    provider: str | None
+    members: list[PersonInfo]
+
+
+class ProjectLibraryInfo(BaseModel):
+    """A library in a project."""
+
+    id: str
+    name: str
+    read_only: bool
+
+
+class ProjectInfo(BaseModel):
+    """A project that the user may change."""
+
+    id: str
+    name: str
+    members: list[MemberInfo]
+    libraries: list[ProjectLibraryInfo]
+
+
+class LibraryInfo(BaseModel):
+    """A library."""
+
+    id: str
+    name: str
+    kind: str
+
+
+class Overview(BaseModel):
+    """Everything that the user may administrate."""
+
+    is_admin: bool
+    users: list[UserInfo] = []
+    """Only for administrators, like groups and kinds"""
+    groups: list[GroupInfo] = []
+    projects: list[ProjectInfo]
+    libraries: list[LibraryInfo]
+    """Those that the user can add to projects"""
+    kinds: list[str] = []
+
+
+class NewUser(BaseModel):
+    """A user to create."""
+
+    username: str = Field(max_length=200)
+    password: str = Field(max_length=1000, repr=False)
+    name: str = Field(default="", max_length=200)
+
+
+class UserChange(BaseModel):
+    """New values for a user."""
+
+    name: str = Field(max_length=200)
+    email: str = Field(default="", max_length=200)
+    is_admin: bool
+    is_active: bool
+
+
+class Password(BaseModel):
+    """A new password."""
+
+    password: str = Field(max_length=1000, repr=False)
+
+
+class OwnPassword(BaseModel):
+    """What a user enters to change the password."""
+
+    old: str = Field(max_length=1000, repr=False)
+    new: str = Field(max_length=1000, repr=False)
+
+
+class Name(BaseModel):
+    """The name of something new, or a new name."""
+
+    name: str = Field(max_length=200)
+
+
+class NewLibrary(BaseModel):
+    """A library to create."""
+
+    id: str
+    name: str = Field(default="", max_length=200)
+    kind: str = LOCAL
+
+
+class Membership(BaseModel):
+    """Whether a user belongs to a group."""
+
+    username: str
+    is_member: bool
+
+
+class Role(BaseModel):
+    """The role of a user in a project."""
+
+    username: str
+    role: str | None
+    """Null removes the user"""
+
+
+class LibraryLink(BaseModel):
+    """Whether a library belongs to a project."""
+
+    library: str
+    is_member: bool = True
+    read_only: bool = False
+
+
+class Created(BaseModel):
+    """ID of something new."""
+
+    id: str
+
+
+class AccessChanged(ClientEvent, name="access_admin.changed"):
+    """Rights may have changed. It tells nothing else, because everybody receives it."""
+
+    def visible_to(self, user: User, access: Access) -> bool:
+        return True
+
+
+class Plugin(BasePlugin):
+    """The server side of the plugin."""
+
+    @get("/overview")
+    def overview(self, user: CurrentUser) -> Overview:
+        """What the user may administrate. Empty for most users."""
+        access = self.context.access
+        projects = [
+            ProjectInfo(
+                id=project.id,
+                name=project.name,
+                members=[
+                    MemberInfo(username=member.user.username, name=member.user.name, role=ROLE_NAMES[member.role])
+                    for member in access.members(project.id)
+                ],
+                libraries=[
+                    ProjectLibraryInfo(id=library.id, name=library.name, read_only=library.read_only)
+                    for library in access.project_libraries(project.id)
+                ],
+            )
+            for project in access.projects()
+            if self._may_manage(user, project.id)
+        ]
+        if not user.is_admin:
+            own = {library.id for library in access.libraries(user) if library.right is Right.MANAGE}
+            return Overview(
+                is_admin=False,
+                projects=projects,
+                libraries=[each for each in self._libraries() if each.id in own] if projects else [],
+            )
+        return Overview(
+            is_admin=True,
+            users=[
+                UserInfo(
+                    id=account.user.id,
+                    username=account.user.username,
+                    name=account.user.name,
+                    email=account.user.email,
+                    is_admin=account.user.is_admin,
+                    is_active=account.is_active,
+                    provider=account.provider,
+                )
+                for account in access.accounts()
+            ],
+            groups=[
+                GroupInfo(
+                    id=group.id,
+                    name=group.name,
+                    provider=group.provider,
+                    members=[PersonInfo(username=member.username, name=member.name) for member in members],
+                )
+                for group, members in access.all_groups()
+            ],
+            projects=projects,
+            libraries=self._libraries(),
+            kinds=[LOCAL, *sorted(provider.kind for provider in self.context.services(LibraryProvider))],
+        )
+
+    def _libraries(self) -> list[LibraryInfo]:
+        return [LibraryInfo(id=each.id, name=each.name, kind=each.kind) for each in self.context.libraries.list()]
+
+    # Users
+
+    @post("/users", Permission.ADMIN)
+    def add_user(self, new: NewUser) -> Created:
+        """Create a user."""
+        user = self.context.access.add_user(new.username, new.password, new.name)
+        self.context.emit(AccessChanged())
+        return Created(id=user.id)
+
+    @put("/users/{user_id}", Permission.ADMIN, status_code=204)
+    def update_user(self, user_id: str, change: UserChange, user: CurrentUser) -> None:
+        """Change a user, or lock the user out."""
+        if user_id == user.id and not (change.is_admin and change.is_active):
+            # So there is always an administrator left
+            raise InvalidRequest("You cannot take away your own rights. Another administrator can do that")
+        access = self.context.access
+        access.update_user(user_id, change.name, change.email, change.is_admin)
+        if change.is_active:
+            access.activate_user(user_id)
+        else:
+            access.deactivate_user(user_id)
+        self.context.emit(AccessChanged())
+
+    @put("/users/{user_id}/password", Permission.ADMIN, status_code=204)
+    def set_password(self, user_id: str, password: Password) -> None:
+        """Give a user a new password."""
+        self.context.access.set_password(user_id, password.password)
+
+    @put("/own-password", status_code=204)
+    def change_own_password(self, passwords: OwnPassword, user: CurrentUser) -> None:
+        """Change the password of the user of this session. All sessions end."""
+        self.context.access.change_password(user, passwords.old, passwords.new)
+
+    # Groups
+
+    @post("/groups", Permission.ADMIN)
+    def add_group(self, new: Name) -> Created:
+        """Create a group."""
+        group = self.context.access.add_group(new.name)
+        self.context.emit(AccessChanged())
+        return Created(id=group.id)
+
+    @put("/groups/{group_id}", Permission.ADMIN, status_code=204)
+    def rename_group(self, group_id: str, change: Name) -> None:
+        """Rename a group."""
+        self.context.access.rename_group(group_id, change.name)
+        self.context.emit(AccessChanged())
+
+    @put("/groups/{group_id}/members", Permission.ADMIN, status_code=204)
+    def set_group_member(self, group_id: str, membership: Membership) -> None:
+        """Add a user to a group, or remove the user."""
+        user = self._find_user(membership.username)
+        self.context.access.set_group_member(group_id, user.id, membership.is_member)
+        self.context.emit(AccessChanged())
+
+    @delete("/groups/{group_id}", Permission.ADMIN, status_code=204)
+    def delete_group(self, group_id: str) -> None:
+        """Delete a group."""
+        self.context.access.delete_group(group_id)
+        self.context.emit(AccessChanged())
+
+    # Projects
+
+    @post("/projects", Permission.ADMIN)
+    def add_project(self, new: Name) -> Created:
+        """Create a project."""
+        project = self.context.access.add_project(new.name)
+        self.context.emit(AccessChanged())
+        return Created(id=project.id)
+
+    @put("/projects/{project_id}", status_code=204)
+    def rename_project(self, project_id: str, change: Name, user: CurrentUser) -> None:
+        """Rename a project."""
+        self._require_manager(user, project_id)
+        self.context.access.rename_project(project_id, change.name)
+        self.context.emit(AccessChanged())
+
+    @delete("/projects/{project_id}", Permission.ADMIN, status_code=204)
+    def delete_project(self, project_id: str) -> None:
+        """Delete a project. Its libraries stay."""
+        self.context.access.delete_project(project_id)
+        self.context.emit(AccessChanged())
+
+    @put("/projects/{project_id}/members", status_code=204)
+    def set_role(self, project_id: str, role: Role, user: CurrentUser) -> None:
+        """Add a user to a project, change the role, or remove the user."""
+        self._require_manager(user, project_id)
+        if role.role is not None and role.role not in ROLES:
+            raise InvalidRequest(f"There is no role '{role.role}'")
+        member = self._find_user(role.username)
+        self.context.access.set_member(project_id, member.id, ROLES[role.role] if role.role else None)
+        self.context.emit(AccessChanged())
+
+    @put("/projects/{project_id}/libraries", status_code=204)
+    def set_library(self, project_id: str, link: LibraryLink, user: CurrentUser) -> None:
+        """Add a library to a project, remove it, or change whether it is read-only there."""
+        self._require_manager(user, project_id)
+        access = self.context.access
+        if not link.is_member:
+            access.remove_library(project_id, link.library)
+        else:
+            if not user.is_admin:
+                # Otherwise a manager could lift the limit "read-only" of a library that belongs to others
+                access.require(user, link.library, Right.MANAGE)
+            access.set_library(project_id, link.library, link.read_only)
+        self.context.emit(AccessChanged())
+
+    # Libraries
+
+    @post("/libraries", Permission.ADMIN)
+    def add_library(self, new: NewLibrary) -> Created:
+        """Create a library. Nobody can reach it until it belongs to a project."""
+        kinds = {LOCAL, *(provider.kind for provider in self.context.services(LibraryProvider))}
+        if new.kind not in kinds:
+            raise InvalidRequest(f"There is no kind of library '{new.kind}'")
+        library = self.context.libraries.add(new.id, new.name, new.kind)
+        self.context.emit(AccessChanged())
+        return Created(id=library.id)
+
+    @put("/libraries/{library_id}", Permission.ADMIN, status_code=204)
+    def rename_library(self, library_id: str, change: Name) -> None:
+        """Rename a library."""
+        self.context.libraries.rename(library_id, change.name)
+        self.context.emit(AccessChanged())
+
+    @delete("/libraries/{library_id}", Permission.ADMIN, status_code=204)
+    def delete_library(self, library_id: str) -> None:
+        """Delete a library with everything in it."""
+        self.context.libraries.delete(library_id)
+        self.context.emit(AccessChanged())
+
+    # Helpers
+
+    def _find_user(self, username: str) -> User:
+        """Also a user who is locked out, who may have to be removed."""
+        wanted = username.strip().casefold()
+        for account in self.context.access.accounts():
+            if account.user.username.casefold() == wanted:
+                return account.user
+        raise NotFound(f"There is no user '{username}'")
+
+    def _may_manage(self, user: User, project_id: str) -> bool:
+        return user.is_admin or self.context.access.project_role(user, project_id) is Right.MANAGE
+
+    def _require_manager(self, user: User, project_id: str) -> None:
+        if not self._may_manage(user, project_id):
+            raise Forbidden("Only managers of the project can do this")
+        if all(project.id != project_id for project in self.context.access.projects()):
+            raise NotFound("There is no such project")

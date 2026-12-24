@@ -36,7 +36,7 @@ Start the server after the first compilation has finished, since it looks for th
 
 ### Users and libraries
 
-There is no user interface for these yet. Create a user and a library with these commands:
+Administrators create users, projects and libraries with the button "Administration" in the application. The first administrator needs a command, and there are commands for the rest too:
 
 ```bash
 cd server

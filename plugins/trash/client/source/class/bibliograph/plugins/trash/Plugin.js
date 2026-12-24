@@ -22,7 +22,11 @@ class Plugin extends bibliograph.Plugin {
       panel.addOwnedQxObject(button, id);
       return button;
     };
-    this.openButton = add("open", { execute: () => this.context.call(actions.show, { trashed: true }) });
+    this.openButton = add("open", {
+      label: this.tr("Trash"),
+      when: { keys: [state.info], test: ({ info }) => Boolean(info) },
+      execute: () => this.context.call(actions.show, { trashed: true })
+    });
     this.restoreButton = add("restore", {
       label: this.tr("Restore"),
       when: { keys: [state.selection, state.editable], test: ({ selection, editable }) => editable && selection.length > 0 },

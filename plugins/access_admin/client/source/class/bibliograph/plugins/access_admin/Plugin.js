@@ -1,0 +1,445 @@
+/**
+ * The client side: a window in which administrators change users, groups, projects and libraries, and managers their own
+ * projects. Changes of roles and members apply at once, names and other text with the button "Save".
+ */
+@qx.decorator.Class({ name: "bibliograph.plugins.access_admin.Plugin" })
+class Plugin extends bibliograph.Plugin {
+  static state = bibliograph.plugins.access_admin.api.state;
+
+  // Interface
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.core.Widget, order: number}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.api.points.toolbar)
+  buttons() {
+    const { Section } = bibliograph.plugins.access_admin;
+    const open = this.context.command({ label: this.tr("Administration"), execute: () => this.window.open() });
+    this.button = new qx.ui.toolbar.Button(null, null, open).set({ visibility: "excluded" });
+    this.window = new qx.ui.window.Window(this.tr("Administration")).set({
+      layout: new qx.ui.layout.Grow(),
+      width: 750,
+      height: 500,
+      showMinimize: false,
+      contentPadding: 10
+    });
+    this.window.addListenerOnce("appear", () => this.window.center());
+    const tabs = new qx.ui.tabview.TabView();
+    this.window.add(tabs);
+    this.projects = new Section(this.tr("Projects"), (details, project) => this.#buildProject(details, project));
+    this.users = new Section(this.tr("Users"), (details, user) => this.#buildUser(details, user));
+    this.groups = new Section(this.tr("Groups"), (details, group) => this.#buildGroup(details, group));
+    this.libraries = new Section(this.tr("Libraries"), (details, library) => this.#buildLibrary(details, library));
+    const sections = { projects: this.projects, users: this.users, groups: this.groups, libraries: this.libraries };
+    for (const [id, section] of Object.entries(sections)) {
+      tabs.add(section);
+      this.window.addOwnedQxObject(section, id);
+    }
+    this.#onExecute(this.projects.getQxObject("add"), () => this.addProject());
+    this.#onExecute(this.users.getQxObject("add"), () => this.addUser());
+    this.#onExecute(this.groups.getQxObject("add"), () => this.addGroup());
+    this.#onExecute(this.libraries.getQxObject("add"), () => this.addLibrary());
+    this.button.addOwnedQxObject(this.window, "window");
+    this.context.onStop(() => this.window.destroy());
+    return [{ id: "access_admin", widget: this.button, order: 90 }];
+  }
+
+  /**
+   * The user's own password, as a part of the settings
+   *
+   * @returns {Array<{id: string, label: string, widget: qx.ui.core.Widget}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.preferences.api.points.sections)
+  passwordSection() {
+    const details = new bibliograph.plugins.access_admin.Details();
+    const old = details.addField("old", this.tr("Old password"), new qx.ui.form.PasswordField());
+    const first = details.addField("new", this.tr("New password"), new qx.ui.form.PasswordField());
+    const second = details.addField("repeated", this.tr("Repeat the new password"), new qx.ui.form.PasswordField());
+    const save = new qx.ui.form.Button(this.tr("Change password"));
+    this.#onExecute(save, async () => {
+      if ((first.getValue() ?? "") !== (second.getValue() ?? "")) {
+        throw new Error(this.tr("The new passwords are not the same").toString());
+      }
+      const body = { old: old.getValue() ?? "", new: first.getValue() ?? "" };
+      await this.context.request("change_own_password", { body });
+      [old, first, second].forEach(field => field.resetValue());
+      await this.context.dialogs.alert(this.tr("The password was changed. Please log in again."));
+      await this.context.call(bibliograph.api.actions.login);
+    });
+    details.addRow([{ id: "save", widget: save }]);
+    return [{ id: "password", label: this.tr("Password"), widget: details }];
+  }
+
+  // State
+
+  /**
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.phase(bibliograph.api.phases.ready)
+  @bibliograph.annotation.on(bibliograph.api.events.connected)
+  async update() {
+    await this.context.call(bibliograph.plugins.access_admin.api.actions.reload);
+  }
+
+  /**
+   * The rights of the user can be different now, so the session is read again
+   *
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.on(bibliograph.plugins.access_admin.api.events.changed)
+  async noticeChange() {
+    await this.context.call(bibliograph.api.actions.login);
+    if (this.context.get(bibliograph.api.state.user)) {
+      await this.update();
+    }
+  }
+
+  /**
+   * @param {{overview: {is_admin: boolean, users: Array<Record<string, unknown>>, groups: Array<Record<string, unknown>>,
+   *   projects: Array<Record<string, unknown>>, libraries: Array<Record<string, unknown>>}|null}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.plugins.access_admin.api.state.overview)
+  show({ overview }) {
+    const mayOpen = Boolean(overview && (overview.is_admin || overview.projects.length));
+    this.button.setVisibility(mayOpen ? "visible" : "excluded");
+    if (!mayOpen) {
+      this.window.close();
+      return;
+    }
+    const isAdmin = overview.is_admin;
+    [this.users, this.groups, this.libraries].forEach(section => section.getButton().setVisibility(isAdmin ? "visible" : "excluded"));
+    this.projects.getQxObject("add").setVisibility(isAdmin ? "visible" : "excluded");
+    const label = entry => ({ ...entry, label: entry.name });
+    // What a project offers to add depends on these lists
+    const [usernames, libraries] = [overview.users.map(({ username }) => username), overview.libraries];
+    this.projects.showEntries(overview.projects.map(project => ({ ...label(project), isAdmin, usernames, all: libraries })));
+    this.groups.showEntries(overview.groups.map(group => ({ ...label(group), usernames })));
+    this.users.showEntries(
+      overview.users.map(user => ({ ...user, label: `${user.name} (${user.username})${user.is_active ? "" : " –"}` }))
+    );
+    this.libraries.showEntries(libraries.map(label));
+  }
+
+  /**
+   * @param {string} operation
+   * @param {Record<string, unknown>} parameters
+   * @returns {Promise<unknown>}
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.access_admin.api.actions.change)
+  change(operation, parameters) {
+    // The event of the server tells about the change
+    return this.context.request(operation, parameters);
+  }
+
+  /**
+   * @param {{set: Function}} helpers
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.access_admin.api.actions.reload)
+  async reload({ set }) {
+    set({ overview: await this.context.request("overview") });
+  }
+
+  // New entries
+
+  /**
+   * @returns {Promise<void>}
+   */
+  async addProject() {
+    const name = await this.context.dialogs.prompt(this.tr("Name of the new project"));
+    if (name) {
+      this.projects.select((await this.#change("add_project", { body: { name } })).id);
+    }
+  }
+
+  /**
+   * @returns {Promise<void>}
+   */
+  async addGroup() {
+    const name = await this.context.dialogs.prompt(this.tr("Name of the new group"));
+    if (name) {
+      this.groups.select((await this.#change("add_group", { body: { name } })).id);
+    }
+  }
+
+  /**
+   * @returns {Promise<void>}
+   */
+  async addUser() {
+    const username = await this.context.dialogs.prompt(this.tr("Login name of the new user"));
+    const password = username && (await this.#askForPassword());
+    if (password) {
+      this.users.select((await this.#change("add_user", { body: { username, password } })).id);
+    }
+  }
+
+  /**
+   * @returns {Promise<void>}
+   */
+  async addLibrary() {
+    const name = await this.context.dialogs.prompt(this.tr("Name of the new library"));
+    if (!name) {
+      return;
+    }
+    // Accents are separate characters after `normalize`, so that they can be left out
+    const letters = [...name.normalize("NFD").toLowerCase()].filter(letter => /[a-z0-9 _-]/.test(letter)).join("");
+    const value = letters.split(" ").filter(Boolean).join("-").slice(0, 64);
+    const id = await this.context.dialogs.prompt(
+      this.tr("Permanent ID of the library: lower-case letters, digits, “-” and “_”"),
+      { value }
+    );
+    if (!id) {
+      return;
+    }
+    const { kinds } = this.context.get(bibliograph.plugins.access_admin.api.state.overview);
+    const kind =
+      kinds.length < 2 ?
+        kinds[0] :
+        await this.context.dialogs.choose(
+          this.tr("Where should the content of the library be kept? This cannot be changed later."),
+          kinds.toReversed().map(each => ({ id: each, label: this.#kindLabel(each) }))
+        );
+    this.libraries.select((await this.#change("add_library", { body: { id, name, kind } })).id);
+  }
+
+  // Fields
+
+  /**
+   * @param {bibliograph.plugins.access_admin.Details} details
+   * @param {{id: string, name: string, username: string, email: string, is_admin: boolean, is_active: boolean,
+   *   provider: string|null}} user
+   */
+  #buildUser(details, user) {
+    details.addField("username", this.tr("Login name"), new qx.ui.basic.Label(user.username).set({ selectable: true }));
+    const name = details.addField("name", this.tr("Name"), new qx.ui.form.TextField(user.name));
+    const email = details.addField("email", this.tr("Email"), new qx.ui.form.TextField(user.email));
+    const isAdmin = details.addField("is_admin", this.tr("Administrator"), new qx.ui.form.CheckBox());
+    const isActive = details.addField("is_active", this.tr("May log in"), new qx.ui.form.CheckBox());
+    isAdmin.setValue(user.is_admin);
+    isActive.setValue(user.is_active);
+    const save = this.#button(this.tr("Save"), () => {
+      const body = {
+        name: name.getValue() ?? "",
+        email: email.getValue() ?? "",
+        is_admin: isAdmin.getValue(),
+        is_active: isActive.getValue()
+      };
+      return this.#change("update_user", { user_id: user.id, body });
+    });
+    const password = this.#button(this.tr("New password …"), async () => {
+      const value = await this.#askForPassword();
+      if (value) {
+        await this.#change("set_password", { user_id: user.id, body: { password: value } });
+      }
+    });
+    details.addRow([{ id: "save", widget: save }, ...(user.provider ? [] : [{ id: "password", widget: password }])]);
+    if (user.provider) {
+      details.addHeading(this.tr("Name, email and password come from another system."));
+    }
+  }
+
+  /**
+   * @param {bibliograph.plugins.access_admin.Details} details
+   * @param {{id: string, name: string, provider: string|null, members: Array<{username: string, name: string}>,
+   *   usernames: string[]}} group
+   */
+  #buildGroup(details, group) {
+    const { id, provider, members, usernames } = group;
+    const setMember = (username, isMember) =>
+      this.#change("set_group_member", { group_id: id, body: { username, is_member: isMember } });
+    if (provider) {
+      details.addHeading(this.tr("This group is kept up to date by another system."));
+    } else {
+      this.#addName(details, group, "rename_group", { group_id: id });
+    }
+    details.addHeading(this.tr("Members"));
+    members.forEach(({ username, name }) => {
+      const remove = this.#button(this.tr("Remove"), () => setMember(username, false));
+      const label = new qx.ui.basic.Label(`${name} (${username})`).set({ width: 200 });
+      details.addRow([{ widget: label }, ...(provider ? [] : [{ id: `remove-${username}`, widget: remove }])]);
+    });
+    if (!provider) {
+      this.#addChooser(details, usernames, username => setMember(username, true));
+      const remove = async () => {
+        if (await this.context.dialogs.confirm(this.tr("Delete the group “%1”?", group.name))) {
+          await this.#change("delete_group", { group_id: id });
+        }
+      };
+      details.addRow([{ id: "delete", widget: this.#button(this.tr("Delete group"), remove) }]);
+    }
+  }
+
+  /**
+   * @param {bibliograph.plugins.access_admin.Details} details
+   * @param {{id: string, name: string, members: Array<{username: string, name: string, role: string}>,
+   *   libraries: Array<{id: string, name: string, read_only: boolean}>, isAdmin: boolean, usernames: string[],
+   *   all: Array<{id: string, name: string}>}} project
+   */
+  #buildProject(details, project) {
+    const { id, members, libraries, isAdmin, usernames, all } = project;
+    const setRole = (username, role) => this.#change("set_role", { project_id: id, body: { username, role } });
+    const setLibrary = body => this.#change("set_library", { project_id: id, body });
+    this.#addName(details, project, "rename_project", { project_id: id });
+
+    details.addHeading(this.tr("Members"));
+    members.forEach(({ username, name, role }) => {
+      const roles = new qx.ui.form.SelectBox().set({ width: 120 });
+      const labels = { viewer: this.tr("Viewer"), editor: this.tr("Editor"), manager: this.tr("Manager") };
+      Object.entries(labels).forEach(([value, label]) => roles.add(new qx.ui.form.ListItem(label, null, value)));
+      roles.setModelSelection([role]);
+      roles.addListener("changeSelection", event => this.#attempt(() => setRole(username, event.getData()[0].getModel()), this.projects));
+      details.addRow([
+        { widget: new qx.ui.basic.Label(`${name} (${username})`).set({ width: 200 }) },
+        { id: `role-${username}`, widget: roles },
+        { id: `remove-${username}`, widget: this.#button(this.tr("Remove"), () => setRole(username, null)) }
+      ]);
+    });
+    this.#addChooser(details, usernames, username => setRole(username, "viewer"));
+
+    details.addHeading(this.tr("Libraries"));
+    libraries.forEach(library => {
+      const readOnly = new qx.ui.form.CheckBox(this.tr("Read-only")).set({ value: library.read_only });
+      readOnly.addListener("changeValue", event =>
+        this.#attempt(() => setLibrary({ library: library.id, read_only: event.getData() }), this.projects)
+      );
+      const remove = this.#button(this.tr("Remove"), () => setLibrary({ library: library.id, is_member: false }));
+      details.addRow([
+        { widget: new qx.ui.basic.Label(library.name).set({ width: 200 }) },
+        { id: `read-only-${library.id}`, widget: readOnly },
+        { id: `remove-library-${library.id}`, widget: remove }
+      ]);
+    });
+    const others = all.filter(library => !libraries.some(present => present.id === library.id));
+    if (others.length) {
+      const chooser = new qx.ui.form.SelectBox().set({ width: 200 });
+      others.forEach(library => chooser.add(new qx.ui.form.ListItem(library.name, null, library.id)));
+      const add = this.#button(this.tr("Add"), () => setLibrary({ library: chooser.getSelection()[0].getModel() }));
+      details.addRow([{ id: "library", widget: chooser }, { id: "add-library", widget: add }]);
+    }
+    if (isAdmin) {
+      const remove = async () => {
+        const question = this.tr("Delete the project “%1”? Its libraries stay, but the members may not reach them any more.", project.name);
+        if (await this.context.dialogs.confirm(question)) {
+          await this.#change("delete_project", { project_id: id });
+        }
+      };
+      details.addHeading("");
+      details.addRow([{ id: "delete", widget: this.#button(this.tr("Delete project"), remove) }]);
+    }
+  }
+
+  /**
+   * @param {bibliograph.plugins.access_admin.Details} details
+   * @param {{id: string, name: string, kind: string}} library
+   */
+  #buildLibrary(details, library) {
+    const { id, kind } = library;
+    details.addField("id", this.tr("ID"), new qx.ui.basic.Label(id).set({ selectable: true }));
+    details.addField("kind", this.tr("Content"), new qx.ui.basic.Label(this.#kindLabel(kind)));
+    this.#addName(details, library, "rename_library", { library_id: id });
+    const remove = async () => {
+      const question = this.tr("This deletes the library “%1” with everything in it, and cannot be undone. Enter the ID of the library to confirm.", library.name);
+      const answer = await this.context.dialogs.prompt(question);
+      if (answer === id) {
+        await this.#change("delete_library", { library_id: id });
+      } else if (answer !== null) {
+        throw new Error(this.tr("This is not the ID of the library. Nothing was deleted.").toString());
+      }
+    };
+    details.addHeading("");
+    details.addRow([{ id: "delete", widget: this.#button(this.tr("Delete library …"), remove) }]);
+  }
+
+  // Helpers
+
+  /**
+   * Adds a field for the name with a button to save it
+   *
+   * @param {bibliograph.plugins.access_admin.Details} details
+   * @param {{name: string}} entry
+   * @param {string} operation
+   * @param {Record<string, string>} parameters
+   */
+  #addName(details, entry, operation, parameters) {
+    const name = new qx.ui.form.TextField(entry.name).set({ width: 250 });
+    const save = this.#button(this.tr("Save"), () =>
+      this.#change(operation, { ...parameters, body: { name: name.getValue() ?? "" } })
+    );
+    details.addRow([{ id: "name", widget: name }, { id: "save", widget: save }], this.tr("Name"));
+  }
+
+  /**
+   * Adds a field for a login name with a button to add that user
+   *
+   * @param {bibliograph.plugins.access_admin.Details} details
+   * @param {string[]} usernames suggestions
+   * @param {(username: string) => Promise<unknown>} run
+   */
+  #addChooser(details, usernames, run) {
+    const field = new qx.ui.form.ComboBox().set({ width: 200, placeholder: this.tr("Login name") });
+    usernames.forEach(username => field.add(new qx.ui.form.ListItem(username)));
+    const add = this.#button(this.tr("Add"), () => run(field.getValue() ?? ""));
+    details.addRow([{ id: "username", widget: field }, { id: "add-user", widget: add }]);
+  }
+
+  /**
+   * @param {string} kind
+   * @returns {string}
+   */
+  #kindLabel(kind) {
+    return kind === "local" ? this.tr("In Bibliograph") : kind;
+  }
+
+  /**
+   * @returns {Promise<string|null>}
+   */
+  #askForPassword() {
+    return this.context.dialogs.prompt(this.tr("New password, at least 8 characters"), { password: true });
+  }
+
+  /**
+   * @param {string} operation
+   * @param {Record<string, unknown>} parameters
+   * @returns {Promise<{id: string}|null>}
+   */
+  #change(operation, parameters) {
+    return this.context.call(bibliograph.plugins.access_admin.api.actions.change, operation, parameters);
+  }
+
+  /**
+   * @param {string} label
+   * @param {() => unknown} execute
+   * @returns {qx.ui.form.Button}
+   */
+  #button(label, execute) {
+    const button = new qx.ui.form.Button(label);
+    this.#onExecute(button, execute);
+    return button;
+  }
+
+  /**
+   * @param {qx.ui.form.Button} button
+   * @param {() => unknown} execute may be asynchronous. Errors are shown
+   */
+  #onExecute(button, execute) {
+    button.addListener("execute", () => this.#attempt(execute));
+  }
+
+  /**
+   * Runs something that the user has started, and shows errors
+   *
+   * @param {() => unknown} run
+   * @param {bibliograph.plugins.access_admin.Section} [section] shows again what is stored if there was an error
+   * @returns {Promise<void>}
+   */
+  async #attempt(run, section) {
+    try {
+      await run();
+    } catch (error) {
+      if (!this.context.signal.aborted) {
+        section?.rebuild();
+        await this.context.dialogs.alert(error.message);
+      }
+    }
+  }
+}

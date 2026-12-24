@@ -103,12 +103,18 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 
 **Server calls:** `context.request("list_notes", { library })` calls the method `list_notes` of the server plugin. Never write URLs.
 
-**Other helpers of the context:** `get()`, `call()`, `emit()`, `collect()`, `watch()`, `bind()`, `command()`, `dialogs`, `signal` and `onStop()`. Everything added through the context or an annotation disappears when the plugin stops.
+**Other helpers of the context:** `waitForJob()`, `get()`, `call()`, `emit()`, `collect()`, `watch()`, `bind()`, `command()`, `dialogs`, `signal` and `onStop()`. Everything added through the context or an annotation disappears when the plugin stops.
 
 - `command({ label, execute, right, when })` creates a command that is enabled only if the user has the right to the open library. `when: { keys, test }` adds a condition: `test` receives the values of these state keys.
 - `dialogs` has `alert()`, `confirm()`, `prompt()` and `choose()`. The last one shows a button for each answer, with the object ID `application/dialog/choice-<id>`.
 
 **Limits of the compiler:** do not collect the rest of an object in a pattern (`const { a, ...rest } = b`). Babel then declares a global variable, and two such files break each other. Also avoid nested patterns with default values in declarations.
+
+### Settings of the user
+
+A plugin that requires `preferences` adds settings to the window with a contribution to `bibliograph.plugins.preferences.api.points.settings`: `{ id: "sample.compact", label, kind: "boolean", init: false }`. The state `values` of the same class contains what the user has changed; if a setting is missing there, its default applies. The action `set(values)` also stores values without a contribution, for example the width of a column. `sections` adds a tab with a widget of its own.
+
+Settings for the whole installation are stored on the server with `self.context.settings`.
 
 ### Waiting for jobs
 

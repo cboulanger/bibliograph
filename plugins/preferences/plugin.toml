@@ -1,0 +1,6 @@
+id = "preferences"
+name = "Preferences"
+version = "1.0.0"
+api = 1
+description = "Settings of each user, also for other plugins."
+required = true
