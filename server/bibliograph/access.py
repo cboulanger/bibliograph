@@ -49,6 +49,33 @@ class User:
 
 
 @dataclass(frozen=True)
+class Account:
+    """What administrators see of a user, who can be locked out."""
+
+    user: User
+    is_active: bool
+    provider: str | None
+    """ID of the plugin that checks the password, None if the password is stored here"""
+
+
+@dataclass(frozen=True)
+class Member:
+    """A user in a project."""
+
+    user: User
+    role: Right
+
+
+@dataclass(frozen=True)
+class ProjectLibrary:
+    """A library in a project."""
+
+    id: str
+    name: str
+    read_only: bool
+
+
+@dataclass(frozen=True)
 class Project:
     """A project: its members get access to its libraries."""
 
@@ -62,6 +89,8 @@ class Group:
 
     id: str
     name: str
+    provider: str | None = None
+    """ID of the plugin that keeps the members up to date, None if they are entered by hand"""
 
 
 @dataclass(frozen=True)
@@ -299,6 +328,22 @@ class Access:
             rows = connection.execute("SELECT * FROM users WHERE is_active ORDER BY name COLLATE NOCASE").fetchall()
         return [_user(row) for row in rows]
 
+    def accounts(self) -> list[Account]:
+        """All users, including those who are locked out, sorted by name."""
+        with self._database.read() as connection:
+            rows = connection.execute("SELECT * FROM users ORDER BY name COLLATE NOCASE").fetchall()
+        return [Account(_user(row), bool(row["is_active"]), row["provider"]) for row in rows]
+
+    def update_user(self, user_id: str, name: str, email: str, is_admin: bool) -> None:
+        """Change what is known about a user."""
+        with self._database.write() as connection:
+            changed = connection.execute(
+                "UPDATE users SET name = ?, email = ?, is_admin = ? WHERE id = ?",
+                (_name(name), email.strip(), is_admin, user_id),
+            )
+            if not changed.rowcount:
+                raise NotFound("There is no such user")
+
     def find_user(self, username: str) -> User:
         """The active user with this login name."""
         with self._database.read() as connection:
@@ -333,6 +378,25 @@ class Access:
                 raise NotFound("There is no such user, or their password is kept elsewhere")
             connection.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
 
+    def change_password(self, user: User, old: str, new: str) -> None:
+        """Change the password at the wish of the user, who has to know the old one. This ends all their sessions."""
+        key = f"password {user.id}"
+        self._limit.check(key)
+        with self._database.read() as connection:
+            row = connection.execute("SELECT password_hash FROM users WHERE id = ?", (user.id,)).fetchone()
+        if row is None or row["password_hash"] is None:
+            raise InvalidRequest("Your password is not kept in Bibliograph")
+        if not verify_password(old, row["password_hash"]):
+            self._limit.failed(key)
+            raise InvalidRequest("The old password is wrong")
+        self._limit.succeeded(key)
+        self.set_password(user.id, new)
+
+    def activate_user(self, user_id: str) -> None:
+        """Let a user in again."""
+        with self._database.write() as connection:
+            connection.execute("UPDATE users SET is_active = 1 WHERE id = ?", (user_id,))
+
     def deactivate_user(self, user_id: str) -> None:
         """Lock a user out. The record stays, because other data may refer to it."""
         with self._database.write() as connection:
@@ -345,10 +409,25 @@ class Access:
         """The groups of a user, sorted by name."""
         with self._database.read() as connection:
             rows = connection.execute(
-                "SELECT groups.id, name FROM groups JOIN group_members ON group_id = groups.id WHERE user_id = ? ORDER BY name",
+                "SELECT groups.id, name, provider FROM groups JOIN group_members ON group_id = groups.id WHERE user_id = ? ORDER BY name",
                 (user.id,),
             ).fetchall()
-        return [Group(row["id"], row["name"]) for row in rows]
+        return [Group(row["id"], row["name"], row["provider"]) for row in rows]
+
+    def all_groups(self) -> list[tuple[Group, list[User]]]:
+        """All groups with their members, sorted by name."""
+        with self._database.read() as connection:
+            groups = connection.execute("SELECT * FROM groups ORDER BY name COLLATE NOCASE").fetchall()
+            members = connection.execute(
+                "SELECT group_id, users.* FROM group_members JOIN users ON users.id = user_id ORDER BY name COLLATE NOCASE"
+            ).fetchall()
+        return [
+            (
+                Group(group["id"], group["name"], group["provider"]),
+                [_user(row) for row in members if row["group_id"] == group["id"]],
+            )
+            for group in groups
+        ]
 
     def add_group(self, name: str, user_ids: Sequence[str] = ()) -> Group:
         """Create a group whose members are entered by hand."""
@@ -362,6 +441,36 @@ class Access:
             )
             connection.executemany("INSERT INTO group_members VALUES (?, ?)", [(group.id, user) for user in user_ids])
         return group
+
+    def rename_group(self, group_id: str, name: str) -> None:
+        """Rename a group whose members are entered by hand."""
+        with self._database.write() as connection:
+            _own_group(connection, group_id)
+            _insert(
+                connection,
+                "UPDATE groups SET name = ? WHERE id = ?",
+                (_name(name), group_id),
+                f"There is already a group '{name}'",
+            )
+
+    def set_group_member(self, group_id: str, user_id: str, is_member: bool) -> None:
+        """Add a user to a group whose members are entered by hand, or remove the user from it."""
+        with self._database.write() as connection:
+            _own_group(connection, group_id)
+            if is_member:
+                _link(
+                    connection,
+                    "INSERT INTO group_members VALUES (?, ?) ON CONFLICT (group_id, user_id) DO NOTHING",
+                    (group_id, user_id),
+                )
+            else:
+                connection.execute("DELETE FROM group_members WHERE group_id = ? AND user_id = ?", (group_id, user_id))
+
+    def delete_group(self, group_id: str) -> None:
+        """Delete a group whose members are entered by hand."""
+        with self._database.write() as connection:
+            _own_group(connection, group_id)
+            connection.execute("DELETE FROM groups WHERE id = ?", (group_id,))
 
     # Projects
 
@@ -389,6 +498,36 @@ class Access:
                 f"There is already a project '{name}'",
             )
         return project
+
+    def rename_project(self, project_id: str, name: str) -> None:
+        """Rename a project."""
+        with self._database.write() as connection:
+            _insert(
+                connection,
+                "UPDATE projects SET name = ? WHERE id = ?",
+                (_name(name), project_id),
+                f"There is already a project '{name}'",
+            )
+
+    def members(self, project_id: str) -> list[Member]:
+        """The members of a project, sorted by name."""
+        with self._database.read() as connection:
+            rows = connection.execute(
+                "SELECT users.*, role FROM project_members JOIN users ON users.id = user_id "
+                "WHERE project_id = ? ORDER BY name COLLATE NOCASE",
+                (project_id,),
+            ).fetchall()
+        return [Member(_user(row), Right(row["role"])) for row in rows]
+
+    def project_libraries(self, project_id: str) -> list[ProjectLibrary]:
+        """The libraries of a project, sorted by name."""
+        with self._database.read() as connection:
+            rows = connection.execute(
+                "SELECT id, name, read_only FROM project_libraries JOIN libraries ON libraries.id = library_id "
+                "WHERE project_id = ? ORDER BY name COLLATE NOCASE",
+                (project_id,),
+            ).fetchall()
+        return [ProjectLibrary(row["id"], row["name"], bool(row["read_only"])) for row in rows]
 
     def delete_project(self, project_id: str) -> None:
         """Delete a project. Its libraries stay, but nobody can reach them through it any more."""
@@ -444,6 +583,14 @@ class Access:
 
 def _user(row: sqlite3.Row) -> User:
     return User(row["id"], row["username"], row["name"], row["email"], bool(row["is_admin"]))
+
+
+def _own_group(connection: sqlite3.Connection, group_id: str) -> None:
+    row = connection.execute("SELECT provider FROM groups WHERE id = ?", (group_id,)).fetchone()
+    if row is None:
+        raise NotFound("There is no such group")
+    if row["provider"] is not None:
+        raise Conflict("This group is kept up to date by another system")
 
 
 def _new_id() -> str:

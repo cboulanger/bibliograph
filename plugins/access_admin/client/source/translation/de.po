@@ -1,0 +1,183 @@
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Administration"
+msgstr "Verwaltung"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Projects"
+msgstr "Projekte"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Users"
+msgstr "Benutzer"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Groups"
+msgstr "Gruppen"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Libraries"
+msgstr "Bibliotheken"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Old password"
+msgstr "Altes Passwort"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "New password"
+msgstr "Neues Passwort"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Repeat the new password"
+msgstr "Neues Passwort wiederholen"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Change password"
+msgstr "Passwort ändern"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "The new passwords are not the same"
+msgstr "Die neuen Passwörter sind nicht gleich"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "The password was changed. Please log in again."
+msgstr "Das Passwort wurde geändert. Bitte melden Sie sich neu an."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Password"
+msgstr "Passwort"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Name of the new project"
+msgstr "Name des neuen Projekts"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Name of the new group"
+msgstr "Name der neuen Gruppe"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Login name of the new user"
+msgstr "Anmeldename des neuen Benutzers"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Name of the new library"
+msgstr "Name der neuen Bibliothek"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Permanent ID of the library: lower-case letters, digits, “-” and “_”"
+msgstr "Dauerhafte ID der Bibliothek: Kleinbuchstaben, Ziffern, „-“ und „_“"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Where should the content of the library be kept? This cannot be changed later."
+msgstr "Wo soll der Inhalt der Bibliothek liegen? Das kann später nicht geändert werden."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Login name"
+msgstr "Anmeldename"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Name"
+msgstr "Name"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Email"
+msgstr "E-Mail"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Administrator"
+msgstr "Administration"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "May log in"
+msgstr "Darf sich anmelden"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Save"
+msgstr "Speichern"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "New password …"
+msgstr "Neues Passwort …"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Name, email and password come from another system."
+msgstr "Name, E-Mail und Passwort stammen aus einem anderen System."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "This group is kept up to date by another system."
+msgstr "Diese Gruppe wird von einem anderen System aktuell gehalten."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Members"
+msgstr "Mitglieder"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Remove"
+msgstr "Entfernen"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Delete the group “%1”?"
+msgstr "Die Gruppe „%1“ löschen?"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Delete group"
+msgstr "Gruppe löschen"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Viewer"
+msgstr "Lesen"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Editor"
+msgstr "Bearbeiten"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Manager"
+msgstr "Verwalten"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Read-only"
+msgstr "Nur lesen"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Delete the project “%1”? Its libraries stay, but the members may not reach them any more."
+msgstr "Das Projekt „%1“ löschen? Seine Bibliotheken bleiben, aber die Mitglieder erreichen sie vielleicht nicht mehr."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Delete project"
+msgstr "Projekt löschen"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "ID"
+msgstr "ID"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Content"
+msgstr "Inhalt"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "This deletes the library “%1” with everything in it, and cannot be undone. Enter the ID of the library to confirm."
+msgstr "Dies löscht die Bibliothek „%1“ mit ihrem gesamten Inhalt und kann nicht rückgängig gemacht werden. Geben Sie zur Bestätigung die ID der Bibliothek ein."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "This is not the ID of the library. Nothing was deleted."
+msgstr "Das ist nicht die ID der Bibliothek. Es wurde nichts gelöscht."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Delete library …"
+msgstr "Bibliothek löschen …"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "In Bibliograph"
+msgstr "In Bibliograph"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "New password, at least 8 characters"
+msgstr "Neues Passwort, mindestens 8 Zeichen"
+
+#: bibliograph/plugins/access_admin/Section.js
+msgid "New …"
+msgstr "Neu …"

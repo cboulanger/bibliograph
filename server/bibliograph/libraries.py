@@ -83,6 +83,18 @@ class Libraries:
         self.open(library_id)
         return library
 
+    def rename(self, library_id: str, name: str) -> None:
+        """Change the name that the users see."""
+        if not name.strip():
+            raise InvalidRequest("The name is empty")
+        with self._database.write() as connection:
+            try:
+                changed = connection.execute("UPDATE libraries SET name = ? WHERE id = ?", (name.strip(), library_id))
+            except sqlite3.IntegrityError as error:
+                raise Conflict("There is already a library with this name") from error
+            if not changed.rowcount:
+                raise NotFound("There is no such library")
+
     def open(self, library_id: str) -> Database:
         """The file of a library, updated to the versions of the active plugins.
 

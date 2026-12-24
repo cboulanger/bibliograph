@@ -2,13 +2,15 @@
 
 Phase 4 of the [modernization spec](https://github.com/cboulanger/bibliograph/issues/336). How to use it: [Content of libraries](../../development/plugin-development.md#content-of-libraries).
 
-## What was built on the server
+## What was built
 
 - **Store:** a search index, and a trash as a property of items.
 - **Plugin `search`:** the query language, search in all libraries, and saved searches.
 - **Plugin `trash`:** moves items into the trash and back, and empties it.
 - **Plugin `clipboard`:** copies items to another library, with notes, attachments, identifiers and their names.
 - **Plugin `import_export`:** reads and writes BibTeX, RIS and CSV.
+- **Plugin `access_admin`:** a window for users, groups, projects and libraries, and a page to change one's own password.
+- **Plugin `preferences`:** settings of each user, with extension points for settings of other plugins. The first one is the language.
 
 ## Decisions about search
 
@@ -58,7 +60,22 @@ Storing an item takes 0.5 to 0.9 ms, including the index. The index needs SQLite
 - **An import asks for its folder.** A new folder with the name of the file is recommended, because it can be checked and undone easily.
 - **Waiting for a job is part of the core** (`context.waitForJob`): two plugins need it, and handling lost events is easily done wrong. Showing progress is left to plugins.
 
+## Decisions about administration and preferences
+
+- **`access_admin` and `preferences` are required plugins,** as in the spec. The core offers the methods, such as `Access.set_member`, and the plugins the routes and the window. The IDs of plugins have underscores, because they are Python packages.
+- **Managers of a project administrate it in the same window,** but see only their projects. They add members by the login name and receive no list of all users.
+- **Managers can add only libraries that they manage.** Otherwise they could lift the limit "read-only" of a library that belongs to others.
+- **Administrators cannot take away their own rights.** So one always remains.
+- **Users are locked out, not deleted,** because other data can refer to them.
+- **Deleting a library needs its ID,** because it cannot be undone. A project can be deleted without losing content.
+- **Changes of members and roles apply at once,** each with its own request. Two administrators cannot overwrite the lists of each other.
+- **All clients read their session again after a change,** so new libraries appear without a reload. The event has no content, because everybody receives it.
+- **A new password ends all sessions of the user.**
+- **The server does not know what a setting means.** It stores JSON values by user and key. The client keeps the defaults, so a new default applies to everybody who has not chosen something else.
+
 ## Not included
+
+- There is no window for switching plugins on and off and for stored secrets yet. The routes exist. This fits phase 5, which brings the first plugins with secrets.
 
 - The editor still does not show notes and attachments. They are kept, copied and moved into the trash with their item.
 

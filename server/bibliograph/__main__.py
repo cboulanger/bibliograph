@@ -1,6 +1,6 @@
 """Commands for administrators: `python -m bibliograph --help`.
 
-They create what is needed before there is a user interface for it, and can run while the server is running.
+They create the first administrator, and what scripts need. They can run while the server is running.
 """
 
 import argparse

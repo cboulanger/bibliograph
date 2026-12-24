@@ -1,0 +1,15 @@
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "As in the browser"
+msgstr "Wie im Browser"
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "Language"
+msgstr "Sprache"
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "General"
+msgstr "Allgemein"
