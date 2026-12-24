@@ -1,0 +1,6 @@
+id = "ldap"
+name = "LDAP"
+version = "1.0.0"
+api = 1
+enabled = false
+description = "Login with the passwords of an LDAP server, such as OpenLDAP or Active Directory."
