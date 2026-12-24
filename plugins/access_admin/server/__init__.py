@@ -10,7 +10,9 @@ from bibliograph.plugin_api import (
     LibraryProvider,
     NotFound,
     Permission,
+    PluginSettings,
     Right,
+    SettingField,
     User,
     delete,
     get,
@@ -18,7 +20,7 @@ from bibliograph.plugin_api import (
     put,
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, JsonValue
 
 ROLES = {"viewer": Right.VIEW, "editor": Right.EDIT, "manager": Right.MANAGE}
 ROLE_NAMES = {right: name for name, right in ROLES.items()}
@@ -168,6 +170,22 @@ class Created(BaseModel):
     """ID of something new."""
 
     id: str
+
+
+class SettingsInfo(BaseModel):
+    """The settings of a plugin for the whole installation."""
+
+    plugin: str
+    fields: list[SettingField]
+    values: dict[str, JsonValue]
+    can_check: bool
+    """Whether the plugin can try its settings"""
+
+
+class CheckResult(BaseModel):
+    """What a plugin says about its settings."""
+
+    message: str
 
 
 class AccessChanged(ClientEvent, name="access_admin.changed"):
@@ -369,7 +387,41 @@ class Plugin(BasePlugin):
         self.context.libraries.delete(library_id)
         self.context.emit(AccessChanged())
 
+    # Settings of plugins
+
+    @get("/plugin-settings", Permission.ADMIN)
+    def plugin_settings(self) -> list[SettingsInfo]:
+        """The settings of all running plugins that have any."""
+        return [
+            SettingsInfo(
+                plugin=settings.plugin_id,
+                fields=list(settings.fields),
+                values=settings.values(),
+                can_check=settings.check is not None,
+            )
+            for settings in self.context.services(PluginSettings)
+        ]
+
+    @put("/plugin-settings/{plugin}", Permission.ADMIN, status_code=204)
+    def change_plugin_settings(self, plugin: str, values: dict[str, JsonValue]) -> None:
+        """Change settings of a plugin."""
+        self._settings_of(plugin).change(values)
+
+    @post("/plugin-settings/{plugin}/check", Permission.ADMIN)
+    def check_plugin_settings(self, plugin: str) -> CheckResult:
+        """Let a plugin try its settings, for example connect with a server."""
+        check = self._settings_of(plugin).check
+        if check is None:
+            raise NotFound("This plugin cannot check its settings")
+        return CheckResult(message=check())
+
     # Helpers
+
+    def _settings_of(self, plugin: str) -> PluginSettings:
+        for settings in self.context.services(PluginSettings):
+            if settings.plugin_id == plugin:
+                return settings
+        raise NotFound("This plugin has no settings")
 
     def _find_user(self, username: str) -> User:
         """Also a user who is locked out, who may have to be removed."""

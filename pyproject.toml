@@ -10,12 +10,12 @@ dependencies = [
     "cryptography>=50.0.2",
     "fastapi>=0.119.0",
     "fastapi-jobqueue",
+    "httpx2>=2.18.1",
     "uvicorn[standard]>=0.36.0",
 ]
 
 [dependency-groups]
 dev = [
-    "httpx2>=2.18.1",
     "mypy>=2.3.1",
     "pytest>=8.4.0",
     "ruff>=0.14.0",

@@ -23,7 +23,7 @@ class Context extends bibliograph.runtime.Context {
   }
 
   /**
-   * Calls a route of the plugin on the server. If the route needs a secret that is missing, the user is asked for it and
+   * Calls a route of the plugin on the server, or a route of the core if the name starts with `core.`. If the route needs a secret that is missing, the user is asked for it and
    * the call is repeated.
    *
    * @param {string} operation name of the annotated method in the server plugin
@@ -34,7 +34,8 @@ class Context extends bibliograph.runtime.Context {
    */
   request(operation, parameters = {}, options = {}) {
     const owner = bibliograph.runtime.Context.owner(this.id);
-    return this.#application.getServer().call(`${owner}.${operation}`, parameters, options);
+    const id = operation.startsWith("core.") ? operation : `${owner}.${operation}`;
+    return this.#application.getServer().call(id, parameters, options);
   }
 
   /**

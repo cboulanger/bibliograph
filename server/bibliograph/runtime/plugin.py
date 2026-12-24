@@ -3,6 +3,7 @@
 import logging
 from collections.abc import Callable, Sequence
 from dataclasses import replace
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from fastapi_jobqueue import Job
@@ -10,10 +11,12 @@ from pydantic import BaseModel
 
 from bibliograph.access import Access, User
 from bibliograph.database import Database
+from bibliograph.errors import SecretRequired
 from bibliograph.events import Event
 from bibliograph.libraries import Libraries
 from bibliograph.secret_store import SecretService, SecretStore
 from bibliograph.settings_store import SettingsStore
+from bibliograph.web import WebService
 
 if TYPE_CHECKING:
     from bibliograph.core import Core
@@ -41,6 +44,13 @@ class PluginSecrets:
         """
         return self._store.get(f"{self._plugin_id}.{service_id}", user)
 
+    def find(self, service_id: str, user: User | None) -> str | None:
+        """The secret for a service that also works without one, or None if it is not stored."""
+        try:
+            return self.get(service_id, user)
+        except SecretRequired:
+            return None
+
 
 class PluginContext:
     """The only access of a plugin to the application."""
@@ -56,6 +66,22 @@ class PluginContext:
         """The file `app.db`. Plugins read and write only tables of their own"""
         self.settings = SettingsStore(core.database, plugin_id)
         self.secrets = PluginSecrets(core.secrets, plugin_id, self.on_stop)
+
+    @property
+    def directory(self) -> Path:
+        """A directory for files of this plugin, for example a `Database` of its own. It is created on first use."""
+        directory = self._core.settings.data_dir / "plugins" / self.plugin_id
+        directory.mkdir(parents=True, exist_ok=True)
+        return directory
+
+    def web(self, label: str, address: str) -> WebService:
+        """A service on the web.
+
+        Args:
+            label: Name of the service, for messages
+            address: Beginning of all addresses, without a slash at the end
+        """
+        return WebService(self._core.web, label, address)
 
     def emit(self, event: Event) -> None:
         """Announce an event and return at once. Can be called from any thread."""

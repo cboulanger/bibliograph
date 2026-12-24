@@ -181,3 +181,43 @@ msgstr "Neues Passwort, mindestens 8 Zeichen"
 #: bibliograph/plugins/access_admin/Section.js
 msgid "New …"
 msgstr "Neu …"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Plugins"
+msgstr "Plugins"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "This plugin is always switched on."
+msgstr "Dieses Plugin ist immer eingeschaltet."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Switched on"
+msgstr "Eingeschaltet"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "It does not run: %1"
+msgstr "Es läuft nicht: %1"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Save and check"
+msgstr "Speichern und prüfen"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Passwords and keys"
+msgstr "Passwörter und Schlüssel"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Stored"
+msgstr "Gespeichert"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Not stored"
+msgstr "Nicht gespeichert"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Change …"
+msgstr "Ändern …"
