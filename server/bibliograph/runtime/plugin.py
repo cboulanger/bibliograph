@@ -1,0 +1,90 @@
+"""Base class of plugins, and the context through which they reach the application."""
+
+import logging
+from collections.abc import Callable, Sequence
+from dataclasses import replace
+from typing import TYPE_CHECKING, Any
+
+from fastapi_jobqueue import Job
+from pydantic import BaseModel
+
+from bibliograph.access import Access, User
+from bibliograph.database import Database
+from bibliograph.events import Event
+from bibliograph.libraries import Libraries
+from bibliograph.secret_store import SecretService, SecretStore
+from bibliograph.settings_store import SettingsStore
+
+if TYPE_CHECKING:
+    from bibliograph.core import Core
+
+
+class PluginSecrets:
+    """The secrets of one plugin. The IDs of services are those within the plugin."""
+
+    def __init__(self, store: SecretStore, plugin_id: str, on_stop: Callable[[Callable[[], None]], None]):
+        self._store = store
+        self._plugin_id = plugin_id
+        self._on_stop = on_stop
+
+    def register(self, service: SecretService) -> None:
+        """Announce a service, so that users can store a secret for it."""
+        service = replace(service, id=f"{self._plugin_id}.{service.id}")
+        self._store.register(service)
+        self._on_stop(lambda: self._store.unregister(service.id))
+
+    def get(self, service_id: str, user: User | None) -> str:
+        """The secret for a service.
+
+        Raises:
+            SecretRequired: If it is not stored. Let it pass: the client asks the user and repeats the request
+        """
+        return self._store.get(f"{self._plugin_id}.{service_id}", user)
+
+
+class PluginContext:
+    """The only access of a plugin to the application."""
+
+    def __init__(self, core: "Core", plugin_id: str):
+        self._core = core
+        self._undo: list[Callable[[], Any]] = []
+        self.plugin_id = plugin_id
+        self.logger = logging.getLogger(f"bibliograph.plugins.{plugin_id}")
+        self.access: Access = core.access
+        self.libraries: Libraries = core.libraries
+        self.database: Database = core.database
+        """The file `app.db`. Plugins read and write only tables of their own"""
+        self.settings = SettingsStore(core.database, plugin_id)
+        self.secrets = PluginSecrets(core.secrets, plugin_id, self.on_stop)
+
+    def emit(self, event: Event) -> None:
+        """Announce an event and return at once. Can be called from any thread."""
+        self._core.events.emit(event)
+
+    def services[T](self, interface: type[T]) -> Sequence[T]:
+        """The implementations of an interface that the active plugins provide."""
+        return [service for _, service in self._core.services.all(interface)]
+
+    def service[T](self, interface: type[T]) -> T:
+        """The implementation of an interface. If there are several, the settings of the core have to name one."""
+        return self._core.services.one(interface)
+
+    async def submit_job(self, name: str, params: BaseModel | None, user: User) -> Job:
+        """Start a job of this plugin. Check the rights of the user before."""
+        return await self._core.jobs.submit(f"{self.plugin_id}.{name}", params, user)
+
+    def on_stop(self, undo: Callable[[], Any]) -> None:
+        """Call a function or coroutine function when the plugin stops. The last one registered is called first."""
+        self._undo.append(undo)
+
+    def take_undo(self) -> list[Callable[[], Any]]:
+        """For the runtime: the functions to call now, in order."""
+        undo, self._undo = self._undo[::-1], []
+        return undo
+
+
+class Plugin:
+    """Base class. Each plugin has a subclass with the name `Plugin` in `server/__init__.py`."""
+
+    def __init__(self, context: PluginContext):
+        self.context = context

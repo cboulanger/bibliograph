@@ -1,0 +1,97 @@
+/**
+ * The part of the core that works like a plugin: the session and the choice of the library.
+ */
+@qx.decorator.Class({ name: "bibliograph.CorePlugin" })
+class CorePlugin extends bibliograph.Plugin {
+  static state = bibliograph.api.state;
+
+  /** @type {bibliograph.Application} */
+  #application;
+
+  /**
+   * @param {bibliograph.Context} context
+   * @param {bibliograph.Application} application
+   */
+  constructor(context, application) {
+    super(context);
+    this.#application = application;
+  }
+
+  /**
+   * @param {{username: string, password: string}|undefined} credentials
+   * @param {{set: Function}} helpers
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.handles(bibliograph.api.actions.login)
+  async login(credentials, { set }) {
+    // Without credentials: continue the session of the cookie, if there is one
+    const session = await (credentials ?
+      this.context.request("login", { body: credentials }) :
+      this.context.request("session"));
+    set({ user: session.user, libraries: session.libraries });
+  }
+
+  /**
+   * @param {{set: Function}} helpers
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.handles(bibliograph.api.actions.logout)
+  async logout({ set }) {
+    await this.context.request("logout");
+    set({ user: null, libraries: [] });
+  }
+
+  /**
+   * @param {string} id
+   * @param {{set: Function}} helpers
+   */
+  @bibliograph.annotation.handles(bibliograph.api.actions.openLibrary)
+  openLibrary(id, { set }) {
+    if (!this.context.get(bibliograph.api.state.libraries).some(library => library.id === id)) {
+      throw new Error(this.tr("There is no such library, or you have no access to it").toString());
+    }
+    set({ library: id });
+  }
+
+  /**
+   * The first library is open until the user chooses another one
+   *
+   * @param {{libraries: Array<{id: string}>}} state
+   * @returns {string|null}
+   */
+  @bibliograph.annotation.computed(bibliograph.api.state.library, [bibliograph.api.state.libraries], { editable: true })
+  firstLibrary({ libraries }) {
+    return libraries[0]?.id ?? null;
+  }
+
+  /**
+   * @param {{libraries: Array<{id: string, right: string}>, library: string|null}} state
+   * @returns {string|null}
+   */
+  @bibliograph.annotation.computed(bibliograph.api.state.right, [bibliograph.api.state.libraries, bibliograph.api.state.library])
+  rightToLibrary({ libraries, library }) {
+    return libraries.find(({ id }) => id === library)?.right ?? null;
+  }
+
+  /**
+   * @param {{user: Record<string, unknown>|null}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.api.state.user)
+  switchUser({ user }) {
+    this.#application.showUser(user);
+  }
+
+  /**
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.on(bibliograph.api.events.pluginsChanged)
+  async updatePlugins() {
+    await this.#application.updatePlugins();
+  }
+
+  /** Changes of the plugins may have been missed while there was no connection */
+  @bibliograph.annotation.on(bibliograph.api.events.connected)
+  async checkPlugins() {
+    await this.#application.updatePlugins();
+  }
+}

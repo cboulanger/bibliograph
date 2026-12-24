@@ -1,28 +1,343 @@
 /**
- * The Bibliograph client. Shows only the application name until the core is implemented.
+ * The Bibliograph client: the window with its extension points, and the parts of the core.
  *
- * The object ID of the application is `application`, which is fixed by qx.core.Id.
+ * The object ID of the application is `application`, which is fixed by qx.core.Id. Which IDs plugins may use is documented
+ * in {@link bibliograph.api}.
  *
  * @asset(bibliograph/*)
  */
 @qx.decorator.Class({ name: "bibliograph.Application" })
 class Application extends qx.application.Standalone {
+  /** The only URL besides the API description in {@link bibliograph.io.Server}; EventSource needs one */
+  static EVENTS_URL = "/api/v1/events";
+
+  /** @type {bibliograph.runtime.Store} */
+  #store;
+
+  /** @type {bibliograph.runtime.Manager} */
+  #manager;
+
+  /** @type {bibliograph.io.Server} */
+  #server;
+
+  /** @type {bibliograph.io.EventStream|null} */
+  #events = null;
+
+  /** @type {bibliograph.ui.Dialogs} */
+  #dialogs;
+
+  /** @type {Map<bibliograph.runtime.Declaration, bibliograph.StateValue>} */
+  #stateValues = new Map();
+
+  /** @type {string|null} ID of the user whose plugins run */
+  #userId = null;
+
+  /** @type {string|null} the user and the active plugins of the latest update, to notice changes */
+  #active = null;
+
   /** @override */
   main() {
     super.main();
     if (qx.core.Environment.get("qx.debug")) {
       qx.log.appender.Native;
     }
-    this.getRoot().add(this.getQxObject("title"), { left: 20, top: 20 });
+    this.#dialogs = new bibliograph.ui.Dialogs(this);
+    this.#server = new bibliograph.io.Server({
+      onSecretRequired: details => this.#askForSecret(details),
+      onSessionEnded: () => this.#checkSession()
+    });
+    this.#store = new bibliograph.runtime.Store({
+      report: (label, error) => this.report(label, error),
+      check: bibliograph.StateValue.matches,
+      mirror: changes => changes.forEach((value, key) => this.#stateValues.get(key)?.setValue(value))
+    });
+    this.#manager = new bibliograph.runtime.Manager({
+      store: this.#store,
+      phases: Object.values(bibliograph.api.phases),
+      report: (label, error) => this.report(label, error),
+      createContext: (definition, scope) => new bibliograph.Context(this, this.#manager, definition, scope)
+    });
+
+    this.getRoot().add(this.getQxObject("login"), { left: "30%", top: "20%" });
+    this.getRoot().add(this.getQxObject("window"), { edge: 0 });
+    this.#start();
+  }
+
+  /** @returns {bibliograph.runtime.Store} */
+  getStore() {
+    return this.#store;
+  }
+
+  /** @returns {bibliograph.runtime.Manager} */
+  getManager() {
+    return this.#manager;
+  }
+
+  /** @returns {bibliograph.io.Server} */
+  getServer() {
+    return this.#server;
+  }
+
+  /** @returns {bibliograph.ui.Dialogs} */
+  getDialogs() {
+    return this.#dialogs;
   }
 
   /**
-   * The application name
+   * An object whose property `value` follows a state key
    *
-   * @returns {qx.ui.basic.Label}
+   * @param {bibliograph.runtime.Declaration} key
+   * @returns {bibliograph.StateValue}
    */
+  getStateValue(key) {
+    if (!this.#stateValues.has(key)) {
+      const value = new bibliograph.StateValue();
+      value.setValue(this.#store.get(key));
+      this.#stateValues.set(key, value);
+    }
+    return this.#stateValues.get(key);
+  }
+
+  /**
+   * Writes an error to the log.
+   *
+   * @param {string} label plugin and method
+   * @param {Error} error
+   */
+  report(label, error) {
+    this.error(`${label}: ${error?.message ?? error}`, error);
+  }
+
+  /**
+   * Shows the window and starts the plugins, or shows the login form and stops them.
+   *
+   * @param {{id: string}|null} user
+   */
+  showUser(user) {
+    this.getQxObject("login").setVisibility(user ? "excluded" : "visible");
+    this.getQxObject("window").setVisibility(user ? "visible" : "excluded");
+    if (this.#userId === (user?.id ?? null)) {
+      return;
+    }
+    this.#userId = user?.id ?? null;
+    this.#events?.close();
+    this.#events = user ? this.#connect() : null;
+    this.updatePlugins().catch(error => this.report("core", error));
+  }
+
+  /**
+   * Makes those plugins and extensions run that are active on the server; none if nobody is logged in.
+   *
+   * @returns {Promise<void>}
+   */
+  async updatePlugins() {
+    const user = this.#userId;
+    const active = user ? await this.#server.call("core.active_plugins") : [];
+    const signature = JSON.stringify([user, active]);
+    if (user !== this.#userId || signature === this.#active) {
+      return;
+    }
+    this.#active = signature;
+    this.#server.refresh();
+    await this.#manager.update([this.#coreDefinition(), ...(await this.#definitions(active))]);
+  }
+
+  /** @returns {bibliograph.ui.Login} */
   @qx.decorator.Object()
-  title() {
-    return new qx.ui.basic.Label("Bibliograph");
+  login() {
+    const login = new bibliograph.ui.Login();
+    login.exclude();
+    login.addListener("login", async event => {
+      try {
+        await this.#manager.call(bibliograph.api.actions.login, event.getData());
+        login.showMessage("");
+      } catch (error) {
+        login.showMessage(error.message);
+      }
+    });
+    return login;
+  }
+
+  /** @returns {qx.ui.container.Composite} everything that is visible after login */
+  @qx.decorator.Object()
+  window() {
+    const window = new qx.ui.container.Composite(new qx.ui.layout.Dock());
+    window.exclude();
+    const bar = new qx.ui.toolbar.ToolBar();
+    bar.add(this.getQxObject("toolbar"));
+    bar.addSpacer();
+    bar.add(this.getQxObject("user-name"));
+    bar.add(this.getQxObject("logout"));
+    window.add(bar, { edge: "north" });
+    window.add(this.getQxObject("statusbar"), { edge: "south" });
+    window.add(this.getQxObject("sidebar"), { edge: "west" });
+    window.add(this.getQxObject("workspace"), { edge: "center" });
+    return window;
+  }
+
+  /** @returns {qx.ui.toolbar.Part} buttons of plugins */
+  @qx.decorator.Object()
+  toolbar() {
+    return new qx.ui.toolbar.Part();
+  }
+
+  /** @returns {qx.ui.container.Composite} panels of plugins at the left edge; invisible if there are none */
+  @qx.decorator.Object()
+  sidebar() {
+    return new qx.ui.container.Composite(new qx.ui.layout.VBox(5)).set({ padding: 5, minWidth: 200 });
+  }
+
+  /** @returns {qx.ui.tabview.TabView} pages of plugins */
+  @qx.decorator.Object()
+  workspace() {
+    return new qx.ui.tabview.TabView();
+  }
+
+  /** @returns {qx.ui.container.Composite} short information of plugins */
+  @qx.decorator.Object()
+  statusbar() {
+    return new qx.ui.container.Composite(new qx.ui.layout.HBox(15)).set({ padding: 5, minHeight: 25 });
+  }
+
+  /** @returns {qx.ui.basic.Label} name of the user */
+  @qx.decorator.Object("user-name")
+  userName() {
+    return new qx.ui.basic.Label().set({ alignY: "middle", paddingRight: 10 });
+  }
+
+  /** @returns {qx.ui.toolbar.Button} */
+  @qx.decorator.Object()
+  logout() {
+    const button = new qx.ui.toolbar.Button(this.tr("Log out"));
+    button.addListener("execute", async () => {
+      try {
+        await this.#manager.call(bibliograph.api.actions.logout);
+      } catch (error) {
+        await this.#dialogs.alert(error.message);
+      }
+    });
+    return button;
+  }
+
+  /**
+   * Starts the core and continues the session
+   *
+   * @returns {Promise<void>}
+   */
+  async #start() {
+    const { actions, points, state } = bibliograph.api;
+    await this.#manager.update([this.#coreDefinition()]);
+    for (const [name, point] of Object.entries(points)) {
+      const slot = new bibliograph.ui.Slot(this.getQxObject(name));
+      this.#manager.watch(point, contributions => {
+        slot.show(contributions);
+        if (name === "sidebar") {
+          this.getQxObject("sidebar").setVisibility(contributions.length ? "visible" : "excluded");
+        }
+      });
+    }
+    this.getStateValue(state.user).bind("value", this.getQxObject("user-name"), "value", {
+      converter: user => user?.name ?? ""
+    });
+    try {
+      await this.#manager.call(actions.login);
+    } catch (error) {
+      this.report("core", error);
+      this.getQxObject("login").showMessage(error.message);
+    }
+  }
+
+  /**
+   * Receives events of the server until the user changes
+   *
+   * @returns {bibliograph.io.EventStream}
+   */
+  #connect() {
+    const user = this.#userId;
+    const onEvent = (type, data) => {
+      const event = bibliograph.declare.serverEvent(type);
+      if (event) {
+        this.#manager.emit(event, data);
+      }
+    };
+    const onRefused = async () => {
+      await this.#checkSession();
+      if (this.#userId === user) {
+        this.#events = this.#connect();
+      }
+    };
+    return new bibliograph.io.EventStream(Application.EVENTS_URL, onEvent, onRefused);
+  }
+
+  /**
+   * Shows the login form if the session has ended
+   *
+   * @returns {Promise<void>}
+   */
+  async #checkSession() {
+    try {
+      await this.#manager.call(bibliograph.api.actions.login);
+    } catch (error) {
+      this.report("core", error);
+    }
+  }
+
+  /** @returns {bibliograph.runtime.Manager.Definition} */
+  #coreDefinition() {
+    return {
+      id: "core",
+      clazz: bibliograph.CorePlugin,
+      create: context => new bibliograph.CorePlugin(context, this)
+    };
+  }
+
+  /**
+   * Finds the classes of the active plugins and loads their extensions
+   *
+   * @param {Array<{id: string, requires: string[], late: string[], optional: string[], extensions: string[]}>} plugins
+   * @returns {Promise<bibliograph.runtime.Manager.Definition[]>}
+   */
+  async #definitions(plugins) {
+    const classes = new Map(plugins.map(({ id }) => [id, qx.Class.getByName(`bibliograph.plugins.${id}.Plugin`)]));
+    // Plugins that exist only on the server do not matter here
+    const compiled = ids => ids.filter(id => classes.get(id));
+    const definitions = await Promise.all(
+      plugins.map(async ({ id, requires, late, optional, extensions }) => {
+        const plugin = { id, clazz: classes.get(id), requires: compiled(requires), late: compiled(late), optional };
+        const loaded = await Promise.all(
+          extensions.map(async url => {
+            const name = url.slice(url.lastIndexOf("/") + 1);
+            try {
+              const { default: clazz } = await import(/* webpackIgnore: true */ url);
+              return { id: `${id}/${name}`, clazz, requires: compiled([id, ...requires, ...late]) };
+            } catch (error) {
+              this.report(`${id}/${name}`, error);
+              return null;
+            }
+          })
+        );
+        return [plugin.clazz && plugin, ...loaded].filter(Boolean);
+      })
+    );
+    return definitions.flat();
+  }
+
+  /**
+   * Asks for a missing secret and stores it
+   *
+   * @param {{service: string, label: string, description: string, help_url: string, can_store: boolean}} details
+   * @returns {Promise<boolean>} whether it was stored
+   */
+  async #askForSecret({ service, label, description, help_url: helpUrl, can_store: canStore }) {
+    if (!canStore) {
+      return false;
+    }
+    const message = [this.tr("Please enter the password or key for “%1”.", label), description].filter(Boolean).join(" ");
+    const value = await this.#dialogs.prompt(message, { password: true, helpUrl });
+    if (!value) {
+      return false;
+    }
+    await this.#server.call("core.store_secret", { service, body: { value } });
+    return true;
   }
 }

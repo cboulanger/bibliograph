@@ -1,35 +1,93 @@
-"""The FastAPI application. Only the health check and the compiled client until the core is implemented."""
+"""Creates the FastAPI application from the core, the plugins and the compiled client."""
 
-import os
-from pathlib import Path
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI, Request, Response
+from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from starlette.datastructures import Headers
+from starlette.types import ASGIApp, Receive, Scope, Send
 
-DEFAULT_CLIENT_DIR = Path(__file__).parents[2] / "client" / "compiled" / "build"
-
-
-class Health(BaseModel):
-    """Answer of the health check."""
-
-    status: str
+from bibliograph.config import Settings
+from bibliograph.core import Core
+from bibliograph.errors import BibliographError, Forbidden, NotFound
+from bibliograph.routes import core_router
 
 
-def create_app(client_dir: Path | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None) -> FastAPI:
     """Create the application.
 
     Args:
-        client_dir: Output directory of the qooxdoo compiler, served at `/`. Defaults to the environment variable
-            `BIBLIOGRAPH_CLIENT_DIR`, then to the build target. If it does not exist, only the API is available.
+        settings: Where files are; by default from the environment. If there is no compiled client, only the API is
+            available
     """
-    client_dir = client_dir or Path(os.environ.get("BIBLIOGRAPH_CLIENT_DIR", DEFAULT_CLIENT_DIR))
-    app = FastAPI(title="Bibliograph")
+    settings = settings or Settings.from_environment()
 
-    @app.get("/api/v1/health")
-    def health() -> Health:
-        return Health(status="ok")
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        async with core.run():
+            yield
 
-    if client_dir.is_dir():
-        app.mount("/", StaticFiles(directory=client_dir, html=True), name="client")
+    app = FastAPI(
+        title="Bibliograph",
+        lifespan=lifespan,
+        openapi_url="/api/v1/openapi.json",
+        generate_unique_id_function=_operation_id,
+    )
+
+    def mount(router: APIRouter) -> Callable[[], None]:
+        """Add routes before all others, because the last ones answer every path."""
+        before = list(app.router.routes)
+        app.include_router(router)
+        added = [route for route in app.router.routes if route not in before]
+        app.router.routes[:] = added + before
+        app.openapi_schema = None
+
+        def unmount() -> None:
+            app.router.routes[:] = [route for route in app.router.routes if route not in added]
+            app.openapi_schema = None
+
+        return unmount
+
+    core = app.state.core = Core(settings, mount)
+    app.add_exception_handler(BibliographError, _error_response)
+    app.add_middleware(SameSiteOnly)
+    app.include_router(core_router(core))
+    app.include_router(core.jobs.manager.router(tags=["core"]), prefix="/api/v1/jobs")
+
+    @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"], include_in_schema=False)
+    def unknown(path: str) -> None:
+        raise NotFound(f"There is nothing at /api/{path}")
+
+    if settings.client_dir.is_dir():
+        app.mount("/", StaticFiles(directory=settings.client_dir, html=True), name="client")
     return app
+
+
+def _operation_id(route: APIRoute) -> str:
+    return f"core.{route.name}"
+
+
+def _error_response(_: Request, error: Exception) -> Response:
+    assert isinstance(error, BibliographError)
+    content = {**error.details, "code": error.code, "message": error.message}
+    return JSONResponse(content, status_code=error.status_code)
+
+
+class SameSiteOnly:
+    """Refuses changes that another web site, or another application on the same domain, starts in the user's browser."""
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["method"] not in ("GET", "HEAD", "OPTIONS"):
+            # Browsers set this header, and pages cannot change it. Other clients do not send it
+            origin = Headers(scope=scope).get("sec-fetch-site", "none")
+            if origin not in ("same-origin", "none"):
+                response = _error_response(Request(scope), Forbidden("Requests from other sites are not allowed"))
+                await response(scope, receive, send)
+                return
+        await self.app(scope, receive, send)

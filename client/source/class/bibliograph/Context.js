@@ -1,0 +1,117 @@
+/**
+ * The context of plugins and extensions in the qooxdoo application.
+ */
+@qx.decorator.Class({ name: "bibliograph.Context" })
+class Context extends bibliograph.runtime.Context {
+  /** @type {bibliograph.Application} */
+  #application;
+
+  /**
+   * @param {bibliograph.Application} application
+   * @param {bibliograph.runtime.Manager} manager
+   * @param {bibliograph.runtime.Manager.Definition} definition
+   * @param {bibliograph.runtime.Scope} scope
+   */
+  constructor(application, manager, definition, scope) {
+    super(manager, definition, scope);
+    this.#application = application;
+  }
+
+  /** @returns {bibliograph.ui.Dialogs} messages and questions */
+  get dialogs() {
+    return this.#application.getDialogs();
+  }
+
+  /**
+   * Calls a route of the plugin on the server. If the route needs a secret that is missing, the user is asked for it and
+   * the call is repeated.
+   *
+   * @param {string} operation name of the annotated method in the server plugin
+   * @param {Record<string, unknown>} [parameters] parameters in the path and the query, and `body`
+   * @param {{signal?: AbortSignal}} [options]
+   * @returns {Promise<unknown>} the answer
+   * @throws {bibliograph.io.ServerError}
+   */
+  request(operation, parameters = {}, options = {}) {
+    const owner = bibliograph.runtime.Context.owner(this.id);
+    return this.#application.getServer().call(`${owner}.${operation}`, parameters, options);
+  }
+
+  /**
+   * Keeps a property of a widget in line with a state key.
+   *
+   * @param {bibliograph.runtime.Declaration} key
+   * @param {qx.core.Object} target
+   * @param {string} property
+   * @param {{converter?: (value: unknown) => unknown}} [options] as in `qx.core.Object#bind`
+   */
+  bind(key, target, property, options) {
+    const source = this.#application.getStateValue(this.check(key));
+    const binding = source.bind("value", target, property, options);
+    this.onStop(() => {
+      if (!target.isDisposed()) {
+        source.removeBinding(binding);
+      }
+    });
+  }
+
+  /**
+   * Creates a command for buttons and menu entries. It is enabled only if the user has the right, and shows errors in a
+   * dialog.
+   *
+   * @param {object} options
+   * @param {() => unknown} options.execute may be asynchronous
+   * @param {string} [options.label]
+   * @param {string} [options.icon]
+   * @param {string} [options.shortcut] for example `Ctrl+S`
+   * @param {"view"|"edit"|"manage"} [options.right] right to the open library that the user needs
+   * @param {boolean} [options.admin] whether the user has to be an administrator
+   * @returns {qx.ui.command.Command}
+   */
+  command({ execute, label, icon, shortcut, right, admin }) {
+    const command = new qx.ui.command.Command(shortcut);
+    command.set({ label: label ?? null, icon: icon ?? null });
+    command.addListener("execute", async () => {
+      try {
+        await execute();
+      } catch (error) {
+        if (!this.signal.aborted) {
+          this.#application.report(this.id, error);
+          await this.dialogs.alert(error.message);
+        }
+      }
+    });
+
+    const { state } = bibliograph.api;
+    const rights = ["view", "edit", "manage"];
+    const update = values =>
+      command.setEnabled((!admin || Boolean(values.user?.is_admin)) && (!right || rights.indexOf(values.right) >= rights.indexOf(right)));
+    this.onStop(
+      this.#application.getStore().observe({ label: `${this.id} command`, from: [state.user, state.right], run: update })
+    );
+    this.onStop(() => command.dispose());
+    return command;
+  }
+
+  /**
+   * Adds translations, for extensions. Compiled plugins have `.po` files instead.
+   *
+   * @param {Record<string, Record<string, string>>} translations by language, then by English text
+   */
+  addTranslations(translations) {
+    for (const [language, messages] of Object.entries(translations)) {
+      qx.locale.Manager.getInstance().addTranslation(language, messages);
+    }
+  }
+
+  /**
+   * Translates a text, for extensions. Compiled plugins use `this.tr()`.
+   *
+   * @param {string} message English text, with placeholders `%1`, `%2` …
+   * @param {...string} args values of the placeholders
+   * @returns {qx.locale.LocalizedString}
+   */
+  tr(message, ...args) {
+    return qx.locale.Manager.getInstance().translate(message, args);
+  }
+}

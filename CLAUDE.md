@@ -13,6 +13,7 @@ Guidance for code assistants working in this repository. Bibliograph 4 is a new 
 ## Documentation
 
 - [Contributing](docs/development/contributing.md): setup, commands, branches, commit messages
+- [Plugin development](docs/development/plugin-development.md): manifest, annotations, state, extensions, object IDs, rules. Read it before you write or change a plugin or the runtime
 - [CI/CD pipeline](docs/development/ci-cd-pipeline.md): workflows, and how to switch on releases. Read it before you change a workflow
 
 If the documentation does not match the code, or you learn something that is missing there, update it.
@@ -28,10 +29,12 @@ If the documentation does not match the code, or you learn something that is mis
 ## Rules
 
 - Run Python with `uv run python` and JavaScript with `node`. Run the qooxdoo compiler through the npm scripts in `client/package.json`.
-- **Use the normal qooxdoo compiler setup.** Configure the client in `compile.json` and `Manifest.json`, and add qooxdoo libraries with `npx qx pkg install` in `client/` (commit `qx-lock.json`). Write no build scripts of your own.
+- **Use the normal qooxdoo compiler setup.** Configure the client in `compile.json` and `Manifest.json`, and add qooxdoo libraries with `npx qx pkg install` in `client/` (commit `qx-lock.json`). Write no build scripts of your own. The one exception is `client/compile.js`, which adds the clients of the plugins.
 - **Never make up APIs.** Read the class or module before you use a method. qooxdoo 8 differs from version 7; its source is in `client/qooxdoo/source/class`.
+- **Isolation:** the core refers to no plugin, and plugins use only the plugin API and their dependencies. `server/tests/test_isolation.py` checks it.
 - **ES6 classes:** write client classes as ES6 classes with the decorators of `qx.decorator`, see `client/qooxdoo/docs/core/es6_classes.md`. Mixins, interfaces and themes use `qx.Mixin.define` etc.
 - **Object IDs:** interface parts that others may use have a qooxdoo object ID. Tests find widgets by ID, through `qx.core.Id.getQxObject("application/…")` or the attribute `data-qx-object-id`, never by text or CSS class.
+- **No object rest in client classes:** `const { a, ...rest } = b` compiles to a global variable, and two such files break each other.
 - **JSDoc:** every function has a JSDoc header with specific types, not `Object`.
 - **Python types:** mypy runs in strict mode. Do not use `Any` when the type is known, or `dict` and `tuple` without parameters.
 - **Python strings:** write long strings as one literal, not as adjacent literals.

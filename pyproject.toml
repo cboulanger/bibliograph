@@ -7,7 +7,9 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "cryptography>=50.0.2",
     "fastapi>=0.119.0",
+    "fastapi-jobqueue",
     "uvicorn[standard]>=0.36.0",
 ]
 
@@ -22,15 +24,25 @@ dev = [
 [tool.uv]
 package = false
 
+[tool.uv.sources]
+fastapi-jobqueue = { git = "https://github.com/cboulanger/fastapi-jobqueue", rev = "v0.4.1" }
+
 [tool.pytest.ini_options]
-pythonpath = ["server"]
+pythonpath = [".", "server"]
 testpaths = ["server", "plugins"]
 addopts = "--import-mode=importlib"
 
 [tool.mypy]
 strict = true
 mypy_path = "server"
-files = ["server", ".husky"]
+files = ["server", "plugins", ".husky", "conftest.py"]
+exclude = ["/node_modules/"]
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = "fastapi_jobqueue"
+ignore_missing_imports = true
+follow_untyped_imports = true
 
 [tool.ruff]
 line-length = 120

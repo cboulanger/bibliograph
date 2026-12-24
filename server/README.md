@@ -1,3 +1,16 @@
 # Server core
 
-The FastAPI application: plugin manager, access, configuration, database, events, jobs and secrets. So far it only has a health check and serves the compiled client, so that the tools have something to test.
+The FastAPI application in `bibliograph/`:
+
+| Module | Content |
+| --- | --- |
+| `app.py`, `routes.py`, `core.py` | Application, routes of the core, and the object that holds all parts |
+| `runtime/` | Annotations, manifests, and starting and stopping of plugins |
+| `plugin_api.py` | Everything that plugins may import |
+| `access.py` | Users, sessions, groups, projects and rights |
+| `database.py`, `schema.py`, `libraries.py` | SQLite files, migrations, and one file per library |
+| `events.py`, `jobs.py` | Events for plugins and clients, background jobs |
+| `secret_store.py`, `settings_store.py`, `config.py` | Encrypted secrets, settings in the database, settings from the environment |
+| `testing.py` | Applications for tests |
+
+It has to run as a single process, because events are passed on in memory. See [Contributing](../docs/development/contributing.md) for commands and settings.

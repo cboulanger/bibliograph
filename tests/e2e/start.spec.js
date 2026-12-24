@@ -1,15 +1,46 @@
 import { expect, test } from "@playwright/test";
+import { enterCredentials, login, PASSWORD, widget } from "./helpers.js";
 
-test("the compiled client starts and is found by object ID", async ({ page }) => {
-  /** @type {string[]} */
-  const errors = [];
+/** @type {string[]} */
+let errors;
+
+test.beforeEach(({ page }) => {
+  errors = [];
   page.on("pageerror", error => errors.push(String(error)));
+});
 
+test.afterEach(() => expect(errors).toEqual([]));
+
+test("log in and out", async ({ page }) => {
   await page.goto("/");
-  await page.waitForFunction(() => window.qx?.core?.Id?.getQxObject("application"));
+  await enterCredentials(page, "ann", "wrong password");
+  await expect(widget(page, "application/login/message")).toBeVisible();
+  await expect(widget(page, "application/window")).toBeHidden();
 
-  const title = await page.evaluate(() => window.qx.core.Id.getQxObject("application/title").getValue());
-  expect(title).toBe("Bibliograph");
-  await expect(page.locator('[data-qx-object-id="application/title"]')).toBeVisible();
-  expect(errors).toEqual([]);
+  await enterCredentials(page, "ann", PASSWORD);
+  await expect(widget(page, "application/user-name")).toHaveText("Ann");
+  await expect(widget(page, "application/login")).toBeHidden();
+
+  await page.reload();
+  await expect(widget(page, "application/user-name")).toHaveText("Ann");
+
+  await widget(page, "application/logout").click();
+  await expect(widget(page, "application/login/username")).toBeVisible();
+  await page.reload();
+  await expect(widget(page, "application/login/username")).toBeVisible();
+});
+
+test("all documented object IDs exist", async ({ page }) => {
+  await login(page, "ann");
+  for (const part of ["toolbar", "sidebar", "workspace", "statusbar"]) {
+    const found = await page.evaluate(id => Boolean(window.qx.core.Id.getQxObject(id)), `application/${part}`);
+    expect(found, part).toBe(true);
+  }
+});
+
+test("a session that has ended leads back to the login form", async ({ page, context }) => {
+  await login(page, "bob");
+  await context.clearCookies();
+  await page.evaluate(() => window.qx.core.Init.getApplication().getServer().call("core.secrets").catch(() => {}));
+  await expect(widget(page, "application/login/username")).toBeVisible();
 });

@@ -6,21 +6,22 @@ Adapted from [PDF-TEI-Editor](https://github.com/mpilhlt/pdf-tei-editor/blob/mai
 
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
-| [pr-tests.yml](../../.github/workflows/pr-tests.yml) | Pull requests, pushes to `main` | Jobs `server`, `client` and `e2e`. The job `test` sums them up, so that a branch rule needs to require only this one |
+| [pr-tests.yml](../../.github/workflows/pr-tests.yml) | Pull requests, pushes to `main` | Jobs `server`, `client`, `e2e` and `isolation`. The job `test` sums them up, so that a branch rule needs to require only this one |
 | [commit-messages.yml](../../.github/workflows/commit-messages.yml) | Pull requests | Checks the title and all commits with [commit_msg.py](../../.husky/commit_msg.py), the script of the commit hook |
 | [release.yml](../../.github/workflows/release.yml) | Pushes to `main` and `beta` | semantic-release. **Switched off**, see below |
 
 [Dependabot](../../.github/dependabot.yml) updates dependencies weekly, except qooxdoo, which is pinned to a commit and updated on purpose, see [qooxdoo](contributing.md#qooxdoo).
 
-**qooxdoo compiler:** the jobs `client` and `e2e` build it from the submodule `client/qooxdoo`. The result is cached for each commit of the submodule, so only the first run after an update takes about two minutes longer.
+**qooxdoo compiler:** the jobs `client`, `e2e` and `isolation` build it from the submodule `client/qooxdoo`. The result is cached for each commit of the submodule, so only the first run after an update takes about two minutes longer.
 
-**Compiler warnings:** the `client` job fails if the qooxdoo compiler warns about a class, for example because of an unknown symbol. The compiler's own option `--warn-as-error` cannot be used together with `--force`, see [Development](contributing.md#development).
+**Isolation:** the job deletes all plugins that are not `required`, then builds the client and runs all remaining tests. It fails if the core needs a plugin.
+
+**Compiler warnings:** the `client` and `isolation` jobs fail if the qooxdoo compiler warns about a class, for example because of an unknown symbol. The compiler's own option `--warn-as-error` cannot be used together with `--force`, see [Development](contributing.md#development).
 
 ## Not here yet
 
 These parts of PDF-TEI-Editor's pipeline follow when there is something to run them on:
 
-- the isolation job, which removes all optional plugins and runs the tests: with the first optional plugin
 - container images, the demo and the release preview on pull requests: with the first release
 - the back-merge after a release: if the branch `devel` is added
 
