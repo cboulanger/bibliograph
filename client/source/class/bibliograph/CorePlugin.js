@@ -54,14 +54,15 @@ class CorePlugin extends bibliograph.Plugin {
   }
 
   /**
-   * The first library is open until the user chooses another one
+   * The first library is open until the user chooses another one. That one stays open if the list of libraries changes
    *
    * @param {{libraries: Array<{id: string}>}} state
    * @returns {string|null}
    */
   @bibliograph.annotation.computed(bibliograph.api.state.library, [bibliograph.api.state.libraries], { editable: true })
   firstLibrary({ libraries }) {
-    return libraries[0]?.id ?? null;
+    const open = this.context.get(bibliograph.api.state.library);
+    return libraries.some(({ id }) => id === open) ? open : libraries[0]?.id ?? null;
   }
 
   /**
@@ -89,9 +90,18 @@ class CorePlugin extends bibliograph.Plugin {
     await this.#application.updatePlugins();
   }
 
+  /**
+   * @param {{job: bibliograph.io.Jobs.Job & {job_id: string}}} event
+   */
+  @bibliograph.annotation.on(bibliograph.api.events.jobChanged)
+  updateJob({ job }) {
+    this.#application.getJobs().update(job);
+  }
+
   /** Changes of the plugins may have been missed while there was no connection */
   @bibliograph.annotation.on(bibliograph.api.events.connected)
   async checkPlugins() {
+    this.#application.getJobs().askAgain();
     await this.#application.updatePlugins();
   }
 }

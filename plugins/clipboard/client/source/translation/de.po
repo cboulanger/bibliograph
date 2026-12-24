@@ -1,0 +1,23 @@
+#: bibliograph/plugins/clipboard/Plugin.js
+msgid "Copy"
+msgstr "Kopieren"
+
+#: bibliograph/plugins/clipboard/Plugin.js
+msgid "Paste"
+msgstr "Einfügen"
+
+#: bibliograph/plugins/clipboard/Plugin.js
+msgid "Copying …"
+msgstr "Kopieren …"
+
+#: bibliograph/plugins/clipboard/Plugin.js
+msgid "Copying: %1 of %2"
+msgstr "Kopieren: %1 von %2"
+
+#: bibliograph/plugins/clipboard/Plugin.js
+msgid "%1 items were copied, with these problems:"
+msgstr "%1 Einträge wurden kopiert, mit diesen Problemen:"
+
+#: bibliograph/plugins/clipboard/Plugin.js
+msgid "… and %1 more"
+msgstr "… und %1 weitere"

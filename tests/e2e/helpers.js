@@ -86,3 +86,29 @@ export async function switchPlugin(playwright, baseURL, plugin, enabled) {
   expect(response.status()).toBe(204);
   await request.dispose();
 }
+
+/**
+ * Stores items without the user interface.
+ *
+ * @param {import("@playwright/test").Page} page of a user who has logged in
+ * @param {string} library
+ * @param {Array<Record<string, unknown>>} items
+ * @returns {Promise<void>}
+ */
+export async function addItems(page, library, items) {
+  const url = `/api/v1/plugins/references/libraries/${library}/items`;
+  const response = await page.request.post(url, { data: items });
+  expect(response.status()).toBe(200);
+  expect((await response.json()).filter(({ status }) => status !== "saved")).toEqual([]);
+}
+
+/**
+ * The cell of the table of items with a text.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} text
+ * @returns {import("@playwright/test").Locator}
+ */
+export function row(page, text) {
+  return widget(page, "application/workspace/references/table").getByText(text, { exact: true });
+}

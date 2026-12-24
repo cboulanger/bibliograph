@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, openLibrary, widget } from "../../../../tests/e2e/helpers.js";
+import { login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
 
 const EDITOR = "application/workspace/references/editor";
 const TITLE = `${EDITOR}/field-title`;
@@ -31,17 +31,6 @@ async function open(page, user, library) {
   });
   await login(page, user);
   await openLibrary(page, library);
-}
-
-/**
- * The row of an item in the table
- *
- * @param {import("@playwright/test").Page} page
- * @param {string} title
- * @returns {import("@playwright/test").Locator}
- */
-function row(page, title) {
-  return widget(page, "application/workspace/references/table").getByText(title, { exact: true });
 }
 
 /**
@@ -77,6 +66,21 @@ test.beforeEach(() => {
   errors = [];
 });
 
+/**
+ * Deletes the selected item. Without the plugin `trash`, this needs a confirmation
+ *
+ * @param {import("@playwright/test").Page} page
+ * @returns {Promise<void>}
+ */
+async function deleteSelected(page) {
+  await widget(page, "application/toolbar/references-delete").click();
+  const confirm = widget(page, "application/dialog/ok");
+  const trash = widget(page, "application/sidebar/trash");
+  if (!(await trash.isVisible())) {
+    await confirm.click();
+  }
+}
+
 for (const library of ["books", "remote"]) {
   test.describe(library, () => {
     test("create, change and delete an item", async ({ page }) => {
@@ -96,8 +100,7 @@ for (const library of ["books", "remote"]) {
       await expect(widget(page, `${EDITOR}/creators/given-0`)).toHaveValue("Jane");
       await expect(widget(page, DATE)).toHaveValue("May 1999");
 
-      await widget(page, "application/toolbar/references-delete").click();
-      await widget(page, "application/dialog/ok").click();
+      await deleteSelected(page);
       await expect(row(page, "First title")).toHaveCount(0);
       await expect(widget(page, TITLE)).toBeHidden();
       expect(errors).toEqual([]);
@@ -136,8 +139,7 @@ for (const library of ["books", "remote"]) {
         await expect(row(each, "Carl's title")).toBeVisible();
       }
 
-      await widget(carl, "application/toolbar/references-delete").click();
-      await widget(carl, "application/dialog/ok").click();
+      await deleteSelected(carl);
       await expect(widget(page, TITLE)).toBeHidden();
       await carl.context().close();
       expect(errors).toEqual([]);

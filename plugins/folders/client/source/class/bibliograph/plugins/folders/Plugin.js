@@ -77,7 +77,7 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{library: string|null, folders: Array<{key: string}>|null, query: {folder?: string}}} state
+   * @param {{library: string|null, folders: Array<{key: string}>|null, query: Record<string, unknown>}} state
    */
   @bibliograph.annotation.observe(
     bibliograph.api.state.library,
@@ -88,7 +88,8 @@ class Plugin extends bibliograph.Plugin {
     // While the folders are loaded again, the old ones stay
     if (folders || library !== this.#library) {
       this.#library = library;
-      this.tree.showFolders(folders ?? [], query.folder ?? null, this.tr("All items").toString());
+      const isOther = query.trashed || (query.search && !query.folder);
+      this.tree.showFolders(folders ?? [], isOther ? undefined : query.folder ?? null, this.tr("All items").toString());
     }
   }
 

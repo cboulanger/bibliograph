@@ -110,12 +110,17 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 
 **Limits of the compiler:** do not collect the rest of an object in a pattern (`const { a, ...rest } = b`). Babel then declares a global variable, and two such files break each other. Also avoid nested patterns with default values in declarations.
 
+### Waiting for jobs
+
+If a route starts a job and returns its ID, `context.waitForJob(id, onProgress)` returns the result of the job, or throws its error. It does not matter if the job ends before the answer arrives, or if events are lost. The plugin [clipboard](../../plugins/clipboard/client/source/class/bibliograph/plugins/clipboard/Plugin.js) is an example.
+
 ### Working with table, editor and folders
 
 A plugin that requires `references` finds everything in `bibliograph.plugins.references.api`:
 
 - **What the user sees:** the state has the `selection` (keys), the `item` if exactly one is selected, the `info` about the open library with its schema, and `editable`.
-- **Other items in the table:** call the action `show(query)`. The query has the parameters of the route `find_items`, for example `{ folder }`.
+- **Other items in the table:** call the action `show(query)`. The query has the parameters of the route `find_items`, for example `{ folder }`, `{ search }` or `{ trashed: true }`.
+- **Deleting:** the button calls the action `discard(keys)`, which the plugin `trash` handles. Without it, the items are deleted for good after a question.
 - **After a change through the server** nothing has to be done. The event `library.changed` updates table, editor and folders of all users.
 - **Drag and drop:** dragged rows have the type `api.ITEMS`, the data are keys. Dragged folders have the type `api.FOLDER` of the plugin `folders`.
 

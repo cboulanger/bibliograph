@@ -17,7 +17,7 @@ class Tree extends qx.ui.tree.Tree {
 
   constructor() {
     super();
-    this.set({ decorator: null, selectionMode: "one", openMode: "none" });
+    this.set({ decorator: null, selectionMode: "single", openMode: "none" });
     this.addListener("changeSelection", event => {
       const node = event.getData()[0];
       if (!this.#adapting && node) {
@@ -30,7 +30,7 @@ class Tree extends qx.ui.tree.Tree {
    * Shows folders. Those that were open stay open.
    *
    * @param {Array<{key: string, name: string, parent: string|null}>} folders sorted by name
-   * @param {string|null} selected key of the open folder
+   * @param {string|null|undefined} selected key of the open folder, null for all items, undefined for something else
    * @param {string} label of the root
    */
   showFolders(folders, selected, label) {
@@ -40,6 +40,11 @@ class Tree extends qx.ui.tree.Tree {
       this.#build(folders, label);
     }
     this.#adapting = true;
+    if (selected === undefined) {
+      this.resetSelection();
+      this.#adapting = false;
+      return;
+    }
     const node = this.#nodes.get(selected) ?? this.#nodes.get(null);
     for (let above = node.getParent(); above; above = above.getParent()) {
       above.setOpen(true);

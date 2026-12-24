@@ -1,0 +1,27 @@
+#: bibliograph/plugins/trash/Plugin.js
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+#: bibliograph/plugins/trash/Plugin.js
+msgid "Empty trash"
+msgstr "Papierkorb leeren"
+
+#: bibliograph/plugins/trash/Plugin.js
+msgid "Trash (%1)"
+msgstr "Papierkorb (%1)"
+
+#: bibliograph/plugins/trash/Plugin.js
+msgid "Trash"
+msgstr "Papierkorb"
+
+#: bibliograph/plugins/trash/Plugin.js
+msgid "%1 items were not moved: %2"
+msgstr "%1 Einträge wurden nicht verschoben: %2"
+
+#: bibliograph/plugins/trash/Plugin.js
+msgid "%1 items were not deleted, because they have changed in the meantime"
+msgstr "%1 Einträge wurden nicht gelöscht, weil sie inzwischen geändert wurden"
+
+#: bibliograph/plugins/trash/Plugin.js
+msgid "Delete %1 items in the trash for good? This cannot be undone."
+msgstr "%1 Einträge im Papierkorb endgültig löschen? Das kann nicht rückgängig gemacht werden."

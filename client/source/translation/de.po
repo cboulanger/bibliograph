@@ -33,3 +33,7 @@ msgstr "Passwort"
 #: bibliograph/ui/Login.js
 msgid "Log in"
 msgstr "Anmelden"
+
+#: bibliograph/io/Jobs.js
+msgid "The job was cancelled"
+msgstr "Der Auftrag wurde abgebrochen"

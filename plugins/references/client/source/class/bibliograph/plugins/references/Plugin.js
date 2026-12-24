@@ -33,7 +33,7 @@ class Plugin extends bibliograph.Plugin {
     const remove = this.context.command({
       label: this.tr("Delete"),
       when: { keys: [state.selection, state.editable], test: ({ selection, editable }) => editable && selection.length > 0 },
-      execute: () => this.confirmRemoval()
+      execute: () => this.discard()
     });
     const reload = this.context.command({ label: this.tr("Reload"), execute: () => this.context.call(actions.refresh) });
     return [
@@ -176,16 +176,21 @@ class Plugin extends bibliograph.Plugin {
     if (!library || selection.length !== 1) {
       return null;
     }
+    let item = null;
     try {
-      return await this.context.request("get_item", { library, key: selection[0] }, { signal });
+      item = await this.context.request("get_item", { library, key: selection[0] }, { signal });
     } catch (error) {
-      if (error.code === "not_found") {
-        this.editor.clear();
-        this.editor.showMessage(this.tr("This item was deleted."));
-        return null;
+      if (error.code !== "not_found") {
+        throw error;
       }
-      throw error;
     }
+    if (!item || (item.trashed && !this.context.get(bibliograph.plugins.references.api.state.query).trashed)) {
+      this.#draft = null;
+      this.editor.clear();
+      this.editor.showMessage(item ? this.tr("This item is in the trash.") : this.tr("This item was deleted."));
+      return null;
+    }
+    return item;
   }
 
   // Showing the state
@@ -305,13 +310,16 @@ class Plugin extends bibliograph.Plugin {
   async add(type, { set }) {
     const { state } = bibliograph.plugins.references.api;
     const library = this.context.get(bibliograph.api.state.library);
+    // In a search or in the trash, the new item would not appear
     const { folder } = this.context.get(state.query);
+    const query = folder ? { folder } : {};
     const [result] = await this.context.request("save_items", { library, body: [{ type, folders: folder ? [folder] : [] }] });
     if (result.status !== "saved") {
       throw new Error(result.message);
     }
     if (library === this.context.get(bibliograph.api.state.library)) {
-      set({ selection: [result.key] });
+      const same = JSON.stringify(query) === JSON.stringify(this.context.get(state.query));
+      set({ query: same ? this.context.get(state.query) : query, selection: [result.key] });
     }
   }
 
@@ -387,6 +395,18 @@ class Plugin extends bibliograph.Plugin {
   }
 
   // Helpers
+
+  /**
+   * Another plugin may move the selected items into a trash. Otherwise, they are deleted for good
+   *
+   * @returns {Promise<void>}
+   */
+  async discard() {
+    const { state, actions } = bibliograph.plugins.references.api;
+    if (!(await this.context.call(actions.discard, this.context.get(state.selection)))) {
+      await this.confirmRemoval();
+    }
+  }
 
   /**
    * Asks before the selected items are deleted

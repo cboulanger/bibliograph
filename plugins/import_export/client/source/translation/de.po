@@ -1,0 +1,55 @@
+#: bibliograph/plugins/import_export/Plugin.js
+msgid "Import"
+msgstr "Importieren"
+
+#: bibliograph/plugins/import_export/Plugin.js
+msgid "Export"
+msgstr "Exportieren"
+
+#: bibliograph/plugins/import_export/Plugin.js
+msgid "Selected items as %1"
+msgstr "Ausgewählte Einträge als %1"
+
+#: bibliograph/plugins/import_export/Plugin.js
+msgid "All items in the table as %1"
+msgstr "Alle Einträge in der Tabelle als %1"
+
+#: bibliograph/plugins/import_export/Plugin.js
+msgid "Reading the file …"
+msgstr "Die Datei wird gelesen …"
+
+#: bibliograph/plugins/import_export/Plugin.js
+msgid "Import: %1 of %2"
+msgstr "Import: %1 von %2"
+
+#: bibliograph/plugins/import_export/Plugin.js
+msgid "Where should the items of “%1” go?"
+msgstr "Wohin sollen die Einträge aus „%1“?"
+
+#: bibliograph/plugins/import_export/Plugin.js
+msgid "Do not import"
+msgstr "Nicht importieren"
+
+#: bibliograph/plugins/import_export/Plugin.js
+msgid "Open folder"
+msgstr "Offener Ordner"
+
+#: bibliograph/plugins/import_export/Plugin.js
+msgid "Library, without a folder"
+msgstr "Bibliothek, ohne Ordner"
+
+#: bibliograph/plugins/import_export/Plugin.js
+msgid "New folder “%1”"
+msgstr "Neuer Ordner „%1“"
+
+#: bibliograph/plugins/import_export/Plugin.js
+msgid "%1 items were imported."
+msgstr "%1 Einträge wurden importiert."
+
+#: bibliograph/plugins/import_export/Plugin.js
+msgid "Please check:"
+msgstr "Bitte prüfen:"
+
+#: bibliograph/plugins/import_export/Plugin.js
+msgid "… and %1 more"
+msgstr "… und %1 weitere"
