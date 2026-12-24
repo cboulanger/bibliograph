@@ -1,0 +1,71 @@
+#: bibliograph/plugins/search/Plugin.js
+msgid "Search"
+msgstr "Suchen"
+
+#: bibliograph/plugins/search/Plugin.js
+msgid "For example: smith \"open access\" year:1990-1999 -tag:read"
+msgstr "Zum Beispiel: schmidt \"open access\" year:1990-1999 -tag:gelesen"
+
+#: bibliograph/plugins/search/Plugin.js
+msgid "Clear"
+msgstr "Zurücksetzen"
+
+#: bibliograph/plugins/search/Plugin.js
+msgid "In all libraries"
+msgstr "In allen Bibliotheken"
+
+#: bibliograph/plugins/search/Plugin.js
+msgid "Save search"
+msgstr "Suche speichern"
+
+#: bibliograph/plugins/search/Plugin.js
+msgid "Saved searches"
+msgstr "Gespeicherte Suchen"
+
+#: bibliograph/plugins/search/Plugin.js
+msgid "Delete search"
+msgstr "Suche löschen"
+
+#: bibliograph/plugins/search/Plugin.js
+msgid "Delete the search “%1”?"
+msgstr "Die Suche „%1“ löschen?"
+
+#: bibliograph/plugins/search/Plugin.js
+msgid "All libraries"
+msgstr "Alle Bibliotheken"
+
+#: bibliograph/plugins/search/Plugin.js
+msgid "Enter something in the search field."
+msgstr "Bitte etwas in das Suchfeld eingeben."
+
+#: bibliograph/plugins/search/Plugin.js
+msgid "Library"
+msgstr "Bibliothek"
+
+#: bibliograph/plugins/search/Plugin.js
+msgid "Persons"
+msgstr "Personen"
+
+#: bibliograph/plugins/search/Plugin.js
+msgid "Title"
+msgstr "Titel"
+
+#: bibliograph/plugins/search/Plugin.js
+msgid "Year"
+msgstr "Jahr"
+
+#: bibliograph/plugins/search/Plugin.js
+msgid "Published in"
+msgstr "Erschienen in"
+
+#: bibliograph/plugins/search/Plugin.js
+msgid "%1 items were found. These are the first %2."
+msgstr "%1 Einträge wurden gefunden. Dies sind die ersten %2."
+
+#: bibliograph/plugins/search/Plugin.js
+msgid "%1 items were found."
+msgstr "%1 Einträge wurden gefunden."
+
+#: bibliograph/plugins/search/Plugin.js
+msgid "Name of the search"
+msgstr "Name der Suche"

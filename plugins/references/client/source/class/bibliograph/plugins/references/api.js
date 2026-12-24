@@ -17,7 +17,8 @@ class api {
    * - `info`: `{schema, can_edit}` of the open library, or null while it is loaded
    * - `editable`: whether the user can change the open library
    * - `problem`: why the latest changes of the system that the library belongs to are missing, or an empty string
-   * - `query`: which items the table shows, as parameters of the route `find_items`, for example `{folder}`
+   * - `query`: which items the table shows, as parameters of the route `find_items`, for example `{folder}`. With
+   *   `search`, it shows what this search finds, with `trashed`, the trash
    * - `selection`: keys of the selected items
    * - `item`: the item if exactly one is selected, or null, also for a moment while it is loaded
    * - `revision`: changes when lists of items have to be loaded again
@@ -38,6 +39,8 @@ class api {
    * - `show(query)`: shows other items in the table, see the state `query`
    * - `select(keys)`: selects items
    * - `add(type)`: creates an item in the folder that is shown, and selects it
+   * - `discard(keys)`: the user wants to delete items. A plugin that has a trash handles it and returns true. If it returns
+   *   something else, or if there is no such plugin, the items are deleted for good after a question
    * - `remove(versions)`: deletes items for good; the argument has the versions by the keys
    * - `reload({item})`: loads the table again, with `item` also the selected item
    * - `refresh()`: fetches the latest changes from the system that the library belongs to
@@ -46,6 +49,7 @@ class api {
     show: {},
     select: {},
     add: {},
+    discard: { optional: true },
     remove: {},
     reload: {},
     refresh: {}

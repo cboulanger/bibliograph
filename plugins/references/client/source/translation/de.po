@@ -79,6 +79,10 @@ msgid "Changed"
 msgstr "Geändert"
 
 #: bibliograph/plugins/references/Plugin.js
+msgid "This item is in the trash."
+msgstr "Dieser Eintrag ist im Papierkorb."
+
+#: bibliograph/plugins/references/Plugin.js
 msgid "This item was deleted."
 msgstr "Dieser Eintrag wurde gelöscht."
 

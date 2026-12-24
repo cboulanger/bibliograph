@@ -20,6 +20,9 @@ class Application extends qx.application.Standalone {
   /** @type {bibliograph.io.Server} */
   #server;
 
+  /** @type {bibliograph.io.Jobs} */
+  #jobs;
+
   /** @type {bibliograph.io.EventStream|null} */
   #events = null;
 
@@ -46,6 +49,7 @@ class Application extends qx.application.Standalone {
       onSecretRequired: details => this.#askForSecret(details),
       onSessionEnded: () => this.#checkSession()
     });
+    this.#jobs = new bibliograph.io.Jobs(id => this.#server.call("core.get_job", { job_id: id }));
     this.#store = new bibliograph.runtime.Store({
       report: (label, error) => this.report(label, error),
       check: bibliograph.StateValue.matches,
@@ -76,6 +80,11 @@ class Application extends qx.application.Standalone {
   /** @returns {bibliograph.io.Server} */
   getServer() {
     return this.#server;
+  }
+
+  /** @returns {bibliograph.io.Jobs} */
+  getJobs() {
+    return this.#jobs;
   }
 
   /** @returns {bibliograph.ui.Dialogs} */

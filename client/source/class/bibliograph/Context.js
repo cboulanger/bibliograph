@@ -38,6 +38,19 @@ class Context extends bibliograph.runtime.Context {
   }
 
   /**
+   * Waits for a job that a route of the plugin has started.
+   *
+   * @param {string} id
+   * @param {(progress: {value: number|null, done: number|null, total: number|null}) => void} [onProgress] `value` is in
+   *   percent, or null if it is unknown
+   * @returns {Promise<unknown>} the result of the job
+   * @throws {Error} if the job fails, or if the plugin stops
+   */
+  waitForJob(id, onProgress) {
+    return this.#application.getJobs().wait(id, { signal: this.signal, onProgress });
+  }
+
+  /**
    * Keeps a property of a widget in line with a state key.
    *
    * @param {bibliograph.runtime.Declaration} key

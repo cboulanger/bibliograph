@@ -49,6 +49,17 @@ Storing an item takes 0.5 to 0.9 ms, including the index. The index needs SQLite
 - **CSV cells that a spreadsheet would run as a formula** start with an apostrophe, which the import removes.
 - **RIS cannot distinguish** "Smith, Inc." from a family and a given name. BibTeX is the format without losses.
 
+## Decisions about the user interface
+
+- **"Delete" moves items into the trash without a question.** The action `discard` of `references` is optional, so the core works without the plugin `trash`: then a question comes first, and deletion is final. In the trash, "Delete" is final too.
+- **The search field narrows down what the table shows,** a folder or the trash. It checks the text before the table changes, so a mistake does not empty the table.
+- **Results from all libraries have a page of their own,** because the table always shows one library. A double click opens the item in its library.
+- **The buttons "Copy" and "Paste" have no keyboard shortcuts,** as Ctrl+C has to work for text in the editor. Within a library, "Paste" adds the items to the open folder; in another library, it copies them.
+- **An import asks for its folder.** A new folder with the name of the file is recommended, because it can be checked and undone easily.
+- **Waiting for a job is part of the core** (`context.waitForJob`): two plugins need it, and handling lost events is easily done wrong. Showing progress is left to plugins.
+
 ## Not included
+
+- The editor still does not show notes and attachments. They are kept, copied and moved into the trash with their item.
 
 - Notes and attachments are not exported.

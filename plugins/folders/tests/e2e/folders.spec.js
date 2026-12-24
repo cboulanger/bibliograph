@@ -39,7 +39,13 @@ async function addFolder(page, name) {
  * @returns {Promise<void>}
  */
 async function drag(page, source, target) {
-  const [from, to] = [await source.boundingBox(), await target.boundingBox()];
+  let from = null;
+  let to = null;
+  // The table can be drawing its rows again at this moment
+  await expect(async () => {
+    [from, to] = [await source.boundingBox({ timeout: 1000 }), await target.boundingBox({ timeout: 1000 })];
+    expect(from && to).toBeTruthy();
+  }).toPass();
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(from.x + from.width / 2 + 20, from.y + from.height / 2 + 5, { steps: 5 });

@@ -5,6 +5,7 @@ import sqlite3
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from itertools import islice
+from typing import Annotated
 
 from bibliograph.plugin_api import (
     BibliographError,
@@ -30,6 +31,7 @@ from bibliograph.plugin_api import (
     sort_text,
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
+from fastapi import Query
 from pydantic import BaseModel, Field
 
 from .language import Language
@@ -148,6 +150,11 @@ class Plugin(BasePlugin):
         found = [rows(library, page) for library, page in zip(libraries, pages, strict=True)]
         merged = heapq.merge(*found, key=lambda item: sort_text(str(getattr(item, sort.value))), reverse=descending)
         return Results(libraries=results, items=list(islice(merged, query.limit)))
+
+    @get("/libraries/{library}/check-search", Permission.VIEW, status_code=204)
+    def check_search(self, library: str, search: Annotated[str, Query(max_length=1000)], user: CurrentUser) -> None:
+        """Report mistakes in a search before it is used."""
+        Language().parse(search, self.context.service(LibraryStore).open(library, user).schema)
 
     @get("/libraries/{library}/searches", Permission.VIEW)
     def list_searches(self, library: str) -> list[SavedSearch]:
