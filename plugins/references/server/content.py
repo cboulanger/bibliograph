@@ -318,13 +318,15 @@ class Content(LibraryContent):
         Args:
             pids: Those that have changed. If it is empty, all for which there is no name yet
         """
-        with self._reading() as copy:
-            used = copy.pids(pids)
-        if not used:
-            return
-        with self._lock, self._writing() as copy:
-            changed = self._add_names(copy, used)
-            version = copy.version()
+        # A name can arrive before the item that needs it is stored. The lock waits for this item
+        with self._lock:
+            with self._reading() as copy:
+                used = copy.pids(pids)
+            if not used:
+                return
+            with self._writing() as copy:
+                changed = self._add_names(copy, used)
+                version = copy.version()
         if changed:
             self._emit(LibraryChanged(library=self._library_id, version=version, names=True))
 
