@@ -50,4 +50,5 @@ With 50,000 items, all with linked names, a page of 100 rows takes 0.1 to 0.4 se
 
 - `authorities.db`, equivalent PIDs, and the registration of kinds of PIDs come with the plugin `authorities`. Until then, names come from the library's own entities or are the printed ones.
 - Files of attachments.
+- A provider for a real system. [What one for Zotero would need](2026-12-24-zotero-check.md) was checked with public libraries.
 - Long operations as jobs. A request can change up to 1,000 items.

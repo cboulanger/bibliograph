@@ -88,7 +88,7 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 
 **File formats:** a plugin adds formats to import and export with the interface `FileFormats`. Existing ones are in [import_export](../../plugins/import_export/server).
 
-**Libraries of other systems:** a plugin provides a `LibraryProvider` with a `kind`. Libraries with this kind (`python -m bibliograph add-library --kind …`) belong to it. It delivers changes since a version and accepts writes, the store does the rest. [simulated_remote](../../tests/plugins/simulated_remote/server/__init__.py) is a complete example.
+**Libraries of other systems:** a plugin provides a `LibraryProvider` with a `kind`. Libraries with this kind (`python -m bibliograph add-library --kind …`) belong to it. It delivers changes since a version and accepts writes, the store does the rest. [simulated_remote](../../tests/plugins/simulated_remote/server/__init__.py) is a complete example. A provider for Zotero needs additions to the interface first, see [the check with real libraries](../history/2026-12/2026-12-24-zotero-check.md).
 
 ## Client
 
