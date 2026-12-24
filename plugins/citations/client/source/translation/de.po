@@ -1,0 +1,43 @@
+#: bibliograph/plugins/citations/Plugin.js
+msgid "Cite"
+msgstr "Zitieren"
+
+#: bibliograph/plugins/citations/Plugin.js
+msgid "Please select at most %1 items."
+msgstr "Bitte wählen Sie höchstens %1 Einträge aus."
+
+#: bibliograph/plugins/citations/Window.js
+msgid "Style"
+msgstr "Zitierstil"
+
+#: bibliograph/plugins/citations/Window.js
+msgid "Bibliography"
+msgstr "Literaturverzeichnis"
+
+#: bibliograph/plugins/citations/Window.js
+msgid "References in the text"
+msgstr "Verweise im Text"
+
+#: bibliograph/plugins/citations/Window.js
+msgid "Copy bibliography"
+msgstr "Verzeichnis kopieren"
+
+#: bibliograph/plugins/citations/Window.js
+msgid "Copy references"
+msgstr "Verweise kopieren"
+
+#: bibliograph/plugins/citations/Window.js
+msgid "Close"
+msgstr "Schließen"
+
+#: bibliograph/plugins/citations/Window.js
+msgid "Loading …"
+msgstr "Wird geladen …"
+
+#: bibliograph/plugins/citations/Window.js
+msgid "The browser does not allow this. Please select the text and copy it."
+msgstr "Der Browser erlaubt das nicht. Bitte markieren Sie den Text und kopieren Sie ihn."
+
+#: bibliograph/plugins/citations/Window.js
+msgid "Copied."
+msgstr "Kopiert."
