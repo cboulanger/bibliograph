@@ -101,7 +101,21 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 
 **Other helpers of the context:** `get()`, `call()`, `emit()`, `collect()`, `watch()`, `bind()`, `command()`, `dialogs`, `signal` and `onStop()`. Everything added through the context or an annotation disappears when the plugin stops.
 
+- `command({ label, execute, right, when })` creates a command that is enabled only if the user has the right to the open library. `when: { keys, test }` adds a condition: `test` receives the values of these state keys.
+- `dialogs` has `alert()`, `confirm()`, `prompt()` and `choose()`. The last one shows a button for each answer, with the object ID `application/dialog/choice-<id>`.
+
 **Limits of the compiler:** do not collect the rest of an object in a pattern (`const { a, ...rest } = b`). Babel then declares a global variable, and two such files break each other. Also avoid nested patterns with default values in declarations.
+
+### Working with table, editor and folders
+
+A plugin that requires `references` finds everything in `bibliograph.plugins.references.api`:
+
+- **What the user sees:** the state has the `selection` (keys), the `item` if exactly one is selected, the `info` about the open library with its schema, and `editable`.
+- **Other items in the table:** call the action `show(query)`. The query has the parameters of the route `find_items`, for example `{ folder }`.
+- **After a change through the server** nothing has to be done. The event `library.changed` updates table, editor and folders of all users.
+- **Drag and drop:** dragged rows have the type `api.ITEMS`, the data are keys. Dragged folders have the type `api.FOLDER` of the plugin `folders`.
+
+The editor saves a field when the user leaves it. `Draft` combines this with changes of others and asks the user only if both have changed the same field.
 
 ### Extensions
 
@@ -128,4 +142,4 @@ Compiled plugins use `this.tr()` and `source/translation/<language>.po` in their
 - **Server:** the fixture `start_app("sample")` in `conftest.py` runs an application with the given plugins. `add_user("ann", "books", Right.EDIT)` returns a client that is logged in.
 - **Client:** classes in `bibliograph.plugins.<id>.test` run with `npm run test:client`.
 - **Both kinds of libraries:** a feature that reads or writes the content of libraries has to work with those of other systems too. Start the application with `simulated_remote` from `tests/plugins`, and run the test for the kinds `local` and `remote`, as in [test_folders.py](../../plugins/folders/tests/test_folders.py).
-- **End to end:** `tests/e2e/helpers.js` logs in, finds widgets by object ID and switches plugins on and off.
+- **End to end:** `tests/e2e/helpers.js` logs in, opens pages and libraries, finds widgets by object ID and switches plugins on and off. `tests/e2e/server.py` creates the users `ann` and `carl`, who can edit, and `bob`, who can only read, and the libraries `books` and `remote`. For two users at the same time, open a second browser context, as in [references.spec.js](../../plugins/references/tests/e2e/references.spec.js). Start a drag in the middle of a table cell, because its border changes the width of the column.

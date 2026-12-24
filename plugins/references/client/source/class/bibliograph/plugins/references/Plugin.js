@@ -1,0 +1,566 @@
+/**
+ * The client side: chooser of the library, table and editor.
+ */
+@qx.decorator.Class({ name: "bibliograph.plugins.references.Plugin" })
+class Plugin extends bibliograph.Plugin {
+  static state = bibliograph.plugins.references.api.state;
+
+  /** @type {bibliograph.plugins.references.Draft|null} the item in the editor */
+  #draft = null;
+
+  /** @type {qx.ui.form.SelectBox} */
+  #libraries;
+
+  /** Whether the program is filling the list of libraries */
+  #filling = false;
+
+  // Interface
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.core.Widget}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.api.points.toolbar)
+  buttons() {
+    const { state, actions } = bibliograph.plugins.references.api;
+    this.#libraries = new qx.ui.form.SelectBox().set({ width: 200, alignY: "middle", margin: [0, 8], toolTipText: this.tr("Library") });
+    this.#libraries.addListener("changeSelection", event => {
+      const id = event.getData()[0]?.getModel();
+      if (!this.#filling && id) {
+        this.#attempt(() => this.context.call(bibliograph.api.actions.openLibrary, id));
+      }
+    });
+    this.addButton = new qx.ui.toolbar.MenuButton(this.tr("New")).set({ enabled: false });
+    const remove = this.context.command({
+      label: this.tr("Delete"),
+      when: { keys: [state.selection, state.editable], test: ({ selection, editable }) => editable && selection.length > 0 },
+      execute: () => this.confirmRemoval()
+    });
+    const reload = this.context.command({ label: this.tr("Reload"), execute: () => this.context.call(actions.refresh) });
+    return [
+      { id: "references-library", widget: this.#libraries, order: -10 },
+      { id: "references-add", widget: this.addButton },
+      { id: "references-delete", widget: new qx.ui.toolbar.Button(null, null, remove) },
+      { id: "references-reload", widget: new qx.ui.toolbar.Button(null, null, reload) }
+    ];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.tabview.Page, order: number}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.api.points.workspace)
+  pages() {
+    const { state, actions } = bibliograph.plugins.references.api;
+    const { Table, TableModel, Editor } = bibliograph.plugins.references;
+    const page = new qx.ui.tabview.Page(this.tr("References"));
+    page.setLayout(new qx.ui.layout.Grow());
+    const model = new TableModel({
+      columns: {
+        creators: this.tr("Persons"),
+        title: this.tr("Title"),
+        year: this.tr("Year"),
+        publication: this.tr("Published in"),
+        type: this.tr("Type"),
+        modified: this.tr("Changed")
+      },
+      find: (parameters, options) => this.#find(parameters, options),
+      report: error => this.context.dialogs.alert(error.message)
+    });
+    model.addListener("dataChanged", () => this.#showNumber());
+    this.table = new Table(model);
+    this.table.addListener("select", event => this.#attempt(() => this.context.call(actions.select, event.getData())));
+    this.editor = new Editor();
+    this.editor.addListener("edited", event => this.#save(this.#draft, event.getData()));
+    this.editor.addListener("convert", event => this.#convert(this.#draft, event.getData()));
+    const panes = new qx.ui.splitpane.Pane("horizontal").set({ decorator: null });
+    panes.add(this.table, 3);
+    panes.add(this.editor, 2);
+    page.add(panes);
+    page.addOwnedQxObject(this.table, "table");
+    page.addOwnedQxObject(this.editor, "editor");
+    this.context.bind(state.info, this.table, "enabled", { converter: Boolean });
+    return [{ id: "references", widget: page, order: -10 }];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.basic.Label}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.api.points.statusbar)
+  status() {
+    this.number = new qx.ui.basic.Label();
+    const problem = new qx.ui.basic.Label().set({ textColor: "red" });
+    this.context.bind(bibliograph.plugins.references.api.state.problem, problem, "value");
+    return [
+      { id: "references-number", widget: this.number, order: -10 },
+      { id: "references-problem", widget: problem, order: -10 }
+    ];
+  }
+
+  // State that follows from other state
+
+  /**
+   * @param {{library: string|null}} state
+   * @param {{signal: AbortSignal}} helpers
+   * @returns {Promise<{schema: bibliograph.plugins.references.Schema.SchemaData, can_edit: boolean}>|null}
+   */
+  @bibliograph.annotation.loaded(bibliograph.plugins.references.api.state.info, [bibliograph.api.state.library])
+  describeLibrary({ library }, { signal }) {
+    return library ? this.context.request("describe_library", { library }, { signal }) : null;
+  }
+
+  /**
+   * @param {{info: {can_edit: boolean}|null, right: string|null}} state
+   * @returns {boolean}
+   */
+  @bibliograph.annotation.computed(bibliograph.plugins.references.api.state.editable, [
+    bibliograph.plugins.references.api.state.info,
+    bibliograph.api.state.right
+  ])
+  mayEdit({ info, right }) {
+    return Boolean(info?.can_edit) && ["edit", "manage"].includes(right);
+  }
+
+  /**
+   * Fetches changes of the system that the library belongs to. The server announces what it has found.
+   *
+   * @param {{library: string|null}} state
+   * @param {{signal: AbortSignal}} helpers
+   * @returns {Promise<string>} the problem, if there is one
+   */
+  @bibliograph.annotation.loaded(bibliograph.plugins.references.api.state.problem, [
+    bibliograph.api.state.library,
+    bibliograph.plugins.references.api.state.refreshes
+  ])
+  async fetchChanges({ library }, { signal }) {
+    if (!library) {
+      return "";
+    }
+    try {
+      await this.context.request("refresh_library", { library }, { signal });
+      return "";
+    } catch (error) {
+      return error.message;
+    }
+  }
+
+  /** @returns {Record<string, string>} another library starts with all items */
+  @bibliograph.annotation.computed(
+    bibliograph.plugins.references.api.state.query,
+    [bibliograph.api.state.library],
+    { editable: true }
+  )
+  allItems() {
+    return {};
+  }
+
+  /** @returns {string[]} other items start without a selection */
+  @bibliograph.annotation.computed(
+    bibliograph.plugins.references.api.state.selection,
+    [bibliograph.api.state.library, bibliograph.plugins.references.api.state.query],
+    { editable: true }
+  )
+  noSelection() {
+    return [];
+  }
+
+  /**
+   * @param {{library: string|null, selection: string[]}} state
+   * @param {{signal: AbortSignal}} helpers
+   * @returns {Promise<bibliograph.plugins.references.Draft.Item|null>|null}
+   */
+  @bibliograph.annotation.loaded(bibliograph.plugins.references.api.state.item, [
+    bibliograph.api.state.library,
+    bibliograph.plugins.references.api.state.selection,
+    bibliograph.plugins.references.api.state.itemRevision
+  ])
+  async loadItem({ library, selection }, { signal }) {
+    if (!library || selection.length !== 1) {
+      return null;
+    }
+    try {
+      return await this.context.request("get_item", { library, key: selection[0] }, { signal });
+    } catch (error) {
+      if (error.code === "not_found") {
+        this.editor.clear();
+        this.editor.showMessage(this.tr("This item was deleted."));
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  // Showing the state
+
+  /**
+   * @param {{libraries: Array<{id: string, name: string}>, library: string|null}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.api.state.libraries, bibliograph.api.state.library)
+  showLibraries({ libraries, library }) {
+    this.#filling = true;
+    this.#libraries.removeAll().forEach(item => item.destroy());
+    libraries.forEach(({ id, name }) => this.#libraries.add(new qx.ui.form.ListItem(name, null, id)));
+    if (library) {
+      this.#libraries.setModelSelection([library]);
+    }
+    this.#filling = false;
+  }
+
+  /**
+   * @param {{info: {schema: bibliograph.plugins.references.Schema.SchemaData}|null, editable: boolean}} state
+   */
+  @bibliograph.annotation.observe(
+    bibliograph.plugins.references.api.state.info,
+    bibliograph.plugins.references.api.state.editable
+  )
+  offerTypes({ info, editable }) {
+    this.addButton.setEnabled(editable);
+    this.addButton.getOwnedQxObjects().forEach(button => this.addButton.removeOwnedQxObject(button));
+    this.addButton.getMenu()?.destroy();
+    const menu = new qx.ui.menu.Menu();
+    this.addButton.setMenu(menu);
+    if (info) {
+      for (const { type, label } of bibliograph.plugins.references.Schema.types(info.schema)) {
+        if (!info.schema.types[type].creators.length) {
+          continue; // Notes and attachments belong to an item
+        }
+        const button = new qx.ui.menu.Button(label);
+        button.addListener("execute", () => this.#attempt(() => this.context.call(bibliograph.plugins.references.api.actions.add, type)));
+        menu.add(button);
+        this.addButton.addOwnedQxObject(button, type);
+      }
+    }
+  }
+
+  /** Loads the rows */
+  @bibliograph.annotation.observe(
+    bibliograph.plugins.references.api.state.info,
+    bibliograph.plugins.references.api.state.query,
+    bibliograph.plugins.references.api.state.revision
+  )
+  showItems() {
+    this.table.getTableModel().reloadData();
+  }
+
+  /**
+   * @param {{selection: string[]}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.plugins.references.api.state.selection)
+  showSelection({ selection }) {
+    this.table.showSelection(selection);
+    if (this.#draft && (selection.length !== 1 || selection[0] !== this.#draft.item.key)) {
+      this.#draft = null;
+      this.editor.clear();
+    }
+    if (!this.#draft) {
+      const messages = [this.tr("No item is selected."), "", this.tr("%1 items are selected.", selection.length)];
+      this.editor.showMessage(messages[Math.min(selection.length, 2)]);
+    }
+  }
+
+  /**
+   * @param {{item: bibliograph.plugins.references.Draft.Item|null}} state
+   */
+  @bibliograph.annotation.observe(
+    bibliograph.plugins.references.api.state.item,
+    bibliograph.plugins.references.api.state.editable
+  )
+  showItem({ item }) {
+    if (!item) {
+      return; // It is being loaded, or `showSelection` has cleared the editor
+    }
+    if (this.#draft?.item.key === item.key) {
+      this.#draft.update(item);
+    } else {
+      this.#draft = this.#createDraft(item);
+      this.editor.showMessage("");
+    }
+    this.#showDraft(this.#draft);
+  }
+
+  // Actions
+
+  /**
+   * @param {Record<string, string>} query
+   * @param {{set: Function}} helpers
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.references.api.actions.show)
+  show(query, { set }) {
+    set({ query });
+  }
+
+  /**
+   * @param {string[]} keys
+   * @param {{set: Function}} helpers
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.references.api.actions.select)
+  select(keys, { set }) {
+    set({ selection: keys });
+  }
+
+  /**
+   * @param {string} type
+   * @param {{set: Function}} helpers
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.references.api.actions.add)
+  async add(type, { set }) {
+    const { state } = bibliograph.plugins.references.api;
+    const library = this.context.get(bibliograph.api.state.library);
+    const { folder } = this.context.get(state.query);
+    const [result] = await this.context.request("save_items", { library, body: [{ type, folders: folder ? [folder] : [] }] });
+    if (result.status !== "saved") {
+      throw new Error(result.message);
+    }
+    if (library === this.context.get(bibliograph.api.state.library)) {
+      set({ selection: [result.key] });
+    }
+  }
+
+  /**
+   * @param {Record<string, number>} versions
+   * @param {{set: Function}} helpers
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.references.api.actions.remove)
+  async remove(versions, { set }) {
+    const { state } = bibliograph.plugins.references.api;
+    const library = this.context.get(bibliograph.api.state.library);
+    const results = await this.context.request("delete_items", { library, body: versions });
+    const kept = results.filter(({ status }) => status !== "saved");
+    if (library === this.context.get(bibliograph.api.state.library)) {
+      const gone = results.filter(({ status }) => status === "saved").map(({ key }) => key);
+      set({ selection: this.context.get(state.selection).filter(key => !gone.includes(key)) });
+    }
+    if (kept.length) {
+      throw new Error(this.tr("%1 items were not deleted: %2", kept.length, kept[0].message).toString());
+    }
+  }
+
+  /**
+   * @param {{item?: boolean}|undefined} what
+   * @param {{set: Function}} helpers
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.references.api.actions.reload)
+  reload(what, { set }) {
+    const { state } = bibliograph.plugins.references.api;
+    set({
+      revision: this.context.get(state.revision) + 1,
+      itemRevision: this.context.get(state.itemRevision) + (what?.item ? 1 : 0)
+    });
+  }
+
+  /**
+   * @param {{set: Function}} helpers
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.references.api.actions.refresh)
+  refresh({ set }) {
+    const { state } = bibliograph.plugins.references.api;
+    set({
+      revision: this.context.get(state.revision) + 1,
+      itemRevision: this.context.get(state.itemRevision) + 1,
+      refreshes: this.context.get(state.refreshes) + 1
+    });
+  }
+
+  // Events
+
+  /**
+   * @param {{library: string, version: number, items: string[], many: boolean, names: boolean}} event
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.on(bibliograph.plugins.references.api.events.changed)
+  async noticeChange({ library, version, items, many, names }) {
+    if (library === this.context.get(bibliograph.api.state.library) && (items.length || many || names)) {
+      const shown = this.#draft?.item;
+      const item = Boolean(shown) && (names || many || (items.includes(shown.key) && shown.version < version));
+      await this.context.call(bibliograph.plugins.references.api.actions.reload, { item });
+    }
+  }
+
+  /**
+   * Changes may have been missed while there was no connection
+   *
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.on(bibliograph.api.events.connected)
+  async reloadAll() {
+    await this.context.call(bibliograph.plugins.references.api.actions.reload, { item: true });
+  }
+
+  // Helpers
+
+  /**
+   * Asks before the selected items are deleted
+   *
+   * @returns {Promise<void>}
+   */
+  async confirmRemoval() {
+    const { state, actions } = bibliograph.plugins.references.api;
+    const keys = this.context.get(state.selection);
+    const question = keys.length === 1 ?
+      this.tr("Delete this item? This cannot be undone.") :
+      this.tr("Delete %1 items? This cannot be undone.", keys.length);
+    // As the user sees them now, not as they are after the question
+    const model = this.table.getTableModel();
+    const own = this.#draft?.item;
+    const versions = keys.map(key => [key, Math.max(model.getVersion(key) ?? 0, own?.key === key ? own.version : 0)]);
+    if (await this.context.dialogs.confirm(question)) {
+      await this.context.call(actions.remove, Object.fromEntries(versions));
+    }
+  }
+
+  /**
+   * @param {Record<string, unknown>} parameters
+   * @param {{signal: AbortSignal}} options
+   * @returns {Promise<{total: number, items: Array<Record<string, unknown>>}>}
+   */
+  async #find(parameters, options) {
+    const { state } = bibliograph.plugins.references.api;
+    const library = this.context.get(bibliograph.api.state.library);
+    const info = this.context.get(state.info);
+    if (!library || !info) {
+      return { total: 0, items: [] };
+    }
+    const query = { ...this.context.get(state.query), ...parameters };
+    const { total, items } = await this.context.request("find_items", { library, ...query }, options);
+    const show = item => ({
+      ...item,
+      type: bibliograph.plugins.references.Schema.label(info.schema, "types", item.type),
+      modified: item.modified.slice(0, 10)
+    });
+    return { total, items: items.map(show) };
+  }
+
+  /** Shows how many items there are */
+  #showNumber() {
+    this.number.setValue(this.tr("Items: %1", this.table.getTableModel().getRowCount()));
+  }
+
+  /**
+   * @param {bibliograph.plugins.references.Draft.Item} item
+   * @returns {bibliograph.plugins.references.Draft}
+   */
+  #createDraft(item) {
+    const library = this.context.get(bibliograph.api.state.library);
+    return new bibliograph.plugins.references.Draft({
+      item,
+      send: async change => (await this.context.request("save_items", { library, body: [change] }))[0],
+      choose: (part, mine, theirs) => this.#choose(part, mine, theirs)
+    });
+  }
+
+  /**
+   * @param {bibliograph.plugins.references.Draft} draft
+   */
+  #showDraft(draft) {
+    const { state } = bibliograph.plugins.references.api;
+    const info = this.context.get(state.info);
+    if (draft === this.#draft && info) {
+      this.editor.show(draft.item, info.schema, this.context.get(state.editable));
+    }
+  }
+
+  /**
+   * Saves what the user has changed. This continues if another item is selected meanwhile.
+   *
+   * @param {bibliograph.plugins.references.Draft} draft
+   * @param {Record<string, {from: unknown, to: unknown}>} parts
+   * @returns {Promise<void>}
+   */
+  async #save(draft, parts) {
+    const names = Object.keys(parts);
+    let problem = null;
+    try {
+      await draft.change(parts);
+    } catch (error) {
+      problem = error;
+    }
+    if (this.context.signal.aborted) {
+      return;
+    }
+    const message = problem ? this.tr("Not saved: %1", problem.message) : "";
+    if (draft === this.#draft) {
+      this.editor.settle(names);
+      if (problem) {
+        this.editor.markUnsaved(names, draft.item);
+      }
+      this.#showDraft(draft);
+      this.editor.showMessage(message, Boolean(problem));
+    } else if (problem) {
+      await this.context.dialogs.alert(message);
+    }
+  }
+
+  /**
+   * Changes the type, after a question if this loses something
+   *
+   * @param {bibliograph.plugins.references.Draft} draft
+   * @param {string} type
+   * @returns {Promise<void>}
+   */
+  async #convert(draft, type) {
+    const { Draft, Schema, api } = bibliograph.plugins.references;
+    const { schema } = this.context.get(api.state.info);
+    await draft.change({}); // What the user has just entered in a field has to be saved before
+    const before = draft.item;
+    const { item, lost } = Schema.convert(schema, before, type);
+    const names = lost.map(name => (name === "creators" ? this.tr("Persons") : Schema.label(schema, "fields", name)));
+    const question = this.tr("The new type does not have these fields, so their content is lost: %1", names.join(", "));
+    if (!lost.length || (await this.context.dialogs.confirm(question))) {
+      await this.#save(draft, Draft.difference(before, item));
+    }
+    if (draft === this.#draft) {
+      this.editor.showType(draft.item);
+    }
+  }
+
+  /**
+   * Asks which of two values to keep
+   *
+   * @param {string} part
+   * @param {unknown} mine
+   * @param {unknown} theirs
+   * @returns {Promise<"mine"|"theirs">}
+   */
+  #choose(part, mine, theirs) {
+    const { Schema, api } = bibliograph.plugins.references;
+    const { schema } = this.context.get(api.state.info);
+    const [kind, name] = part.split(":");
+    const labels = { type: this.tr("Type"), creators: this.tr("Persons"), tags: this.tr("Tags") };
+    const show = value => {
+      if (kind === "creators") {
+        return value.map(({ family, given }) => [family, given].filter(Boolean).join(", ")).join("; ") || "–";
+      }
+      if (kind === "type") {
+        return Schema.label(schema, "types", value);
+      }
+      return [value].flat().join("; ") || "–";
+    };
+    const label = name ? Schema.label(schema, "fields", name) : labels[kind];
+    const lines = [
+      this.tr("Somebody else has changed “%1” in the meantime.", label),
+      "",
+      this.tr("Your version: %1", show(mine)),
+      this.tr("Other version: %1", show(theirs))
+    ];
+    return this.context.dialogs.choose(lines.join("\n"), [
+      { id: "theirs", label: this.tr("Keep the other version") },
+      { id: "mine", label: this.tr("Keep my version") }
+    ]);
+  }
+
+  /**
+   * Runs something that the user has started, and shows errors
+   *
+   * @param {() => Promise<unknown>} run
+   * @returns {Promise<void>}
+   */
+  async #attempt(run) {
+    try {
+      await run();
+    } catch (error) {
+      if (!this.context.signal.aborted) {
+        await this.context.dialogs.alert(error.message);
+      }
+    }
+  }
+}

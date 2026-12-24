@@ -42,6 +42,35 @@ export async function enterCredentials(page, username, password) {
 }
 
 /**
+ * Brings a page of the workspace to the front.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} id ID of the contribution, for example `sample`
+ * @returns {Promise<void>}
+ */
+export async function openPage(page, id) {
+  await page.evaluate(name => {
+    const workspace = window.qx.core.Id.getQxObject("application/workspace");
+    workspace.setSelection([workspace.getQxObject(name)]);
+  }, id);
+}
+
+/**
+ * Opens a library.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} id
+ * @returns {Promise<void>}
+ */
+export async function openLibrary(page, id) {
+  await expect(widget(page, "application/window")).toBeVisible();
+  await page.evaluate(async library => {
+    const manager = window.qx.core.Init.getApplication().getManager();
+    await manager.call(window.bibliograph.api.actions.openLibrary, library);
+  }, id);
+}
+
+/**
  * Switches a plugin on or off, as an administrator.
  *
  * @param {import("@playwright/test").Playwright} playwright

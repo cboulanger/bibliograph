@@ -1,0 +1,135 @@
+#: bibliograph/plugins/references/CreatorsField.js
+msgid "Add person"
+msgstr "Person hinzufügen"
+
+#: bibliograph/plugins/references/CreatorsField.js
+msgid "Add organisation"
+msgstr "Organisation hinzufügen"
+
+#: bibliograph/plugins/references/CreatorsField.js
+msgid "Name"
+msgstr "Name"
+
+#: bibliograph/plugins/references/CreatorsField.js
+msgid "Family name"
+msgstr "Nachname"
+
+#: bibliograph/plugins/references/CreatorsField.js
+msgid "Given name"
+msgstr "Vorname"
+
+#: bibliograph/plugins/references/CreatorsField.js
+msgid "Remove"
+msgstr "Entfernen"
+
+#: bibliograph/plugins/references/CreatorsField.js
+msgid "Linked with %1. Click to remove the link"
+msgstr "Verknüpft mit %1. Zum Entfernen der Verknüpfung klicken"
+
+#: bibliograph/plugins/references/Editor.js
+msgid "Type"
+msgstr "Art"
+
+#: bibliograph/plugins/references/Editor.js
+msgid "Persons"
+msgstr "Personen"
+
+#: bibliograph/plugins/references/Editor.js
+msgid "One per line"
+msgstr "Eines pro Zeile"
+
+#: bibliograph/plugins/references/Editor.js
+msgid "Tags"
+msgstr "Schlagwörter"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Library"
+msgstr "Bibliothek"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "New"
+msgstr "Neu"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Delete"
+msgstr "Löschen"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Reload"
+msgstr "Neu laden"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "References"
+msgstr "Titel"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Title"
+msgstr "Titel"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Year"
+msgstr "Jahr"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Published in"
+msgstr "Erschienen in"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Changed"
+msgstr "Geändert"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "This item was deleted."
+msgstr "Dieser Eintrag wurde gelöscht."
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "No item is selected."
+msgstr "Es ist kein Eintrag ausgewählt."
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "%1 items are selected."
+msgstr "%1 Einträge sind ausgewählt."
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "%1 items were not deleted: %2"
+msgstr "%1 Einträge wurden nicht gelöscht: %2"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Delete this item? This cannot be undone."
+msgstr "Diesen Eintrag löschen? Das kann nicht rückgängig gemacht werden."
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Delete %1 items? This cannot be undone."
+msgstr "%1 Einträge löschen? Das kann nicht rückgängig gemacht werden."
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Items: %1"
+msgstr "Einträge: %1"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Not saved: %1"
+msgstr "Nicht gespeichert: %1"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "The new type does not have these fields, so their content is lost: %1"
+msgstr "Die neue Art hat diese Felder nicht, ihr Inhalt geht deshalb verloren: %1"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Somebody else has changed “%1” in the meantime."
+msgstr "Jemand anderes hat „%1“ inzwischen geändert."
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Your version: %1"
+msgstr "Ihre Fassung: %1"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Other version: %1"
+msgstr "Andere Fassung: %1"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Keep the other version"
+msgstr "Andere Fassung behalten"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Keep my version"
+msgstr "Meine Fassung behalten"

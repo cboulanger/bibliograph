@@ -12,8 +12,11 @@ class Dialog extends qx.ui.window.Window {
    * @param {string} [options.helpUrl] address with more information
    * @param {boolean} [options.cancelable] whether there is a button to cancel
    * @param {"text"|"password"} [options.input] whether there is a field, and of which kind
+   * @param {string} [options.value] initial text of the field
+   * @param {Array<{id: string, label: string}>} [options.choices] buttons that replace "OK". The object ID of each is
+   *   `choice-` and its ID, which is also the result
    */
-  constructor({ caption = "", message, helpUrl = "", cancelable = false, input }) {
+  constructor({ caption = "", message, helpUrl = "", cancelable = false, input, value = "", choices = [] }) {
     super(caption);
     this.#input = input;
     this.set({
@@ -28,24 +31,35 @@ class Dialog extends qx.ui.window.Window {
       layout: new qx.ui.layout.VBox(15)
     });
     // Rich text wraps, but the message is plain text
-    this.getQxObject("message").setValue(qx.bom.String.escape(String(message)));
+    this.getQxObject("message").setValue(qx.bom.String.escape(String(message)).replaceAll("\n", "<br>"));
     this.add(this.getQxObject("message"));
     if (helpUrl) {
       this.add(this.#link(helpUrl));
     }
     if (input) {
+      this.getQxObject("input").setValue(value);
       this.add(this.getQxObject("input"));
     }
     const buttons = new qx.ui.container.Composite(new qx.ui.layout.HBox(10, "right"));
     if (cancelable) {
       buttons.add(this.getQxObject("cancel"));
     }
-    buttons.add(this.getQxObject("ok"));
+    choices.forEach(choice => buttons.add(this.#choice(choice)));
+    if (!choices.length) {
+      buttons.add(this.getQxObject("ok"));
+    }
     this.add(buttons);
 
-    this.addListenerOnce("appear", () => this.getQxObject(input ? "input" : "ok").focus());
+    this.addListenerOnce("appear", () => {
+      if (input) {
+        this.getQxObject("input").focus();
+        this.getQxObject("input").selectAllText();
+      } else {
+        buttons.getChildren().at(-1).focus();
+      }
+    });
     this.addListener("keypress", event => {
-      if (event.getKeyIdentifier() === "Enter") {
+      if (event.getKeyIdentifier() === "Enter" && !choices.length) {
         this.getQxObject("ok").execute();
       } else if (event.getKeyIdentifier() === "Escape" && cancelable) {
         this.close();
@@ -79,6 +93,17 @@ class Dialog extends qx.ui.window.Window {
   cancel() {
     const button = new qx.ui.form.Button(this.tr("Cancel"));
     button.addListener("execute", () => this.close());
+    return button;
+  }
+
+  /**
+   * @param {{id: string, label: string}} choice
+   * @returns {qx.ui.form.Button}
+   */
+  #choice({ id, label }) {
+    const button = new qx.ui.form.Button(label);
+    button.addListener("execute", () => this.#finish(id));
+    this.addOwnedQxObject(button, `choice-${id}`);
     return button;
   }
 
