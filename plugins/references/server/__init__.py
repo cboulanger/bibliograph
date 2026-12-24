@@ -19,8 +19,10 @@ from bibliograph.plugin_api import (
     ItemChange,
     ItemPage,
     ItemQuery,
+    LibraryChanged,
     LibraryContent,
     LibraryProvider,
+    LibraryRestored,
     LibraryStore,
     LibraryUnavailable,
     NamesChanged,
@@ -28,6 +30,7 @@ from bibliograph.plugin_api import (
     Permission,
     PluginContext,
     QueryLanguage,
+    RestoreStep,
     Schema,
     Search,
     User,
@@ -94,9 +97,16 @@ class Store(LibraryStore):
             self._authorities(),
         )
 
-    def renew_names(self, pids: Sequence[str]) -> None:
-        """Show names from authority files that have changed, in all libraries."""
+    def renew_names(self, pids: Sequence[str], only: str | None = None) -> None:
+        """Show names from authority files that have changed.
+
+        Args:
+            pids: Their identifiers. If it is empty, all for which there is no name yet
+            only: ID of a library. None: all
+        """
         for library in self._context.libraries.list():
+            if only not in (None, library.id):
+                continue
             database = self._context.libraries.open(library.id)
             # Only the file of the library is needed, whichever system it belongs to
             content = Content(
@@ -123,6 +133,15 @@ class Store(LibraryStore):
         return languages[0].parse(text, schema)
 
 
+class Versions(RestoreStep):
+    """Lets the versions of a library continue when older content comes back."""
+
+    def adjust(self, current: sqlite3.Connection, restored: sqlite3.Connection) -> None:
+        """Everything counts as changed."""
+        schema = built_in_schema()
+        Copy(restored, schema).count_from(Copy(current, schema))
+
+
 class Plugin(BasePlugin):
     """The server side of the plugin."""
 
@@ -146,6 +165,19 @@ class Plugin(BasePlugin):
     def renew_names(self, event: NamesChanged) -> None:
         """Show other names in all libraries."""
         self._store.renew_names(event.pids)
+
+    @provides(RestoreStep)
+    def versions(self) -> RestoreStep:
+        """For plugins that restore libraries."""
+        return Versions()
+
+    @on(LibraryRestored)
+    def show_restored(self, event: LibraryRestored) -> None:
+        """Let the clients load everything again, and look for names that the older content does not have."""
+        with self.context.libraries.open(event.library).read() as connection:
+            version = Copy(connection, built_in_schema()).version()
+        self.context.emit(LibraryChanged(library=event.library, version=version, many=True, folders=True, names=True))
+        self._store.renew_names([], event.library)
 
     @provides(LibraryStore)
     def store(self) -> LibraryStore:

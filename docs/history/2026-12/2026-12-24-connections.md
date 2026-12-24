@@ -52,3 +52,17 @@ Phase 5 of the [modernization spec](https://github.com/cboulanger/bibliograph/is
 - **The words of a style follow the language of the interface,** unless the style is made for one language. An item without a language counts as one in this language, because only English titles get capital letters.
 - **Copying gives formatted and plain text.** Browsers offer the clipboard only with HTTPS. Without it, the older command `copy` is used.
 - **Known limits:** no citations with several items, page numbers or prefixes, and no plugin for word processors. These can use the route `format_items` later.
+
+## Backup
+
+- **A snapshot is a copy of the file of a library,** made with SQLite's backup function while the library is in use. It contains the tables of all plugins, and can be opened with any tool for SQLite.
+- **Restoring replaces the content in place** and at once, in one transaction of SQLite. Whoever reads at this moment sees the old content to the end. Before, the snapshot is copied, checked, updated by all migrations, and adjusted by every `RestoreStep`. If something fails, nothing has changed.
+- **Versions go on.** `references` gives everything a version after the last one and lists what is gone as deleted. Otherwise a browser that has seen version 12 of an item could overwrite the restored version 12 without a conflict.
+- **A snapshot of the present content is made before,** so restoring can be undone.
+- **Who manages a library can restore it,** because this changes the work of everybody. Editors do not see the snapshots.
+- **Regular snapshots** are made every 24 hours, and 14 are kept; administrators can change both. A library that has not changed gets no new one. "Save and check" in the settings makes them at once.
+- **The snapshots of a library belong to a random mark in its file,** not to its ID. A new library with the ID of a deleted one must not show the content of the old one. The snapshots of deleted libraries stay in `data/plugins/backup/libraries` until an administrator deletes them.
+- **Only for libraries of the kind `local`.** The content of others belongs to a system with its own backups, and an older copy would be replaced by the next synchronization.
+- **The file with users and rights** (`app.db`) is copied too, to `data/plugins/backup/app`. It can only be restored by hand: stop the server, put the file in the place of `data/app.db`, and delete `app.db-wal` and `app.db-shm`.
+- **Snapshots are on the same disk.** Against the loss of the disk, copy the directory `data/plugins/backup` to another place. Its files with the ending `.db` are complete at any time, unlike the databases in use.
+- **The toolbar can scroll now.** With the new buttons, it was wider than small windows, and "Log out" was cut off.

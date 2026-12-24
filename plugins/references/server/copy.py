@@ -250,6 +250,23 @@ class Copy:
         self._connection.execute("DELETE FROM references_deleted WHERE kind = 'item' AND key = ?", (key,))
         self._index({key: content})
 
+    def count_from(self, before: "Copy") -> None:
+        """Mark everything as changed after the last change of `before`, whose place this content takes.
+
+        Versions never go back. Otherwise clients would take old objects for the present ones.
+        """
+        version = before.version() + 1
+        self._connection.execute("UPDATE references_state SET version = ?", (version,))
+        for kind, table in (("item", "references_items"), ("folder", "references_folders")):
+            self._connection.execute(f"UPDATE {table} SET version = ?", (version,))
+            gone = "SELECT key FROM references_deleted WHERE kind = ?"
+            known = {row[0] for row in before._connection.execute(f"SELECT key FROM {table} UNION {gone}", (kind,))}
+            known |= {row[0] for row in self._connection.execute(gone, (kind,))}
+            known -= {row[0] for row in self._connection.execute(f"SELECT key FROM {table}")}
+            self._connection.executemany(
+                "INSERT OR REPLACE INTO references_deleted VALUES (?, ?, ?)", [(kind, key, version) for key in known]
+            )
+
     def delete_item(self, key: str, version: int) -> list[str]:
         """Delete an item with its children, and return the keys of all that are gone."""
         return self._delete("item", key, version)

@@ -17,6 +17,7 @@ from bibliograph.plugin_api import (
     ItemRow,
     LibraryAccess,
     LibraryEvent,
+    LibraryRestored,
     LibraryStore,
     NotFound,
     Permission,
@@ -26,6 +27,7 @@ from bibliograph.plugin_api import (
     get,
     migration,
     new_key,
+    on,
     post,
     provides,
     sort_text,
@@ -98,6 +100,11 @@ class Plugin(BasePlugin):
     def create_tables(self, connection: sqlite3.Connection) -> None:
         """Saved searches."""
         connection.execute("CREATE TABLE search_saved (id TEXT PRIMARY KEY, name TEXT NOT NULL, text TEXT NOT NULL)")
+
+    @on(LibraryRestored)
+    def show_restored(self, event: LibraryRestored) -> None:
+        """The saved searches were replaced too."""
+        self.context.emit(SavedSearchesChanged(library=event.library))
 
     @get("/items")
     def search_all(

@@ -1,0 +1,8 @@
+id = "backup"
+name = "Backup"
+version = "1.0.0"
+api = 1
+description = "Snapshots of libraries, made regularly or by hand, and a way back to them."
+
+[dependencies]
+required = ["references"]

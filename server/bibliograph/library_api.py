@@ -10,10 +10,12 @@ The core does not use this module. It is here because plugins share it, and plug
 - `Authorities` knows the names of persons, organisations, journals and places from authority files.
 - `LibraryProvider` connects libraries whose content belongs to another system, such as Zotero. The store keeps a copy of
   them in the file of the library, so reading, sorting and searching work the same way for all libraries.
+- `RestoreStep` changes older content before it comes back.
 """
 
 import re
 import secrets
+import sqlite3
 import unicodedata
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Mapping, Sequence
@@ -563,6 +565,28 @@ class ItemSources(ABC):
     @abstractmethod
     def sources(self) -> Sequence[ItemSource]:
         """All sources. Called for each request, because settings can change."""
+
+
+class LibraryRestored(Event):
+    """The whole content of a library was replaced by an older one. Tell the clients what they have to load again."""
+
+    library: str
+
+
+class RestoreStep(ABC):
+    """Changes older content before it replaces the present one.
+
+    Implement it if the file of a library has tables that must not go back in time, such as numbers of versions.
+    """
+
+    @abstractmethod
+    def adjust(self, current: sqlite3.Connection, restored: sqlite3.Connection) -> None:
+        """Change the older content.
+
+        Args:
+            current: The present content, to read
+            restored: The older content, in a transaction. All migrations were applied
+        """
 
 
 class NamesChanged(Event):

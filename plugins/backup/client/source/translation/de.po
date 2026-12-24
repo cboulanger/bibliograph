@@ -1,0 +1,59 @@
+#: bibliograph/plugins/backup/Plugin.js
+msgid "Backups"
+msgstr "Sicherungen"
+
+#: bibliograph/plugins/backup/Window.js
+msgid "Backups of “%1”"
+msgstr "Sicherungen von „%1“"
+
+#: bibliograph/plugins/backup/Window.js
+msgid "Create backup"
+msgstr "Sicherung erstellen"
+
+#: bibliograph/plugins/backup/Window.js
+msgid "The backup was created."
+msgstr "Die Sicherung wurde erstellt."
+
+#: bibliograph/plugins/backup/Window.js
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+#: bibliograph/plugins/backup/Window.js
+msgid "Replace the whole content of the library by that of %1? The present content is saved before, so you can go back."
+msgstr "Den ganzen Inhalt der Bibliothek durch den vom %1 ersetzen? Der jetzige Inhalt wird vorher gesichert, Sie können also zurück."
+
+#: bibliograph/plugins/backup/Window.js
+msgid "Restoring …"
+msgstr "Wird wiederhergestellt …"
+
+#: bibliograph/plugins/backup/Window.js
+msgid "The library was restored."
+msgstr "Die Bibliothek wurde wiederhergestellt."
+
+#: bibliograph/plugins/backup/Window.js
+msgid "Delete"
+msgstr "Löschen"
+
+#: bibliograph/plugins/backup/Window.js
+msgid "Delete the backup of %1 for good?"
+msgstr "Die Sicherung vom %1 endgültig löschen?"
+
+#: bibliograph/plugins/backup/Window.js
+msgid "Close"
+msgstr "Schließen"
+
+#: bibliograph/plugins/backup/Window.js
+msgid "made by hand"
+msgstr "von Hand erstellt"
+
+#: bibliograph/plugins/backup/Window.js
+msgid "made regularly"
+msgstr "regelmäßige Sicherung"
+
+#: bibliograph/plugins/backup/Window.js
+msgid "before restoring another one"
+msgstr "vor einer Wiederherstellung"
+
+#: bibliograph/plugins/backup/Window.js
+msgid "There are no backups yet."
+msgstr "Es gibt noch keine Sicherungen."

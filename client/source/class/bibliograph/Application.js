@@ -173,8 +173,10 @@ class Application extends qx.application.Standalone {
     const window = new qx.ui.container.Composite(new qx.ui.layout.Dock());
     window.exclude();
     const bar = new qx.ui.toolbar.ToolBar();
-    bar.add(this.getQxObject("toolbar"));
-    bar.addSpacer();
+    // Has arrows at its ends if there are more buttons than fit into the window
+    const buttons = new qx.ui.container.SlideBar();
+    buttons.add(this.getQxObject("toolbar"));
+    bar.add(buttons, { flex: 1 });
     bar.add(this.getQxObject("user-name"));
     bar.add(this.getQxObject("logout"));
     window.add(bar, { edge: "north" });
