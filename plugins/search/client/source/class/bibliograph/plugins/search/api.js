@@ -2,8 +2,9 @@
  * What the plugin offers to extensions and to plugins that require it. What users can enter is described in
  * `server/language.py`.
  *
- * **Object IDs** that others may use: `application/sidebar/search` with `text`, `clear`, `all` and `save`,
- * `application/sidebar/search-saved` with `list` and `delete`, `application/workspace/search-all` with `table` and `summary`.
+ * **Object IDs** that others may use: `application/toolbar/end/search`, see
+ * {@link bibliograph.plugins.search.SearchBox}; `application/sidebar/folders/toolbar/menu/search-save` and `search-delete`. A saved search is
+ * `application/sidebar/folders/tree/search-<id>`.
  *
  * What the table shows is part of the state `query` of the plugin `references`.
  */

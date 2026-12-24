@@ -1,6 +1,10 @@
-#: bibliograph/Application.js
+#: bibliograph/ui/Toolbar.js
 msgid "Log out"
 msgstr "Abmelden"
+
+#: bibliograph/ui/Toolbar.js
+msgid "Setup"
+msgstr "Einrichtung"
 
 #: bibliograph/Application.js
 msgid "Please enter the password or key for “%1”."

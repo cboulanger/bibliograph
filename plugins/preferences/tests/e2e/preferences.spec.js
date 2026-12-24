@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { login, widget } from "../../../../tests/e2e/helpers.js";
+import { choose, login, widget } from "../../../../tests/e2e/helpers.js";
 
-const BUTTON = "application/toolbar/preferences";
-const LANGUAGE = `${BUTTON}/window/tabs/preferences.language`;
+const SETUP = "application/toolbar/setup";
+const LANGUAGE = `${SETUP}/preferences/window/tabs/preferences.language`;
 
 /**
  * @param {import("@playwright/test").Page} page
@@ -15,14 +15,14 @@ async function chooseLanguage(page, language) {
 
 test("the language is a setting of the user", async ({ page }) => {
   await login(page, "bob");
-  await expect(widget(page, BUTTON)).toContainText("Settings");
-  await widget(page, BUTTON).click();
+  await expect(widget(page, SETUP)).toContainText("Setup");
+  await choose(page, SETUP, "preferences");
   await expect(widget(page, LANGUAGE)).toBeVisible();
   await chooseLanguage(page, "de");
-  await expect(widget(page, BUTTON)).toContainText("Einstellungen");
+  await expect(widget(page, SETUP)).toContainText("Einrichtung");
   await page.reload();
-  await expect(widget(page, BUTTON)).toContainText("Einstellungen");
-  await widget(page, BUTTON).click();
+  await expect(widget(page, SETUP)).toContainText("Einrichtung");
+  await choose(page, SETUP, "preferences");
   await chooseLanguage(page, "auto");
-  await expect(widget(page, BUTTON)).toContainText("Settings");
+  await expect(widget(page, SETUP)).toContainText("Setup");
 });

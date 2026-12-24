@@ -1,9 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { addItems, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, choose, EDITOR, LIST, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
 
-const EDITOR = "application/workspace/references/editor";
-const TITLE = `${EDITOR}/field-title`;
-const DATE = `${EDITOR}/field-date`;
+const TITLE = `${EDITOR}/main/field-title`;
+const DATE = `${EDITOR}/main/field-date`;
 
 /**
  * Messages of the browser that are no errors of the application: qooxdoo listens to "unload", and asking for an
@@ -41,8 +40,7 @@ async function open(page, user, library) {
  * @returns {Promise<void>}
  */
 async function addBook(page, title) {
-  await widget(page, "application/toolbar/references-add").click();
-  await widget(page, "application/toolbar/references-add/book").click();
+  await choose(page, `${LIST}/toolbar/add`, "book");
   await expect(widget(page, TITLE)).toHaveValue("");
   await enter(page, TITLE, title);
   await expect(row(page, title)).toBeVisible();
@@ -72,9 +70,9 @@ test.beforeEach(() => {
  * @returns {Promise<void>}
  */
 async function deleteSelected(page) {
-  await widget(page, "application/toolbar/references-delete").click();
+  await widget(page, `${LIST}/toolbar/delete`).click();
   const confirm = widget(page, "application/dialog/ok");
-  const trash = widget(page, "application/sidebar/trash");
+  const trash = widget(page, "application/sidebar/folders/tree/trash");
   if (!(await trash.isVisible())) {
     await confirm.click();
   }
@@ -85,9 +83,9 @@ for (const library of ["books", "remote"]) {
     test("create, change and delete an item", async ({ page }) => {
       await open(page, "ann", library);
       await addBook(page, "First title");
-      await widget(page, `${EDITOR}/creators/add-person`).click();
-      await enter(page, `${EDITOR}/creators/family-0`, "Smith");
-      await enter(page, `${EDITOR}/creators/given-0`, "Jane");
+      await widget(page, `${EDITOR}/main/creators/add-person`).click();
+      await enter(page, `${EDITOR}/main/creators/family-0`, "Smith");
+      await enter(page, `${EDITOR}/main/creators/given-0`, "Jane");
       await enter(page, DATE, "May 1999");
       await expect(row(page, "Smith, Jane")).toBeVisible();
       await expect(row(page, "1999")).toBeVisible();
@@ -96,7 +94,7 @@ for (const library of ["books", "remote"]) {
       await openLibrary(page, library);
       await row(page, "First title").click();
       await expect(widget(page, TITLE)).toHaveValue("First title");
-      await expect(widget(page, `${EDITOR}/creators/given-0`)).toHaveValue("Jane");
+      await expect(widget(page, `${EDITOR}/main/creators/given-0`)).toHaveValue("Jane");
       await expect(widget(page, DATE)).toHaveValue("May 1999");
 
       await deleteSelected(page);
@@ -120,7 +118,7 @@ for (const library of ["books", "remote"]) {
       // Both are changing the title. The text that Carl is typing stays
       await widget(carl, TITLE).fill("Carl's title");
       await enter(page, TITLE, "Ann's title");
-      await enter(page, `${EDITOR}/field-place`.replace("place", library === "books" ? "place" : "remoteField"), "x");
+      await enter(page, `${EDITOR}/main/field-place`.replace("place", library === "books" ? "place" : "remoteField"), "x");
       await expect(row(carl, "Ann's title")).toBeVisible();
       await expect(widget(carl, TITLE)).toHaveValue("Carl's title");
       await widget(carl, TITLE).press("Tab");
@@ -148,6 +146,17 @@ for (const library of ["books", "remote"]) {
   });
 }
 
+test("another library is opened from the list of libraries", async ({ page }) => {
+  await open(page, "ann", "books");
+  await expect(widget(page, "application/toolbar/library-name")).toHaveText("Books");
+  await widget(page, "application/toolbar/references-library").click();
+  const list = widget(page, "application/toolbar/references-library/window/list");
+  await list.getByText("Remote books", { exact: true }).click();
+  await expect(list).toBeHidden();
+  await expect(widget(page, "application/toolbar/library-name")).toHaveText("Remote books");
+  await expect(widget(page, `${LIST}/location/library`)).toHaveText("Remote books");
+});
+
 test("a change in the other system conflicts with ours", async ({ page }) => {
   await open(page, "ann", "remote");
   await addBook(page, "Before");
@@ -167,12 +176,12 @@ test("a change in the other system conflicts with ours", async ({ page }) => {
 test("the type can be changed, and text stays if it cannot be saved", async ({ page }) => {
   await open(page, "ann", "remote");
   await addBook(page, "Convert me");
-  await enter(page, `${EDITOR}/field-publisher`, "Reclam");
-  await widget(page, `${EDITOR}/type`).click();
+  await enter(page, `${EDITOR}/main/field-publisher`, "Reclam");
+  await widget(page, `${EDITOR}/main/type`).click();
   await page.getByText("Article", { exact: true }).last().click();
   await expect(widget(page, "application/dialog/message")).toContainText("Publisher");
   await widget(page, "application/dialog/ok").click();
-  await expect(widget(page, `${EDITOR}/field-publicationTitle`)).toBeVisible();
+  await expect(widget(page, `${EDITOR}/main/field-publicationTitle`)).toBeVisible();
   await expect(widget(page, TITLE)).toHaveValue("Convert me");
 
   await enter(page, TITLE, "refuse this");
@@ -192,16 +201,17 @@ test("viewers cannot change anything", async ({ page }) => {
   await expect(widget(page, TITLE)).toHaveValue("Read only");
   const enabled = await page.evaluate(
     ids => ids.map(id => window.qx.core.Id.getQxObject(id).getEnabled()),
-    [TITLE, "application/toolbar/references-add", "application/toolbar/references-delete", "application/sidebar/folders/add"]
+    [TITLE, `${LIST}/toolbar/add`, `${LIST}/toolbar/delete`, "application/sidebar/folders/toolbar/add"]
   );
   expect(enabled).toEqual([false, false, false, false]);
 });
 
 for (const library of ["books", "remote"]) {
   test(`notes and attachments in ${library}`, async ({ page, browser }) => {
-    const NOTES = `${EDITOR}/notes`;
+    const NOTES = `${EDITOR}/about/notes`;
     await open(page, "ann", library);
     await addBook(page, "With a note");
+    await widget(page, `${EDITOR}/toolbar/about`).click();
     await widget(page, `${NOTES}/add`).click();
     await enter(page, `${NOTES}/note-0`, "First <line>\nSecond line");
 
@@ -209,6 +219,7 @@ for (const library of ["books", "remote"]) {
     const other = await (await browser.newContext()).newPage();
     await open(other, "carl", library);
     await row(other, "With a note").click();
+    await widget(other, `${EDITOR}/toolbar/about`).click();
     await expect(widget(other, `${NOTES}/note-0`)).toHaveValue("First <line>\nSecond line");
     await widget(page, `${NOTES}/note-0`).focus();
     await widget(page, `${NOTES}/note-0`).pressSequentially("unfinished ");
@@ -238,9 +249,11 @@ test("notes with a format and attachments are only shown", async ({ page }) => {
     { type: "attachment", parent: "FORMATTED", fields: { title: "Bad", url: "javascript:alert(1)" } }
   ]);
   await row(page, "From Zotero").click();
-  await expect(widget(page, `${EDITOR}/notes/note-0`)).toHaveValue("An important note");
-  await expect(widget(page, `${EDITOR}/notes/note-0`)).toBeDisabled();
-  const links = [0, 1].map(number => widget(page, `${EDITOR}/notes/attachment-${number}`));
+  await expect(widget(page, `${EDITOR}/title`)).toHaveText("From Zotero");
+  await widget(page, `${EDITOR}/toolbar/about`).click();
+  await expect(widget(page, `${EDITOR}/about/notes/note-0`)).toHaveValue("An important note");
+  await expect(widget(page, `${EDITOR}/about/notes/note-0`)).toBeDisabled();
+  const links = [0, 1].map(number => widget(page, `${EDITOR}/about/notes/attachment-${number}`));
   await expect(links[0].locator("a")).toHaveAttribute("href", "https://example.org/a.pdf");
   await expect(links[0]).toHaveText("Full <text>");
   await expect(links[1]).toHaveText("Bad");

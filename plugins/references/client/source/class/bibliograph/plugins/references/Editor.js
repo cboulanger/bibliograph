@@ -1,13 +1,20 @@
 /**
  * The form for one item, built from the schema of the library. Changes are saved when the user leaves a field.
  *
- * Object IDs of the fields are `type`, `creators`, `tags` and `field-<name>`, and `link-field-<name>` below a field with
- * a linked name. The buttons to link names are `choose-field-<name>`. For `notes`, see
- * {@link bibliograph.plugins.references.Notes}.
+ * Object IDs:
+ *
+ * - `title`: persons, year and title of the item, above the form
+ * - `message`: what is selected, and whether saving was successful
+ * - `main`: the page with the fields `type`, `creators` and `field-<name>`. `link-field-<name>` is below a field with a linked
+ *   name, and `choose-field-<name>` is the button to link one
+ * - `about`: the page with long texts, also `field-<name>`, `tags`, and `notes`, see {@link bibliograph.plugins.references.Notes}
+ * - `toolbar`: below the form, with `reload`, and `main` and `about`, which show the pages
+ *
+ * @asset(qx/icon/${qx.icontheme}/16/actions/view-refresh.png)
  */
 @qx.decorator.Class({
   name: "bibliograph.plugins.references.Editor",
-  events: { edited: "qx.event.type.Data", convert: "qx.event.type.Data" },
+  events: { edited: "qx.event.type.Data", convert: "qx.event.type.Data", reload: "qx.event.type.Event" },
   include: [qx.locale.MTranslation]
 })
 class Editor extends qx.ui.container.Composite {
@@ -26,8 +33,20 @@ class Editor extends qx.ui.container.Composite {
   /** @type {string} what the present form was built for */
   #built = "";
 
+  /** @type {qx.ui.container.Composite} the fields of the page `main` */
   #form;
-  #scroll;
+
+  /** @type {qx.ui.container.Composite} the long texts of the page `about` */
+  #texts;
+
+  /** @type {qx.ui.container.Composite} the tags on the page `about` */
+  #tags;
+
+  /** @type {bibliograph.plugins.references.Notes} */
+  #notes;
+
+  /** @type {qx.ui.container.Stack} */
+  #pages = new qx.ui.container.Stack();
 
   /** @type {qx.ui.core.Widget[]} the widgets of the form that have an object ID */
   #fields = [];
@@ -39,22 +58,76 @@ class Editor extends qx.ui.container.Composite {
   #filling = false;
 
   /**
-   * @param {bibliograph.plugins.references.Notes} notes shown below the form
+   * @param {bibliograph.plugins.references.Notes} notes shown on the page `about`
    */
   constructor(notes) {
     super(new qx.ui.layout.VBox());
-    this.set({ minWidth: 300 });
-    this.#form = new qx.ui.container.Composite(new qx.ui.layout.Grid(8, 6)).set({ padding: 10 });
-    this.#form.getLayout().setColumnFlex(1, 1);
-    this.#form.getLayout().setColumnMaxWidth(0, 140);
-    const content = new qx.ui.container.Composite(new qx.ui.layout.VBox());
-    content.add(this.#form);
-    content.add(notes);
-    this.addOwnedQxObject(notes, "notes");
-    this.#scroll = new qx.ui.container.Scroll(content);
+    this.set({ minWidth: 300, minHeight: 100 });
+    this.#notes = notes;
+    const header = new qx.ui.toolbar.ToolBar();
+    header.add(this.getQxObject("title"), { flex: 1 });
+    this.add(header);
     this.add(this.getQxObject("message"));
-    this.add(this.#scroll, { flex: 1 });
-    this.#scroll.exclude();
+    this.#pages.add(this.getQxObject("main"));
+    this.#pages.add(this.getQxObject("about"));
+    this.add(this.#pages, { flex: 1 });
+    this.add(this.getQxObject("toolbar"));
+    this.clear();
+  }
+
+  /** @returns {qx.ui.basic.Label} persons, year and title of the item */
+  @qx.decorator.Object()
+  title() {
+    return new qx.ui.basic.Label().set({ font: "bold", padding: 5, allowGrowX: true });
+  }
+
+  /** @returns {qx.ui.container.Scroll} */
+  @qx.decorator.Object()
+  main() {
+    // Pairs of a label and a field, two in each row
+    const layout = new qx.ui.layout.Grid(8, 6);
+    [0, 2].forEach(column => layout.setColumnMaxWidth(column, 140));
+    [1, 3].forEach(column => layout.setColumnFlex(column, 1));
+    this.#form = new qx.ui.container.Composite(layout).set({ padding: 10 });
+    return new qx.ui.container.Scroll(this.#form);
+  }
+
+  /** @returns {qx.ui.container.Scroll} */
+  @qx.decorator.Object()
+  about() {
+    this.#texts = new qx.ui.container.Composite(new qx.ui.layout.VBox(4));
+    this.#tags = new qx.ui.container.Composite(new qx.ui.layout.VBox(4));
+    const columns = new qx.ui.container.Composite(new qx.ui.layout.HBox(10)).set({ padding: 10 });
+    // Texts and notes get more space than tags
+    [[this.#texts, 2], [this.#tags, 1], [this.#notes, 2]].forEach(([column, flex]) => {
+      column.setWidth(100 * flex);
+      columns.add(column, { flex });
+    });
+    const page = new qx.ui.container.Scroll(columns);
+    page.addOwnedQxObject(this.#notes, "notes");
+    return page;
+  }
+
+  /** @returns {qx.ui.toolbar.ToolBar} */
+  @qx.decorator.Object()
+  toolbar() {
+    const toolbar = new qx.ui.toolbar.ToolBar();
+    const reload = new qx.ui.toolbar.Button(this.tr("Reload"), "icon/16/actions/view-refresh.png");
+    reload.set({ showFeatures: "icon", toolTipText: this.tr("Reload") });
+    reload.addListener("execute", () => this.fireEvent("reload"));
+    toolbar.add(reload);
+    toolbar.addOwnedQxObject(reload, "reload");
+    toolbar.add(new qx.ui.toolbar.Separator());
+    const group = new qx.ui.form.RadioGroup();
+    for (const [id, label] of [["main", this.tr("Main")], ["about", this.tr("About")]]) {
+      const button = new qx.ui.toolbar.RadioButton(label);
+      button.setModel(id);
+      group.add(button);
+      toolbar.add(button);
+      toolbar.addOwnedQxObject(button, id);
+    }
+    group.addListener("changeSelection", event => this.#pages.setSelection([this.getQxObject(event.getData()[0].getModel())]));
+    return toolbar;
   }
 
   /** @returns {qx.ui.basic.Label} what is selected, and whether saving was successful */
@@ -92,8 +165,10 @@ class Editor extends qx.ui.container.Composite {
   /** Removes the form */
   clear() {
     this.#item = null;
-    this.getQxObject("notes").clear();
-    this.#scroll.exclude();
+    this.getQxObject("title").setValue("");
+    this.#notes.clear();
+    this.#pages.exclude();
+    this.getQxObject("toolbar").exclude();
   }
 
   /**
@@ -125,11 +200,13 @@ class Editor extends qx.ui.container.Composite {
     }
     this.#filling = false;
     this.#showLinks(item);
-    this.#scroll.show();
+    this.getQxObject("title").setValue(bibliograph.plugins.references.Schema.describe(schema, item));
+    this.#pages.show();
+    this.getQxObject("toolbar").show();
     if (other) {
       // They are loaded separately
-      this.getQxObject("notes").clear();
-      this.#scroll.scrollToY(0);
+      this.#notes.clear();
+      this.#pages.getChildren().forEach(page => page.scrollToY(0));
     }
   }
 
@@ -181,34 +258,50 @@ class Editor extends qx.ui.container.Composite {
    */
   #build(item, schema, editable) {
     const { Schema, CreatorsField } = bibliograph.plugins.references;
-    this.#fields.forEach(widget => this.removeOwnedQxObject(widget));
+    this.#fields.forEach(widget => widget.getQxOwner().removeOwnedQxObject(widget));
     this.#fields = [];
-    this.#form.removeAll().forEach(widget => widget.destroy());
+    [this.#form, this.#texts, this.#tags].forEach(part => part.removeAll().forEach(widget => widget.destroy()));
     this.#parts.clear();
     const info = schema.types[item.type] ?? { fields: [], creators: [] };
     // Fields that the schema does not know, from another system
     const names = [...info.fields, ...Object.keys(item.fields).filter(name => !info.fields.includes(name))];
+    const [main, about] = [this.getQxObject("main"), this.getQxObject("about")];
     let row = 0;
-    const add = (label, widget, id, link, choose) => {
+    let column = 0;
+    const add = (label, widget, id, { isWide = false, link, choose } = {}) => {
+      if (isWide && column) {
+        row++;
+        column = 0;
+      }
       const text = new qx.ui.basic.Label(label).set({ rich: true, textAlign: "right", paddingTop: 4, buddy: widget });
-      this.#form.add(text, { row, column: 0 });
+      this.#form.add(text, { row, column });
       const cell = new qx.ui.container.Composite(new qx.ui.layout.VBox(2));
       if (choose) {
         const line = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
         line.add(widget, { flex: 1 });
         line.add(choose);
         cell.add(line);
-        this.#own(choose, `choose-${id}`, editable);
+        this.#own(main, choose, `choose-${id}`, editable);
       } else {
         cell.add(widget);
       }
-      this.#own(widget, id, editable);
+      this.#own(main, widget, id, editable);
       if (link) {
         cell.add(link);
-        this.#own(link, `link-${id}`, editable);
+        this.#own(main, link, `link-${id}`, editable);
       }
-      this.#form.add(cell, { row, column: 1 });
-      row++;
+      this.#form.add(cell, { row, column: column + 1, colSpan: isWide ? 3 : 1 });
+      if (isWide || column) {
+        row++;
+        column = 0;
+      } else {
+        column = 2;
+      }
+    };
+    const addText = (part, label, widget, id) => {
+      part.add(new qx.ui.basic.Label(label).set({ buddy: widget }));
+      part.add(widget.set({ minHeight: 60 }), { flex: 1 });
+      this.#own(about, widget, id, editable);
     };
 
     const type = new qx.ui.form.SelectBox();
@@ -235,11 +328,11 @@ class Editor extends qx.ui.container.Composite {
     });
 
     names.forEach((name, index) => {
-      this.#addField(name, schema, add);
+      this.#addField(name, schema, add, (...field) => addText(this.#texts, ...field));
       if (index === 0 && info.creators.length) {
         const creators = new CreatorsField(info.creators, role => Schema.label(schema, "creators", role), this.#choose);
         creators.addListener("edited", () => this.#edited("creators"));
-        add(this.tr("Persons"), creators, "creators");
+        add(this.tr("Persons"), creators, "creators", { isWide: true });
         this.#parts.set("creators", {
           widget: creators,
           shown: null,
@@ -258,9 +351,10 @@ class Editor extends qx.ui.container.Composite {
       }
     });
 
-    const tags = new qx.ui.form.TextArea().set({ minimalLineHeight: 2, autoSize: true, placeholder: this.tr("One per line") });
+    this.#texts.setVisibility(this.#texts.hasChildren() ? "visible" : "excluded");
+    const tags = new qx.ui.form.TextArea().set({ placeholder: this.tr("One per line") });
     tags.addListener("changeValue", () => this.#edited("tags"));
-    add(this.tr("Tags"), tags, "tags");
+    addText(this.#tags, this.tr("Tags"), tags, "tags");
     this.#parts.set("tags", {
       widget: tags,
       shown: null,
@@ -273,14 +367,14 @@ class Editor extends qx.ui.container.Composite {
   /**
    * @param {string} name
    * @param {bibliograph.plugins.references.Schema.SchemaData} schema
-   * @param {(label: string, widget: qx.ui.core.Widget, id: string, link?: qx.ui.core.Widget,
-   *   choose?: qx.ui.core.Widget) => void} add
+   * @param {(label: string, widget: qx.ui.core.Widget, id: string, options: {isWide: boolean, link?: qx.ui.core.Widget,
+   *   choose?: qx.ui.core.Widget}) => void} add
+   * @param {(label: string, widget: qx.ui.core.Widget, id: string) => void} addText
    */
-  #addField(name, schema, add) {
+  #addField(name, schema, add, addText) {
+    const { Schema } = bibliograph.plugins.references;
     const long = schema.fields[name]?.kind === "long";
-    const field = long ?
-      new qx.ui.form.TextArea().set({ minimalLineHeight: 3, autoSize: true, maxHeight: 300 }) :
-      new qx.ui.form.TextField();
+    const field = long ? new qx.ui.form.TextArea() : new qx.ui.form.TextField();
     const part = `field:${name}`;
     field.addListener("changeValue", () => this.#edited(part));
     let link;
@@ -294,7 +388,12 @@ class Editor extends qx.ui.container.Composite {
       link = new qx.ui.form.Button().set({ appearance: "label", textColor: "link", alignX: "left", allowGrowX: false, visibility: "excluded" });
       link.addListener("execute", () => this.fireDataEvent("edited", { [`pid:${name}`]: { from: link.getUserData("pid"), to: null } }));
     }
-    add(bibliograph.plugins.references.Schema.label(schema, "fields", name), field, `field-${name}`, link, choose);
+    const label = Schema.label(schema, "fields", name);
+    if (long) {
+      addText(label, field, `field-${name}`);
+    } else {
+      add(label, field, `field-${name}`, { isWide: Schema.isWide(schema, name), link, choose });
+    }
     this.#parts.set(part, {
       widget: field,
       shown: "",
@@ -331,12 +430,13 @@ class Editor extends qx.ui.container.Composite {
   /**
    * Gives a widget of the form an object ID
    *
+   * @param {qx.ui.core.Widget} page
    * @param {qx.ui.core.Widget} widget
    * @param {string} id
    * @param {boolean} editable
    */
-  #own(widget, id, editable) {
-    this.addOwnedQxObject(widget, id);
+  #own(page, widget, id, editable) {
+    page.addOwnedQxObject(widget, id);
     this.#fields.push(widget);
     widget.setEnabled(editable);
   }
@@ -347,11 +447,12 @@ class Editor extends qx.ui.container.Composite {
    * @param {{pids: Record<string, string>, names: Record<string, string>}} item
    */
   #showLinks(item) {
+    const page = this.getQxObject("main");
     for (const part of this.#parts.keys()) {
       const [kind, name] = part.split(":");
       const id = `link-field-${name}`;
-      if (kind === "field" && this.hasOwnedQxObject(id)) {
-        const link = this.getQxObject(id);
+      if (kind === "field" && page.hasOwnedQxObject(id)) {
+        const link = page.getQxObject(id);
         const pid = item.pids[name];
         link.setUserData("pid", pid ?? null);
         link.set({

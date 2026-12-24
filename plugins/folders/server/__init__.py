@@ -7,6 +7,7 @@ from bibliograph.plugin_api import (
     InvalidRequest,
     Item,
     ItemChange,
+    ItemQuery,
     LibraryContent,
     LibraryStore,
     Permission,
@@ -31,6 +32,14 @@ class Membership(BaseModel):
     remove: list[str] = []
 
 
+class Counts(BaseModel):
+    """How many items there are, without the trash."""
+
+    total: int
+    folders: dict[str, int]
+    """By the keys of the folders, without those that are empty. Items in the folders below do not count"""
+
+
 class Plugin(BasePlugin):
     """The server side of the plugin."""
 
@@ -41,6 +50,12 @@ class Plugin(BasePlugin):
     def list_folders(self, library: str, user: CurrentUser) -> list[Folder]:
         """All folders of a library, sorted by name. `parent` contains the key of the folder above."""
         return self._open(library, user).folders()
+
+    @get("/libraries/{library}/counts", Permission.VIEW)
+    def count_items(self, library: str, user: CurrentUser) -> Counts:
+        """How many items the library and its folders have."""
+        content = self._open(library, user)
+        return Counts(total=content.find(ItemQuery(limit=1)).total, folders=content.count_by_folder())
 
     @post("/libraries/{library}/folders", Permission.EDIT)
     def save_folders(self, library: str, changes: list[FolderChange], user: CurrentUser) -> list[WriteResult[Folder]]:

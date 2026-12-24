@@ -1,7 +1,7 @@
 /**
  * What the plugin offers to extensions and to plugins that require it.
  *
- * **Object IDs** that others may use: `application/toolbar/preferences`, and below it `window` with `tabs`. In `tabs`, each
+ * **Object IDs** that others may use: `application/toolbar/setup/preferences`, and below it `window` with `tabs`. In `tabs`, each
  * setting has its ID, and each section too.
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.preferences.api", type: "static" })

@@ -42,19 +42,35 @@ msgstr "Eines pro Zeile"
 msgid "Tags"
 msgstr "Schlagwörter"
 
-#: bibliograph/plugins/references/Plugin.js
-msgid "Library"
-msgstr "Bibliothek"
+#: bibliograph/plugins/references/Editor.js
+msgid "Main"
+msgstr "Hauptfelder"
+
+#: bibliograph/plugins/references/Editor.js
+msgid "About"
+msgstr "Inhalt"
+
+#: bibliograph/plugins/references/LibraryWindow.js
+msgid "Libraries"
+msgstr "Bibliotheken"
 
 #: bibliograph/plugins/references/Plugin.js
+msgid "Import"
+msgstr "Import"
+
+#: bibliograph/plugins/references/ListView.js
+msgid "More actions"
+msgstr "Weitere Aktionen"
+
+#: bibliograph/plugins/references/ListView.js
 msgid "New"
 msgstr "Neu"
 
-#: bibliograph/plugins/references/Plugin.js
+#: bibliograph/plugins/references/ListView.js
 msgid "Delete"
 msgstr "Löschen"
 
-#: bibliograph/plugins/references/Plugin.js
+#: bibliograph/plugins/references/Editor.js
 msgid "Reload"
 msgstr "Neu laden"
 
@@ -138,7 +154,7 @@ msgstr "Andere Fassung behalten"
 msgid "Keep my version"
 msgstr "Meine Fassung behalten"
 
-#: bibliograph/plugins/references/Editor.js
+#: bibliograph/plugins/references/CreatorsField.js
 msgid "Link this name"
 msgstr "Diesen Namen verknüpfen"
 

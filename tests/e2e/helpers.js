@@ -1,5 +1,11 @@
 import { expect } from "@playwright/test";
 
+/** The object ID of the table of items with what belongs to it */
+export const LIST = "application/workspace/references/list";
+
+/** The object ID of the editor of items */
+export const EDITOR = "application/workspace/references/editor";
+
 /** Password of all users, see server.py */
 export const PASSWORD = "correct horse";
 
@@ -42,6 +48,30 @@ export async function enterCredentials(page, username, password) {
 }
 
 /**
+ * Opens a menu and chooses an entry.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} button object ID of the button that opens the menu
+ * @param {string} entry object ID below that of the button
+ * @returns {Promise<void>}
+ */
+export async function choose(page, button, entry) {
+  await widget(page, button).click();
+  await widget(page, `${button}/${entry}`).click();
+}
+
+/**
+ * Chooses an entry of the menu below the table of items.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} entry object ID below that of the menu button
+ * @returns {Promise<void>}
+ */
+export async function chooseItemAction(page, entry) {
+  await choose(page, `${LIST}/toolbar/menu`, entry);
+}
+
+/**
  * Brings a page of the workspace to the front.
  *
  * @param {import("@playwright/test").Page} page
@@ -70,7 +100,7 @@ export async function openLibrary(page, id) {
     await manager.call(window.bibliograph.api.actions.openLibrary, library);
   }, id);
   await page.waitForFunction(() => {
-    const table = window.qx.core.Id.getQxObject("application/workspace/references")?.getQxObject("table");
+    const table = window.qx.core.Id.getQxObject("application/workspace/references")?.getQxObject("list/table");
     return table?.getEnabled();
   });
 }
@@ -115,5 +145,5 @@ export async function addItems(page, library, items) {
  * @returns {import("@playwright/test").Locator}
  */
 export function row(page, text) {
-  return widget(page, "application/workspace/references/table").getByText(text, { exact: true });
+  return widget(page, `${LIST}/table`).getByText(text, { exact: true });
 }

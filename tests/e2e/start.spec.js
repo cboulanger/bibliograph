@@ -18,13 +18,13 @@ test("log in and out", async ({ page }) => {
   await expect(widget(page, "application/window")).toBeHidden();
 
   await enterCredentials(page, "ann", PASSWORD);
-  await expect(widget(page, "application/user-name")).toHaveText("Ann");
+  await expect(widget(page, "application/toolbar/user-name")).toHaveText("Ann");
   await expect(widget(page, "application/login")).toBeHidden();
 
   await page.reload();
-  await expect(widget(page, "application/user-name")).toHaveText("Ann");
+  await expect(widget(page, "application/toolbar/user-name")).toHaveText("Ann");
 
-  await widget(page, "application/logout").click();
+  await widget(page, "application/toolbar/logout").click();
   await expect(widget(page, "application/login/username")).toBeVisible();
   await page.reload();
   await expect(widget(page, "application/login/username")).toBeVisible();
@@ -32,7 +32,7 @@ test("log in and out", async ({ page }) => {
 
 test("all documented object IDs exist", async ({ page }) => {
   await login(page, "ann");
-  for (const part of ["toolbar", "sidebar", "workspace", "statusbar"]) {
+  for (const part of ["toolbar", "toolbar/setup", "toolbar/end", "sidebar", "workspace", "statusbar"]) {
     const found = await page.evaluate(id => Boolean(window.qx.core.Id.getQxObject(id)), `application/${part}`);
     expect(found, part).toBe(true);
   }

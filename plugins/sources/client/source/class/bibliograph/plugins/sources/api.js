@@ -2,7 +2,7 @@
  * What the plugin offers to extensions and to plugins that require it. Plugins connect services on the server, see
  * `ItemSources` in `server/bibliograph/library_api.py`.
  *
- * **Object IDs** that others may use: `application/workspace/sources` (the page), and in it `source`, `text`, `search`,
+ * **Object IDs** that others may use: `application/toolbar/references-import/sources/window`, and in it `source`, `text`, `search`,
  * `summary`, `table`, `more`, `open` and `import`.
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.sources.api", type: "static" })

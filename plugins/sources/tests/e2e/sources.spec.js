@@ -1,24 +1,25 @@
 import { expect, test } from "@playwright/test";
-import { login, openLibrary, openPage, row, widget } from "../../../../tests/e2e/helpers.js";
+import { choose, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
 
-const PAGE = "application/workspace/sources";
+const IMPORT = "application/toolbar/references-import";
+const WINDOW = `${IMPORT}/sources/window`;
 
 for (const library of ["books", "remote"]) {
   // The answers are in `plugins/crossref/tests/web.json`
   test(`find an article in Crossref and add it to the library “${library}”`, async ({ page }) => {
     await login(page, "ann");
     await openLibrary(page, library);
-    await openPage(page, "sources");
-    await widget(page, `${PAGE}/source`).click();
+    await choose(page, IMPORT, "sources");
+    await widget(page, `${WINDOW}/source`).click();
     await page.getByText("Crossref", { exact: true }).last().click();
-    await widget(page, `${PAGE}/text`).fill("findings");
-    await widget(page, `${PAGE}/text`).press("Enter");
-    await expect(widget(page, `${PAGE}/summary`)).toContainText("2 items were found");
-    await widget(page, `${PAGE}/table`).getByText("Journal of Findings").click();
-    await widget(page, `${PAGE}/import`).click();
+    await widget(page, `${WINDOW}/text`).fill("findings");
+    await widget(page, `${WINDOW}/text`).press("Enter");
+    await expect(widget(page, `${WINDOW}/summary`)).toContainText("2 items were found");
+    await widget(page, `${WINDOW}/table`).getByText("Journal of Findings").click();
+    await widget(page, `${WINDOW}/import`).click();
     await expect(widget(page, "application/dialog/message")).toContainText("1 items were added");
     await widget(page, "application/dialog/ok").click();
-    await openPage(page, "references");
+    await page.evaluate(id => window.qx.core.Id.getQxObject(id).close(), WINDOW);
     await expect(row(page, "Journal of Findings").first()).toBeVisible();
   });
 }

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { addItems, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, choose, chooseItemAction, LIST, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
 
-const PANEL = "application/sidebar/trash";
+const FOLDERS = "application/sidebar/folders";
 
 for (const library of ["books", "remote"]) {
   test(`trash of ${library}`, async ({ page }) => {
@@ -18,25 +18,24 @@ for (const library of ["books", "remote"]) {
     // Move into the trash
     for (const title of ["Restored", "Gone"]) {
       await row(page, title).click();
-      await widget(page, "application/toolbar/references-delete").click();
+      await widget(page, `${LIST}/toolbar/delete`).click();
       await expect(row(page, title)).toHaveCount(0);
     }
-    await expect(widget(page, `${PANEL}/empty`)).toBeHidden();
 
     // Restore
-    await widget(page, `${PANEL}/open`).click();
+    await widget(page, `${FOLDERS}/tree/trash`).click();
     await expect(row(page, "Gone")).toBeVisible();
     await row(page, "Restored").click();
-    await widget(page, `${PANEL}/restore`).click();
+    await chooseItemAction(page, "trash-restore");
     await expect(row(page, "Restored")).toHaveCount(0);
 
-    // Delete for good
+    // Delete for good, from the table
     await row(page, "Gone").click();
-    await widget(page, "application/toolbar/references-delete").click();
+    await widget(page, `${LIST}/toolbar/delete`).click();
     await widget(page, "application/dialog/ok").click();
     await expect(row(page, "Gone")).toHaveCount(0);
 
-    await widget(page, "application/sidebar/folders/tree").getByText("All items", { exact: true }).click();
+    await widget(page, `${FOLDERS}/tree`).getByText("All items", { exact: true }).click();
     await expect(row(page, "Restored")).toBeVisible();
     await expect(row(page, "Gone")).toHaveCount(0);
     expect(errors).toEqual([]);

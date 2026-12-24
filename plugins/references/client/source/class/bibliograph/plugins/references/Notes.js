@@ -2,7 +2,7 @@
  * The notes of an item, which can be edited as plain text, and a list of its attachments. Changes of a note are saved when
  * the user leaves it.
  *
- * Object IDs, below `application/workspace/references/editor/notes`: `add`, and for each note, counted from 0, `note-<n>`
+ * Object IDs, below `application/workspace/references/editor/about/notes`: `add`, and for each note, counted from 0, `note-<n>`
  * and `delete-<n>`; `attachment-<n>`.
  *
  * @typedef {{key: string, version: number, type: string, fields: Record<string, string>}} Child

@@ -1,7 +1,7 @@
 /**
  * What the plugin offers to extensions and to plugins that require it.
  *
- * **Object IDs** that others may use: `application/toolbar/access_admin`, and below it `window` with the sections `users`,
+ * **Object IDs** that others may use: `application/toolbar/setup/access_admin`, and below it `window` with the sections `users`,
  * `groups`, `projects`, `libraries` and `plugins`. Each section has `list` and `add`, and in `details` the fields of the selected entry.
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.access_admin.api", type: "static" })

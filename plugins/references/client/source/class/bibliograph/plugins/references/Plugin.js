@@ -1,5 +1,8 @@
 /**
  * The client side: chooser of the library, table and editor.
+ *
+ * @asset(qx/icon/${qx.icontheme}/16/apps/utilities-archiver.png)
+ * @asset(qx/icon/${qx.icontheme}/16/places/network-server.png)
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.references.Plugin" })
 class Plugin extends bibliograph.Plugin {
@@ -8,12 +11,6 @@ class Plugin extends bibliograph.Plugin {
   /** @type {bibliograph.plugins.references.Draft|null} the item in the editor */
   #draft = null;
 
-  /** @type {qx.ui.form.SelectBox} */
-  #libraries;
-
-  /** Whether the program is filling the list of libraries */
-  #filling = false;
-
   // Interface
 
   /**
@@ -21,26 +18,22 @@ class Plugin extends bibliograph.Plugin {
    */
   @bibliograph.annotation.contributes(bibliograph.api.points.toolbar)
   buttons() {
-    const { state, actions } = bibliograph.plugins.references.api;
-    this.#libraries = new qx.ui.form.SelectBox().set({ width: 200, alignY: "middle", margin: [0, 8], toolTipText: this.tr("Library") });
-    this.#libraries.addListener("changeSelection", event => {
-      const id = event.getData()[0]?.getModel();
-      if (!this.#filling && id) {
-        this.#attempt(() => this.context.call(bibliograph.api.actions.openLibrary, id));
-      }
-    });
-    this.addButton = new qx.ui.toolbar.MenuButton(this.tr("New")).set({ enabled: false });
-    const remove = this.context.command({
-      label: this.tr("Delete"),
-      when: { keys: [state.selection, state.editable], test: ({ selection, editable }) => editable && selection.length > 0 },
-      execute: () => this.discard()
-    });
-    const reload = this.context.command({ label: this.tr("Reload"), execute: () => this.context.call(actions.refresh) });
+    const libraries = new qx.ui.toolbar.Button(this.tr("Libraries"), "icon/16/apps/utilities-archiver.png");
+    this.window = new bibliograph.plugins.references.LibraryWindow();
+    this.window.addListener("openLibrary", event =>
+      this.#attempt(() => this.context.call(bibliograph.api.actions.openLibrary, event.getData()))
+    );
+    this.context.onStop(() => this.window.destroy());
+    libraries.addListener("execute", () => this.window.open());
+    libraries.addOwnedQxObject(this.window, "window");
+    this.importButton = new qx.ui.toolbar.MenuButton(
+      this.tr("Import"),
+      "icon/16/places/network-server.png",
+      new qx.ui.menu.Menu()
+    ).set({ showArrow: true });
     return [
-      { id: "references-library", widget: this.#libraries, order: -10 },
-      { id: "references-add", widget: this.addButton },
-      { id: "references-delete", widget: new qx.ui.toolbar.Button(null, null, remove) },
-      { id: "references-reload", widget: new qx.ui.toolbar.Button(null, null, reload) }
+      { id: "references-library", widget: libraries, order: -10 },
+      { id: "references-import", widget: this.importButton, order: 10 }
     ];
   }
 
@@ -50,50 +43,23 @@ class Plugin extends bibliograph.Plugin {
   @bibliograph.annotation.contributes(bibliograph.api.points.workspace)
   pages() {
     const { state, actions } = bibliograph.plugins.references.api;
-    const { Table, TableModel, Editor } = bibliograph.plugins.references;
+    const { Editor } = bibliograph.plugins.references;
     const page = new qx.ui.tabview.Page(this.tr("References"));
     page.setLayout(new qx.ui.layout.Grow());
-    const model = new TableModel({
-      columns: {
-        creators: this.tr("Persons"),
-        title: this.tr("Title"),
-        year: this.tr("Year"),
-        publication: this.tr("Published in"),
-        type: this.tr("Type"),
-        modified: this.tr("Changed")
-      },
-      find: (parameters, options) => this.#find(parameters, options),
-      report: error => this.context.dialogs.alert(error.message)
-    });
-    model.addListener("dataChanged", () => this.#showNumber());
-    this.table = new Table(model);
-    this.table.addListener("select", event => this.#attempt(() => this.context.call(actions.select, event.getData())));
+    this.list = this.#createList();
     this.notes = this.#createNotes();
     this.editor = new Editor(this.notes);
     this.editor.addListener("edited", event => this.#save(this.#draft, event.getData()));
     this.editor.addListener("convert", event => this.#convert(this.#draft, event.getData()));
-    const panes = new qx.ui.splitpane.Pane("horizontal").set({ decorator: null });
-    panes.add(this.table, 3);
-    panes.add(this.editor, 2);
+    this.editor.addListener("reload", () => this.#attempt(() => this.context.call(actions.reload, { item: true })));
+    const panes = new qx.ui.splitpane.Pane("vertical").set({ decorator: null });
+    panes.add(this.list, 1);
+    panes.add(this.editor, 1);
     page.add(panes);
-    page.addOwnedQxObject(this.table, "table");
+    page.addOwnedQxObject(this.list, "list");
     page.addOwnedQxObject(this.editor, "editor");
     this.context.bind(state.info, this.table, "enabled", { converter: Boolean });
     return [{ id: "references", widget: page, order: -10 }];
-  }
-
-  /**
-   * @returns {Array<{id: string, widget: qx.ui.basic.Label}>}
-   */
-  @bibliograph.annotation.contributes(bibliograph.api.points.statusbar)
-  status() {
-    this.number = new qx.ui.basic.Label();
-    const problem = new qx.ui.basic.Label().set({ textColor: "red" });
-    this.context.bind(bibliograph.plugins.references.api.state.problem, problem, "value");
-    return [
-      { id: "references-number", widget: this.number, order: -10 },
-      { id: "references-problem", widget: problem, order: -10 }
-    ];
   }
 
   // State that follows from other state
@@ -218,13 +184,8 @@ class Plugin extends bibliograph.Plugin {
    */
   @bibliograph.annotation.observe(bibliograph.api.state.libraries, bibliograph.api.state.library)
   showLibraries({ libraries, library }) {
-    this.#filling = true;
-    this.#libraries.removeAll().forEach(item => item.destroy());
-    libraries.forEach(({ id, name }) => this.#libraries.add(new qx.ui.form.ListItem(name, null, id)));
-    if (library) {
-      this.#libraries.setModelSelection([library]);
-    }
-    this.#filling = false;
+    this.list.getQxObject("location/library").setValue(libraries.find(({ id }) => id === library)?.name ?? "");
+    this.window.showLibraries(libraries, library);
   }
 
   /**
@@ -235,11 +196,12 @@ class Plugin extends bibliograph.Plugin {
     bibliograph.plugins.references.api.state.editable
   )
   offerTypes({ info, editable }) {
-    this.addButton.setEnabled(editable);
-    this.addButton.getOwnedQxObjects().forEach(button => this.addButton.removeOwnedQxObject(button));
-    this.addButton.getMenu()?.destroy();
+    const add = this.list.getQxObject("toolbar/add");
+    add.setEnabled(editable);
+    add.getOwnedQxObjects().forEach(button => add.removeOwnedQxObject(button));
+    add.getMenu()?.destroy();
     const menu = new qx.ui.menu.Menu();
-    this.addButton.setMenu(menu);
+    add.setMenu(menu);
     if (info) {
       for (const { type, label } of bibliograph.plugins.references.Schema.types(info.schema)) {
         if (!info.schema.types[type].creators.length) {
@@ -248,7 +210,7 @@ class Plugin extends bibliograph.Plugin {
         const button = new qx.ui.menu.Button(label);
         button.addListener("execute", () => this.#attempt(() => this.context.call(bibliograph.plugins.references.api.actions.add, type)));
         menu.add(button);
-        this.addButton.addOwnedQxObject(button, type);
+        add.addOwnedQxObject(button, type);
       }
     }
   }
@@ -312,9 +274,15 @@ class Plugin extends bibliograph.Plugin {
     }
   }
 
-  /** Lets users link names, if a plugin offers it */
+  /** Shows what other plugins contribute, and lets users link names, if a plugin offers it */
   @bibliograph.annotation.phase(bibliograph.api.phases.ready)
   watchContributions() {
+    const { points } = bibliograph.plugins.references.api;
+    const [location, status, menu] = ["location", "toolbar/status", "toolbar/menu"].map(id => this.list.getQxObject(id));
+    this.context.fill(points.location, location, { container: this.list.getLabels("location") });
+    this.context.fill(points.status, status, { container: this.list.getLabels("status") });
+    this.context.fill(points.itemMenu, menu, { container: menu.getMenu(), frame: menu });
+    this.context.fill(points.importMenu, this.importButton, { container: this.importButton.getMenu(), frame: this.importButton });
     this.context.watch(bibliograph.plugins.references.api.points.names, ([chooser]) => {
       const choose = chooser ? options => this.#attempt(() => chooser.choose(options)) : null;
       this.editor.setChooser(choose);
@@ -491,9 +459,38 @@ class Plugin extends bibliograph.Plugin {
     return { total, items: items.map(show) };
   }
 
+  /** @returns {bibliograph.plugins.references.ListView} */
+  #createList() {
+    const { state, actions } = bibliograph.plugins.references.api;
+    const model = new bibliograph.plugins.references.TableModel({
+      columns: {
+        creators: this.tr("Persons"),
+        title: this.tr("Title"),
+        year: this.tr("Year"),
+        publication: this.tr("Published in"),
+        type: this.tr("Type"),
+        modified: this.tr("Changed")
+      },
+      find: (parameters, options) => this.#find(parameters, options),
+      report: error => this.context.dialogs.alert(error.message)
+    });
+    this.table = new bibliograph.plugins.references.Table(model);
+    this.table.addListener("select", event => this.#attempt(() => this.context.call(actions.select, event.getData())));
+    const list = new bibliograph.plugins.references.ListView(this.table);
+    const remove = this.context.command({
+      when: { keys: [state.selection, state.editable], test: ({ selection, editable }) => editable && selection.length > 0 },
+      execute: () => this.discard()
+    });
+    list.getQxObject("toolbar/delete").setCommand(remove);
+    list.getQxObject("toolbar/reload").setCommand(this.context.command({ execute: () => this.context.call(actions.refresh) }));
+    this.context.bind(state.problem, list.getQxObject("toolbar/status/problem"), "value");
+    model.addListener("dataChanged", () => this.#showNumber());
+    return list;
+  }
+
   /** Shows how many items there are */
   #showNumber() {
-    this.number.setValue(this.tr("Items: %1", this.table.getTableModel().getRowCount()));
+    this.list.getQxObject("toolbar/status/number").setValue(this.tr("Items: %1", this.table.getTableModel().getRowCount()));
   }
 
   /**

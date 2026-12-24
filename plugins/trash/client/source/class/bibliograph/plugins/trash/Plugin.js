@@ -1,5 +1,7 @@
 /**
- * The client side: an entry for the trash in the sidebar, which replaces final deletion.
+ * The client side: an entry for the trash in the tree of folders, which replaces final deletion.
+ *
+ * @asset(qx/icon/${qx.icontheme}/16/places/user-trash.png)
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.trash.Plugin" })
 class Plugin extends bibliograph.Plugin {
@@ -8,51 +10,60 @@ class Plugin extends bibliograph.Plugin {
   /** The server accepts this many items at once */
   static BATCH_SIZE = 1000;
 
+  /** The entry in the tree of folders. Items can be dropped on it */
+  #entries = new qx.data.Array();
+
   /**
-   * @returns {Array<{id: string, widget: qx.ui.core.Widget, order: number}>}
+   * @returns {Array<{id: string, entries: qx.data.Array, order: number}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.api.points.sidebar)
-  panel() {
-    const { api } = bibliograph.plugins.trash;
-    const { state, actions, ITEMS } = bibliograph.plugins.references.api;
-    const panel = new qx.ui.container.Composite(new qx.ui.layout.Flow(4, 4)).set({ droppable: true });
-    const add = (id, options) => {
-      const button = new qx.ui.form.Button(null, null, this.context.command(options));
-      panel.add(button);
-      panel.addOwnedQxObject(button, id);
-      return button;
-    };
-    this.openButton = add("open", {
-      label: this.tr("Trash"),
-      when: { keys: [state.info], test: ({ info }) => Boolean(info) },
-      execute: () => this.context.call(actions.show, { trashed: true })
-    });
-    this.restoreButton = add("restore", {
-      label: this.tr("Restore"),
-      when: { keys: [state.selection, state.editable], test: ({ selection, editable }) => editable && selection.length > 0 },
-      execute: () => this.context.call(api.actions.move, { items: this.context.get(state.selection), trashed: false })
-    });
-    this.emptyButton = add("empty", {
+  @bibliograph.annotation.contributes(bibliograph.plugins.folders.api.points.entries)
+  treeEntry() {
+    this.context.onStop(() => this.#entries.dispose());
+    return [{ id: "trash", entries: this.#entries, order: 100 }];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, order: number}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.folders.api.points.menu)
+  folderActions() {
+    const { state } = bibliograph.plugins.trash.api;
+    const { editable } = bibliograph.plugins.references.api.state;
+    const command = this.context.command({
       label: this.tr("Empty trash"),
-      when: { keys: [api.state.total, state.editable], test: ({ total, editable }) => editable && total > 0 },
+      when: { keys: [state.total, editable], test: values => values.editable && values.total > 0 },
       execute: () => this.confirmEmptying()
     });
-    panel.addListener("dragover", event => {
-      const { editable, query } = { editable: this.context.get(state.editable), query: this.context.get(state.query) };
-      if (!event.supportsType(ITEMS) || !editable || query.trashed) {
-        event.preventDefault();
+    return [{ id: "trash-empty", widget: new qx.ui.menu.Button(null, null, command), order: 100 }];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, order: number}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.itemMenu)
+  itemActions() {
+    const { state } = bibliograph.plugins.references.api;
+    const command = this.context.command({
+      label: this.tr("Restore from the trash"),
+      when: {
+        keys: [state.query, state.selection, state.editable],
+        test: ({ query, selection, editable }) => editable && Boolean(query.trashed) && selection.length > 0
+      },
+      execute: () => {
+        const change = { items: this.context.get(state.selection), trashed: false };
+        return this.context.call(bibliograph.plugins.trash.api.actions.move, change);
       }
     });
-    panel.addListener("drop", async event => {
-      try {
-        await this.context.call(api.actions.move, { items: event.getData(ITEMS), trashed: true });
-      } catch (error) {
-        if (!this.context.signal.aborted) {
-          await this.context.dialogs.alert(error.message);
-        }
-      }
-    });
-    return [{ id: "trash", widget: panel, order: 10 }];
+    return [{ id: "trash-restore", widget: new qx.ui.menu.Button(null, null, command), order: 100 }];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.basic.Label}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.location)
+  location() {
+    this.label = new qx.ui.basic.Label();
+    return [{ id: "trash", widget: this.label }];
   }
 
   /**
@@ -69,19 +80,37 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{total: number|null, query: {trashed?: boolean}}} state
+   * @param {{info: Record<string, unknown>|null, total: number|null}} state
    */
   @bibliograph.annotation.observe(
-    bibliograph.plugins.trash.api.state.total,
-    bibliograph.plugins.references.api.state.query
+    bibliograph.plugins.references.api.state.info,
+    bibliograph.plugins.trash.api.state.total
   )
-  show({ total, query }) {
-    if (total !== null) {
-      this.openButton.setLabel(total ? this.tr("Trash (%1)", total) : this.tr("Trash"));
+  showEntry({ info, total }) {
+    const { state } = bibliograph.plugins.references.api;
+    if (!info || total === null) {
+      return; // They are being loaded
     }
-    const visibility = query.trashed ? "visible" : "excluded";
-    this.restoreButton.setVisibility(visibility);
-    this.emptyButton.setVisibility(visibility);
+    const entry = {
+      id: "trash",
+      label: this.tr("Trash").toString(),
+      icon: "icon/16/places/user-trash.png",
+      query: { trashed: true },
+      count: total,
+      drop: {
+        accepts: () => this.context.get(state.editable) && !this.context.get(state.query).trashed,
+        execute: items => this.#drop(items)
+      }
+    };
+    this.#entries.replace([entry]);
+  }
+
+  /**
+   * @param {{query: {trashed?: boolean}}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.plugins.references.api.state.query)
+  showLocation({ query }) {
+    this.label.setValue(query.trashed ? `› ${this.tr("Trash")}` : "");
   }
 
   /**
@@ -148,6 +177,20 @@ class Plugin extends bibliograph.Plugin {
     const question = this.tr("Delete %1 items in the trash for good? This cannot be undone.", this.context.get(state.total));
     if (await this.context.dialogs.confirm(question)) {
       await this.context.call(actions.empty);
+    }
+  }
+
+  /**
+   * @param {string[]} items
+   * @returns {Promise<void>}
+   */
+  async #drop(items) {
+    try {
+      await this.context.call(bibliograph.plugins.trash.api.actions.move, { items, trashed: true });
+    } catch (error) {
+      if (!this.context.signal.aborted) {
+        await this.context.dialogs.alert(error.message);
+      }
     }
   }
 }

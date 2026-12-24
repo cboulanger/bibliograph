@@ -18,4 +18,21 @@ class SlotTest extends qx.dev.unit.TestCase {
     this.assertException(() => slot.show([b, c, { id: "other", plugin: "a/extension.js", widget: new qx.ui.basic.Label() }]));
     owner.dispose();
   }
+
+  "test uses another container, and hides the frame while there is nothing to show"() {
+    const owner = new qx.ui.toolbar.MenuButton("Menu", null, new qx.ui.menu.Menu());
+    const slot = new bibliograph.ui.Slot(owner, { container: owner.getMenu(), frame: owner });
+    const entry = { id: "a", plugin: "a", widget: new qx.ui.menu.Button("A") };
+
+    slot.show([]);
+    this.assertEquals("excluded", owner.getVisibility());
+    slot.show([entry]);
+    this.assertEquals("visible", owner.getVisibility());
+    this.assertIdentical(entry.widget, owner.getQxObject("a"));
+    this.assertIdentical(owner.getMenu(), entry.widget.getLayoutParent());
+    slot.show([]);
+    this.assertEquals("excluded", owner.getVisibility());
+    owner.getMenu().dispose();
+    owner.dispose();
+  }
 }

@@ -70,6 +70,22 @@ class Context extends bibliograph.runtime.Context {
   }
 
   /**
+   * Shows the widgets that other plugins contribute to an extension point of this one. A contribution has the entries `id`,
+   * `widget` and `order`, as those to the parts of the window.
+   *
+   * @param {bibliograph.runtime.Declaration} point
+   * @param {qx.ui.core.Widget} owner object that owns the widgets, and so becomes part of their object IDs
+   * @param {object} [options]
+   * @param {qx.ui.core.Widget} [options.container] widget they are added to, by default the owner
+   * @param {qx.ui.core.Widget} [options.frame] widget that is visible only while there are contributions, for example the
+   *   button of a menu
+   */
+  fill(point, owner, options) {
+    const slot = new bibliograph.ui.Slot(owner, options);
+    this.watch(point, contributions => slot.show(contributions));
+  }
+
+  /**
    * Creates a command for buttons and menu entries. It is enabled only if the user has the right, and shows errors in a
    * dialog.
    *
