@@ -281,6 +281,16 @@ class Plugin extends bibliograph.Plugin {
     this.#showDraft(this.#draft);
   }
 
+  /** Lets users link names, if a plugin offers it */
+  @bibliograph.annotation.phase(bibliograph.api.phases.ready)
+  watchContributions() {
+    this.context.watch(bibliograph.plugins.references.api.points.names, ([chooser]) => {
+      const choose = chooser ? options => this.#attempt(() => chooser.choose(options)) : null;
+      this.editor.setChooser(choose);
+      this.#showDraft(this.#draft);
+    });
+  }
+
   // Actions
 
   /**
@@ -469,12 +479,12 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {bibliograph.plugins.references.Draft} draft
+   * @param {bibliograph.plugins.references.Draft|null} draft
    */
   #showDraft(draft) {
     const { state } = bibliograph.plugins.references.api;
     const info = this.context.get(state.info);
-    if (draft === this.#draft && info) {
+    if (draft && draft === this.#draft && info) {
       this.editor.show(draft.item, info.schema, this.context.get(state.editable));
     }
   }
@@ -571,16 +581,18 @@ class Plugin extends bibliograph.Plugin {
   /**
    * Runs something that the user has started, and shows errors
    *
-   * @param {() => Promise<unknown>} run
-   * @returns {Promise<void>}
+   * @template T
+   * @param {() => Promise<T>} run
+   * @returns {Promise<T|null>} null after an error
    */
   async #attempt(run) {
     try {
-      await run();
+      return await run();
     } catch (error) {
       if (!this.context.signal.aborted) {
         await this.context.dialogs.alert(error.message);
       }
+      return null;
     }
   }
 }

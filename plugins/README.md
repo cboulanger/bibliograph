@@ -15,4 +15,5 @@ One directory per feature, see [Plugin development](../docs/development/plugin-d
 | `sources` | Search in other services, and import of what was found |
 | `crossref`, `openalex` | Connect Crossref and OpenAlex with `sources` |
 | `library_catalogs` | Connects library catalogues that offer SRU and MARC 21 with `sources` |
+| `authorities` | Links names with ORCID, GND, ROR, GeoNames and ISSN, and supplies their names |
 | `sample` | Example |

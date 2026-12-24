@@ -7,6 +7,7 @@ The core does not use this module. It is here because plugins share it, and plug
 - `QueryLanguage` translates what users enter to search for something.
 - `FileFormats` adds formats for import and export.
 - `ItemSources` adds services in which users search for items to import.
+- `Authorities` knows the names of persons, organisations, journals and places from authority files.
 - `LibraryProvider` connects libraries whose content belongs to another system, such as Zotero. The store keeps a copy of
   them in the file of the library, so reading, sorting and searching work the same way for all libraries.
 """
@@ -15,14 +16,14 @@ import re
 import secrets
 import unicodedata
 from abc import ABC, abstractmethod
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from bibliograph.access import User
-from bibliograph.events import LibraryEvent
+from bibliograph.events import Event, LibraryEvent
 from bibliograph.libraries import Library
 
 _KEY = re.compile(r"[A-Za-z0-9_-]{1,64}")
@@ -235,7 +236,7 @@ class ItemQuery(BaseModel):
     parent: Key | None = None
     """Only the notes and attachments of this item. Otherwise, these are left out"""
     pid: Pid | None = None
-    """Only items that contain this identifier"""
+    """Only items that contain this identifier or an equivalent one, see `Authorities`"""
     trashed: bool = False
     """Only items in the trash. Otherwise, these are left out"""
     search: Annotated[str, Field(max_length=1000)] = ""
@@ -562,6 +563,31 @@ class ItemSources(ABC):
     @abstractmethod
     def sources(self) -> Sequence[ItemSource]:
         """All sources. Called for each request, because settings can change."""
+
+
+class NamesChanged(Event):
+    """`Authorities` has other names than before. The store shows them then."""
+
+    pids: tuple[str, ...] = ()
+    """Empty: possibly all, for example because the plugin has just been switched on"""
+
+
+class Authorities(ABC):
+    """What authority files know about persons, organisations, journals, publishers and places.
+
+    Names that a library itself has given come first, see `Entity`.
+    """
+
+    @abstractmethod
+    def names(self, pids: Iterable[str]) -> dict[str, Entity]:
+        """What is known at the moment, by identifier. Returns at once.
+
+        The rest is fetched in the background if an authority file has it. `NamesChanged` tells when it is there.
+        """
+
+    @abstractmethod
+    def equivalents(self, pid: str) -> list[str]:
+        """This identifier and all others that stand for the same, for example an ORCID iD and a number of the GND."""
 
 
 class RemoteItem(BaseModel):

@@ -101,4 +101,7 @@ def make_app(data_dir: Path, *plugins: str, plugin_dirs: tuple[Path, ...] | None
     )
     if plugin_dirs is not None:
         settings = Settings(**{**settings.__dict__, "plugin_dirs": plugin_dirs})
-    return create_app(settings)
+    app = create_app(settings)
+    # No test depends on services in the internet
+    app.state.core.web.answer_with(recorded_answers(settings.plugin_dirs))
+    return app

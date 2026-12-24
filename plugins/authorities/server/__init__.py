@@ -1,0 +1,180 @@
+"""Links names with entries in authority files, and supplies the names of these entries."""
+
+import uuid
+from collections.abc import Iterable
+
+from bibliograph.plugin_api import (
+    Authorities,
+    CurrentUser,
+    Entity,
+    EntityKind,
+    InvalidRequest,
+    LibraryStore,
+    NamesChanged,
+    NotFound,
+    Permission,
+    Pid,
+    SecretScope,
+    SecretService,
+    ShortText,
+    get,
+    on_start,
+    post,
+    provides,
+    put,
+    sort_text,
+)
+from bibliograph.plugin_api import Plugin as BasePlugin
+from pydantic import BaseModel
+
+from .fetcher import Fetcher
+from .records import Records
+from .sources import GeoNames, Gnd, Journals, Orcid, Record, Ror, Source, words_of
+
+FOUND = 20
+USERNAME = "geonames"
+OWN = "library"
+"""Stands for the entries of the library itself, as a source"""
+
+
+class SourceInfo(BaseModel):
+    """An authority file."""
+
+    id: str
+    label: str
+    kinds: list[EntityKind]
+
+
+class NewEntity(BaseModel):
+    """A name that no authority file has."""
+
+    kind: EntityKind
+    name: ShortText
+    note: ShortText = ""
+
+
+class NewName(BaseModel):
+    """Another name for an entry, in one library."""
+
+    pid: Pid
+    kind: EntityKind
+    name: ShortText
+    """Empty: the library shall show the name of the authority file again"""
+
+
+class Plugin(BasePlugin, Authorities):
+    """The server side of the plugin."""
+
+    @provides(Authorities)
+    def authorities(self) -> Authorities:
+        """The plugin that stores items asks for names."""
+        self._records = Records(self.context.directory / "authorities.db")
+        web = self.context.web
+        self._sources: tuple[Source, ...] = (
+            Orcid(web("ORCID", "https://pub.orcid.org/v3.0")),
+            Gnd(web("GND", "https://lobid.org")),
+            Ror(web("ROR", "https://api.ror.org/v2")),
+            GeoNames(web("GeoNames", "https://secure.geonames.org"), lambda: self.context.secrets.find(USERNAME, None)),
+            Journals(web("Crossref", "https://api.crossref.org")),
+        )
+        self._fetcher = Fetcher(
+            self._records, self._fetch, lambda pids: self.context.emit(NamesChanged(pids=pids)), self.context.logger
+        )
+        return self
+
+    @on_start
+    def start(self) -> None:
+        """Start to fetch names, and let all libraries ask for those that they need."""
+        self.context.secrets.register(
+            SecretService(
+                USERNAME,
+                "GeoNames",
+                SecretScope.INSTALLATION,
+                description="Optional. The name of a user of GeoNames, to link places. Web services must be enabled in the account.",
+                help_url="https://www.geonames.org/login",
+            )
+        )
+        self.context.on_stop(self._records.close)
+        self.context.on_stop(self._fetcher.stop)
+        self._fetcher.start()
+        self.context.emit(NamesChanged())
+
+    # What the store asks for
+
+    def names(self, pids: Iterable[str]) -> dict[str, Entity]:
+        """Names that are known. The others are fetched."""
+        ready = [source.prefix for source in self._sources if source.is_ready()]
+        wanted = [pid for pid in pids if any(pid.startswith(prefix) for prefix in ready)]
+        if wanted and self._records.want(wanted):
+            self._fetcher.wake()
+        return self._records.names(wanted)
+
+    def equivalents(self, pid: str) -> list[str]:
+        """Other identifiers for the same."""
+        return self._records.equivalents(pid)
+
+    # Routes
+
+    @get("/sources")
+    def list_sources(self) -> list[SourceInfo]:
+        """The authority files that can be asked."""
+        return [
+            SourceInfo(id=source.id, label=source.label, kinds=sorted(source.kinds))
+            for source in self._sources
+            if source.is_ready()
+        ]
+
+    @get("/libraries/{library}/found", Permission.VIEW)
+    def search(self, library: str, source: str, kind: EntityKind, text: str, user: CurrentUser) -> list[Entity]:
+        """Entries with a name or identifier, best first."""
+        if not words_of(text) or len(text) > 500:
+            raise InvalidRequest("Please enter a name")
+        if source == OWN:
+            words = [sort_text(word) for word in words_of(text)]
+            own = self.context.service(LibraryStore).open(library, user).entities(kind)
+            return [entity for entity in own if all(word in sort_text(entity.name) for word in words)][:FOUND]
+        used = next((each for each in self._sources if each.id == source and each.is_ready()), None)
+        if used is None or kind not in used.kinds:
+            raise InvalidRequest("This authority file cannot be asked")
+        found = self._search(used, text, kind)
+        for record in found:
+            self._records.put(record, complete=False)
+        return [Entity(**record.model_dump(include=set(Entity.model_fields))) for record in found]
+
+    @post("/libraries/{library}/entities", Permission.EDIT)
+    def add_entity(self, library: str, entity: NewEntity, user: CurrentUser) -> Entity:
+        """Add an entry to a library, for a name that no authority file has."""
+        if not entity.name.strip():
+            raise InvalidRequest("Please enter a name")
+        added = Entity(pid=f"urn:uuid:{uuid.uuid4()}", kind=entity.kind, name=entity.name.strip(), note=entity.note)
+        self.context.service(LibraryStore).open(library, user).save_entity(added)
+        return added
+
+    @put("/libraries/{library}/names", Permission.EDIT, status_code=204)
+    def rename(self, library: str, name: NewName, user: CurrentUser) -> None:
+        """Let a library show another name for an entry."""
+        content = self.context.service(LibraryStore).open(library, user)
+        if name.name.strip():
+            content.save_entity(Entity(pid=name.pid, kind=name.kind, name=name.name.strip()))
+        elif name.pid.startswith("urn:uuid:"):
+            raise InvalidRequest("Only this library knows the entry, so it needs a name")
+        else:
+            content.delete_entity(name.pid)
+
+    # Helpers
+
+    @staticmethod
+    def _search(source: Source, text: str, kind: EntityKind) -> list[Record]:
+        pid = source.pid(text)
+        if pid is None:
+            return source.search(text, kind, FOUND)
+        try:
+            return [source.fetch(pid)]
+        except NotFound:
+            return []
+
+    def _fetch(self, pid: str) -> Record:
+        source = next((each for each in self._sources if pid.startswith(each.prefix)), None)
+        if source is None:
+            raise NotFound("No authority file has such identifiers")
+        return source.fetch(pid)

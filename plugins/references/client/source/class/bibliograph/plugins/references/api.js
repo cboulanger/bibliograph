@@ -4,6 +4,9 @@
  * **Object IDs** that others may use: `application/workspace/references` (the page), and in it `table` and `editor`;
  * `application/toolbar/references-library`, `-add`, `-delete` and `-reload`.
  *
+ * **Names:** a plugin can contribute to `points.names` how users find the entry that a name stands for. Then there is a
+ * button beside each name.
+ *
  * **Drag and drop:** rows of the table can be dragged. The data has the type {@link #ITEMS}.
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.references.api", type: "static" })
@@ -34,6 +37,13 @@ class api {
     itemRevision: { check: "Integer", init: 0 },
     refreshes: { check: "Integer", init: 0 }
   });
+
+  /**
+   * `names`: contributions have the entries `id` and `choose`, a function that receives `{text, kind, pid}`: the printed
+   * name, what it stands for (see `EntityKind` on the server) and its present identifier or null. It asks the user and
+   * returns a promise of `{pid, name}`, or of null. Only the first contribution is used
+   */
+  static points = bibliograph.declare.points("references", ["names"]);
 
   /**
    * - `show(query)`: shows other items in the table, see the state `query`

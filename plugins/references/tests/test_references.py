@@ -16,7 +16,7 @@ from conftest import StartApp
 
 BASE = "/api/v1/plugins/references/libraries/books"
 REMOTE = "/api/v1/plugins/simulated_remote/libraries/books"
-ORCID = "https://orcid.org/0000-0002-1825-0097"
+ORCID = "https://orcid.org/0000-0002-1694-233X"
 
 Json = dict[str, Any]
 

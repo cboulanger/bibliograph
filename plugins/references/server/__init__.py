@@ -9,6 +9,7 @@ from typing import Annotated
 
 from bibliograph.plugin_api import (
     LOCAL,
+    Authorities,
     CurrentUser,
     Entity,
     EntityKind,
@@ -22,6 +23,7 @@ from bibliograph.plugin_api import (
     LibraryProvider,
     LibraryStore,
     LibraryUnavailable,
+    NamesChanged,
     NotFound,
     Permission,
     PluginContext,
@@ -33,6 +35,7 @@ from bibliograph.plugin_api import (
     delete,
     get,
     migration,
+    on,
     post,
     provides,
     put,
@@ -43,7 +46,7 @@ from pydantic import BaseModel, Field
 
 from .content import Content
 from .copy import Copy
-from .tables import add_search, create
+from .tables import add_names, add_search, create
 
 MAX_CHANGES = 1000
 """Per request. More are the work of a job"""
@@ -80,7 +83,36 @@ class Store(LibraryStore):
                 raise LibraryUnavailable(f"The plugin for libraries of the kind '{library.kind}' does not run")
             schema, remote = providers[0].schema, providers[0].open(library, user)
         database = self._context.libraries.open(library_id)
-        return Content(library_id, database, schema, remote, self._parse, self._locks[library_id], self._context.emit)
+        return Content(
+            library_id,
+            database,
+            schema,
+            remote,
+            self._parse,
+            self._locks[library_id],
+            self._context.emit,
+            self._authorities(),
+        )
+
+    def renew_names(self, pids: Sequence[str]) -> None:
+        """Show names from authority files that have changed, in all libraries."""
+        for library in self._context.libraries.list():
+            database = self._context.libraries.open(library.id)
+            # Only the file of the library is needed, whichever system it belongs to
+            content = Content(
+                library.id,
+                database,
+                self._schema,
+                None,
+                self._parse,
+                self._locks[library.id],
+                self._context.emit,
+                self._authorities(),
+            )
+            content.renew_names(pids)
+
+    def _authorities(self) -> Authorities | None:
+        return next(iter(self._context.services(Authorities)), None)
 
     def _parse(self, text: str, schema: Schema) -> Search | None:
         if not text.strip():
@@ -104,6 +136,16 @@ class Plugin(BasePlugin):
         """Trash and search index."""
         add_search(connection)
         Copy(connection, built_in_schema()).index_all()
+
+    @migration(File.LIBRARY, 3)
+    def add_names(self, connection: sqlite3.Connection) -> None:
+        """Names from authority files."""
+        add_names(connection)
+
+    @on(NamesChanged)
+    def renew_names(self, event: NamesChanged) -> None:
+        """Show other names in all libraries."""
+        self._store.renew_names(event.pids)
 
     @provides(LibraryStore)
     def store(self) -> LibraryStore:

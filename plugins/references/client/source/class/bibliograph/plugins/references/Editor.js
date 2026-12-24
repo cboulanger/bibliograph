@@ -2,7 +2,7 @@
  * The form for one item, built from the schema of the library. Changes are saved when the user leaves a field.
  *
  * Object IDs of the fields are `type`, `creators`, `tags` and `field-<name>`, and `link-field-<name>` below a field with
- * a linked name.
+ * a linked name. The buttons to link names are `choose-field-<name>`.
  */
 @qx.decorator.Class({
   name: "bibliograph.plugins.references.Editor",
@@ -30,6 +30,9 @@ class Editor extends qx.ui.container.Composite {
 
   /** @type {qx.ui.core.Widget[]} the widgets of the form that have an object ID */
   #fields = [];
+
+  /** @type {bibliograph.plugins.references.Editor.Choose|null} */
+  #choose = null;
 
   /** Whether the program is filling in the fields */
   #filling = false;
@@ -64,6 +67,18 @@ class Editor extends qx.ui.container.Composite {
       visibility: text ? "visible" : "excluded",
       textColor: isError ? "red" : null
     });
+  }
+
+  /**
+   * Sets how users find the entry that a name stands for. The form is built again when the next item is shown.
+   *
+   * @typedef {(options: {text: string, kind: string, pid: string|null}) => Promise<{pid: string, name: string}|null>} Choose
+   * @param {Choose|null} choose null removes the buttons
+   */
+  setChooser(choose) {
+    this.#choose = choose;
+    this.#built = "";
+    this.#item = null;
   }
 
   /** Removes the form */
@@ -163,11 +178,19 @@ class Editor extends qx.ui.container.Composite {
     // Fields that the schema does not know, from another system
     const names = [...info.fields, ...Object.keys(item.fields).filter(name => !info.fields.includes(name))];
     let row = 0;
-    const add = (label, widget, id, link) => {
+    const add = (label, widget, id, link, choose) => {
       const text = new qx.ui.basic.Label(label).set({ rich: true, textAlign: "right", paddingTop: 4, buddy: widget });
       this.#form.add(text, { row, column: 0 });
       const cell = new qx.ui.container.Composite(new qx.ui.layout.VBox(2));
-      cell.add(widget);
+      if (choose) {
+        const line = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
+        line.add(widget, { flex: 1 });
+        line.add(choose);
+        cell.add(line);
+        this.#own(choose, `choose-${id}`, editable);
+      } else {
+        cell.add(widget);
+      }
       this.#own(widget, id, editable);
       if (link) {
         cell.add(link);
@@ -203,7 +226,7 @@ class Editor extends qx.ui.container.Composite {
     names.forEach((name, index) => {
       this.#addField(name, schema, add);
       if (index === 0 && info.creators.length) {
-        const creators = new CreatorsField(info.creators, role => Schema.label(schema, "creators", role));
+        const creators = new CreatorsField(info.creators, role => Schema.label(schema, "creators", role), this.#choose);
         creators.addListener("edited", () => this.#edited("creators"));
         add(this.tr("Persons"), creators, "creators");
         this.#parts.set("creators", {
@@ -239,7 +262,8 @@ class Editor extends qx.ui.container.Composite {
   /**
    * @param {string} name
    * @param {bibliograph.plugins.references.Schema.SchemaData} schema
-   * @param {(label: string, widget: qx.ui.core.Widget, id: string, link?: qx.ui.core.Widget) => void} add
+   * @param {(label: string, widget: qx.ui.core.Widget, id: string, link?: qx.ui.core.Widget,
+   *   choose?: qx.ui.core.Widget) => void} add
    */
   #addField(name, schema, add) {
     const long = schema.fields[name]?.kind === "long";
@@ -249,11 +273,17 @@ class Editor extends qx.ui.container.Composite {
     const part = `field:${name}`;
     field.addListener("changeValue", () => this.#edited(part));
     let link;
-    if (schema.fields[name]?.names) {
+    let choose;
+    const kind = schema.fields[name]?.names;
+    if (kind && this.#choose) {
+      choose = new qx.ui.form.Button("…").set({ toolTipText: this.tr("Link this name"), padding: [0, 6] });
+      choose.addListener("execute", () => this.#link(name, kind, field, link));
+    }
+    if (kind) {
       link = new qx.ui.form.Button().set({ appearance: "label", textColor: "link", alignX: "left", allowGrowX: false, visibility: "excluded" });
       link.addListener("execute", () => this.fireDataEvent("edited", { [`pid:${name}`]: { from: link.getUserData("pid"), to: null } }));
     }
-    add(bibliograph.plugins.references.Schema.label(schema, "fields", name), field, `field-${name}`, link);
+    add(bibliograph.plugins.references.Schema.label(schema, "fields", name), field, `field-${name}`, link, choose);
     this.#parts.set(part, {
       widget: field,
       shown: "",
@@ -261,6 +291,30 @@ class Editor extends qx.ui.container.Composite {
       get: () => (field.getValue() ?? "").trim(),
       set: ({ fields }) => field.setValue(fields[name] ?? "")
     });
+  }
+
+  /**
+   * Lets the user choose the entry that the content of a field stands for
+   *
+   * @param {string} name of the field
+   * @param {string} kind
+   * @param {qx.ui.form.AbstractField} field
+   * @param {qx.ui.form.Button} link shows the present link
+   * @returns {Promise<void>}
+   */
+  async #link(name, kind, field, link) {
+    const { key } = this.#item;
+    const from = link.getUserData("pid");
+    const found = await this.#choose({ text: (field.getValue() ?? "").trim(), kind, pid: from });
+    if (!found || this.#item?.key !== key || field.isDisposed()) {
+      return;
+    }
+    if (!field.getValue()?.trim()) {
+      field.setValue(found.name);
+    }
+    if (found.pid !== from) {
+      this.fireDataEvent("edited", { [`pid:${name}`]: { from, to: found.pid } });
+    }
   }
 
   /**

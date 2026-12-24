@@ -20,3 +20,15 @@ Phase 5 of the [modernization spec](https://github.com/cboulanger/bibliograph/is
 - **Persons who only examined a thesis or owned a copy are left out**, as well as printers.
 - **Limits:** OpenAlex and Crossref show at most the first 10,000 results. OpenAlex supplies names as one text, so the family name is a guess for names with several parts.
 - **Not tried with the real services:** the environment in which this was written cannot reach them. The tests use answers written after the documentation of the services.
+
+## Authorities
+
+- **One plugin with all authority files** (ORCID, GND, ROR, GeoNames, ISSN) instead of one for each. They share the file, the background work and the window, and each needs only some lines.
+- **`authorities.db` is shared by all libraries, and each library has copies of the names it needs.** SQLite can sort and search only within one file, and libraries have files of their own. The table `references_entities` contains the copies, marked by `own = 0`. The order is: name that the library has given, name of the authority file, printed name.
+- **`references` works without the plugin.** It asks the interface `Authorities` if there is one. `names()` returns at once what is known. The rest is fetched by a thread, and the event `NamesChanged` tells the store to renew the names. When the plugin starts, it asks for all names that are missing.
+- **Records are fetched again after 90 days** if an item contains them, unknown identifiers after 30 days, and after errors the time doubles from one hour to a week.
+- **Equivalent identifiers:** a search for an ORCID iD also finds items with the number of the same person in the GND, if one of the two records names the other one. Only direct connections count, because one mistake in a file would otherwise join many persons.
+- **Nothing is linked by name.** The window searches for the printed name, but never selects a result. It also creates entries of the library (`urn:uuid:…`) for names that no file has, and lets a library show another name for an entry.
+- **Point `names` of `references`:** plugins contribute how users find an entry. Without a contribution, there is no button.
+- **GND through lobid**, because its answers are JSON and need no key. **Journals through Crossref**, because the ISSN portal has no free interface. **GeoNames** needs the name of a user, which an administrator enters as a key; before, it is not offered.
+- **Printed names go to these services only** when a user searches. Identifiers of items are sent to fetch their names. Switch the plugin off if an installation may not do this.

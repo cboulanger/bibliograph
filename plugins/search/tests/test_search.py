@@ -128,6 +128,7 @@ def test_old_libraries_get_an_index(app: RunningApp, ann: TestClient) -> None:
         for table in ("references_search", "references_texts"):
             connection.execute(f"DROP TABLE {table}")
         connection.execute("ALTER TABLE references_items DROP COLUMN trashed")
+        connection.execute("ALTER TABLE references_entities DROP COLUMN own")
         connection.execute("UPDATE schema_versions SET version = 1 WHERE component = 'references'")
     database._applied = None
     assert find(ann, "faust") == ["FAUST"]
