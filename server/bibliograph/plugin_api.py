@@ -35,6 +35,7 @@ from bibliograph.errors import (
     ServiceUnavailable,
 )
 from bibliograph.events import ClientEvent, Event, LibraryEvent
+from bibliograph.identifiers import doi_of, gnd_pid, isbn_of, issn_pid, orcid_pid, split_name
 from bibliograph.libraries import LOCAL, Library
 from bibliograph.library_api import (
     KEY_LETTERS,
@@ -50,12 +51,16 @@ from bibliograph.library_api import (
     FileFormats,
     Folder,
     FolderChange,
+    FoundItem,
+    FoundPage,
     Item,
     ItemChange,
     ItemContent,
     ItemPage,
     ItemQuery,
     ItemRow,
+    ItemSource,
+    ItemSources,
     Labels,
     LibraryChanged,
     LibraryContent,
@@ -99,7 +104,7 @@ from bibliograph.runtime.annotations import (
 from bibliograph.runtime.manifest import PLUGIN_API_VERSION
 from bibliograph.runtime.plugin import Plugin, PluginContext
 from bibliograph.secret_store import SecretScope, SecretService
-from bibliograph.web import WebService
+from bibliograph.web import Answer, WebService
 
 CurrentUser = Annotated[User, Depends(current_user)]
 """Type of a route parameter that receives the user of the request"""
@@ -111,6 +116,7 @@ __all__ = [
     "Access",
     "Account",
     "AllOf",
+    "Answer",
     "AnyOf",
     "BibliographError",
     "Changes",
@@ -131,6 +137,8 @@ __all__ = [
     "Folder",
     "FolderChange",
     "Forbidden",
+    "FoundItem",
+    "FoundPage",
     "Group",
     "InvalidRequest",
     "Item",
@@ -139,6 +147,8 @@ __all__ = [
     "ItemPage",
     "ItemQuery",
     "ItemRow",
+    "ItemSource",
+    "ItemSources",
     "Job",
     "JobContext",
     "Labels",
@@ -186,16 +196,22 @@ __all__ = [
     "WriteResult",
     "Years",
     "delete",
+    "doi_of",
     "get",
+    "gnd_pid",
+    "isbn_of",
+    "issn_pid",
     "job",
     "migration",
     "new_key",
     "on",
     "on_start",
+    "orcid_pid",
     "patch",
     "post",
     "provides",
     "put",
     "sort_text",
+    "split_name",
     "sql",
 ]

@@ -6,6 +6,7 @@ The core does not use this module. It is here because plugins share it, and plug
   work with references or folders use it with `context.service(LibraryStore)`.
 - `QueryLanguage` translates what users enter to search for something.
 - `FileFormats` adds formats for import and export.
+- `ItemSources` adds services in which users search for items to import.
 - `LibraryProvider` connects libraries whose content belongs to another system, such as Zotero. The store keeps a copy of
   them in the file of the library, so reading, sorting and searching work the same way for all libraries.
 """
@@ -517,6 +518,50 @@ class FileFormats(ABC):
     @abstractmethod
     def formats(self) -> Sequence[FileFormat]:
         """All formats."""
+
+
+class FoundItem(BaseModel):
+    """An item that another service has found."""
+
+    id: str
+    """ID in the service"""
+    item: ItemChange
+    """A new item in the words of Zotero's schema, without key. General fields such as `publicationTitle` or `publisher`
+    are enough: they are replaced by those that the type has"""
+    url: str = ""
+    """Page about the item"""
+
+
+class FoundPage(BaseModel):
+    """A part of what another service has found."""
+
+    total: int
+    items: list[FoundItem]
+
+
+class ItemSource(ABC):
+    """A service in which users search for items."""
+
+    id: str
+    """Unique among all sources. It starts with the ID of the plugin"""
+    label: str
+    """Name of the service"""
+
+    @abstractmethod
+    def search(self, text: str, offset: int, limit: int) -> FoundPage:
+        """Search for words or, if the text is one, for an identifier such as a DOI. Blocks.
+
+        Raises:
+            ServiceUnavailable: If the service does not answer. `context.web` does this
+        """
+
+
+class ItemSources(ABC):
+    """The sources that a plugin adds."""
+
+    @abstractmethod
+    def sources(self) -> Sequence[ItemSource]:
+        """All sources. Called for each request, because settings can change."""
 
 
 class RemoteItem(BaseModel):

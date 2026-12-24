@@ -1,0 +1,66 @@
+{
+  "https://api.crossref.org/works": {
+    "status": "ok",
+    "message": {
+      "total-results": 2,
+      "items": [
+        {
+          "DOI": "10.1000/first",
+          "type": "journal-article",
+          "title": [
+            "The <i>first</i> finding"
+          ],
+          "container-title": [
+            "Journal of Findings"
+          ],
+          "author": [
+            {
+              "given": "Josiah",
+              "family": "Carberry",
+              "ORCID": "http://orcid.org/0000-0002-1825-0097"
+            }
+          ],
+          "issued": {
+            "date-parts": [
+              [
+                2008,
+                8,
+                14
+              ]
+            ]
+          },
+          "volume": "5",
+          "issue": "11",
+          "page": "1-3",
+          "ISSN": [
+            "0378-5955"
+          ],
+          "URL": "https://doi.org/10.1000/first"
+        },
+        {
+          "DOI": "10.1000/second",
+          "type": "book-chapter",
+          "title": [
+            "The second finding"
+          ],
+          "container-title": [
+            "Book of Findings"
+          ],
+          "author": [
+            {
+              "name": "Institute of Findings"
+            }
+          ],
+          "publisher": "Findings Press",
+          "issued": {
+            "date-parts": [
+              [
+                2010
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

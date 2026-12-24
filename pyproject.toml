@@ -51,3 +51,5 @@ line-length = 120
 
 [tool.ruff.lint]
 extend-select = ["I", "UP", "B"]
+# Wrong for models of Pydantic, which copies defaults
+extend-ignore = ["RUF012"]

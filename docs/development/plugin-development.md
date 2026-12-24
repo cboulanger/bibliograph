@@ -61,7 +61,11 @@ The ID is also the Python module `bibliograph_plugins.<id>` and the qooxdoo name
 
 **Settings for the installation:** return a `PluginSettings` from a method with `@provides(PluginSettings)`. It lists the fields with their labels in all languages, and administrators get a form for them under "Administration", "Plugins". No client code is necessary. With `check`, the form has a button that tries the settings.
 
-**Services on the web:** send requests only through `context.web(label, address)`. It limits time and size, asks busy services again, and raises errors with a message for the user that contain no address, because the address can contain a key. The methods block. In tests, `app.core.web.answer_with(function)` takes the place of the real services.
+**Services on the web:** send requests only through `context.web(label, address)`. It limits time and size, asks busy services again, and raises errors with a message for the user that contain no address, because the address can contain a key. The methods block. In tests, `app.core.web.answer_with(function)` takes the place of the real services. `web.get(Model, path, parameters)` reads JSON into a model; derive it from `Answer` and describe only what you use.
+
+End-to-end tests reach no service either. The file `tests/web.json` of a plugin contains the answers, by address without parameters.
+
+**Services with items to import:** provide `ItemSources`. The plugin `sources` then offers your services in its search and adds the results to a library. Return items with the general names of Zotero's fields, such as `publicationTitle`: `sources` replaces them by those of the type and keeps the rest in `extra`. Add identifiers of persons and journals only if the service supplies them, never by comparing names. The functions `doi_of`, `isbn_of`, `issn_pid`, `orcid_pid` and `gnd_pid` recognize identifiers and write them in the one way that Bibliograph uses. `crossref` is an example.
 
 ### Content of libraries
 

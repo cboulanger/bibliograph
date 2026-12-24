@@ -1,0 +1,8 @@
+id = "crossref"
+name = "Crossref"
+version = "1.0.0"
+api = 1
+description = "Search in Crossref, which has the metadata of most publications with a DOI."
+
+[dependencies]
+required = ["sources"]

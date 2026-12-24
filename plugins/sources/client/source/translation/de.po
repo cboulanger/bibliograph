@@ -1,0 +1,59 @@
+#: bibliograph/plugins/sources/Plugin.js
+msgid "Other services"
+msgstr "Andere Dienste"
+
+#: bibliograph/plugins/sources/Plugin.js
+msgid "Enter words from the title, names, a DOI or an ISBN."
+msgstr "Geben Sie Wörter aus dem Titel, Namen, eine DOI oder eine ISBN ein."
+
+#: bibliograph/plugins/sources/Plugin.js
+msgid "%1 items were found. These are the first %2."
+msgstr "%1 Einträge wurden gefunden. Dies sind die ersten %2."
+
+#: bibliograph/plugins/sources/Plugin.js
+msgid "%1 items were found."
+msgstr "%1 Einträge wurden gefunden."
+
+#: bibliograph/plugins/sources/Plugin.js
+msgid "Title, names, DOI or ISBN"
+msgstr "Titel, Namen, DOI oder ISBN"
+
+#: bibliograph/plugins/sources/Plugin.js
+msgid "Search"
+msgstr "Suchen"
+
+#: bibliograph/plugins/sources/Plugin.js
+msgid "Persons"
+msgstr "Personen"
+
+#: bibliograph/plugins/sources/Plugin.js
+msgid "Title"
+msgstr "Titel"
+
+#: bibliograph/plugins/sources/Plugin.js
+msgid "Year"
+msgstr "Jahr"
+
+#: bibliograph/plugins/sources/Plugin.js
+msgid "Published in"
+msgstr "Erschienen in"
+
+#: bibliograph/plugins/sources/Plugin.js
+msgid "Type"
+msgstr "Typ"
+
+#: bibliograph/plugins/sources/Plugin.js
+msgid "Add to the library"
+msgstr "Zur Bibliothek hinzufügen"
+
+#: bibliograph/plugins/sources/Plugin.js
+msgid "Open page"
+msgstr "Seite öffnen"
+
+#: bibliograph/plugins/sources/Plugin.js
+msgid "More results"
+msgstr "Weitere Ergebnisse"
+
+#: bibliograph/plugins/sources/Plugin.js
+msgid "%1 items were added to the library."
+msgstr "%1 Einträge wurden zur Bibliothek hinzugefügt."

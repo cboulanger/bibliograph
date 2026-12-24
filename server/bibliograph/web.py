@@ -5,7 +5,7 @@ import time
 from collections.abc import Callable, Mapping
 
 import httpx2
-from pydantic import JsonValue
+from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError, model_validator
 
 from bibliograph.errors import NotFound, ServiceUnavailable
 
@@ -21,6 +21,20 @@ BUSY = (429, 502, 503, 504)
 USER_AGENT = "Bibliograph/4 (https://github.com/cboulanger/bibliograph)"
 
 Parameters = Mapping[str, str | int]
+
+
+class Answer(BaseModel):
+    """What a service answers, or a part of it. Describe only what you use.
+
+    Services are careless: null counts as missing, and numbers can take the place of texts.
+    """
+
+    model_config = ConfigDict(coerce_numbers_to_str=True, extra="ignore")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _without_null(cls, data: object) -> object:
+        return {name: value for name, value in data.items() if value is not None} if isinstance(data, dict) else data
 
 
 class WebClient:
@@ -119,6 +133,19 @@ class WebService:
             None,
         )
         return self._json(content)
+
+    def get[A: Answer](
+        self,
+        model: type[A],
+        path: str = "",
+        parameters: Parameters | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> A:
+        """Ask for JSON with the structure of a model, see `get_json`. Another structure is a `ServiceUnavailable`."""
+        try:
+            return model.model_validate(self.get_json(path, parameters, headers))
+        except ValidationError as error:
+            raise ServiceUnavailable(f"The answer of {self.label} cannot be read") from error
 
     def get_bytes(self, path: str = "", parameters: Parameters | None = None) -> bytes:
         """Ask for something else, such as XML. The errors are those of `get_json`."""

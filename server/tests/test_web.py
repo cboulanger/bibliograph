@@ -2,7 +2,7 @@ import httpx2
 import pytest
 from bibliograph import web
 from bibliograph.errors import NotFound, ServiceUnavailable
-from bibliograph.web import WebClient, WebService
+from bibliograph.web import Answer, WebClient, WebService
 
 ADDRESS = "https://service.example"
 
@@ -58,6 +58,18 @@ def test_errors_have_messages_for_users(answer: httpx2.Response | Exception, mes
     with pytest.raises(ServiceUnavailable, match=message) as raised:
         service(answer).get_json("", {"key": "secret"})
     assert "secret" not in raised.value.message
+
+
+class Found(Answer):
+    total: int = 0
+    names: list[str] = []
+
+
+def test_answers_with_a_structure() -> None:
+    found = service(httpx2.Response(200, json={"total": None, "names": ["a", 1], "more": 1})).get(Found)
+    assert (found.total, found.names) == (0, ["a", "1"])
+    with pytest.raises(ServiceUnavailable, match="cannot be read"):
+        service(httpx2.Response(200, json=["a"])).get(Found)
 
 
 def test_what_does_not_exist() -> None:
