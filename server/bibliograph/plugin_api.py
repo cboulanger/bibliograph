@@ -90,6 +90,8 @@ from bibliograph.library_api import (
     WriteResult,
     Years,
     new_key,
+    note_from_text,
+    note_text,
     sort_text,
 )
 from bibliograph.plugin_settings import PluginSettings, SettingField
@@ -216,6 +218,8 @@ __all__ = [
     "job",
     "migration",
     "new_key",
+    "note_from_text",
+    "note_text",
     "on",
     "on_start",
     "orcid_pid",

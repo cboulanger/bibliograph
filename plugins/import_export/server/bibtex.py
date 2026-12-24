@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from .bibtex_syntax import MONTHS, Entry, read_entries, with_inherited, write_entry
 from .latex import from_text, is_balanced, to_text
 from .names import Name, read_names, write_names
+from .notes import NOTE, join, with_note
 
 ITEM_TYPES = {
     "article": "journalArticle",
@@ -124,15 +125,15 @@ class BibTeX(FileFormat):
         items = []
         for entry in with_inherited(entries):
             try:
-                items.append(_Reader(entry, schema, problems).item())
+                items += _Reader(entry, schema, problems).items()
             except ValidationError as error:
                 problems.append(f"{entry.key or entry.type}: {error.errors()[0]['msg']}")
         return FileContent(items=items, problems=problems)
 
-    def write(self, items: Sequence[Item], schema: Schema) -> str:
+    def write(self, items: Sequence[Item], schema: Schema, notes: Mapping[str, Sequence[str]]) -> str:
         """Write all items, each with a key of its own."""
         used: set[str] = set()
-        entries = [_Writer(item, schema).entry(used) for item in items]
+        entries = [_Writer(item, schema, notes.get(item.key, ())).entry(used) for item in items]
         return "".join(f"{write_entry(entry)}\n\n" for entry in entries)
 
 
@@ -152,9 +153,13 @@ class _Reader:
         self._tags: list[str] = []
         self._notes: list[str] = []
         self._kept: list[tuple[str, str]] = []
+        self._annotations: list[str] = []
 
-    def item(self) -> ItemChange:
-        """The new item."""
+    def items(self) -> list[ItemChange]:
+        """The new item with its note."""
+        return with_note(self._item(), join(self._annotations), self._schema)
+
+    def _item(self) -> ItemChange:
         values = self._entry.fields
         if self._entry.type != ENTRY_TYPES.get(self._type, "misc"):
             self._keep(_REFERENCE_TYPE, self._entry.type)
@@ -188,6 +193,9 @@ class _Reader:
             return True
         if name == "keywords":
             self._tags += [tag.strip() for tag in text.split(";" if ";" in text else ",") if tag.strip()]
+            return True
+        if name in ("annote", "annotation") and NOTE in self._schema.types:
+            self._annotations.append(text)
             return True
         if name == "note":
             self._notes.append(text)
@@ -247,8 +255,9 @@ class _Reader:
 class _Writer:
     """Turns an item into an entry."""
 
-    def __init__(self, item: Item, schema: Schema):
+    def __init__(self, item: Item, schema: Schema, notes: Sequence[str]):
         self._item = item
+        self._annotation = join(notes)
         self._schema = schema
         lines = item.fields.get(EXTRA, "").split("\n")
         kept = [_KEPT.fullmatch(line) for line in lines]
@@ -295,6 +304,7 @@ class _Writer:
             yield name, _write_value(name, text)
         yield "keywords", from_text(_join_tags(self._item.tags))
         yield "note", from_text("\n".join(self._notes))
+        yield "annote", from_text(self._annotation)
 
     def _field_name(self, field: str) -> str:
         info = self._schema.fields.get(field)

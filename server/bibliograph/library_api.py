@@ -13,6 +13,7 @@ The core does not use this module. It is here because plugins share it, and plug
 - `RestoreStep` changes older content before it comes back.
 """
 
+import html
 import re
 import secrets
 import sqlite3
@@ -20,6 +21,7 @@ import unicodedata
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Mapping, Sequence
 from enum import StrEnum
+from html.parser import HTMLParser
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
@@ -45,6 +47,49 @@ def sort_text(text: str) -> str:
     """The text without case and accents, so that `Ä` comes next to `A`. Searches compare the same texts."""
     decomposed = unicodedata.normalize("NFKD", text.casefold())
     return "".join(character for character in decomposed if not unicodedata.combining(character)).strip()
+
+
+class _NoteParser(HTMLParser):
+    """Collects the texts of a note, with line breaks between its blocks."""
+
+    BLOCKS = frozenset({"p", "div", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "pre", "tr"})
+    HIDDEN = frozenset({"script", "style"})
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self._hidden = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in self.HIDDEN:
+            self._hidden += 1
+        elif tag == "br" or tag in self.BLOCKS:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in self.HIDDEN:
+            self._hidden = max(0, self._hidden - 1)
+        elif tag in self.BLOCKS:
+            self.parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        if not self._hidden:
+            # In HTML, line breaks are spaces
+            self.parts.append(data.replace("\n", " "))
+
+
+def note_text(note: str) -> str:
+    """The plain text of a note. Notes are HTML, as in Zotero."""
+    parser = _NoteParser()
+    parser.feed(note)
+    parser.close()
+    lines = (" ".join(line.split()) for line in "".join(parser.parts).split("\n"))
+    return "\n".join(line for line in lines if line)
+
+
+def note_from_text(text: str) -> str:
+    """A note with a paragraph for each line of a plain text."""
+    return "".join(f"<p>{html.escape(line.strip(), quote=False)}</p>" for line in text.splitlines() if line.strip())
 
 
 def _check_key(value: str) -> str:
@@ -420,6 +465,10 @@ class LibraryContent(ABC):
         """Items by their keys, in the same order. Those that do not exist are left out."""
 
     @abstractmethod
+    def children(self, keys: Sequence[str]) -> list[Item]:
+        """The notes and attachments of items, which have these keys as `parent`, the oldest first. Those in the trash are left out."""
+
+    @abstractmethod
     def save(self, changes: Sequence[ItemChange]) -> list[WriteResult[Item]]:
         """Create and change items, any number at once."""
 
@@ -511,8 +560,14 @@ class FileFormat(ABC):
         """Read a file. Mistakes in one place do not stop the rest."""
 
     @abstractmethod
-    def write(self, items: Sequence[Item], schema: Schema) -> str:
-        """The content of a file with these items. Names are written as printed."""
+    def write(self, items: Sequence[Item], schema: Schema, notes: Mapping[str, Sequence[str]]) -> str:
+        """The content of a file with these items. Names are written as printed.
+
+        Args:
+            items: What to write, without notes and attachments
+            schema: Types and fields
+            notes: The notes as plain text, by the keys of their items
+        """
 
 
 class FileFormats(ABC):

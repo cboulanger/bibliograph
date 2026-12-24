@@ -209,6 +209,11 @@ class Plugin(BasePlugin):
             raise NotFound("This item does not exist any more")
         return items[0]
 
+    @get("/libraries/{library}/items/{key}/children", Permission.VIEW)
+    def list_children(self, library: str, key: str, user: CurrentUser) -> list[Item]:
+        """The notes and attachments of an item, the oldest first."""
+        return self._store.open(library, user).children([key])
+
     @post("/libraries/{library}/items", Permission.EDIT)
     def save_items(self, library: str, changes: list[ItemChange], user: CurrentUser) -> list[WriteResult[Item]]:
         """Create and change items. There is a result for each, in the same order."""

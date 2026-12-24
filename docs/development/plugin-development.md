@@ -83,6 +83,7 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 
 - **Versions:** a change states the version it is based on, 0 for a new item. If somebody was faster, `status` is `conflict` and `current` contains the present state. Check the status of every result, because each object succeeds or fails on its own.
 - **Parts:** what an `ItemChange` does not mention stays as it is. An empty text removes a field, null removes an identifier.
+- **Notes and attachments** are items with a `parent`. `children()` returns them for many items at once. The field `note` is HTML, as in Zotero: use `note_text()` and `note_from_text()`, and never show it as HTML without cleaning it.
 - **Names:** `fields` and `creators` contain names as printed. Use these for citations and exports. `ShownCreator.name` and `Item.names` contain the names that belong to the PIDs, for lists.
 - **Fields** differ between types. Find the title, date and so on with `content.schema.field_for(type, "title")`.
 - **Search:** `ItemQuery(search="author:smith year:1990-")` uses the language of the plugin `search`, see [language.py](../../plugins/search/server/language.py). `find_keys` returns the keys of everything that was found, without pages.

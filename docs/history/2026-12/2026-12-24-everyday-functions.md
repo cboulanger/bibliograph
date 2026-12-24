@@ -77,6 +77,6 @@ Storing an item takes 0.5 to 0.9 ms, including the index. The index needs SQLite
 
 - There is no window for switching plugins on and off and for stored secrets yet. The routes exist. This fits phase 5, which brings the first plugins with secrets.
 
-- The editor still does not show notes and attachments. They are kept, copied and moved into the trash with their item.
+- The editor still does not show notes and attachments. They are kept, copied and moved into the trash with their item. (Done in [phase 5](2026-12-24-connections.md#notes).)
 
-- Notes and attachments are not exported.
+- Notes and attachments are not exported. (Notes are since [phase 5](2026-12-24-connections.md#notes).)

@@ -1,7 +1,7 @@
 """RIS files, which most reference managers and library catalogues can read and write."""
 
 import re
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 
 from bibliograph.plugin_api import Creator, FileContent, FileFormat, Item, ItemChange, Schema
 from pydantic import ValidationError
@@ -156,10 +156,14 @@ class RIS(FileFormat):
                 problems.append(f"Line {number}: {error.errors()[0]['msg']}")
         return FileContent(items=items, problems=problems)
 
-    def write(self, items: Sequence[Item], schema: Schema) -> str:
+    def write(self, items: Sequence[Item], schema: Schema, notes: Mapping[str, Sequence[str]]) -> str:
         """Write all items."""
         return "".join(
-            "".join(f"{tag}  - {' '.join(value.split())}\r\n" for tag, value in _write_item(item, schema)) + "\r\n"
+            "".join(
+                f"{tag}  - {' '.join(value.split())}\r\n"
+                for tag, value in _write_item(item, schema, notes.get(item.key, ()))
+            )
+            + "\r\n"
             for item in items
         )
 
@@ -256,7 +260,7 @@ def _read_date(value: str) -> str:
     return "-".join(part for part in found.groups()[:3] if part)
 
 
-def _write_item(item: Item, schema: Schema) -> Iterator[tuple[str, str]]:
+def _write_item(item: Item, schema: Schema, notes: Sequence[str]) -> Iterator[tuple[str, str]]:
     yield "TY", RIS_TYPES.get(item.type, "GEN")
     info = schema.types.get(item.type)
     main_role = next(iter(info.creators), "") if info else ""
@@ -285,4 +289,5 @@ def _write_item(item: Item, schema: Schema) -> Iterator[tuple[str, str]]:
             tag = WRITTEN.get(field) or WRITTEN.get((described.base if described else None) or "", "")
             yield tag or "N1", text if tag else f"{field}: {text}"
     yield from (("KW", tag) for tag in item.tags)
+    yield from (("N1", note) for note in notes)
     yield "ER", ""

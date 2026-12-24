@@ -2,6 +2,7 @@
 
 import asyncio
 import uuid
+from collections import defaultdict
 from collections.abc import Sequence
 from itertools import batched
 
@@ -21,6 +22,7 @@ from bibliograph.plugin_api import (
     Status,
     get,
     job,
+    note_text,
     post,
     provides,
 )
@@ -151,21 +153,28 @@ class Plugin(BasePlugin):
         )
         self._waiting[params.content] = content
         started = await self.context.submit_job("import", params, user)
-        return Started(job=started.id, found=len(content.items))
+        return Started(job=started.id, found=sum(item.parent is None for item in content.items))
 
     @post("/libraries/{library}/exports", Permission.VIEW)
     def export_items(self, library: str, export: Export, user: CurrentUser) -> ExportedFile:
-        """Write items into a file. Notes and attachments are left out."""
+        """Write items with their notes into a file. Attachments are left out."""
         used = self._formats().get(export.format)
         if used is None:
             raise InvalidRequest(f"There is no format '{export.format}'")
         content = self.context.service(LibraryStore).open(library, user)
         keys = export.items if export.items is not None else content.find_keys(export.query)
-        items = [item for batch in batched(keys, 1000, strict=False) for item in content.get(batch)]
+        items = [
+            item for batch in batched(keys, 1000, strict=False) for item in content.get(batch) if item.parent is None
+        ]
+        notes = defaultdict(list)
+        for batch in batched((item.key for item in items), 1000, strict=False):
+            for child in content.children(batch):
+                if child.parent and (text := note_text(child.fields.get("note", ""))):
+                    notes[child.parent].append(text)
         return ExportedFile(
             name=f"{library}{used.extensions[0]}",
             media_type=used.media_type,
-            text=used.write([item for item in items if item.parent is None], content.schema),
+            text=used.write(items, content.schema, notes),
             total=len(items),
         )
 

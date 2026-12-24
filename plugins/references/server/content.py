@@ -121,6 +121,12 @@ class Content(LibraryContent):
             found = copy.items(keys)
         return [found[key].current for key in keys if key in found]
 
+    def children(self, keys: Sequence[str]) -> list[Item]:
+        with self._reading() as copy:
+            wanted = copy.children(keys)
+            found = copy.items(wanted)
+        return [found[key].current for key in wanted]
+
     def folders(self) -> list[Folder]:
         with self._reading() as copy:
             return [stored.current for stored in copy.folders()]
@@ -157,6 +163,8 @@ class Content(LibraryContent):
     def _save_batch(self, changes: Sequence[ItemChange]) -> list[WriteResult[Item]]:
         with self._reading() as copy:
             stored = copy.items([key for change in changes for key in (change.key, change.parent) if key])
+            above = {item.current.parent for item in stored.values() if item.current.parent} - stored.keys()
+            stored |= copy.items(list(above))
             folders = {folder.current.key for folder in copy.folders()}
         parents = {key for key, item in stored.items() if item.current.parent is None}
         checked: list[_Write[Item] | WriteResult[Item]] = []
