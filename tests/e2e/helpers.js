@@ -56,7 +56,8 @@ export async function openPage(page, id) {
 }
 
 /**
- * Opens a library.
+ * Opens a library, and waits until it can be used. The attributes in the page follow later than the widgets, so they cannot
+ * tell whether a button is enabled.
  *
  * @param {import("@playwright/test").Page} page
  * @param {string} id
@@ -68,6 +69,10 @@ export async function openLibrary(page, id) {
     const manager = window.qx.core.Init.getApplication().getManager();
     await manager.call(window.bibliograph.api.actions.openLibrary, library);
   }, id);
+  await page.waitForFunction(() => {
+    const table = window.qx.core.Id.getQxObject("application/workspace/references")?.getQxObject("table");
+    return table?.getEnabled();
+  });
 }
 
 /**

@@ -41,7 +41,6 @@ async function open(page, user, library) {
  * @returns {Promise<void>}
  */
 async function addBook(page, title) {
-  await expect(widget(page, "application/toolbar/references-add")).not.toHaveAttribute("aria-disabled", "true");
   await widget(page, "application/toolbar/references-add").click();
   await widget(page, "application/toolbar/references-add/book").click();
   await expect(widget(page, TITLE)).toHaveValue("");
