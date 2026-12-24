@@ -1,0 +1,152 @@
+"""Copies items from one library to another, which can belong to another system and have other types and fields."""
+
+import asyncio
+import hashlib
+from itertools import batched
+
+from bibliograph.plugin_api import (
+    KEY_LETTERS,
+    CurrentUser,
+    InvalidRequest,
+    Item,
+    ItemChange,
+    ItemQuery,
+    JobContext,
+    LibraryContent,
+    LibraryStore,
+    Permission,
+    Right,
+    Status,
+    job,
+    post,
+)
+from bibliograph.plugin_api import Plugin as BasePlugin
+from pydantic import BaseModel, Field, JsonValue
+
+from .convert import convert
+
+BATCH_SIZE = 100
+LISTED_PROBLEMS = 50
+
+
+class Source(BaseModel):
+    """What to copy into the library in the path."""
+
+    library: str
+    items: list[str] = Field(min_length=1, max_length=20_000)
+    folder: str | None = None
+    """Folder of the target for the copies"""
+
+
+class CopyJob(Source):
+    """The parameters of the job."""
+
+    target: str
+    username: str
+
+
+class Started(BaseModel):
+    """A job that was started. Events tell about its progress."""
+
+    job: str
+
+
+class Copied(BaseModel):
+    """The result of the job."""
+
+    library: str
+    copied: int
+    problems: list[str]
+    """What was lost, and items that were not copied. A long list is cut off"""
+    more_problems: int
+
+
+class Plugin(BasePlugin):
+    """The server side of the plugin."""
+
+    @post("/libraries/{library}/copies", Permission.EDIT)
+    async def copy_items(self, library: str, source: Source, user: CurrentUser) -> Started:
+        """Copy items of another library, with their notes and attachments, into this one."""
+        if source.library == library:
+            raise InvalidRequest("The items are in this library already")
+        await asyncio.to_thread(self.context.access.require, user, source.library, Right.VIEW)
+        params = CopyJob(**source.model_dump(), target=library, username=user.username)
+        started = await self.context.submit_job("copy", params, user)
+        return Started(job=started.id)
+
+    @job("copy", resumable=True)
+    async def copy(self, context: JobContext, params: CopyJob) -> JsonValue:
+        """Copy the items. After a restart of the server, the job runs again and skips what is there already."""
+        result = await asyncio.to_thread(self._copy, context, params)
+        return result.model_dump(mode="json")
+
+    def _copy(self, context: JobContext, params: CopyJob) -> Copied:
+        # Their rights can have changed if the job runs again
+        user = self.context.access.find_user(params.username)
+        self.context.access.require(user, params.library, Right.VIEW)
+        self.context.access.require(user, params.target, Right.EDIT)
+        store = self.context.service(LibraryStore)
+        source, target = store.open(params.library, user), store.open(params.target, user)
+        problems: list[str] = []
+        copied = 0
+        for number, keys in enumerate(batched(params.items, BATCH_SIZE, strict=False)):
+            context.report_threadsafe(done=number * BATCH_SIZE, total=len(params.items))
+            items = source.get(keys)
+            children = [key for item in items for key in source.find_keys(ItemQuery(parent=item.key))]
+            everything = [*items, *source.get(children)]
+            changes = _changes(everything, context.job_id, params.folder, source, target, problems)
+            present = {item.key for item in target.get([change.key for change in changes if change.key])}
+            _copy_names(everything, source, target)
+            results = target.save([change for change in changes if change.key not in present])
+            saved = {result.key for result in results if result.status is Status.SAVED} | present
+            problems += [result.message for result in results if result.status is not Status.SAVED]
+            copied += len(saved & {_new_key(context.job_id, item.key) for item in items})
+        return Copied(
+            library=params.target,
+            copied=copied,
+            problems=problems[:LISTED_PROBLEMS],
+            more_problems=max(0, len(problems) - LISTED_PROBLEMS),
+        )
+
+
+def _changes(
+    items: list[Item],
+    job_id: str,
+    folder: str | None,
+    source: LibraryContent,
+    target: LibraryContent,
+    problems: list[str],
+) -> list[ItemChange]:
+    changes = []
+    for item in items:
+        change, lost = convert(item, source.schema, target.schema)
+        title = item.fields.get(source.schema.field_for(item.type, "title") or "", "")
+        if change is None:
+            problems.append(f"{title or item.type}: the library has no type '{item.type}'")
+            continue
+        if lost:
+            problems.append(f"{title or item.type}: the library has no fields for {', '.join(lost)}")
+        change.key = _new_key(job_id, item.key)
+        if item.parent:
+            change.parent = _new_key(job_id, item.parent)
+        elif folder:
+            change.folders = [folder]
+        changes.append(change)
+    return changes
+
+
+def _new_key(job_id: str, key: str) -> str:
+    """The key of a copy. It is always the same within a job, so that the job can be repeated."""
+    digest = hashlib.sha256(f"{job_id} {key}".encode()).digest()
+    return "".join(KEY_LETTERS[byte % len(KEY_LETTERS)] for byte in digest[:8])
+
+
+def _copy_names(items: list[Item], source: LibraryContent, target: LibraryContent) -> None:
+    """Copy the names that the source knows for identifiers, unless the target has its own."""
+    used = {pid for item in items for pid in item.pids.values()}
+    used |= {creator.pid for item in items for creator in item.creators if creator.pid}
+    if used:
+        known = {entity.pid for entity in target.entities()}
+        for entity in source.entities():
+            if entity.pid in used - known:
+                target.save_entity(entity)

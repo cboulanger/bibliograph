@@ -25,7 +25,9 @@ from bibliograph.plugin_api import (
     NotFound,
     Permission,
     PluginContext,
+    QueryLanguage,
     Schema,
+    Search,
     User,
     WriteResult,
     delete,
@@ -40,7 +42,8 @@ from fastapi import Query
 from pydantic import BaseModel, Field
 
 from .content import Content
-from .tables import create
+from .copy import Copy
+from .tables import add_search, create
 
 MAX_CHANGES = 1000
 """Per request. More are the work of a job"""
@@ -54,12 +57,17 @@ class LibraryDescription(BaseModel):
     """Whether the system that the content belongs to allows changes. The user's right is checked in addition"""
 
 
+def built_in_schema() -> Schema:
+    """Types and fields of our own libraries."""
+    return Schema.model_validate_json((Path(__file__).parent / "schema.json").read_text(encoding="utf-8"))
+
+
 class Store(LibraryStore):
     """Opens libraries."""
 
     def __init__(self, context: PluginContext):
         self._context = context
-        self._schema = Schema.model_validate_json((Path(__file__).parent / "schema.json").read_text(encoding="utf-8"))
+        self._schema = built_in_schema()
         self._locks: defaultdict[str, threading.RLock] = defaultdict(threading.RLock)
 
     def open(self, library_id: str, user: User) -> LibraryContent:
@@ -72,7 +80,15 @@ class Store(LibraryStore):
                 raise LibraryUnavailable(f"The plugin for libraries of the kind '{library.kind}' does not run")
             schema, remote = providers[0].schema, providers[0].open(library, user)
         database = self._context.libraries.open(library_id)
-        return Content(library_id, database, schema, remote, self._locks[library_id], self._context.emit)
+        return Content(library_id, database, schema, remote, self._parse, self._locks[library_id], self._context.emit)
+
+    def _parse(self, text: str, schema: Schema) -> Search | None:
+        if not text.strip():
+            return None
+        languages = self._context.services(QueryLanguage)
+        if not languages:
+            raise InvalidRequest("No plugin for searching is switched on")
+        return languages[0].parse(text, schema)
 
 
 class Plugin(BasePlugin):
@@ -82,6 +98,12 @@ class Plugin(BasePlugin):
     def create_tables(self, connection: sqlite3.Connection) -> None:
         """Items, folders and entities."""
         create(connection)
+
+    @migration(File.LIBRARY, 2)
+    def add_search(self, connection: sqlite3.Connection) -> None:
+        """Trash and search index."""
+        add_search(connection)
+        Copy(connection, built_in_schema()).index_all()
 
     @provides(LibraryStore)
     def store(self) -> LibraryStore:

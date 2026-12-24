@@ -1,0 +1,8 @@
+id = "trash"
+name = "Trash"
+version = "1.0.0"
+api = 1
+description = "Deleted items stay in the trash until it is emptied."
+
+[dependencies]
+required = ["references"]

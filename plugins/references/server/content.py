@@ -31,12 +31,13 @@ from bibliograph.plugin_api import (
     RemoteLibrary,
     RemoteResult,
     Schema,
+    Search,
     Status,
     WriteResult,
+    new_key,
 )
 
 from .copy import Copy, Stored
-from .names import new_key
 
 BATCH_SIZE = 500
 LISTED_ITEMS = 100
@@ -70,6 +71,7 @@ class Content(LibraryContent):
         database: Database,
         schema: Schema,
         remote: RemoteLibrary | None,
+        parse: Callable[[str, Schema], Search | None],
         lock: threading.RLock,
         emit: Callable[[LibraryChanged], None],
     ):
@@ -79,6 +81,7 @@ class Content(LibraryContent):
             database: File of the library
             schema: Types and fields
             remote: The other system that the content belongs to
+            parse: Translates what users enter to search for something
             lock: Held while something is written, the same for all users of the library
             emit: Announces changes
         """
@@ -86,6 +89,7 @@ class Content(LibraryContent):
         self._database = database
         self._schema = schema
         self._remote = remote
+        self._parse = parse
         self._lock = lock
         self._emit = emit
 
@@ -99,8 +103,14 @@ class Content(LibraryContent):
         return self._remote is None or self._remote.can_edit()
 
     def find(self, query: ItemQuery) -> ItemPage:
+        search = self._parse(query.search, self._schema)
         with self._reading() as copy:
-            return copy.find(query)
+            return copy.find(query, search)
+
+    def find_keys(self, query: ItemQuery) -> list[str]:
+        search = self._parse(query.search, self._schema)
+        with self._reading() as copy:
+            return copy.find_keys(query, search)
 
     def get(self, keys: Sequence[str]) -> list[Item]:
         with self._reading() as copy:
@@ -176,6 +186,8 @@ class Content(LibraryContent):
             content.tags = list(dict.fromkeys(tag.strip() for tag in change.tags if tag.strip()))
         if change.folders is not None:
             content.folders = sorted(set(change.folders))
+        if change.trashed is not None:
+            content.trashed = change.trashed
 
         message = self._problem(key, content, before, folders, parents)
         if message:

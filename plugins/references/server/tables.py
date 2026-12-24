@@ -76,7 +76,26 @@ STATEMENTS = (
 )
 
 
+SEARCH_STATEMENTS = (
+    "ALTER TABLE references_items ADD COLUMN trashed INTEGER NOT NULL DEFAULT 0",
+    # One row for each text of an item. The index has the same numbers, but does not contain the text again
+    """CREATE TABLE references_texts (
+        id INTEGER PRIMARY KEY,
+        item TEXT NOT NULL REFERENCES references_items ON DELETE CASCADE,
+        place TEXT NOT NULL  -- as in `Words.places`
+    )""",
+    "CREATE INDEX references_texts_item ON references_texts (item)",
+    "CREATE VIRTUAL TABLE references_search USING fts5 (text, content='', contentless_delete=1, tokenize='unicode61', prefix='2 3')",
+)
+
+
 def create(connection: sqlite3.Connection) -> None:
     """Create all tables."""
     for statement in STATEMENTS:
+        connection.execute(statement)
+
+
+def add_search(connection: sqlite3.Connection) -> None:
+    """Create the trash and the search index. The index is still empty."""
+    for statement in SEARCH_STATEMENTS:
         connection.execute(statement)

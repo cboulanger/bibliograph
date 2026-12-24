@@ -2,8 +2,9 @@
 
 import json
 import sqlite3
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from itertools import batched
 
 from bibliograph.plugin_api import (
     Changes,
@@ -17,11 +18,14 @@ from bibliograph.plugin_api import (
     ItemQuery,
     ItemRow,
     Schema,
+    Search,
     ShownCreator,
     SortKey,
+    sort_text,
 )
 
-from .names import inverted, sort_text, year_of
+from .conditions import condition
+from .names import inverted, year_of
 
 SHOWN_CREATORS = 3
 
@@ -89,32 +93,15 @@ class Copy:
 
     # Items
 
-    def find(self, query: ItemQuery) -> ItemPage:
-        """Search and sort items."""
-        conditions = ["items.parent IS :parent"]
-        if query.folder is not None:
-            conditions.append("items.key IN (SELECT item FROM references_folder_items WHERE folder = :folder)")
-        if query.pid is not None:
-            conditions.append(
-                "items.key IN (SELECT item FROM references_creators WHERE pid = :pid UNION SELECT item FROM references_pids WHERE pid = :pid)"
-            )
-        where = " AND ".join(conditions)
-        values = query.model_dump(mode="json")
+    def find(self, query: ItemQuery, search: Search | None) -> ItemPage:
+        """Search and sort items. `search` is the translation of the text in the query."""
+        where, values = self._where(query, search)
         total = self._connection.execute(f"SELECT COUNT(*) FROM references_items items WHERE {where}", values)
-        direction = "DESC" if query.descending else "ASC"
-        order = [f"{_ORDER[query.sort]} {direction}"]
-        order += [_ORDER[key] for key in (SortKey.CREATORS, SortKey.YEAR, SortKey.TITLE) if key is not query.sort]
         rows = self._connection.execute(
             f"""
             SELECT items.key, items.version, items.type, items.title, items.year, items.modified,
                 COALESCE(publications.name, items.publication) AS publication
-            FROM references_items items
-            LEFT JOIN references_creators first ON first.item = items.key AND first.position = 0
-            LEFT JOIN references_entities first_entity ON first_entity.pid = first.pid
-            LEFT JOIN references_pids links ON links.item = items.key AND links.field = items.publication_field
-            LEFT JOIN references_entities publications ON publications.pid = links.pid
-            WHERE {where}
-            ORDER BY {", ".join(order)}, items.key
+            {self._sorted(query, where)}
             LIMIT :limit OFFSET :offset
             """,
             values,
@@ -124,6 +111,44 @@ class Copy:
             total=total.fetchone()[0],
             items=[ItemRow(**row, creators=_summary(creators.get(row["key"], []))) for row in rows],
         )
+
+    def find_keys(self, query: ItemQuery, search: Search | None) -> list[str]:
+        """The keys of all items that `find` returns page by page."""
+        where, values = self._where(query, search)
+        return [
+            row["key"] for row in self._connection.execute(f"SELECT items.key {self._sorted(query, where)}", values)
+        ]
+
+    @staticmethod
+    def _where(query: ItemQuery, search: Search | None) -> tuple[str, dict[str, str | int | None]]:
+        """The condition for a query, with its values."""
+        conditions = ["items.parent IS :parent", "items.trashed = :trashed"]
+        values: dict[str, str | int | None] = query.model_dump(mode="json")
+        if query.folder is not None:
+            conditions.append("items.key IN (SELECT item FROM references_folder_items WHERE folder = :folder)")
+        if query.pid is not None:
+            conditions.append(
+                "items.key IN (SELECT item FROM references_creators WHERE pid = :pid UNION SELECT item FROM references_pids WHERE pid = :pid)"
+            )
+        if search is not None:
+            conditions.append(condition(search, values))
+        return " AND ".join(conditions), values
+
+    @staticmethod
+    def _sorted(query: ItemQuery, where: str) -> str:
+        """The part of a statement that finds and sorts the items."""
+        direction = "DESC" if query.descending else "ASC"
+        order = [f"{_ORDER[query.sort]} {direction}"]
+        order += [_ORDER[key] for key in (SortKey.CREATORS, SortKey.YEAR, SortKey.TITLE) if key is not query.sort]
+        return f"""
+            FROM references_items items
+            LEFT JOIN references_creators first ON first.item = items.key AND first.position = 0
+            LEFT JOIN references_entities first_entity ON first_entity.pid = first.pid
+            LEFT JOIN references_pids links ON links.item = items.key AND links.field = items.publication_field
+            LEFT JOIN references_entities publications ON publications.pid = links.pid
+            WHERE {where}
+            ORDER BY {", ".join(order)}, items.key
+        """
 
     def items(self, keys: Sequence[str]) -> dict[str, Stored[Item]]:
         """Items by their keys. Those that do not exist are missing."""
@@ -160,6 +185,7 @@ class Copy:
                 creators=creators.get(key, []),
                 tags=json.loads(row["tags"]),
                 folders=folders.get(key, []),
+                trashed=bool(row["trashed"]),
                 created=row["created"],
                 modified=row["modified"],
             )
@@ -191,6 +217,7 @@ class Copy:
             "publication": shown_publication,
             "publication_sort": sort_text(shown_publication),
             "publication_field": publication,
+            "trashed": content.trashed,
         }
         columns = ", ".join(values)
         updates = ", ".join(f"{name} = excluded.{name}" for name in values if name != "key")
@@ -214,6 +241,7 @@ class Copy:
             "INSERT INTO references_folder_items VALUES (?, ?)", [(folder, key) for folder in content.folders]
         )
         self._connection.execute("DELETE FROM references_deleted WHERE kind = 'item' AND key = ?", (key,))
+        self._index({key: content})
 
     def delete_item(self, key: str, version: int) -> list[str]:
         """Delete an item with its children, and return the keys of all that are gone."""
@@ -257,10 +285,60 @@ class Copy:
             "INSERT OR REPLACE INTO references_entities (pid, kind, name, note, sort) VALUES (?, ?, ?, ?, ?)",
             (entity.pid, entity.kind, entity.name, entity.note, sort_text(entity.name)),
         )
+        self._index_name(entity.pid)
 
     def delete_entity(self, pid: str) -> bool:
         """Delete an entity and return whether there was one."""
-        return self._connection.execute("DELETE FROM references_entities WHERE pid = ?", (pid,)).rowcount > 0
+        found = self._connection.execute("DELETE FROM references_entities WHERE pid = ?", (pid,)).rowcount > 0
+        self._index_name(pid)
+        return found
+
+    # Search index
+
+    def index_all(self) -> None:
+        """Fill the index for items that were stored before there was one."""
+        keys = [row["key"] for row in self._connection.execute("SELECT key FROM references_items")]
+        for batch in batched(keys, 500, strict=False):
+            self._index({key: stored.current for key, stored in self.items(batch).items()})
+
+    def _index_name(self, pid: str) -> None:
+        """Renew the index of all items with an identifier whose name has changed."""
+        rows = self._connection.execute(
+            "SELECT item FROM references_creators WHERE pid = :pid UNION SELECT item FROM references_pids WHERE pid = :pid",
+            {"pid": pid},
+        ).fetchall()
+        for batch in batched([row["item"] for row in rows], 500, strict=False):
+            self._index({key: stored.current for key, stored in self.items(batch).items()})
+
+    def _index(self, items: Mapping[str, ItemContent]) -> None:
+        """Replace the texts of items in the index."""
+        self._remove_texts(list(items))
+        pids = {pid for content in items.values() for pid in _pids(content)}
+        names: dict[str, str] = dict(
+            self._connection.execute(
+                f"SELECT pid, name FROM references_entities WHERE pid IN {_LIST}", (json.dumps(list(pids)),)
+            ).fetchall()
+            if pids
+            else ()
+        )
+        first = self._connection.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM references_texts").fetchone()[0]
+        texts = [(key, place, text) for key, content in items.items() for place, text in _texts(content, names)]
+        self._connection.executemany(
+            "INSERT INTO references_texts VALUES (?, ?, ?)",
+            [(number, key, place) for number, (key, place, _) in enumerate(texts, first)],
+        )
+        self._connection.executemany(
+            "INSERT INTO references_search (rowid, text) VALUES (?, ?)",
+            [(number, sort_text(text)) for number, (_, _, text) in enumerate(texts, first)],
+        )
+
+    def _remove_texts(self, keys: Sequence[str]) -> None:
+        wanted = (json.dumps(list(keys)),)
+        self._connection.execute(
+            f"DELETE FROM references_search WHERE rowid IN (SELECT id FROM references_texts WHERE item IN {_LIST})",
+            wanted,
+        )
+        self._connection.execute(f"DELETE FROM references_texts WHERE item IN {_LIST}", wanted)
 
     # Helpers
 
@@ -282,11 +360,36 @@ class Copy:
             (key,),
         ).fetchall()
         keys = [row["key"] for row in rows]
+        if kind == "item":
+            self._remove_texts(keys)
         self._connection.execute(f"DELETE FROM {table} WHERE key = ?", (key,))
         self._connection.executemany(
             "INSERT OR REPLACE INTO references_deleted VALUES (?, ?, ?)", [(kind, gone, version) for gone in keys]
         )
         return keys
+
+
+def _pids(content: ItemContent) -> Iterator[str]:
+    """All identifiers in an item."""
+    yield from content.pids.values()
+    yield from (creator.pid for creator in content.creators if creator.pid)
+
+
+def _texts(content: ItemContent, names: Mapping[str, str]) -> Iterator[tuple[str, str]]:
+    """What can be found of an item, with the place of each text. Names of entities come in addition to printed names."""
+    for field, text in content.fields.items():
+        yield f"field:{field}", text
+        name = names.get(content.pids.get(field, ""))
+        if name and name != text:
+            yield f"field:{field}", name
+    for creator in content.creators:
+        # The name in both orders
+        yield f"role:{creator.role}", f"{creator.family}, {creator.given or ''} {creator.family}"
+        name = names.get(creator.pid or "")
+        if name and name != inverted(creator):
+            yield f"role:{creator.role}", name
+    for tag in content.tags:
+        yield "tags", tag
 
 
 def _summary(creators: Iterable[ShownCreator]) -> str:

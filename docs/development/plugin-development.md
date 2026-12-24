@@ -73,8 +73,12 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 - **Parts:** what an `ItemChange` does not mention stays as it is. An empty text removes a field, null removes an identifier.
 - **Names:** `fields` and `creators` contain names as printed. Use these for citations and exports. `ShownCreator.name` and `Item.names` contain the names that belong to the PIDs, for lists.
 - **Fields** differ between types. Find the title, date and so on with `content.schema.field_for(type, "title")`.
+- **Search:** `ItemQuery(search="author:smith year:1990-")` uses the language of the plugin `search`, see [language.py](../../plugins/search/server/language.py). `find_keys` returns the keys of everything that was found, without pages.
+- **Trash:** items with `trashed` are left out, unless the query asks for them. To delete something at the wish of a user, change `trashed`; `delete` is final.
 - **Events:** the store emits `LibraryChanged` after every change.
 - The methods block, and can take long for libraries of other systems. Routes without `async` run in a thread already.
+
+**File formats:** a plugin adds formats to import and export with the interface `FileFormats`. Existing ones are in [import_export](../../plugins/import_export/server).
 
 **Libraries of other systems:** a plugin provides a `LibraryProvider` with a `kind`. Libraries with this kind (`python -m bibliograph add-library --kind …`) belong to it. It delivers changes since a version and accepts writes, the store does the rest. [simulated_remote](../../tests/plugins/simulated_remote/server/__init__.py) is a complete example.
 

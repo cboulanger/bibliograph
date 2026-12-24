@@ -1,0 +1,8 @@
+id = "search"
+name = "Search"
+version = "1.0.0"
+api = 1
+description = "Search in one library and in all, and saved searches."
+
+[dependencies]
+required = ["references"]
