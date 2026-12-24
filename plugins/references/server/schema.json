@@ -1,0 +1,1871 @@
+{
+ "types": {
+  "artwork": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "artworkMedium",
+    "artworkSize",
+    "date",
+    "eventPlace",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "artist",
+    "contributor"
+   ]
+  },
+  "attachment": {
+   "fields": [
+    "title",
+    "accessDate",
+    "url"
+   ],
+   "creators": []
+  },
+  "audioRecording": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "audioRecordingFormat",
+    "seriesTitle",
+    "volume",
+    "numberOfVolumes",
+    "label",
+    "place",
+    "date",
+    "runningTime",
+    "ISBN",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "performer",
+    "originalCreator",
+    "composer",
+    "wordsBy",
+    "translator",
+    "contributor"
+   ]
+  },
+  "bill": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "billNumber",
+    "code",
+    "codeVolume",
+    "section",
+    "codePages",
+    "legislativeBody",
+    "session",
+    "history",
+    "date",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "shortTitle",
+    "language",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "sponsor",
+    "cosponsor",
+    "contributor"
+   ]
+  },
+  "blogPost": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "blogTitle",
+    "websiteType",
+    "date",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "ISSN",
+    "shortTitle",
+    "language",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "translator",
+    "commenter",
+    "contributor"
+   ]
+  },
+  "book": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "series",
+    "seriesNumber",
+    "volume",
+    "numberOfVolumes",
+    "edition",
+    "date",
+    "publisher",
+    "place",
+    "originalDate",
+    "originalPublisher",
+    "originalPlace",
+    "format",
+    "numPages",
+    "ISBN",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "ISSN",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "contributor",
+    "editor",
+    "translator",
+    "seriesEditor"
+   ]
+  },
+  "bookSection": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "bookTitle",
+    "series",
+    "seriesNumber",
+    "volume",
+    "numberOfVolumes",
+    "edition",
+    "date",
+    "publisher",
+    "place",
+    "originalDate",
+    "originalPublisher",
+    "originalPlace",
+    "format",
+    "pages",
+    "ISBN",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "ISSN",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "contributor",
+    "editor",
+    "bookAuthor",
+    "translator",
+    "seriesEditor"
+   ]
+  },
+  "case": {
+   "fields": [
+    "caseName",
+    "abstractNote",
+    "court",
+    "dateDecided",
+    "docketNumber",
+    "reporter",
+    "reporterVolume",
+    "firstPage",
+    "history",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "shortTitle",
+    "language",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "counsel",
+    "contributor"
+   ]
+  },
+  "computerProgram": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "seriesTitle",
+    "versionNumber",
+    "date",
+    "system",
+    "company",
+    "place",
+    "programmingLanguage",
+    "rights",
+    "citationKey",
+    "url",
+    "accessDate",
+    "DOI",
+    "ISBN",
+    "archive",
+    "archiveLocation",
+    "libraryCatalog",
+    "callNumber",
+    "shortTitle",
+    "extra"
+   ],
+   "creators": [
+    "programmer",
+    "contributor"
+   ]
+  },
+  "conferencePaper": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "proceedingsTitle",
+    "conferenceName",
+    "publisher",
+    "place",
+    "date",
+    "eventPlace",
+    "volume",
+    "issue",
+    "numberOfVolumes",
+    "pages",
+    "series",
+    "seriesNumber",
+    "DOI",
+    "ISBN",
+    "citationKey",
+    "url",
+    "accessDate",
+    "ISSN",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "contributor",
+    "editor",
+    "translator",
+    "seriesEditor"
+   ]
+  },
+  "dataset": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "identifier",
+    "type",
+    "versionNumber",
+    "date",
+    "repository",
+    "repositoryLocation",
+    "format",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "contributor"
+   ]
+  },
+  "dictionaryEntry": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "dictionaryTitle",
+    "series",
+    "seriesNumber",
+    "volume",
+    "numberOfVolumes",
+    "edition",
+    "date",
+    "publisher",
+    "place",
+    "pages",
+    "ISBN",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "contributor",
+    "editor",
+    "translator",
+    "seriesEditor"
+   ]
+  },
+  "document": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "type",
+    "date",
+    "publisher",
+    "place",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "contributor",
+    "editor",
+    "translator",
+    "reviewedAuthor"
+   ]
+  },
+  "email": {
+   "fields": [
+    "subject",
+    "abstractNote",
+    "date",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "shortTitle",
+    "language",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "translator",
+    "contributor",
+    "recipient"
+   ]
+  },
+  "encyclopediaArticle": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "encyclopediaTitle",
+    "series",
+    "seriesNumber",
+    "volume",
+    "numberOfVolumes",
+    "edition",
+    "date",
+    "publisher",
+    "place",
+    "pages",
+    "ISBN",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "contributor",
+    "editor",
+    "translator",
+    "seriesEditor"
+   ]
+  },
+  "film": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "distributor",
+    "place",
+    "date",
+    "genre",
+    "videoRecordingFormat",
+    "runningTime",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "director",
+    "producer",
+    "scriptwriter",
+    "castMember",
+    "host",
+    "guest",
+    "narrator",
+    "translator",
+    "contributor"
+   ]
+  },
+  "forumPost": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "forumTitle",
+    "postType",
+    "date",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "shortTitle",
+    "language",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "contributor"
+   ]
+  },
+  "hearing": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "committee",
+    "publisher",
+    "numberOfVolumes",
+    "documentNumber",
+    "pages",
+    "legislativeBody",
+    "session",
+    "history",
+    "date",
+    "place",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "shortTitle",
+    "language",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "contributor"
+   ]
+  },
+  "instantMessage": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "date",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "shortTitle",
+    "language",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "contributor",
+    "recipient"
+   ]
+  },
+  "interview": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "interviewMedium",
+    "date",
+    "publisher",
+    "place",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "interviewee",
+    "contributor",
+    "interviewer",
+    "translator"
+   ]
+  },
+  "journalArticle": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "publicationTitle",
+    "publisher",
+    "place",
+    "date",
+    "volume",
+    "issue",
+    "section",
+    "partNumber",
+    "partTitle",
+    "pages",
+    "series",
+    "seriesTitle",
+    "seriesText",
+    "journalAbbreviation",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "PMID",
+    "PMCID",
+    "ISSN",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "contributor",
+    "editor",
+    "translator",
+    "reviewedAuthor"
+   ]
+  },
+  "letter": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "letterType",
+    "date",
+    "eventPlace",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "recipient",
+    "contributor",
+    "translator"
+   ]
+  },
+  "magazineArticle": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "publicationTitle",
+    "publisher",
+    "place",
+    "date",
+    "volume",
+    "issue",
+    "pages",
+    "ISSN",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "contributor",
+    "translator",
+    "reviewedAuthor"
+   ]
+  },
+  "manuscript": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "manuscriptType",
+    "institution",
+    "place",
+    "date",
+    "numPages",
+    "number",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "contributor",
+    "translator"
+   ]
+  },
+  "map": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "mapType",
+    "scale",
+    "seriesTitle",
+    "edition",
+    "publisher",
+    "place",
+    "date",
+    "DOI",
+    "ISBN",
+    "citationKey",
+    "url",
+    "accessDate",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "cartographer",
+    "contributor",
+    "seriesEditor"
+   ]
+  },
+  "newspaperArticle": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "publicationTitle",
+    "publisher",
+    "place",
+    "date",
+    "volume",
+    "issue",
+    "edition",
+    "section",
+    "pages",
+    "ISSN",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "contributor",
+    "translator",
+    "reviewedAuthor"
+   ]
+  },
+  "note": {
+   "fields": [
+    "note"
+   ],
+   "creators": []
+  },
+  "patent": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "place",
+    "country",
+    "assignee",
+    "issuingAuthority",
+    "patentNumber",
+    "filingDate",
+    "pages",
+    "applicationNumber",
+    "priorityNumbers",
+    "issueDate",
+    "priorityDate",
+    "references",
+    "legalStatus",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "shortTitle",
+    "language",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "inventor",
+    "attorneyAgent",
+    "contributor"
+   ]
+  },
+  "podcast": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "seriesTitle",
+    "episodeNumber",
+    "audioFileType",
+    "date",
+    "publisher",
+    "place",
+    "runningTime",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "shortTitle",
+    "language",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "podcaster",
+    "guest",
+    "producer",
+    "executiveProducer",
+    "seriesCreator",
+    "director",
+    "scriptwriter",
+    "castMember",
+    "translator",
+    "contributor"
+   ]
+  },
+  "preprint": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "genre",
+    "repository",
+    "archiveID",
+    "place",
+    "date",
+    "series",
+    "seriesNumber",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "contributor",
+    "editor",
+    "translator",
+    "reviewedAuthor"
+   ]
+  },
+  "presentation": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "presentationType",
+    "date",
+    "meetingName",
+    "place",
+    "series",
+    "sessionTitle",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "shortTitle",
+    "language",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "presenter",
+    "chair",
+    "organizer",
+    "contributor",
+    "translator"
+   ]
+  },
+  "radioBroadcast": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "programTitle",
+    "episodeNumber",
+    "audioRecordingFormat",
+    "network",
+    "place",
+    "date",
+    "runningTime",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "creator",
+    "host",
+    "guest",
+    "producer",
+    "executiveProducer",
+    "seriesCreator",
+    "director",
+    "scriptwriter",
+    "castMember",
+    "translator",
+    "contributor"
+   ]
+  },
+  "report": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "reportNumber",
+    "reportType",
+    "institution",
+    "place",
+    "date",
+    "seriesTitle",
+    "seriesNumber",
+    "pages",
+    "DOI",
+    "ISBN",
+    "citationKey",
+    "url",
+    "accessDate",
+    "ISSN",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "editor",
+    "contributor",
+    "translator",
+    "seriesEditor"
+   ]
+  },
+  "standard": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "organization",
+    "committee",
+    "type",
+    "number",
+    "versionNumber",
+    "edition",
+    "status",
+    "date",
+    "publisher",
+    "place",
+    "partNumber",
+    "partTitle",
+    "ISBN",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "numPages",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "editor",
+    "contributor"
+   ]
+  },
+  "statute": {
+   "fields": [
+    "nameOfAct",
+    "abstractNote",
+    "code",
+    "codeNumber",
+    "publicLawNumber",
+    "dateEnacted",
+    "pages",
+    "section",
+    "session",
+    "history",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "shortTitle",
+    "language",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "contributor"
+   ]
+  },
+  "thesis": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "thesisType",
+    "university",
+    "place",
+    "date",
+    "series",
+    "seriesNumber",
+    "numPages",
+    "DOI",
+    "ISBN",
+    "citationKey",
+    "url",
+    "accessDate",
+    "ISSN",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "contributor"
+   ]
+  },
+  "tvBroadcast": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "programTitle",
+    "episodeNumber",
+    "videoRecordingFormat",
+    "network",
+    "place",
+    "date",
+    "runningTime",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "director",
+    "producer",
+    "executiveProducer",
+    "seriesCreator",
+    "scriptwriter",
+    "castMember",
+    "host",
+    "guest",
+    "narrator",
+    "translator",
+    "contributor"
+   ]
+  },
+  "videoRecording": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "videoRecordingFormat",
+    "seriesTitle",
+    "volume",
+    "numberOfVolumes",
+    "studio",
+    "place",
+    "date",
+    "runningTime",
+    "ISBN",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "archive",
+    "archiveLocation",
+    "shortTitle",
+    "language",
+    "libraryCatalog",
+    "callNumber",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "creator",
+    "director",
+    "producer",
+    "scriptwriter",
+    "executiveProducer",
+    "castMember",
+    "host",
+    "guest",
+    "narrator",
+    "translator",
+    "contributor"
+   ]
+  },
+  "webpage": {
+   "fields": [
+    "title",
+    "abstractNote",
+    "websiteTitle",
+    "websiteType",
+    "date",
+    "publisher",
+    "place",
+    "DOI",
+    "citationKey",
+    "url",
+    "accessDate",
+    "shortTitle",
+    "language",
+    "rights",
+    "extra"
+   ],
+   "creators": [
+    "author",
+    "contributor",
+    "translator"
+   ]
+  }
+ },
+ "fields": {
+  "title": {},
+  "abstractNote": {
+   "kind": "long"
+  },
+  "artworkMedium": {
+   "base": "medium"
+  },
+  "artworkSize": {},
+  "date": {
+   "kind": "date"
+  },
+  "eventPlace": {
+   "names": "place"
+  },
+  "DOI": {},
+  "citationKey": {},
+  "url": {
+   "kind": "url"
+  },
+  "accessDate": {},
+  "archive": {},
+  "archiveLocation": {},
+  "shortTitle": {},
+  "language": {},
+  "libraryCatalog": {},
+  "callNumber": {},
+  "rights": {},
+  "extra": {
+   "kind": "long"
+  },
+  "audioRecordingFormat": {
+   "base": "medium"
+  },
+  "seriesTitle": {},
+  "volume": {},
+  "numberOfVolumes": {},
+  "label": {
+   "base": "publisher",
+   "names": "publisher"
+  },
+  "place": {
+   "names": "place"
+  },
+  "runningTime": {},
+  "ISBN": {},
+  "billNumber": {
+   "base": "number"
+  },
+  "code": {},
+  "codeVolume": {
+   "base": "volume"
+  },
+  "section": {},
+  "codePages": {
+   "base": "pages"
+  },
+  "legislativeBody": {
+   "base": "authority",
+   "names": "organization"
+  },
+  "session": {},
+  "history": {},
+  "blogTitle": {
+   "base": "publicationTitle"
+  },
+  "websiteType": {
+   "base": "type"
+  },
+  "ISSN": {},
+  "series": {},
+  "seriesNumber": {},
+  "edition": {},
+  "publisher": {
+   "names": "publisher"
+  },
+  "originalDate": {
+   "kind": "date"
+  },
+  "originalPublisher": {
+   "names": "publisher"
+  },
+  "originalPlace": {
+   "names": "place"
+  },
+  "format": {
+   "base": "medium"
+  },
+  "numPages": {},
+  "bookTitle": {
+   "base": "publicationTitle"
+  },
+  "pages": {},
+  "caseName": {
+   "base": "title"
+  },
+  "court": {
+   "base": "authority",
+   "names": "organization"
+  },
+  "dateDecided": {
+   "base": "date",
+   "kind": "date"
+  },
+  "docketNumber": {
+   "base": "number"
+  },
+  "reporter": {},
+  "reporterVolume": {
+   "base": "volume"
+  },
+  "firstPage": {
+   "base": "pages"
+  },
+  "versionNumber": {},
+  "system": {},
+  "company": {
+   "base": "publisher",
+   "names": "publisher"
+  },
+  "programmingLanguage": {},
+  "proceedingsTitle": {
+   "base": "publicationTitle"
+  },
+  "conferenceName": {},
+  "issue": {},
+  "identifier": {
+   "base": "number"
+  },
+  "type": {},
+  "repository": {
+   "base": "publisher"
+  },
+  "repositoryLocation": {
+   "base": "place"
+  },
+  "dictionaryTitle": {
+   "base": "publicationTitle"
+  },
+  "subject": {
+   "base": "title"
+  },
+  "encyclopediaTitle": {
+   "base": "publicationTitle"
+  },
+  "distributor": {
+   "base": "publisher",
+   "names": "publisher"
+  },
+  "genre": {
+   "base": "type"
+  },
+  "videoRecordingFormat": {
+   "base": "medium"
+  },
+  "forumTitle": {
+   "base": "publicationTitle"
+  },
+  "postType": {
+   "base": "type"
+  },
+  "committee": {},
+  "documentNumber": {
+   "base": "number"
+  },
+  "interviewMedium": {
+   "base": "medium"
+  },
+  "publicationTitle": {
+   "names": "journal"
+  },
+  "partNumber": {},
+  "partTitle": {},
+  "seriesText": {},
+  "journalAbbreviation": {},
+  "PMID": {},
+  "PMCID": {},
+  "letterType": {
+   "base": "type"
+  },
+  "manuscriptType": {
+   "base": "type"
+  },
+  "institution": {
+   "base": "publisher",
+   "names": "organization"
+  },
+  "number": {},
+  "mapType": {
+   "base": "type"
+  },
+  "scale": {},
+  "country": {},
+  "assignee": {},
+  "issuingAuthority": {
+   "base": "authority",
+   "names": "organization"
+  },
+  "patentNumber": {
+   "base": "number"
+  },
+  "filingDate": {
+   "kind": "date"
+  },
+  "applicationNumber": {},
+  "priorityNumbers": {},
+  "issueDate": {
+   "base": "date",
+   "kind": "date"
+  },
+  "priorityDate": {
+   "base": "originalDate",
+   "kind": "date"
+  },
+  "references": {},
+  "legalStatus": {
+   "base": "status"
+  },
+  "episodeNumber": {
+   "base": "number"
+  },
+  "audioFileType": {
+   "base": "medium"
+  },
+  "archiveID": {
+   "base": "number"
+  },
+  "presentationType": {
+   "base": "type"
+  },
+  "meetingName": {},
+  "sessionTitle": {
+   "base": "publicationTitle"
+  },
+  "programTitle": {
+   "base": "publicationTitle"
+  },
+  "network": {
+   "base": "publisher"
+  },
+  "reportNumber": {
+   "base": "number"
+  },
+  "reportType": {
+   "base": "type"
+  },
+  "organization": {
+   "base": "authority",
+   "names": "organization"
+  },
+  "status": {},
+  "nameOfAct": {
+   "base": "title"
+  },
+  "codeNumber": {},
+  "publicLawNumber": {
+   "base": "number"
+  },
+  "dateEnacted": {
+   "base": "date",
+   "kind": "date"
+  },
+  "thesisType": {
+   "base": "type"
+  },
+  "university": {
+   "base": "publisher",
+   "names": "organization"
+  },
+  "studio": {
+   "base": "publisher",
+   "names": "publisher"
+  },
+  "websiteTitle": {
+   "base": "publicationTitle"
+  },
+  "note": {
+   "kind": "long"
+  }
+ },
+ "labels": {
+  "en": {
+   "types": {
+    "artwork": "Artwork",
+    "attachment": "Attachment",
+    "audioRecording": "Audio Recording",
+    "bill": "Bill",
+    "blogPost": "Blog Post",
+    "book": "Book",
+    "bookSection": "Book Section",
+    "case": "Case",
+    "computerProgram": "Software",
+    "conferencePaper": "Conference Paper",
+    "dataset": "Dataset",
+    "dictionaryEntry": "Dictionary Entry",
+    "document": "Document",
+    "email": "E-mail",
+    "encyclopediaArticle": "Encyclopedia Article",
+    "film": "Film",
+    "forumPost": "Forum Post",
+    "hearing": "Hearing",
+    "instantMessage": "Instant Message",
+    "interview": "Interview",
+    "journalArticle": "Journal Article",
+    "letter": "Letter",
+    "magazineArticle": "Magazine Article",
+    "manuscript": "Manuscript",
+    "map": "Map",
+    "newspaperArticle": "Newspaper Article",
+    "note": "Note",
+    "patent": "Patent",
+    "podcast": "Podcast",
+    "preprint": "Preprint",
+    "presentation": "Presentation",
+    "radioBroadcast": "Radio Broadcast",
+    "report": "Report",
+    "standard": "Standard",
+    "statute": "Statute",
+    "thesis": "Thesis",
+    "tvBroadcast": "TV Broadcast",
+    "videoRecording": "Video Recording",
+    "webpage": "Web Page"
+   },
+   "fields": {
+    "title": "Title",
+    "abstractNote": "Abstract",
+    "artworkMedium": "Medium",
+    "artworkSize": "Artwork Size",
+    "date": "Date",
+    "eventPlace": "Event Place",
+    "DOI": "DOI",
+    "citationKey": "Citation Key",
+    "url": "URL",
+    "accessDate": "Accessed",
+    "archive": "Archive",
+    "archiveLocation": "Loc. in Archive",
+    "shortTitle": "Short Title",
+    "language": "Language",
+    "libraryCatalog": "Library Catalog",
+    "callNumber": "Call Number",
+    "rights": "License",
+    "extra": "Extra",
+    "audioRecordingFormat": "Format",
+    "seriesTitle": "Series Title",
+    "volume": "Volume",
+    "numberOfVolumes": "# of Volumes",
+    "label": "Label",
+    "place": "Place",
+    "runningTime": "Running Time",
+    "ISBN": "ISBN",
+    "billNumber": "Bill Number",
+    "code": "Code",
+    "codeVolume": "Code Volume",
+    "section": "Section",
+    "codePages": "Code Pages",
+    "legislativeBody": "Legislative Body",
+    "session": "Session",
+    "history": "History",
+    "blogTitle": "Blog Title",
+    "websiteType": "Website Type",
+    "ISSN": "ISSN",
+    "series": "Series",
+    "seriesNumber": "Series Number",
+    "edition": "Edition",
+    "publisher": "Publisher",
+    "originalDate": "Original Date",
+    "originalPublisher": "Original Publisher",
+    "originalPlace": "Original Place",
+    "format": "Format",
+    "numPages": "# of Pages",
+    "bookTitle": "Book Title",
+    "pages": "Pages",
+    "caseName": "Case Name",
+    "court": "Court",
+    "dateDecided": "Date Decided",
+    "docketNumber": "Docket Number",
+    "reporter": "Reporter",
+    "reporterVolume": "Reporter Volume",
+    "firstPage": "First Page",
+    "versionNumber": "Version",
+    "system": "System",
+    "company": "Company",
+    "programmingLanguage": "Prog. Language",
+    "proceedingsTitle": "Proceedings Title",
+    "conferenceName": "Conference Name",
+    "issue": "Issue",
+    "identifier": "Identifier",
+    "type": "Type",
+    "repository": "Repository",
+    "repositoryLocation": "Repo. Location",
+    "dictionaryTitle": "Dictionary Title",
+    "subject": "Subject",
+    "encyclopediaTitle": "Encyclopedia Title",
+    "distributor": "Distributor",
+    "genre": "Genre",
+    "videoRecordingFormat": "Format",
+    "forumTitle": "Forum/Listserv Title",
+    "postType": "Post Type",
+    "committee": "Committee",
+    "documentNumber": "Document Number",
+    "interviewMedium": "Medium",
+    "publicationTitle": "Publication",
+    "partNumber": "Part Number",
+    "partTitle": "Part Title",
+    "seriesText": "Series Text",
+    "journalAbbreviation": "Journal Abbr",
+    "PMID": "PMID",
+    "PMCID": "PMCID",
+    "letterType": "Type",
+    "manuscriptType": "Type",
+    "institution": "Institution",
+    "number": "Number",
+    "mapType": "Type",
+    "scale": "Scale",
+    "country": "Country",
+    "assignee": "Assignee",
+    "issuingAuthority": "Issuing Authority",
+    "patentNumber": "Patent Number",
+    "filingDate": "Filing Date",
+    "applicationNumber": "Application Number",
+    "priorityNumbers": "Priority Numbers",
+    "issueDate": "Issue Date",
+    "priorityDate": "Priority Date",
+    "references": "References",
+    "legalStatus": "Legal Status",
+    "episodeNumber": "Episode Number",
+    "audioFileType": "File Type",
+    "archiveID": "Archive ID",
+    "presentationType": "Type",
+    "meetingName": "Meeting Name",
+    "sessionTitle": "Session Title",
+    "programTitle": "Program Title",
+    "network": "Network",
+    "reportNumber": "Report Number",
+    "reportType": "Report Type",
+    "organization": "Organization",
+    "status": "Status",
+    "nameOfAct": "Name of Act",
+    "codeNumber": "Code Number",
+    "publicLawNumber": "Public Law Number",
+    "dateEnacted": "Date Enacted",
+    "thesisType": "Type",
+    "university": "University",
+    "studio": "Studio",
+    "websiteTitle": "Website Title",
+    "note": "Note"
+   },
+   "creators": {
+    "artist": "Artist",
+    "attorneyAgent": "Attorney/Agent",
+    "author": "Author",
+    "bookAuthor": "Book Author",
+    "cartographer": "Cartographer",
+    "castMember": "Cast Member",
+    "chair": "Chair",
+    "commenter": "Commenter",
+    "composer": "Composer",
+    "contributor": "Contributor",
+    "cosponsor": "Cosponsor",
+    "counsel": "Counsel",
+    "creator": "Creator",
+    "director": "Director",
+    "editor": "Editor",
+    "executiveProducer": "Executive Producer",
+    "guest": "Guest",
+    "host": "Host",
+    "interviewee": "Interview With",
+    "interviewer": "Interviewer",
+    "inventor": "Inventor",
+    "narrator": "Narrator",
+    "organizer": "Organizer",
+    "originalCreator": "Original Creator",
+    "performer": "Performer",
+    "podcaster": "Podcaster",
+    "presenter": "Presenter",
+    "producer": "Producer",
+    "programmer": "Programmer",
+    "recipient": "Recipient",
+    "reviewedAuthor": "Reviewed Author",
+    "scriptwriter": "Scriptwriter",
+    "seriesCreator": "Series Creator",
+    "seriesEditor": "Series Editor",
+    "sponsor": "Sponsor",
+    "translator": "Translator",
+    "wordsBy": "Words By"
+   }
+  },
+  "de": {
+   "types": {
+    "artwork": "Kunstwerk",
+    "attachment": "Anhang",
+    "audioRecording": "Tonaufnahme",
+    "bill": "Gesetzentwurf",
+    "blogPost": "Blog-Post",
+    "book": "Buch",
+    "bookSection": "Buchteil",
+    "case": "Gerichtsentscheidung",
+    "computerProgram": "Software",
+    "conferencePaper": "Konferenz-Paper",
+    "dataset": "Datensatz",
+    "dictionaryEntry": "Wörterbucheintrag",
+    "document": "Dokument",
+    "email": "E-Mail",
+    "encyclopediaArticle": "Enzyklopädieartikel",
+    "film": "Film",
+    "forumPost": "Foren-Eintrag",
+    "hearing": "Anhörung",
+    "instantMessage": "Instant-Message",
+    "interview": "Interview",
+    "journalArticle": "Zeitschriftenartikel",
+    "letter": "Brief",
+    "magazineArticle": "Magazin-Artikel",
+    "manuscript": "Manuskript",
+    "map": "Karte",
+    "newspaperArticle": "Zeitungsartikel",
+    "note": "Notiz",
+    "patent": "Patent",
+    "podcast": "Podcast",
+    "preprint": "Preprint",
+    "presentation": "Vortrag",
+    "radioBroadcast": "Radiosendung",
+    "report": "Bericht",
+    "standard": "Norm",
+    "statute": "Gesetz",
+    "thesis": "Dissertation",
+    "tvBroadcast": "Fernsehsendung",
+    "videoRecording": "Videoaufnahme",
+    "webpage": "Webseite"
+   },
+   "fields": {
+    "title": "Titel",
+    "abstractNote": "Zusammenfassung",
+    "artworkMedium": "Medium",
+    "artworkSize": "Größe des Kunstwerks",
+    "date": "Datum",
+    "eventPlace": "Veranstaltungsort",
+    "DOI": "DOI",
+    "citationKey": "Zitierschlüssel",
+    "url": "URL",
+    "accessDate": "Heruntergeladen am",
+    "archive": "Archiv",
+    "archiveLocation": "Standort im Archiv",
+    "shortTitle": "Kurztitel",
+    "language": "Sprache",
+    "libraryCatalog": "Bibliothekskatalog",
+    "callNumber": "Signatur",
+    "rights": "Lizenz",
+    "extra": "Extra",
+    "audioRecordingFormat": "Format",
+    "seriesTitle": "Titel der Reihe",
+    "volume": "Band",
+    "numberOfVolumes": "Anzahl der Bände",
+    "label": "Label",
+    "place": "Ort",
+    "runningTime": "Laufzeit",
+    "ISBN": "ISBN",
+    "billNumber": "Nummer des Gesetzentwurfs",
+    "code": "Code",
+    "codeVolume": "Band des Codes",
+    "section": "Teil",
+    "codePages": "Seiten des Codes",
+    "legislativeBody": "Gesetzgebende Körperschaft",
+    "session": "Sitzung",
+    "history": "Geschichte",
+    "blogTitle": "Titel des Blogs",
+    "websiteType": "Art der Webseite",
+    "ISSN": "ISSN",
+    "series": "Reihe",
+    "seriesNumber": "Nummer der Reihe",
+    "edition": "Auflage",
+    "publisher": "Verlag",
+    "originalDate": "Ursprüngliches Datum",
+    "originalPublisher": "Originalverlag",
+    "originalPlace": "Ursprünglicher Ort",
+    "format": "Format",
+    "numPages": "Anzahl der Seiten",
+    "bookTitle": "Buchtitel",
+    "pages": "Seiten",
+    "caseName": "Titel",
+    "court": "Gericht",
+    "dateDecided": "Entscheidungsdatum",
+    "docketNumber": "Aktenzeichen",
+    "reporter": "Entscheidungssammlung",
+    "reporterVolume": "Band",
+    "firstPage": "Erste Seite",
+    "versionNumber": "Version",
+    "system": "System",
+    "company": "Firma",
+    "programmingLanguage": "Programmiersprache",
+    "proceedingsTitle": "Titel des Konferenzbandes",
+    "conferenceName": "Name der Konferenz",
+    "issue": "Ausgabe",
+    "identifier": "Identifier",
+    "type": "Art",
+    "repository": "Repositorium",
+    "repositoryLocation": "Speicherort",
+    "dictionaryTitle": "Titel des Wörterbuchs",
+    "subject": "Betreff",
+    "encyclopediaTitle": "Titel der Enzyklopädie",
+    "distributor": "Verleih",
+    "genre": "Genre",
+    "videoRecordingFormat": "Format",
+    "forumTitle": "Titel des Forums/Listservs",
+    "postType": "Art von Eintrag",
+    "committee": "Ausschuss",
+    "documentNumber": "Dokumentennummer",
+    "interviewMedium": "Medium",
+    "publicationTitle": "Publikation",
+    "partNumber": "Teilenummer",
+    "partTitle": "Teilüberschrift",
+    "seriesText": "Reihe Text",
+    "journalAbbreviation": "Zeitschriften-Abkürzung",
+    "PMID": "PMID",
+    "PMCID": "PMCID",
+    "letterType": "Art",
+    "manuscriptType": "Art",
+    "institution": "Institution",
+    "number": "Nummer",
+    "mapType": "Art",
+    "scale": "Maßstab",
+    "country": "Land",
+    "assignee": "Abtretungsempfänger",
+    "issuingAuthority": "Herausgeber",
+    "patentNumber": "Patentnummer",
+    "filingDate": "Datum der Einreichung",
+    "applicationNumber": "Bewerbungsnummer",
+    "priorityNumbers": "Prioritätsnummern",
+    "issueDate": "Erscheinungsdatum",
+    "priorityDate": "Prioritätsdatum",
+    "references": "Quellenangaben",
+    "legalStatus": "Rechtsstatus",
+    "episodeNumber": "Nummer der Folge",
+    "audioFileType": "Dateityp",
+    "archiveID": "Archiv-ID",
+    "presentationType": "Art",
+    "meetingName": "Name der Sitzung",
+    "sessionTitle": "Titel der Sitzung",
+    "programTitle": "Name des Programms",
+    "network": "Netzwerk",
+    "reportNumber": "Nummer des Berichts",
+    "reportType": "Art von Bericht",
+    "organization": "Organisation",
+    "status": "Status",
+    "nameOfAct": "Name des Erlasses",
+    "codeNumber": "Codenummer",
+    "publicLawNumber": "Öffentliche Gesetzesnummer",
+    "dateEnacted": "Datum des Inkrafttretens",
+    "thesisType": "Art",
+    "university": "Universität",
+    "studio": "Studio",
+    "websiteTitle": "Titel der Website",
+    "note": "Notiz"
+   },
+   "creators": {
+    "artist": "Künstler",
+    "attorneyAgent": "Anwalt/Agent",
+    "author": "Autor",
+    "bookAuthor": "Buchautor",
+    "cartographer": "Kartograph",
+    "castMember": "Ensemble",
+    "chair": "Vorsitzende*r",
+    "commenter": "Kommentator",
+    "composer": "Komponist",
+    "contributor": "Mitarbeiter",
+    "cosponsor": "Mitunterzeichner",
+    "counsel": "Anwalt",
+    "creator": "Ersteller",
+    "director": "Regisseur",
+    "editor": "Herausgeber",
+    "executiveProducer": "Executive Producer",
+    "guest": "Gast",
+    "host": "Moderator",
+    "interviewee": "Interview mit",
+    "interviewer": "Interviewer",
+    "inventor": "Erfinder",
+    "narrator": "Erzähler",
+    "organizer": "Organisator",
+    "originalCreator": "Usprünglicher Urheber",
+    "performer": "Darsteller",
+    "podcaster": "Podcaster",
+    "presenter": "Vortragender",
+    "producer": "Produzent",
+    "programmer": "Programmierer",
+    "recipient": "Empfänger",
+    "reviewedAuthor": "Rezensierter Autor",
+    "scriptwriter": "Drehbuchautor",
+    "seriesCreator": "Urheber der Reihe",
+    "seriesEditor": "Hrsg. der Reihe",
+    "sponsor": "Sponsor",
+    "translator": "Übersetzer",
+    "wordsBy": "Text von"
+   }
+  }
+ }
+}

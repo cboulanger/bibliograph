@@ -17,12 +17,17 @@ logger = logging.getLogger(__name__)
 VALID_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 
 
+LOCAL = "local"
+
+
 @dataclass(frozen=True)
 class Library:
     """One bibliographic database."""
 
     id: str
     name: str
+    kind: str = LOCAL
+    """Which provider the content belongs to, see `LibraryProvider`. `LOCAL` if it exists only in the library's file"""
 
 
 class Libraries:
@@ -44,24 +49,35 @@ class Libraries:
     def list(self) -> list[Library]:
         """All libraries, sorted by name."""
         with self._database.read() as connection:
-            rows = connection.execute("SELECT id, name FROM libraries ORDER BY name COLLATE NOCASE").fetchall()
-        return [Library(row["id"], row["name"]) for row in rows]
+            rows = connection.execute("SELECT id, name, kind FROM libraries ORDER BY name COLLATE NOCASE").fetchall()
+        return [Library(row["id"], row["name"], row["kind"]) for row in rows]
 
-    def add(self, library_id: str, name: str) -> Library:
+    def get(self, library_id: str) -> Library:
+        """A library by its ID."""
+        with self._database.read() as connection:
+            row = connection.execute("SELECT id, name, kind FROM libraries WHERE id = ?", (library_id,)).fetchone()
+        if row is None:
+            raise NotFound("There is no such library")
+        return Library(row["id"], row["name"], row["kind"])
+
+    def add(self, library_id: str, name: str, kind: str = LOCAL) -> Library:
         """Create an empty library.
 
         Args:
             library_id: Permanent ID and name of the file: lower-case letters, digits, `-` and `_`
             name: Name for the users
+            kind: Which provider the content belongs to. It cannot be changed
         """
         if not VALID_ID.fullmatch(library_id):
             raise InvalidRequest("The ID may contain only lower-case letters, digits, '-' and '_'")
-        library = Library(library_id, name.strip() or library_id)
+        library = Library(library_id, name.strip() or library_id, kind)
         if self._path(library_id).exists():
             raise Conflict(f"There is already a file for a library '{library_id}'")
         with self._database.write() as connection:
             try:
-                connection.execute("INSERT INTO libraries VALUES (?, ?)", (library.id, library.name))
+                connection.execute(
+                    "INSERT INTO libraries (id, name, kind) VALUES (?, ?, ?)", (library.id, library.name, library.kind)
+                )
             except sqlite3.IntegrityError as error:
                 raise Conflict("There is already a library with this ID or name") from error
         self.open(library_id)
@@ -77,10 +93,7 @@ class Libraries:
         with self._lock:
             database = self._open.get(library_id)
         if database is None:
-            with self._database.read() as connection:
-                known = connection.execute("SELECT 1 FROM libraries WHERE id = ?", (library_id,)).fetchone()
-            if known is None:
-                raise NotFound("There is no such library")
+            self.get(library_id)
             with self._lock:
                 database = self._open.setdefault(library_id, Database(self._path(library_id), self._migrations))
         try:

@@ -1,0 +1,476 @@
+"""What the content of a library looks like, and the two interfaces around it.
+
+The core does not use this module. It is here because plugins share it, and plugins do not import each other:
+
+- `LibraryStore` gives access to the content of all libraries. The plugin that keeps the content provides it; plugins that
+  work with references or folders use it with `context.service(LibraryStore)`.
+- `LibraryProvider` connects libraries whose content belongs to another system, such as Zotero. The store keeps a copy of
+  them in the file of the library, so reading, sorting and searching work the same way for all libraries.
+"""
+
+import re
+from abc import ABC, abstractmethod
+from collections.abc import Mapping, Sequence
+from enum import StrEnum
+from typing import Annotated, Literal
+
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+
+from bibliograph.access import User
+from bibliograph.events import LibraryEvent
+from bibliograph.libraries import Library
+
+_KEY = re.compile(r"[A-Za-z0-9_-]{1,64}")
+_PID = re.compile(r"[a-z][a-z0-9+.-]{0,30}:[^\s<>\"]{1,400}")
+
+
+def _check_key(value: str) -> str:
+    if not _KEY.fullmatch(value):
+        raise ValueError("A key consists of up to 64 letters, digits, '-' and '_'")
+    return value
+
+
+def _check_pid(value: str) -> str:
+    if not _PID.fullmatch(value):
+        raise ValueError("A persistent identifier is a URI, such as 'https://orcid.org/…' or 'urn:uuid:…'")
+    return value
+
+
+Key = Annotated[str, AfterValidator(_check_key)]
+"""ID of an item or folder. It is unique only within its library"""
+
+Pid = Annotated[str, AfterValidator(_check_pid)]
+"""Persistent identifier of a person, organisation, journal, publisher or place, as a URI"""
+
+ShortText = Annotated[str, Field(max_length=1000)]
+LongText = Annotated[str, Field(max_length=500_000)]
+
+
+# Schema
+
+
+class EntityKind(StrEnum):
+    """What a name can stand for."""
+
+    PERSON = "person"
+    ORGANIZATION = "organization"
+    JOURNAL = "journal"
+    PUBLISHER = "publisher"
+    PLACE = "place"
+
+
+class FieldInfo(BaseModel):
+    """A field of items."""
+
+    kind: Literal["text", "long", "date", "url"] = "text"
+    names: EntityKind | None = None
+    """What the field names. Such a field can have a persistent identifier"""
+    base: str | None = None
+    """General field that this one specializes, for example `title` for the name of a law"""
+
+
+class TypeInfo(BaseModel):
+    """A type of items."""
+
+    fields: list[str]
+    """In the order of the form"""
+    creators: list[str]
+    """Roles of persons and organisations; the first one is the most important"""
+
+
+class Labels(BaseModel):
+    """Names of types, fields and roles in one language."""
+
+    types: dict[str, str]
+    fields: dict[str, str]
+    creators: dict[str, str]
+
+
+class Schema(BaseModel):
+    """The types of items in a library and their fields. The editor builds its form from this."""
+
+    types: dict[str, TypeInfo]
+    fields: dict[str, FieldInfo]
+    labels: dict[str, Labels]
+    """By language. There is always `en`"""
+
+    def field_for(self, item_type: str, base: str) -> str | None:
+        """The field in which a type keeps the title, the date or another general field."""
+        info = self.types.get(item_type)
+        for name in info.fields if info else ():
+            if name == base or self.fields[name].base == base:
+                return name
+        return None
+
+
+# Items, folders and entities
+
+
+class Creator(BaseModel):
+    """Somebody who has contributed to an item."""
+
+    role: str = Field(max_length=100)
+    family: ShortText
+    """Family name as printed, or the whole name if `given` is null"""
+    given: ShortText | None = None
+    """Given name as printed. Null if the name has only one part, as for organisations"""
+    pid: Pid | None = None
+
+
+class ShownCreator(Creator):
+    """A creator together with the name that belongs to the identifier."""
+
+    name: str
+    """For lists and search: the name of the entity, or else the printed name. Citations use the printed name"""
+
+
+class ItemContent(BaseModel):
+    """What users and providers write."""
+
+    type: str
+    parent: Key | None = None
+    """Item that a note or an attachment belongs to"""
+    fields: dict[str, str] = {}
+    """Values as printed; empty fields are missing"""
+    pids: dict[str, str] = {}
+    """Persistent identifiers of fields that contain a name"""
+    creators: list[Creator] = []
+    tags: list[str] = []
+    folders: list[str] = []
+
+
+class Item(ItemContent):
+    """An item as it is stored."""
+
+    key: str
+    version: int
+    """Changes with every change of the item. State it when you change the item"""
+    creators: list[ShownCreator] = []  # type: ignore[assignment]
+    names: dict[str, str] = {}
+    """Names that belong to the identifiers in `pids`"""
+    created: str
+    modified: str
+    """Time in UTC, in ISO format"""
+
+
+class ItemChange(BaseModel):
+    """A new item, or a change of an existing one. What is missing here stays as it is."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    key: Key | None = None
+    """Null: the store chooses the key of the new item"""
+    version: int = 0
+    """The version that the change is based on, 0 for a new item. If there is a newer one, nothing is changed"""
+    type: str | None = None
+    parent: Key | None = None
+    fields: dict[str, LongText] = {}
+    """Fields to change. An empty value removes the field"""
+    pids: dict[str, Pid | None] = {}
+    """Identifiers to change. Null removes the identifier"""
+    creators: Annotated[list[Creator], Field(max_length=5000)] | None = None
+    """All creators in their order"""
+    tags: Annotated[list[ShortText], Field(max_length=1000)] | None = None
+    folders: Annotated[list[Key], Field(max_length=1000)] | None = None
+
+
+class ItemRow(BaseModel):
+    """What a table shows of an item."""
+
+    key: str
+    version: int
+    type: str
+    title: str
+    creators: str
+    year: str
+    publication: str
+    modified: str
+
+
+class SortKey(StrEnum):
+    """Columns by which items can be sorted."""
+
+    CREATORS = "creators"
+    TITLE = "title"
+    YEAR = "year"
+    PUBLICATION = "publication"
+    TYPE = "type"
+    MODIFIED = "modified"
+
+
+class ItemQuery(BaseModel):
+    """Which items to find."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    folder: Key | None = None
+    """Only items in this folder"""
+    parent: Key | None = None
+    """Only the notes and attachments of this item. Otherwise, these are left out"""
+    pid: Pid | None = None
+    """Only items that contain this identifier"""
+    sort: SortKey = SortKey.CREATORS
+    descending: bool = False
+    offset: int = Field(0, ge=0)
+    limit: int = Field(100, ge=1, le=1000)
+
+
+class ItemPage(BaseModel):
+    """A part of the items that were found."""
+
+    total: int
+    items: list[ItemRow]
+
+
+class Folder(BaseModel):
+    """A folder. An item can be in several."""
+
+    key: str
+    version: int
+    name: str
+    parent: str | None = None
+
+
+class FolderChange(BaseModel):
+    """A new folder, or a change of an existing one, see `ItemChange`. Null as `parent` moves it to the top."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    key: Key | None = None
+    version: int = 0
+    name: Annotated[str, Field(max_length=255)] | None = None
+    parent: Key | None = None
+
+
+class Entity(BaseModel):
+    """What a library knows about a person, organisation, journal, publisher or place.
+
+    For those that no authority file lists, and for names that differ from it in this library.
+    """
+
+    pid: Pid
+    kind: EntityKind
+    name: Annotated[str, Field(min_length=1, max_length=1000)]
+    """Name for lists and search, for example `Smith, Jane`"""
+    note: ShortText = ""
+    """Distinguishes entities with the same name"""
+
+
+class Status(StrEnum):
+    """Result of writing one object."""
+
+    SAVED = "saved"
+    CONFLICT = "conflict"
+    """Somebody else has changed the object. The result contains its current state"""
+    MISSING = "missing"
+    """The object does not exist, or not any more"""
+    INVALID = "invalid"
+    """The values do not make sense"""
+    REFUSED = "refused"
+    """The other system has not accepted the change"""
+
+
+class WriteResult[T](BaseModel):
+    """What has happened to one object. The others in the same call are not affected."""
+
+    key: str
+    status: Status
+    current: T | None = None
+    """The object after the change, or with `CONFLICT` as somebody else has left it"""
+    message: str = ""
+
+
+class Changes(BaseModel):
+    """What has changed since a version of the library."""
+
+    version: int
+    """Ask with this version the next time"""
+    items: list[str]
+    folders: list[str]
+    deleted_items: list[str]
+    deleted_folders: list[str]
+
+
+class LibraryChanged(LibraryEvent, name="library.changed"):
+    """The content of a library has changed. Emitted by the store."""
+
+    version: int
+    items: tuple[str, ...] = ()
+    """Keys of the items that were changed or deleted. Empty with `many`"""
+    many: bool = False
+    """More items have changed than the event can list"""
+    folders: bool = False
+    names: bool = False
+    """Names of entities have changed"""
+
+
+# Interfaces
+
+
+class LibraryContent(ABC):
+    """The content of one library, for one user. The caller has checked the rights of the user.
+
+    All methods block and can take long if the content belongs to another system. Call them in a thread.
+    """
+
+    @property
+    @abstractmethod
+    def schema(self) -> Schema:
+        """Types and fields."""
+
+    @abstractmethod
+    def can_edit(self) -> bool:
+        """Whether the system that the content belongs to lets the user change it."""
+
+    @abstractmethod
+    def find(self, query: ItemQuery) -> ItemPage:
+        """Search and sort items."""
+
+    @abstractmethod
+    def get(self, keys: Sequence[str]) -> list[Item]:
+        """Items by their keys, in the same order. Those that do not exist are left out."""
+
+    @abstractmethod
+    def save(self, changes: Sequence[ItemChange]) -> list[WriteResult[Item]]:
+        """Create and change items, any number at once."""
+
+    @abstractmethod
+    def delete(self, versions: Mapping[str, int]) -> list[WriteResult[Item]]:
+        """Delete items with their notes and attachments.
+
+        Args:
+            versions: Keys of the items, with the version that the user knows
+        """
+
+    @abstractmethod
+    def folders(self) -> list[Folder]:
+        """All folders, sorted by name."""
+
+    @abstractmethod
+    def save_folders(self, changes: Sequence[FolderChange]) -> list[WriteResult[Folder]]:
+        """Create and change folders."""
+
+    @abstractmethod
+    def delete_folders(self, versions: Mapping[str, int]) -> list[WriteResult[Folder]]:
+        """Delete folders and those in them. The items stay in the library."""
+
+    @abstractmethod
+    def entities(self, kind: EntityKind | None = None) -> list[Entity]:
+        """What the library itself knows about names, sorted by name."""
+
+    @abstractmethod
+    def save_entity(self, entity: Entity) -> None:
+        """Add or replace an entity. All items with its identifier show the new name."""
+
+    @abstractmethod
+    def delete_entity(self, pid: str) -> None:
+        """Forget an entity. Items keep the identifier."""
+
+    @abstractmethod
+    def changes(self, since: int) -> Changes:
+        """What has changed after a version of the library."""
+
+    @abstractmethod
+    def refresh(self) -> None:
+        """Fetch what has changed in the other system. Does nothing for libraries that have none."""
+
+
+class LibraryStore(ABC):
+    """Gives access to the content of libraries."""
+
+    @abstractmethod
+    def open(self, library_id: str, user: User) -> LibraryContent:
+        """The content of a library, on behalf of a user whose rights were checked before."""
+
+
+class RemoteItem(BaseModel):
+    """An item in another system. Identifiers of names stay in Bibliograph."""
+
+    key: str
+    version: int
+    content: ItemContent
+    created: str = ""
+    modified: str = ""
+
+
+class RemoteFolder(BaseModel):
+    """A folder in another system."""
+
+    key: str
+    version: int
+    name: str
+    parent: str | None = None
+
+
+class RemoteChanges(BaseModel):
+    """What has changed in another system."""
+
+    version: int
+    items: list[RemoteItem] = []
+    folders: list[RemoteFolder] = []
+    deleted_items: list[str] = []
+    deleted_folders: list[str] = []
+
+
+class RemoteResult(BaseModel):
+    """What the other system says about one object."""
+
+    status: Status
+    version: int = 0
+    """The new version if the object was saved"""
+    message: str = ""
+
+
+class RemoteLibrary(ABC):
+    """One library in another system, with the credentials of one user. The methods block.
+
+    Versions are numbers that grow with every change in the library. Raise a `BibliographError` if the system cannot be
+    reached; then nothing is changed.
+    """
+
+    batch_size = 50
+    """How many objects the system accepts in one call"""
+
+    @abstractmethod
+    def can_edit(self) -> bool:
+        """Whether the user may write. Called often, so remember the answer."""
+
+    @abstractmethod
+    def changes(self, since: int) -> RemoteChanges:
+        """Everything that has changed after a version, or everything there is after version 0."""
+
+    @abstractmethod
+    def write_items(self, items: Sequence[RemoteItem]) -> list[RemoteResult]:
+        """Create or replace items. `version` is the one the change is based on, 0 for new items.
+
+        Returns:
+            One result for each item, in the same order. `CONFLICT` if there is a newer version
+        """
+
+    @abstractmethod
+    def write_folders(self, folders: Sequence[RemoteFolder]) -> list[RemoteResult]:
+        """Create or replace folders, see `write_items`."""
+
+    @abstractmethod
+    def delete_items(self, versions: Mapping[str, int]) -> list[RemoteResult]:
+        """Delete items with their children. An item that does not exist any more counts as saved."""
+
+    @abstractmethod
+    def delete_folders(self, versions: Mapping[str, int]) -> list[RemoteResult]:
+        """Delete folders and those in them, see `delete_items`."""
+
+
+class LibraryProvider(ABC):
+    """Connects libraries of one kind with the system that their content belongs to."""
+
+    kind: str
+    """Libraries created with this kind belong to the provider"""
+
+    @property
+    @abstractmethod
+    def schema(self) -> Schema:
+        """Types and fields of all libraries of this kind."""
+
+    @abstractmethod
+    def open(self, library: Library, user: User) -> RemoteLibrary:
+        """Connect with a library. If a secret of the user is missing, let `SecretRequired` pass."""

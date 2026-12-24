@@ -40,7 +40,7 @@ class Core:
             settings.data_dir / "app.db", lambda: [*APP_MIGRATIONS, *self.plugins.migrations(File.APP)]
         )
         self.services = Services(SettingsStore(self.database, CORE))
-        self.access = Access(self.database, lambda: self.services.all(LoginProvider))  # type: ignore[type-abstract]
+        self.access = Access(self.database, lambda: self.services.all(LoginProvider))
         self.libraries = Libraries(
             self.database, settings.data_dir / "libraries", lambda: self.plugins.migrations(File.LIBRARY)
         )

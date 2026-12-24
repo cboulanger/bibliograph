@@ -1,0 +1,531 @@
+"""The content of a library: checks changes, passes them on to the other system if there is one, and stores them."""
+
+import threading
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from itertools import batched
+
+from bibliograph.plugin_api import (
+    Changes,
+    Creator,
+    Database,
+    Entity,
+    EntityKind,
+    Folder,
+    FolderChange,
+    Forbidden,
+    InvalidRequest,
+    Item,
+    ItemChange,
+    ItemContent,
+    ItemPage,
+    ItemQuery,
+    LibraryChanged,
+    LibraryContent,
+    NotFound,
+    RemoteChanges,
+    RemoteFolder,
+    RemoteItem,
+    RemoteLibrary,
+    RemoteResult,
+    Schema,
+    Status,
+    WriteResult,
+)
+
+from .copy import Copy, Stored
+from .names import new_key
+
+BATCH_SIZE = 500
+LISTED_ITEMS = 100
+"""An event lists at most this number of items"""
+
+DELETED = "This does not exist any more"
+CHANGED = "Somebody else has changed this in the meantime"
+
+
+@dataclass(frozen=True)
+class _Write[T]:
+    """A change that was checked and can be carried out."""
+
+    key: str
+    old: Stored[T] | None
+    new: T | None
+    """Null: the object is deleted"""
+
+    @property
+    def remote_version(self) -> int:
+        """The version in the other system that the change is based on."""
+        return self.old.remote_version if self.old else 0
+
+
+class Content(LibraryContent):
+    """One library. Its file has all the data, also if the content belongs to another system."""
+
+    def __init__(
+        self,
+        library_id: str,
+        database: Database,
+        schema: Schema,
+        remote: RemoteLibrary | None,
+        lock: threading.RLock,
+        emit: Callable[[LibraryChanged], None],
+    ):
+        """
+        Args:
+            library_id: ID of the library
+            database: File of the library
+            schema: Types and fields
+            remote: The other system that the content belongs to
+            lock: Held while something is written, the same for all users of the library
+            emit: Announces changes
+        """
+        self._library_id = library_id
+        self._database = database
+        self._schema = schema
+        self._remote = remote
+        self._lock = lock
+        self._emit = emit
+
+    # Reading
+
+    @property
+    def schema(self) -> Schema:
+        return self._schema
+
+    def can_edit(self) -> bool:
+        return self._remote is None or self._remote.can_edit()
+
+    def find(self, query: ItemQuery) -> ItemPage:
+        with self._reading() as copy:
+            return copy.find(query)
+
+    def get(self, keys: Sequence[str]) -> list[Item]:
+        with self._reading() as copy:
+            found = copy.items(keys)
+        return [found[key].current for key in keys if key in found]
+
+    def folders(self) -> list[Folder]:
+        with self._reading() as copy:
+            return [stored.current for stored in copy.folders()]
+
+    def entities(self, kind: EntityKind | None = None) -> list[Entity]:
+        with self._reading() as copy:
+            return copy.entities(kind)
+
+    def changes(self, since: int) -> Changes:
+        with self._reading() as copy:
+            return copy.changes(since)
+
+    # Items
+
+    def save(self, changes: Sequence[ItemChange]) -> list[WriteResult[Item]]:
+        self._check_writable([change.key for change in changes if change.key])
+        results: list[WriteResult[Item]] = []
+        with self._lock:
+            for batch in batched(changes, self._batch_size, strict=False):
+                results += self._save_batch(batch)
+        return results
+
+    def delete(self, versions: Mapping[str, int]) -> list[WriteResult[Item]]:
+        self._check_writable(list(versions))
+        results: list[WriteResult[Item]] = []
+        with self._lock:
+            for batch in batched(versions.items(), self._batch_size, strict=False):
+                with self._reading() as copy:
+                    stored = copy.items([key for key, _ in batch])
+                checked = [_check_delete(key, version, stored.get(key)) for key, version in batch]
+                results += self._carry_out(checked, self._send_items, _store_item, _read_items)
+        return results
+
+    def _save_batch(self, changes: Sequence[ItemChange]) -> list[WriteResult[Item]]:
+        with self._reading() as copy:
+            stored = copy.items([key for change in changes for key in (change.key, change.parent) if key])
+            folders = {folder.current.key for folder in copy.folders()}
+        parents = {key for key, item in stored.items() if item.current.parent is None}
+        checked: list[_Write[Item] | WriteResult[Item]] = []
+        for change in changes:
+            entry = self._check_item(change, stored, folders, parents)
+            checked.append(entry)
+            if isinstance(entry, _Write) and entry.new and entry.new.parent is None:
+                parents.add(entry.key)  # Notes that follow in the same call can belong to it
+        return self._carry_out(checked, self._send_items, _store_item, _read_items)
+
+    def _check_item(
+        self, change: ItemChange, stored: Mapping[str, Stored[Item]], folders: set[str], parents: set[str]
+    ) -> _Write[Item] | WriteResult[Item]:
+        key = change.key or new_key()
+        old = stored.get(key)
+        problem = _check_version(key, change.version, old)
+        if problem:
+            return problem
+
+        before = old.current if old else None
+        content = ItemContent.model_validate(before.model_dump()) if before else ItemContent(type=change.type or "")
+        content.type = change.type or content.type
+        if "parent" in change.model_fields_set:
+            content.parent = change.parent
+        content.fields = _merged(content.fields, {name: value.strip() for name, value in change.fields.items()})
+        # An identifier belongs to a printed name, and goes with it
+        content.pids = {name: pid for name, pid in _merged(content.pids, change.pids).items() if name in content.fields}
+        if change.creators is not None:
+            content.creators = [_stripped(creator) for creator in change.creators]
+        if change.tags is not None:
+            content.tags = list(dict.fromkeys(tag.strip() for tag in change.tags if tag.strip()))
+        if change.folders is not None:
+            content.folders = sorted(set(change.folders))
+
+        message = self._problem(key, content, before, folders, parents)
+        if message:
+            return WriteResult(key=key, status=Status.INVALID, message=message)
+        now = _now()
+        new = Item.model_validate(
+            {
+                **content.model_dump(exclude={"creators"}),
+                "creators": [{**creator.model_dump(), "name": ""} for creator in content.creators],
+                "key": key,
+                "version": 0,
+                "created": before.created if before else now,
+                "modified": now,
+            }
+        )
+        if before and _content(new) == _content(before):
+            return WriteResult(key=key, status=Status.SAVED, current=before)
+        return _Write(key, old, new)
+
+    def _problem(
+        self, key: str, content: ItemContent, before: Item | None, folders: set[str], parents: set[str]
+    ) -> str | None:
+        """Why the content cannot be stored, or None."""
+        info = self._schema.types.get(content.type)
+        if info is None:
+            return f"There is no type '{content.type}' in this library"
+        # What was there before may stay, because another system can know more than the schema
+        old_fields = before.fields.keys() if before and before.type == content.type else set()
+        old_roles = {creator.role for creator in before.creators} if before and before.type == content.type else set()
+        unknown = content.fields.keys() - set(info.fields) - old_fields
+        if unknown:
+            return f"The type '{content.type}' has no field '{min(unknown)}'"
+        for name in content.pids:
+            if name not in self._schema.fields or self._schema.fields[name].names is None:
+                return f"The field '{name}' cannot have an identifier"
+        for creator in content.creators:
+            if creator.role not in info.creators and creator.role not in old_roles:
+                return f"The type '{content.type}' has no role '{creator.role}'"
+            if not creator.family and not creator.given:
+                return "A name is empty"
+        if content.parent is not None and (content.parent == key or content.parent not in parents):
+            return "There is no item that this could belong to"
+        if set(content.folders) - folders:
+            return "There is no such folder"
+        return None
+
+    def _send_items(self, remote: RemoteLibrary, writes: Sequence[_Write[Item]]) -> dict[str, RemoteResult]:
+        def outside(item: Item) -> ItemContent:
+            content = _content(item)
+            content.pids = {}
+            for creator in content.creators:
+                creator.pid = None
+            return content
+
+        changed = [
+            RemoteItem(key=write.key, version=write.remote_version, content=outside(write.new))
+            for write in writes
+            # The other system does not know identifiers, so it need not hear about them
+            if write.new and not (write.old and outside(write.old.current) == outside(write.new))
+        ]
+        deleted = {write.key: write.remote_version for write in writes if write.new is None}
+        results = _by_key([item.key for item in changed], remote.write_items(changed) if changed else [])
+        return results | _by_key(list(deleted), remote.delete_items(deleted) if deleted else [])
+
+    # Folders
+
+    def save_folders(self, changes: Sequence[FolderChange]) -> list[WriteResult[Folder]]:
+        self._check_writable([change.key for change in changes if change.key])
+        results: list[WriteResult[Folder]] = []
+        with self._lock:
+            for batch in batched(changes, self._batch_size, strict=False):
+                with self._reading() as copy:
+                    stored = _read_folders(copy, [])
+                parents = {key: folder.current.parent for key, folder in stored.items()}
+                checked: list[_Write[Folder] | WriteResult[Folder]] = []
+                for change in batch:
+                    entry = _check_folder(change, stored, parents)
+                    checked.append(entry)
+                    if isinstance(entry, _Write) and entry.new:
+                        parents[entry.key] = entry.new.parent
+                results += self._carry_out(checked, self._send_folders, _store_folder, _read_folders)
+        return results
+
+    def delete_folders(self, versions: Mapping[str, int]) -> list[WriteResult[Folder]]:
+        self._check_writable(list(versions))
+        results: list[WriteResult[Folder]] = []
+        with self._lock:
+            for batch in batched(versions.items(), self._batch_size, strict=False):
+                with self._reading() as copy:
+                    stored = _read_folders(copy, [])
+                checked = [_check_delete(key, version, stored.get(key)) for key, version in batch]
+                results += self._carry_out(checked, self._send_folders, _store_folder, _read_folders)
+        return results
+
+    def _send_folders(self, remote: RemoteLibrary, writes: Sequence[_Write[Folder]]) -> dict[str, RemoteResult]:
+        changed = [
+            RemoteFolder(key=write.key, version=write.remote_version, name=write.new.name, parent=write.new.parent)
+            for write in writes
+            if write.new
+        ]
+        deleted = {write.key: write.remote_version for write in writes if write.new is None}
+        results = _by_key([folder.key for folder in changed], remote.write_folders(changed) if changed else [])
+        return results | _by_key(list(deleted), remote.delete_folders(deleted) if deleted else [])
+
+    # Entities
+
+    def save_entity(self, entity: Entity) -> None:
+        with self._lock, self._writing() as copy:
+            copy.put_entity(entity)
+            version = copy.version()
+        self._emit(LibraryChanged(library=self._library_id, version=version, names=True))
+
+    def delete_entity(self, pid: str) -> None:
+        with self._lock, self._writing() as copy:
+            if not copy.delete_entity(pid):
+                raise NotFound("The library does not know this identifier")
+            version = copy.version()
+        self._emit(LibraryChanged(library=self._library_id, version=version, names=True))
+
+    # The other system
+
+    def refresh(self) -> None:
+        if self._remote is None:
+            return
+        with self._lock:
+            with self._reading() as copy:
+                since = copy.remote_version()
+            changes = self._remote.changes(since)
+            with self._writing() as copy:
+                items, folders = self._apply(copy, changes)
+                copy.set_remote_version(changes.version)
+                version = copy.version()
+        self._announce(version, items, folders)
+
+    @staticmethod
+    def _apply(copy: Copy, changes: RemoteChanges) -> tuple[list[str], list[str]]:
+        """Store what has changed in the other system, and return the keys of the items and folders."""
+        old_items = copy.items([*[item.key for item in changes.items], *changes.deleted_items])
+        old_folders = _read_folders(copy, [])
+        # Our own changes come back too
+        items = [
+            item
+            for item in changes.items
+            if item.key not in old_items or old_items[item.key].remote_version != item.version
+        ]
+        folders = [
+            folder
+            for folder in changes.folders
+            if folder.key not in old_folders or old_folders[folder.key].remote_version != folder.version
+        ]
+        gone_items = [key for key in changes.deleted_items if key in old_items]
+        gone_folders = [key for key in changes.deleted_folders if key in old_folders]
+        if not (items or folders or gone_items or gone_folders):
+            return [], []
+
+        version = copy.next_version()
+        for folder in folders:
+            copy.put_folder(
+                Folder(key=folder.key, version=version, name=folder.name, parent=folder.parent), folder.version
+            )
+        known_folders = _read_folders(copy, []).keys() - set(gone_folders)
+        for item in items:
+            old = old_items.get(item.key)
+            content = _with_known_pids(item.content, old.current) if old else item.content
+            content = content.model_copy(update={"folders": sorted(known_folders & set(content.folders))})
+            created = item.created or (old.current.created if old else _now())
+            copy.put_item(item.key, content, version, item.version, created, item.modified or _now())
+        deleted_items = [gone for key in gone_items for gone in copy.delete_item(key, version)]
+        deleted_folders = [gone for key in gone_folders for gone in copy.delete_folder(key, version)]
+        return [item.key for item in items] + deleted_items, [folder.key for folder in folders] + deleted_folders
+
+    # Writing
+
+    def _carry_out[T: (Item, Folder)](
+        self,
+        checked: Sequence[_Write[T] | WriteResult[T]],
+        send: Callable[[RemoteLibrary, Sequence[_Write[T]]], dict[str, RemoteResult]],
+        store: Callable[[Copy, _Write[T], int, int], list[str]],
+        read: Callable[[Copy, Sequence[str]], dict[str, Stored[T]]],
+    ) -> list[WriteResult[T]]:
+        """Send changes to the other system, store those that it accepts, and return a result for each."""
+        writes = [entry for entry in checked if isinstance(entry, _Write)]
+        answers = send(self._remote, writes) if self._remote and writes else {}
+        failed = {key: answer for key, answer in answers.items() if answer.status is not Status.SAVED}
+        accepted = [write for write in writes if write.key not in failed]
+        touched: list[str] = []
+        with self._writing() as copy:
+            version = copy.next_version() if accepted else copy.version()
+            for write in accepted:
+                answer = answers.get(write.key)
+                touched += store(copy, write, version, answer.version if answer else write.remote_version)
+        if failed:
+            self.refresh()
+        with self._reading() as copy:
+            current = read(copy, [write.key for write in writes])
+        if accepted:
+            is_item = any(isinstance(write.new or (write.old and write.old.current), Item) for write in accepted)
+            self._announce(version, touched if is_item else [], [] if is_item else touched)
+
+        def result(entry: _Write[T] | WriteResult[T]) -> WriteResult[T]:
+            if not isinstance(entry, _Write):
+                return entry
+            now = current.get(entry.key)
+            answer = failed.get(entry.key)
+            status = answer.status if answer else Status.SAVED
+            if status is Status.CONFLICT and now is None:
+                status = Status.MISSING
+            messages = {Status.CONFLICT: CHANGED, Status.MISSING: DELETED}
+            message = (answer.message if answer else "") or messages.get(status, "")
+            return WriteResult(key=entry.key, status=status, current=now.current if now else None, message=message)
+
+        return [result(entry) for entry in checked]
+
+    def _announce(self, version: int, items: Sequence[str], folders: Sequence[str]) -> None:
+        if items or folders:
+            many = len(items) > LISTED_ITEMS
+            self._emit(
+                LibraryChanged(
+                    library=self._library_id,
+                    version=version,
+                    items=() if many else tuple(items),
+                    many=many,
+                    folders=bool(folders),
+                )
+            )
+
+    def _check_writable(self, keys: Sequence[str]) -> None:
+        if not self.can_edit():
+            raise Forbidden("You cannot change this library")
+        if len(set(keys)) < len(keys):
+            raise InvalidRequest("Each object can be changed only once at a time")
+
+    @property
+    def _batch_size(self) -> int:
+        return self._remote.batch_size if self._remote else BATCH_SIZE
+
+    @contextmanager
+    def _reading(self) -> Iterator[Copy]:
+        with self._database.read() as connection:
+            yield Copy(connection, self._schema)
+
+    @contextmanager
+    def _writing(self) -> Iterator[Copy]:
+        with self._database.write() as connection:
+            # Items and folders can come before those that they belong to
+            connection.execute("PRAGMA defer_foreign_keys = ON")
+            yield Copy(connection, self._schema)
+
+
+# Checks that are the same for items and folders
+
+
+def _check_version[T: (Item, Folder)](key: str, version: int, old: Stored[T] | None) -> WriteResult[T] | None:
+    if old is None:
+        return WriteResult(key=key, status=Status.MISSING, message=DELETED) if version else None
+    if old.current.version != version:
+        return WriteResult(key=key, status=Status.CONFLICT, current=old.current, message=CHANGED)
+    return None
+
+
+def _check_delete[T: (Item, Folder)](key: str, version: int, old: Stored[T] | None) -> _Write[T] | WriteResult[T]:
+    if old is None:
+        return WriteResult(key=key, status=Status.SAVED)
+    return _check_version(key, version, old) or _Write(key, old, None)
+
+
+def _check_folder(
+    change: FolderChange, stored: Mapping[str, Stored[Folder]], parents: Mapping[str, str | None]
+) -> _Write[Folder] | WriteResult[Folder]:
+    key = change.key or new_key()
+    old = stored.get(key)
+    problem = _check_version(key, change.version, old)
+    if problem:
+        return problem
+    folder = old.current if old else Folder(key=key, version=0, name="")
+    name = (folder.name if change.name is None else change.name).strip()
+    parent = change.parent if "parent" in change.model_fields_set else folder.parent
+    if not name:
+        return WriteResult(key=key, status=Status.INVALID, message="The folder needs a name")
+    if parent is not None and parent not in parents:
+        return WriteResult(key=key, status=Status.INVALID, message="There is no such folder")
+    above = parent
+    while above is not None:
+        if above == key:
+            return WriteResult(key=key, status=Status.INVALID, message="A folder cannot be inside itself")
+        above = parents[above]
+    if old and (name, parent) == (folder.name, folder.parent):
+        return WriteResult(key=key, status=Status.SAVED, current=folder)
+    return _Write(key, old, Folder(key=key, version=0, name=name, parent=parent))
+
+
+# How each kind of object is stored and read
+
+
+def _store_item(copy: Copy, write: _Write[Item], version: int, remote_version: int) -> list[str]:
+    if write.new is None:
+        return copy.delete_item(write.key, version)
+    copy.put_item(write.key, write.new, version, remote_version, write.new.created, write.new.modified)
+    return [write.key]
+
+
+def _read_items(copy: Copy, keys: Sequence[str]) -> dict[str, Stored[Item]]:
+    return copy.items(keys)
+
+
+def _store_folder(copy: Copy, write: _Write[Folder], version: int, remote_version: int) -> list[str]:
+    if write.new is None:
+        return copy.delete_folder(write.key, version)
+    copy.put_folder(write.new.model_copy(update={"version": version}), remote_version)
+    return [write.key]
+
+
+def _read_folders(copy: Copy, _: Sequence[str]) -> dict[str, Stored[Folder]]:
+    return {folder.current.key: folder for folder in copy.folders()}
+
+
+# Helpers
+
+
+def _content(item: ItemContent) -> ItemContent:
+    """Only what users write, without the names that belong to identifiers."""
+    return ItemContent.model_validate(item.model_dump(include=set(ItemContent.model_fields)))
+
+
+def _merged[T](old: Mapping[str, T], changes: Mapping[str, T | None]) -> dict[str, T]:
+    """The old entries with the changes. Empty values remove an entry."""
+    return {name: value for name, value in {**old, **changes}.items() if value}
+
+
+def _stripped(creator: Creator) -> Creator:
+    given = None if creator.given is None else creator.given.strip()
+    return creator.model_copy(update={"family": creator.family.strip(), "given": given})
+
+
+def _with_known_pids(content: ItemContent, old: Item) -> ItemContent:
+    """The content from another system, with the identifiers of those names that are printed as before."""
+    pids = {name: pid for name, pid in old.pids.items() if content.fields.get(name) == old.fields.get(name)}
+    known: dict[tuple[str, str, str | None], list[str | None]] = {}
+    for creator in old.creators:
+        known.setdefault((creator.role, creator.family, creator.given), []).append(creator.pid)
+    creators = []
+    for new in content.creators:
+        same = known.get((new.role, new.family, new.given))
+        creators.append(new.model_copy(update={"pid": same.pop(0) if same else None}))
+    return content.model_copy(update={"pids": pids, "creators": creators})
+
+
+def _by_key(keys: Sequence[str], results: Sequence[RemoteResult]) -> dict[str, RemoteResult]:
+    return dict(zip(keys, results, strict=True))
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")

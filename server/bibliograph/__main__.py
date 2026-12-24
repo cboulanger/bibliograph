@@ -11,6 +11,7 @@ from bibliograph.access import Right
 from bibliograph.config import Settings
 from bibliograph.core import Core
 from bibliograph.errors import BibliographError
+from bibliograph.libraries import LOCAL
 
 
 def main(arguments: list[str] | None = None) -> int:
@@ -38,6 +39,7 @@ def main(arguments: list[str] | None = None) -> int:
     add_library.add_argument("project")
     add_library.add_argument("id", help="lower-case letters, digits, '-' and '_'; cannot be changed")
     add_library.add_argument("--name", default="", help="name for the users")
+    add_library.add_argument("--kind", default=LOCAL, help="provider of the content; cannot be changed")
 
     options = parser.parse_args(arguments)
     core = Core(Settings.from_environment(), lambda router: lambda: None)
@@ -57,7 +59,7 @@ def main(arguments: list[str] | None = None) -> int:
                 access.set_member(access.find_project(options.project).id, user.id, role)
             case "add-library":
                 project = access.find_project(options.project)
-                library = core.libraries.add(options.id, options.name)
+                library = core.libraries.add(options.id, options.name, options.kind)
                 access.set_library(project.id, library.id)
     except BibliographError as error:
         print(error.message, file=sys.stderr)

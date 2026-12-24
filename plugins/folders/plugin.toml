@@ -1,0 +1,9 @@
+id = "folders"
+name = "Folders"
+version = "1.0.0"
+api = 1
+description = "The folders of a library, as a tree beside the table."
+required = true
+
+[dependencies]
+required = ["references"]

@@ -35,9 +35,11 @@ addopts = "--import-mode=importlib"
 [tool.mypy]
 strict = true
 mypy_path = "server"
-files = ["server", "plugins", ".husky", "conftest.py"]
+files = ["server", "plugins", "tests", ".husky", "conftest.py"]
 exclude = ["/node_modules/"]
 explicit_package_bases = true
+# Services are found by their interface, which is an abstract class
+disable_error_code = ["type-abstract"]
 
 [[tool.mypy.overrides]]
 module = "fastapi_jobqueue"
