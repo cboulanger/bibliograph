@@ -1,0 +1,8 @@
+msgid "Edit user"
+msgstr "Benutzer bearbeiten"
+
+msgid "Reset password"
+msgstr "Passwort zurücksetzen"
+
+msgid "Search text"
+msgstr "Suchtext"

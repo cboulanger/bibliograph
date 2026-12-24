@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qx:hbox xmlns:qx="https://qooxdoo.org/ns/markup" padding="10" spacing="5">
+  <qx:textfield id="text" name="text" placeholder="Search text" required="true" layout.flex="1"/>
+  <qx:button id="search" on.execute="search">Search</qx:button>
+</qx:hbox>

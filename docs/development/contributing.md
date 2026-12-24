@@ -62,13 +62,15 @@ The data is in `data/`. These environment variables change the defaults:
 
 The client is a standard qooxdoo project, except that `client/compile.js` adds the clients of all [plugins](plugin-development.md). In `client/`, all commands of the qooxdoo compiler work as documented, for example `npx qx pkg list`. `qx compile` and `qx test` need `--force`, because `qxl.logpane`, a dependency of the test runner, does not yet declare support for qooxdoo 8. The npm scripts set it.
 
+`client/libraries/` contains libraries that are developed here but do not depend on Bibliograph. At present this is [qxl.markup](../../client/libraries/qxl.markup/README.md), which builds dialogs and forms from XML files. The compiler generates a class from each of these files, in a directory `markup` that Git ignores.
+
 ## Checks
 
 | Command | What it does |
 | --- | --- |
 | `npm run lint` | ruff and mypy for the server, `qx lint` for the client and those of the plugins |
 | `npm run test:server` | pytest, in `server/` and `plugins/` |
-| `npm run test:client` | `qx test`: qooxdoo unit tests in the namespace `bibliograph.test`, run by [qxl.testtapper](https://github.com/qooxdoo/qxl.testtapper) in Chromium |
+| `npm run test:client` | `qx test`: qooxdoo unit tests in the namespace `bibliograph.test`, run by [qxl.testtapper](https://github.com/qooxdoo/qxl.testtapper) in Chromium. Then the tests of `qxl.markup`, which compile its demo |
 | `npm run build` | The build target of the client. The end-to-end tests need it |
 | `npm run test:e2e` | Playwright tests against the server with the compiled client |
 | `npm test` | All tests; run `npm run build` first |

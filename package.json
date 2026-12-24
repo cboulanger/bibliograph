@@ -18,7 +18,7 @@
     "lint:client": "npm --prefix client run lint",
     "test": "npm run test:server && npm run test:client && npm run test:e2e",
     "test:server": "uv run pytest",
-    "test:client": "npm --prefix client test",
+    "test:client": "npm --prefix client test && npm --prefix client run test:markup",
     "test:e2e": "playwright test"
   },
   "devDependencies": {

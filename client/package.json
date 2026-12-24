@@ -11,11 +11,14 @@
     "compile": "qx compile --force",
     "build": "qx compile --force --target build --app-name bibliograph",
     "watch": "qx compile --force --watch",
-    "lint": "qx lint --warn-as-error && for client in ../plugins/*/client; do test ! -d \"$client\" || (cd \"$client\" && qx lint --format stylish --warn-as-error) || exit 1; done",
-    "test": "qx test --force"
+    "lint": "qx lint --warn-as-error && for client in ../plugins/*/client libraries/*; do test ! -d \"$client\" || (cd \"$client\" && qx lint --format stylish --warn-as-error) || exit 1; done",
+    "test": "qx test --force",
+    "test:markup": "node --test libraries/qxl.markup/test/*.test.js"
   },
   "devDependencies": {
     "@qooxdoo/framework": "file:qooxdoo",
-    "playwright": "1.66.1"
+    "@xmldom/xmldom": "0.9.12",
+    "playwright": "1.66.1",
+    "xmllint-wasm": "5.3.0"
   }
 }

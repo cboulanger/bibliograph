@@ -3,6 +3,7 @@ import { login, openPage, switchPlugin, widget } from "../../../../tests/e2e/hel
 
 const ADD = "application/toolbar/sample-add";
 const LIST = "application/workspace/sample/list";
+const DIALOG = "application/workspace/sample/note";
 const COUNTER = "application/statusbar/sample-counter";
 
 test.describe.configure({ mode: "serial" });
@@ -23,8 +24,12 @@ test("the plugin and its extension work, for all users who see the library", asy
   await openPage(page, "sample");
   await openPage(other, "sample");
   await widget(page, ADD).click();
-  await widget(page, "application/dialog/input").fill("Hello");
-  await widget(page, "application/dialog/ok").click();
+  await widget(page, `${DIALOG}/text`).fill(" ");
+  await widget(page, `${DIALOG}/save`).click();
+  await expect(widget(page, `${DIALOG}/window`)).toBeVisible();
+  await widget(page, `${DIALOG}/text`).fill("Hello");
+  await widget(page, `${DIALOG}/save`).click();
+  await expect(widget(page, `${DIALOG}/window`)).toHaveCount(0);
   for (const each of [page, other]) {
     await expect(widget(each, LIST)).toContainText("Hello (Ann)");
     await expect(widget(each, COUNTER)).toHaveText(/: 1$/);

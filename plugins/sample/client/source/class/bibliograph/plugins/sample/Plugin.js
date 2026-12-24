@@ -28,6 +28,7 @@ class Plugin extends bibliograph.Plugin {
     const list = new qx.ui.form.List();
     page.addOwnedQxObject(list, "list");
     page.add(list);
+    this.page = page;
     this.list = list;
     return [{ id: "sample", widget: page }];
   }
@@ -89,9 +90,11 @@ class Plugin extends bibliograph.Plugin {
    * @returns {Promise<void>}
    */
   async askForNote() {
-    const text = await this.context.dialogs.prompt(this.tr("Text of the note"));
-    if (text) {
-      await this.context.call(bibliograph.plugins.sample.api.actions.addNote, text);
+    const dialog = new bibliograph.plugins.sample.NoteDialog();
+    this.page.addOwnedQxObject(dialog, "note");
+    const values = await dialog.edit();
+    if (values) {
+      await this.context.call(bibliograph.plugins.sample.api.actions.addNote, values.text);
     }
   }
 

@@ -23,6 +23,7 @@ If the documentation does not match the code, or you learn something that is mis
 
 - `client/`: the qooxdoo application, a standard qooxdoo project with its own `package.json`, `Manifest.json` and `compile.json`
 - `client/qooxdoo/`: Git submodule with the [fork of qooxdoo](https://github.com/cboulanger/qooxdoo), pinned to a commit. Change it only in the fork
+- `client/libraries/qxl.markup/`: a library of its own that builds dialogs and forms from XML files. It knows nothing about Bibliograph, see its [README](client/libraries/qxl.markup/README.md)
 - `server/`: the FastAPI application (`server/bibliograph`) and its tests (`server/tests`)
 - `plugins/<id>/`: one directory per feature, with `server/`, `client/` and `extensions/`
 - `tests/e2e/`: end-to-end tests of the core
@@ -31,12 +32,13 @@ If the documentation does not match the code, or you learn something that is mis
 ## Rules
 
 - Run Python with `uv run python` and JavaScript with `node`. Run the qooxdoo compiler through the npm scripts in `client/package.json`.
-- **Use the normal qooxdoo compiler setup.** Configure the client in `compile.json` and `Manifest.json`, and add qooxdoo libraries with `npx qx pkg install` in `client/` (commit `qx-lock.json`). Write no build scripts of your own. The one exception is `client/compile.js`, which adds the clients of the plugins.
+- **Use the normal qooxdoo compiler setup.** Configure the client in `compile.json` and `Manifest.json`, and add qooxdoo libraries with `npx qx pkg install` in `client/` (commit `qx-lock.json`). Write no build scripts of your own. The exceptions are `client/compile.js`, which adds the clients of the plugins, and `compile.js` in `qxl.markup`, which turns XML files into classes and checks them.
 - **Never make up APIs.** Read the class or module before you use a method. qooxdoo 8 differs from version 7; its source is in `client/qooxdoo/source/class`.
 - **Isolation:** the core refers to no plugin, and plugins use only the plugin API and their dependencies. `server/tests/test_isolation.py` checks it.
 - **Content of libraries:** read and write items and folders only through `LibraryStore`, state versions, and handle conflicts, see [Content of libraries](docs/development/plugin-development.md#content-of-libraries). Test with the kinds `local` and `remote`.
 - **Table, editor and folders:** other plugins use them only through the state, actions and drag types in the class `api` of `references` and `folders`, see [Working with table, editor and folders](docs/development/plugin-development.md#working-with-table-editor-and-folders).
-- **ES6 classes:** write client classes as ES6 classes with the decorators of `qx.decorator`, see `client/qooxdoo/docs/core/es6_classes.md`. Mixins, interfaces and themes use `qx.Mixin.define` etc.
+- **Dialogs and forms:** write new ones that are built by hand as XML files, see [Dialogs and forms](docs/development/plugin-development.md#dialogs-and-forms). Tables, trees and whatever depends on data stay in JavaScript.
+- **ES6 classes:** write client classes as ES6 classes with the decorators of `qx.decorator`, see `client/qooxdoo/docs/core/es6_classes.md`. Mixins, interfaces and themes use `qx.Mixin.define` etc. `qxl.markup` uses `qx.Class.define`, so that it works with the official qooxdoo too.
 - **Object IDs:** interface parts that others may use have a qooxdoo object ID. Tests find widgets by ID, through `qx.core.Id.getQxObject("application/…")` or the attribute `data-qx-object-id`, never by text or CSS class.
 - **No object rest in client classes:** `const { a, ...rest } = b` compiles to a global variable, and two such files break each other.
 - **JSDoc:** every function has a JSDoc header with specific types, not `Object`.
