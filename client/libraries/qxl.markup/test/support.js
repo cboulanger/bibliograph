@@ -8,7 +8,7 @@ const path = require("node:path");
 const { chromium } = require("playwright");
 
 const LIBRARY = path.join(__dirname, "..");
-const QX = path.join(path.dirname(require.resolve("@qooxdoo/framework/package.json")), "bin", "build", "qx");
+const QX = path.join(path.dirname(require.resolve("@qooxdoo/framework/package.json")), "bin", "deploy", "qx");
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };
 
