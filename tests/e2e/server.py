@@ -16,6 +16,7 @@ from bibliograph.access import Right
 from bibliograph.app import create_app
 from bibliograph.config import Settings
 from bibliograph.core import Core
+from bibliograph.testing import recorded_answers
 
 PASSWORD = "correct horse"
 
@@ -50,7 +51,10 @@ def main() -> None:
         access.set_member(old_project.id, ann.id, Right.VIEW)
         core.libraries.add("old", "Old books")
         access.set_library(old_project.id, "old")
-        uvicorn.run(create_app(settings), port=int(sys.argv[1]), timeout_graceful_shutdown=1)
+        app = create_app(settings)
+        # No test depends on services in the internet
+        app.state.core.web.answer_with(recorded_answers(settings.plugin_dirs))
+        uvicorn.run(app, port=int(sys.argv[1]), timeout_graceful_shutdown=1)
 
 
 if __name__ == "__main__":

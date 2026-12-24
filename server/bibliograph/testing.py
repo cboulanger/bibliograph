@@ -1,8 +1,11 @@
 """Helpers for the tests of the core and of plugins. Fixtures that use them are in `conftest.py`."""
 
+import json
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+import httpx2
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -60,6 +63,26 @@ class RunningApp:
         """Wait until all event handlers have finished."""
         assert self.client.portal is not None
         self.client.portal.call(self.core.events.settled)
+
+
+def recorded_answers(plugin_dirs: Iterable[Path]) -> Callable[[httpx2.Request], httpx2.Response]:
+    """Answers instead of other services, for `core.web.answer_with`.
+
+    They are in the files `tests/web.json` of the plugins: an object with the address without its parameters as key, and
+    the answer as value. An answer is a text such as XML, or else JSON. All other addresses are not found.
+    """
+    answers: dict[str, object] = {}
+    for directory in plugin_dirs:
+        for file in sorted(directory.glob("*/tests/web.json")):
+            answers |= json.loads(file.read_text(encoding="utf-8"))
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        found = answers.get(str(request.url).partition("?")[0])
+        if found is None:
+            return httpx2.Response(404)
+        return httpx2.Response(200, text=found) if isinstance(found, str) else httpx2.Response(200, json=found)
+
+    return answer
 
 
 def make_app(data_dir: Path, *plugins: str, plugin_dirs: tuple[Path, ...] | None = None) -> FastAPI:

@@ -12,4 +12,7 @@ One directory per feature, see [Plugin development](../docs/development/plugin-d
 | `trash` | Trash of a library |
 | `clipboard` | Copies items to folders and other libraries |
 | `import_export` | Import and export of BibTeX, RIS and CSV |
+| `sources` | Search in other services, and import of what was found |
+| `crossref`, `openalex` | Connect Crossref and OpenAlex with `sources` |
+| `library_catalogs` | Connects library catalogues that offer SRU and MARC 21 with `sources` |
 | `sample` | Example |
