@@ -39,7 +39,7 @@ def test_missing_secret(start_app: StartApp) -> None:
     assert response.json()["service"] == "sample.signature"
     assert user.put("/api/v1/secrets/sample.signature", json={"value": "key"}).status_code == 204
     assert len(user.get(url).json()) == 16
-    [service] = user.get("/api/v1/secrets").json()
+    [service] = [each for each in user.get("/api/v1/secrets").json() if each["id"] == "sample.signature"]
     assert service["stored"] and "key" not in service.values()
 
 
@@ -53,3 +53,16 @@ def test_job(start_app: StartApp) -> None:
         assert time.monotonic() < deadline, current
         time.sleep(0.05)
     assert current["result"] == {"letters": 8}
+
+
+def test_settings_for_the_installation(start_app: StartApp) -> None:
+    app = start_app("sample")
+    editor, admin = app.add_user("ann", "books", Right.EDIT), app.login("admin")
+    url = "/api/v1/plugins/access_admin/plugin-settings"
+    assert editor.get(url).status_code == editor.put(f"{url}/sample", json={}).status_code == 403
+    [settings] = [each for each in admin.get(url).json() if each["plugin"] == "sample"]
+    assert settings["values"] == {"longest_note": 1000}
+    assert admin.put(f"{url}/sample", json={"longest_note": "3"}).status_code == 400
+    assert admin.put(f"{url}/sample", json={"longest_note": 3}).status_code == 204
+    assert editor.post(NOTES, json={"text": "long"}).status_code == 400
+    assert admin.post(f"{url}/sample/check").status_code == 404

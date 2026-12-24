@@ -79,3 +79,10 @@ class LibraryUnavailable(BibliographError):
 
     status_code = 503
     code = "library_unavailable"
+
+
+class ServiceUnavailable(BibliographError):
+    """Another service on the web cannot be reached, or does not answer as expected."""
+
+    status_code = 502
+    code = "service_unavailable"

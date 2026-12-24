@@ -52,6 +52,17 @@ class Plugin extends bibliograph.Plugin {
     return [{ id: Plugin.LANGUAGE, label: this.tr("Language"), kind: "choice", init: "auto", choices }];
   }
 
+  /**
+   * The user's own passwords and keys for other services
+   *
+   * @returns {Array<{id: string, label: string, widget: qx.ui.core.Widget}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.preferences.api.points.sections)
+  secretsSection() {
+    this.secrets = new qx.ui.container.Composite(new qx.ui.layout.VBox(12)).set({ padding: 5 });
+    return [{ id: "secrets", label: this.tr("Passwords and keys"), widget: new qx.ui.container.Scroll(this.secrets) }];
+  }
+
   /** Shows the contributions of other plugins, which may come and go */
   @bibliograph.annotation.phase(bibliograph.api.phases.ready)
   watchContributions() {
@@ -89,6 +100,48 @@ class Plugin extends bibliograph.Plugin {
   @bibliograph.annotation.on(bibliograph.plugins.preferences.api.events.changed)
   async update() {
     await this.context.call(bibliograph.plugins.preferences.api.actions.reload);
+  }
+
+  /**
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.phase(bibliograph.api.phases.ready)
+  @bibliograph.annotation.on(bibliograph.api.events.connected)
+  @bibliograph.annotation.on(bibliograph.api.events.pluginsChanged)
+  async updateSecrets() {
+    await this.context.call(bibliograph.plugins.preferences.api.actions.reloadSecrets);
+  }
+
+  /**
+   * @param {{secrets: Array<{id: string, label: string, scope: string, description: string, stored: boolean}>}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.plugins.preferences.api.state.secrets)
+  showSecrets({ secrets }) {
+    this.secrets.getOwnedQxObjects().forEach(button => this.secrets.removeOwnedQxObject(button));
+    this.secrets.removeAll().forEach(widget => widget.destroy());
+    const own = secrets.filter(({ scope }) => scope === "user");
+    if (!own.length) {
+      this.secrets.add(new qx.ui.basic.Label(this.tr("None of the active plugins needs a password or key of yours.")).set({ rich: true }));
+    }
+    for (const service of own) {
+      const { id, label, description, stored } = service;
+      const row = new qx.ui.container.Composite(new qx.ui.layout.HBox(10));
+      const text = new qx.ui.container.Composite(new qx.ui.layout.VBox(2));
+      text.add(new qx.ui.basic.Label(label).set({ font: "bold" }));
+      if (description) {
+        text.add(new qx.ui.basic.Label(qx.bom.String.escape(description)).set({ rich: true }));
+      }
+      text.add(new qx.ui.basic.Label(stored ? this.tr("Stored") : this.tr("Not stored")));
+      row.add(text, { flex: 1 });
+      const change = this.context.command({
+        label: this.tr("Change …"),
+        execute: () => this.context.call(bibliograph.plugins.preferences.api.actions.changeSecret, service)
+      });
+      const button = new qx.ui.form.Button(null, null, change).set({ alignY: "top", allowGrowY: false });
+      row.add(button);
+      this.secrets.addOwnedQxObject(button, id);
+      this.secrets.add(row);
+    }
   }
 
   /**
@@ -137,6 +190,47 @@ class Plugin extends bibliograph.Plugin {
   @bibliograph.annotation.handles(bibliograph.plugins.preferences.api.actions.reload)
   async reload({ set }) {
     set({ values: await this.context.request("get_values") });
+  }
+
+  /**
+   * @param {{set: Function}} helpers
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.preferences.api.actions.reloadSecrets)
+  async reloadSecrets({ set }) {
+    set({ secrets: await this.context.request("core.secrets") });
+  }
+
+  /**
+   * The value that is stored is never shown
+   *
+   * @param {{id: string, label: string, description: string, help_url: string, stored: boolean}} service
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.preferences.api.actions.changeSecret)
+  async changeSecret({ id, label, description, help_url: helpUrl, stored }) {
+    const { dialogs } = this.context;
+    const choice =
+      stored &&
+      (await dialogs.choose(this.tr("There is a password or key for “%1”.", label), [
+        { id: "cancel", label: this.tr("Keep it") },
+        { id: "delete", label: this.tr("Delete it") },
+        { id: "replace", label: this.tr("Replace it") }
+      ]));
+    if (choice === "cancel") {
+      return;
+    }
+    if (choice === "delete") {
+      await this.context.request("core.delete_secret", { service: id });
+    } else {
+      const message = [this.tr("Password or key for “%1”:", label), description].filter(Boolean).join("\n");
+      const value = await dialogs.prompt(message, { password: true, helpUrl });
+      if (!value) {
+        return;
+      }
+      await this.context.request("core.store_secret", { service: id, body: { value } });
+    }
+    await this.context.call(bibliograph.plugins.preferences.api.actions.reloadSecrets);
   }
 
   /**

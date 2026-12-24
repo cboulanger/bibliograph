@@ -10,17 +10,21 @@ import sqlite3
 from bibliograph.plugin_api import (
     CurrentUser,
     File,
+    InvalidRequest,
     Job,
     JobContext,
     LibraryEvent,
     Permission,
+    PluginSettings,
     SecretService,
+    SettingField,
     get,
     job,
     migration,
     on,
     on_start,
     post,
+    provides,
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
 from pydantic import BaseModel, Field
@@ -69,6 +73,25 @@ class Plugin(BasePlugin):
             SecretService("signature", "Signature key", description="Signs notes. Any text will do.")
         )
 
+    @provides(PluginSettings)
+    def plugin_settings(self) -> PluginSettings:
+        """Administrators find these settings in the window "Administration"."""
+        self._settings = PluginSettings(
+            self.context.plugin_id,
+            self.context.settings,
+            [
+                SettingField(
+                    id="longest_note",
+                    labels={"en": "Longest note", "de": "Längste Notiz"},
+                    kind="number",
+                    default=1000,
+                    minimum=1,
+                    help={"en": "Number of letters", "de": "Anzahl der Zeichen"},
+                )
+            ],
+        )
+        return self._settings
+
     @get("/libraries/{library}/notes", Permission.VIEW)
     def list_notes(self, library: str) -> list[Note]:
         """All notes of a library."""
@@ -79,6 +102,8 @@ class Plugin(BasePlugin):
     @post("/libraries/{library}/notes", Permission.EDIT, status_code=201)
     def add_note(self, library: str, note: NewNote, user: CurrentUser) -> Note:
         """Add a note."""
+        if len(note.text) > self._settings.number("longest_note"):
+            raise InvalidRequest("The note is too long")
         with self.context.libraries.open(library).write() as connection:
             cursor = connection.execute("INSERT INTO sample_notes (author, text) VALUES (?, ?)", (user.name, note.text))
         self.context.emit(NoteAdded(library=library, text=note.text))

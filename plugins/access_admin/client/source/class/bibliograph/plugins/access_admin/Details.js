@@ -47,6 +47,19 @@ class Details extends qx.ui.container.Composite {
   }
 
   /**
+   * Adds a paragraph.
+   *
+   * @param {string} text plain text. Nothing is added if it is empty
+   * @param {number} [column] 1 to place it below the fields
+   */
+  addText(text, column = 0) {
+    if (String(text)) {
+      const label = new qx.ui.basic.Label(qx.bom.String.escape(String(text))).set({ rich: true, wrap: true, selectable: true });
+      this.add(label, { row: this.#row++, column, colSpan: 2 - column });
+    }
+  }
+
+  /**
    * Adds widgets side by side.
    *
    * @param {Array<{id?: string, widget: qx.ui.core.Widget}>} widgets those with an ID get it as object ID

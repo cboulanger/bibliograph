@@ -7,9 +7,14 @@
 @qx.decorator.Class({ name: "bibliograph.plugins.preferences.api", type: "static" })
 class api {
   /**
-   * `values`: what the user has changed, by the IDs of the settings. Settings that are missing have their default
+   * - `values`: what the user has changed, by the IDs of the settings. Settings that are missing have their default
+   * - `secrets`: services that need a password or key, as `{id, label, scope, description, help_url, stored}`. The ID starts
+   *   with that of the plugin and a dot. The `scope` is "user", or "installation" if only administrators can change it
    */
-  static state = bibliograph.declare.state("preferences", { values: { check: "Object", init: Object.freeze({}) } });
+  static state = bibliograph.declare.state("preferences", {
+    values: { check: "Object", init: Object.freeze({}) },
+    secrets: { check: "Array", init: Object.freeze([]) }
+  });
 
   /**
    * - `settings`: settings that the window shows. A contribution has the entries `id` (the ID of the plugin, a dot and a
@@ -23,8 +28,10 @@ class api {
    * - `set(values)`: changes settings, by their IDs. Null stands for the default. Values can be of any type that JSON
    *   knows, and need no contribution, for example for the width of a column
    * - `reload()`: loads the settings again
+   * - `changeSecret(service)`: lets the user enter or delete a password or key. The argument is an entry of `secrets`
+   * - `reloadSecrets()`: loads the list of services again
    */
-  static actions = bibliograph.declare.actions("preferences", { set: {}, reload: {} });
+  static actions = bibliograph.declare.actions("preferences", { set: {}, reload: {}, changeSecret: {}, reloadSecrets: {} });
 
   /** `changed`: the user has changed settings, perhaps in another window */
   static events = bibliograph.declare.events("preferences", { changed: { server: "preferences.changed" } });

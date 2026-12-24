@@ -20,6 +20,7 @@ from bibliograph.runtime.services import Services
 from bibliograph.schema import APP_MIGRATIONS, CORE
 from bibliograph.secret_store import SecretStore
 from bibliograph.settings_store import SettingsStore
+from bibliograph.web import WebClient
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +48,7 @@ class Core:
         self.secrets = SecretStore(self.database, settings.data_dir, settings.secrets_key)
         self.events = Events(self.access)
         self.jobs = Jobs(settings.data_dir / "jobs.db", self.events, self.job_principal)
+        self.web = WebClient()
         self.plugins = PluginManager(self, mount)
 
     @asynccontextmanager
@@ -64,6 +66,7 @@ class Core:
             await self.plugins.stop()
             self.libraries.close(idle_for=0)
             self.database.close()
+            self.web.close()
 
     # Dependencies of routes
 

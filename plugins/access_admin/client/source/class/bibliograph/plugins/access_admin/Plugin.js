@@ -30,7 +30,9 @@ class Plugin extends bibliograph.Plugin {
     this.users = new Section(this.tr("Users"), (details, user) => this.#buildUser(details, user));
     this.groups = new Section(this.tr("Groups"), (details, group) => this.#buildGroup(details, group));
     this.libraries = new Section(this.tr("Libraries"), (details, library) => this.#buildLibrary(details, library));
-    const sections = { projects: this.projects, users: this.users, groups: this.groups, libraries: this.libraries };
+    this.plugins = new Section(this.tr("Plugins"), (details, plugin) => this.#buildPlugin(details, plugin));
+    this.plugins.getQxObject("add").exclude();
+    const sections = { projects: this.projects, users: this.users, groups: this.groups, libraries: this.libraries, plugins: this.plugins };
     for (const [id, section] of Object.entries(sections)) {
       tabs.add(section);
       this.window.addOwnedQxObject(section, id);
@@ -77,6 +79,7 @@ class Plugin extends bibliograph.Plugin {
    */
   @bibliograph.annotation.phase(bibliograph.api.phases.ready)
   @bibliograph.annotation.on(bibliograph.api.events.connected)
+  @bibliograph.annotation.on(bibliograph.api.events.pluginsChanged)
   async update() {
     await this.context.call(bibliograph.plugins.access_admin.api.actions.reload);
   }
@@ -107,7 +110,7 @@ class Plugin extends bibliograph.Plugin {
       return;
     }
     const isAdmin = overview.is_admin;
-    [this.users, this.groups, this.libraries].forEach(section => section.getButton().setVisibility(isAdmin ? "visible" : "excluded"));
+    [this.users, this.groups, this.libraries, this.plugins].forEach(section => section.getButton().setVisibility(isAdmin ? "visible" : "excluded"));
     this.projects.getQxObject("add").setVisibility(isAdmin ? "visible" : "excluded");
     const label = entry => ({ ...entry, label: entry.name });
     // What a project offers to add depends on these lists
@@ -118,6 +121,26 @@ class Plugin extends bibliograph.Plugin {
       overview.users.map(user => ({ ...user, label: `${user.name} (${user.username})${user.is_active ? "" : " –"}` }))
     );
     this.libraries.showEntries(libraries.map(label));
+  }
+
+  /**
+   * @param {{plugins: Array<{id: string, name: string, status: string}>, secrets: Array<{id: string, scope: string}>}} state
+   */
+  @bibliograph.annotation.observe(
+    bibliograph.plugins.access_admin.api.state.plugins,
+    bibliograph.plugins.preferences.api.state.secrets
+  )
+  showPlugins({ plugins, secrets }) {
+    const marks = { running: "", stopped: " –", blocked: " !", failed: " !" };
+    this.plugins.showEntries(
+      plugins
+        .map(plugin => ({
+          ...plugin,
+          label: `${plugin.name}${marks[plugin.status]}`,
+          secrets: secrets.filter(({ id, scope }) => scope === "installation" && id.startsWith(`${plugin.id}.`))
+        }))
+        .sort((a, b) => a.label.localeCompare(b.label))
+    );
   }
 
   /**
@@ -137,7 +160,13 @@ class Plugin extends bibliograph.Plugin {
    */
   @bibliograph.annotation.handles(bibliograph.plugins.access_admin.api.actions.reload)
   async reload({ set }) {
-    set({ overview: await this.context.request("overview") });
+    const overview = await this.context.request("overview");
+    let plugins = [];
+    if (overview.is_admin) {
+      const [all, settings] = await Promise.all([this.context.request("core.plugins"), this.context.request("plugin_settings")]);
+      plugins = all.map(plugin => ({ ...plugin, settings: settings.find(each => each.plugin === plugin.id) ?? null }));
+    }
+    set({ overview, plugins });
   }
 
   // New entries
@@ -348,6 +377,85 @@ class Plugin extends bibliograph.Plugin {
     };
     details.addHeading("");
     details.addRow([{ id: "delete", widget: this.#button(this.tr("Delete library …"), remove) }]);
+  }
+
+  /**
+   * @param {bibliograph.plugins.access_admin.Details} details
+   * @param {{id: string, name: string, description: string, required: boolean, enabled: boolean, status: string,
+   *   error: string, secrets: Array<{id: string, label: string, stored: boolean}>,
+   *   settings: {fields: Array<Record<string, unknown>>, values: Record<string, unknown>, can_check: boolean}|null}} plugin
+   */
+  #buildPlugin(details, plugin) {
+    const { id, description, required, enabled, error, secrets, settings } = plugin;
+    details.addText(description);
+    if (required) {
+      details.addText(this.tr("This plugin is always switched on."));
+    } else {
+      const isEnabled = details.addField("enabled", this.tr("Switched on"), new qx.ui.form.CheckBox());
+      isEnabled.setValue(enabled);
+      isEnabled.addListener("changeValue", event =>
+        this.#attempt(() => this.#change("core.switch_plugin", { plugin: id, body: { enabled: event.getData() } }), this.plugins)
+      );
+    }
+    if (error) {
+      details.addText(this.tr("It does not run: %1", error));
+    }
+    if (settings) {
+      this.#addSettings(details, id, settings);
+    }
+    if (secrets.length) {
+      details.addHeading(this.tr("Passwords and keys"));
+    }
+    for (const service of secrets) {
+      const change = () => this.context.call(bibliograph.plugins.preferences.api.actions.changeSecret, service);
+      const state = new qx.ui.basic.Label(service.stored ? this.tr("Stored") : this.tr("Not stored"));
+      details.addRow(
+        [{ widget: state }, { id: `secret-${service.id}`, widget: this.#button(this.tr("Change …"), change) }],
+        service.label
+      );
+      details.addText(service.description);
+    }
+  }
+
+  /**
+   * Adds the settings of a plugin for the whole installation, which the server describes
+   *
+   * @param {bibliograph.plugins.access_admin.Details} details
+   * @param {string} plugin
+   * @param {{fields: Array<{id: string, kind: string, labels: Record<string, string>, help: Record<string, string>}>,
+   *   values: Record<string, unknown>, can_check: boolean}} settings
+   */
+  #addSettings(details, plugin, { fields, values, can_check: canCheck }) {
+    const language = qx.locale.Manager.getInstance().getLanguage();
+    details.addHeading(this.tr("Settings"));
+    const widgets = fields.map(({ id, kind, labels, help }) => {
+      const field =
+        kind === "boolean" ? new qx.ui.form.CheckBox() :
+          kind === "long" ? new qx.ui.form.TextArea().set({ minimalLineHeight: 5, wrap: false }) :
+            new qx.ui.form.TextField();
+      field.setValue(kind === "number" ? String(values[id]) : values[id]);
+      details.addField(`setting-${id}`, labels[language] ?? labels.en, field);
+      details.addText(help[language] ?? help.en ?? "", 1);
+      return { id, kind, field };
+    });
+    const read = ({ kind, field }) => {
+      const value = field.getValue();
+      return kind === "number" ? Number((value ?? "").trim() || NaN) : value ?? "";
+    };
+    const save = async () => {
+      const body = Object.fromEntries(widgets.map(widget => [widget.id, read(widget)]));
+      await this.#change("change_plugin_settings", { plugin, body });
+      await this.update();
+    };
+    const check = async () => {
+      await save();
+      const { message } = await this.context.request("check_plugin_settings", { plugin });
+      await this.context.dialogs.alert(message);
+    };
+    details.addRow([
+      { id: "save", widget: this.#button(this.tr("Save"), save) },
+      ...(canCheck ? [{ id: "check", widget: this.#button(this.tr("Save and check"), check) }] : [])
+    ]);
   }
 
   // Helpers

@@ -23,7 +23,7 @@ from bibliograph.access import (
     User,
 )
 from bibliograph.core import current_user
-from bibliograph.database import Database
+from bibliograph.database import Database, Migration, sql
 from bibliograph.errors import (
     BibliographError,
     Conflict,
@@ -32,6 +32,7 @@ from bibliograph.errors import (
     LibraryUnavailable,
     NotFound,
     SecretRequired,
+    ServiceUnavailable,
 )
 from bibliograph.events import ClientEvent, Event, LibraryEvent
 from bibliograph.libraries import LOCAL, Library
@@ -80,6 +81,7 @@ from bibliograph.library_api import (
     new_key,
     sort_text,
 )
+from bibliograph.plugin_settings import PluginSettings, SettingField
 from bibliograph.runtime.annotations import (
     File,
     Permission,
@@ -97,6 +99,7 @@ from bibliograph.runtime.annotations import (
 from bibliograph.runtime.manifest import PLUGIN_API_VERSION
 from bibliograph.runtime.plugin import Plugin, PluginContext
 from bibliograph.secret_store import SecretScope, SecretService
+from bibliograph.web import WebService
 
 CurrentUser = Annotated[User, Depends(current_user)]
 """Type of a route parameter that receives the user of the request"""
@@ -149,11 +152,13 @@ __all__ = [
     "LibraryUnavailable",
     "LoginProvider",
     "Member",
+    "Migration",
     "NoneOf",
     "NotFound",
     "Permission",
     "Plugin",
     "PluginContext",
+    "PluginSettings",
     "Project",
     "ProjectLibrary",
     "QueryLanguage",
@@ -168,12 +173,15 @@ __all__ = [
     "SecretRequired",
     "SecretScope",
     "SecretService",
+    "ServiceUnavailable",
+    "SettingField",
     "ShownCreator",
     "SortKey",
     "Status",
     "TypeInfo",
     "Types",
     "User",
+    "WebService",
     "Words",
     "WriteResult",
     "Years",
@@ -189,4 +197,5 @@ __all__ = [
     "provides",
     "put",
     "sort_text",
+    "sql",
 ]

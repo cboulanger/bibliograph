@@ -127,6 +127,8 @@ for (const library of ["books", "remote"]) {
       await expect(widget(carl, "application/dialog/message")).toContainText("Ann's title");
       await widget(carl, "application/dialog/choice-theirs").click();
       await expect(widget(carl, TITLE)).toHaveValue("Ann's title");
+      // The dialog gives the focus back when it is gone. Before that, the field would lose it, and save the text
+      await expect(widget(carl, "application/dialog")).toHaveCount(0);
 
       await widget(carl, TITLE).fill("Carl's title");
       await enter(page, TITLE, "Ann's second title");

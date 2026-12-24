@@ -13,3 +13,43 @@ msgstr "Sprache"
 #: bibliograph/plugins/preferences/Plugin.js
 msgid "General"
 msgstr "Allgemein"
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "Passwords and keys"
+msgstr "Passwörter und Schlüssel"
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "None of the active plugins needs a password or key of yours."
+msgstr "Keines der aktiven Plugins braucht ein Passwort oder einen Schlüssel von Ihnen."
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "Stored"
+msgstr "Gespeichert"
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "Not stored"
+msgstr "Nicht gespeichert"
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "Change …"
+msgstr "Ändern …"
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "There is a password or key for “%1”."
+msgstr "Für „%1“ ist ein Passwort oder Schlüssel gespeichert."
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "Keep it"
+msgstr "Behalten"
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "Delete it"
+msgstr "Löschen"
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "Replace it"
+msgstr "Ersetzen"
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "Password or key for “%1”:"
+msgstr "Passwort oder Schlüssel für „%1“:"

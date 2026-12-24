@@ -53,11 +53,15 @@ The ID is also the Python module `bibliograph_plugins.<id>` and the qooxdoo name
 
 **Permissions:** a route is for users who are logged in, unless it names another `Permission`. `VIEW`, `EDIT` and `MANAGE` need the path parameter `{library}` and are checked before the method runs. A library that the user may not see is answered with 404.
 
-**Context:** `self.context` gives access to `libraries`, `database` (`app.db`), `settings`, `secrets`, `access`, `emit()`, `services()`, `submit_job()`, `logger` and `on_stop()`.
+**Context:** `self.context` gives access to `libraries`, `database` (`app.db`), `settings`, `secrets`, `access`, `web()`, `directory`, `emit()`, `services()`, `submit_job()`, `logger` and `on_stop()`. `directory` is for files of the plugin, also for a `Database` of its own.
 
 **Events for the client:** subclasses of `LibraryEvent` reach everybody who can see the library. Subclasses of `ClientEvent` decide themselves who receives them. Other events stay on the server.
 
-**Secrets:** register a service with `context.secrets.register()`, then call `context.secrets.get()`. If the secret is missing, the client asks the user for it and repeats the request.
+**Secrets:** register a service with `context.secrets.register()`, then call `context.secrets.get()`. If the secret is missing, the client asks the user for it and repeats the request. If the service also works without a secret, use `find()`, which returns None. Secrets with the scope `INSTALLATION` appear in the window "Administration", those of the users in "Settings".
+
+**Settings for the installation:** return a `PluginSettings` from a method with `@provides(PluginSettings)`. It lists the fields with their labels in all languages, and administrators get a form for them under "Administration", "Plugins". No client code is necessary. With `check`, the form has a button that tries the settings.
+
+**Services on the web:** send requests only through `context.web(label, address)`. It limits time and size, asks busy services again, and raises errors with a message for the user that contain no address, because the address can contain a key. The methods block. In tests, `app.core.web.answer_with(function)` takes the place of the real services.
 
 ### Content of libraries
 
@@ -101,7 +105,7 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 
 **State:** a plugin lists the keys it owns in `static state`. Only actions change them, all changes of one action at once. Observers cannot change the state, so an update never starts another one. If one value follows from another, use `@computed` or `@loaded`.
 
-**Server calls:** `context.request("list_notes", { library })` calls the method `list_notes` of the server plugin. Never write URLs.
+**Server calls:** `context.request("list_notes", { library })` calls the method `list_notes` of the server plugin. Never write URLs. Routes of the core start with `core.`, for example `core.secrets`.
 
 **Other helpers of the context:** `waitForJob()`, `get()`, `call()`, `emit()`, `collect()`, `watch()`, `bind()`, `command()`, `dialogs`, `signal` and `onStop()`. Everything added through the context or an annotation disappears when the plugin stops.
 
@@ -114,7 +118,9 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 
 A plugin that requires `preferences` adds settings to the window with a contribution to `bibliograph.plugins.preferences.api.points.settings`: `{ id: "sample.compact", label, kind: "boolean", init: false }`. The state `values` of the same class contains what the user has changed; if a setting is missing there, its default applies. The action `set(values)` also stores values without a contribution, for example the width of a column. `sections` adds a tab with a widget of its own.
 
-Settings for the whole installation are stored on the server with `self.context.settings`.
+Settings for the whole installation are described on the server, see [Server](#server).
+
+The state `secrets` lists the services that need a password or key, and the action `changeSecret(service)` lets the user enter one.
 
 ### Waiting for jobs
 
