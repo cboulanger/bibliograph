@@ -115,3 +115,87 @@ def test_damaged_library_does_not_affect_others(tmp_path: Path) -> None:
     with pytest.raises(LibraryUnavailable):
         libraries.open("one")
     assert tables(libraries.open("two")) == {"a"}
+
+
+def keep(current: sqlite3.Connection, restored: sqlite3.Connection) -> None:
+    """Changes nothing."""
+
+
+def values(database: Database) -> list[str]:
+    with database.read() as connection:
+        return [row[0] for row in connection.execute("SELECT value FROM a ORDER BY value")]
+
+
+def test_replace_with_an_older_file(tmp_path: Path) -> None:
+    migrations = [FIRST]
+    database = Database(tmp_path / "x.db", lambda: migrations)
+    with database.write() as connection:
+        connection.execute("INSERT INTO a VALUES ('old')")
+    database.backup(tmp_path / "old.db")
+    migrations.append(OTHER)
+    with database.write() as connection:
+        connection.execute("UPDATE a SET value = 'new'")
+
+    def adjust(current: sqlite3.Connection, restored: sqlite3.Connection) -> None:
+        text = current.execute("SELECT value FROM a").fetchone()[0]
+        restored.execute("INSERT INTO a VALUES (?)", (f"after {text}",))
+
+    with database.read() as reader:  # Goes on with the content that it has seen before
+        assert reader.execute("SELECT value FROM a").fetchone()[0] == "new"
+        database.replace(tmp_path / "old.db", adjust)
+        assert reader.execute("SELECT value FROM a").fetchone()[0] == "new"
+    assert values(database) == ["after new", "old"]
+    assert tables(database) == {"a", "b"}
+    assert values(Database(tmp_path / "x.db", lambda: migrations)) == ["after new", "old"]
+    assert not list(tmp_path.glob("*.new*"))
+
+
+def test_replace_with_a_file_that_cannot_be_used(tmp_path: Path) -> None:
+    Database(tmp_path / "newer.db", lambda: [FIRST, SECOND]).migrate()
+    (tmp_path / "damaged.db").write_bytes(b"no database" * 1000)
+    database = Database(tmp_path / "x.db", lambda: [FIRST])
+    with database.write() as connection:
+        connection.execute("INSERT INTO a VALUES ('stays')")
+
+    def fail(current: sqlite3.Connection, restored: sqlite3.Connection) -> None:
+        raise ValueError
+
+    database.backup(tmp_path / "good.db")
+    for name in ("newer.db", "damaged.db", "missing.db"):
+        with pytest.raises(DatabaseError):
+            database.replace(tmp_path / name, keep)
+    with pytest.raises(ValueError):
+        database.replace(tmp_path / "good.db", fail)
+    assert values(database) == ["stays"]
+    assert not list(tmp_path.glob("x.db.new*"))
+
+
+def test_replace_while_others_write(tmp_path: Path) -> None:
+    database = Database(tmp_path / "x.db", lambda: [FIRST])
+    database.backup(tmp_path / "empty.db")
+    done = threading.Event()
+    errors: list[str] = []
+
+    def write() -> None:
+        while not done.is_set():
+            try:
+                with database.write() as connection:
+                    connection.execute("INSERT INTO a VALUES ('x')")
+                    connection.execute("INSERT INTO a VALUES ('y')")
+                found = values(database)
+                assert found.count("x") == found.count("y")
+            except (sqlite3.Error, DatabaseError, AssertionError) as error:
+                errors.append(repr(error))
+                return
+
+    threads = [threading.Thread(target=write) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    for _ in range(20):
+        database.replace(tmp_path / "empty.db", keep)
+    done.set()
+    for thread in threads:
+        thread.join()
+    assert not errors
+    with database.read() as connection:
+        assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"

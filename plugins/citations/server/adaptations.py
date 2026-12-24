@@ -6,6 +6,7 @@ the tests when you update the library, and remove what it has learned to do by i
 
 import threading
 from collections.abc import Callable
+from operator import attrgetter
 from typing import Any, Protocol
 
 from citeproc import model
@@ -26,6 +27,18 @@ class _Work(threading.local):
 
 
 _work = _Work()
+
+
+def _original(name: str) -> Any:
+    """A function of the library as it was before the first change.
+
+    The plugin is imported again when it is switched on again, but the library is not. Without this, each import would wrap
+    the functions of the one before.
+    """
+    originals: dict[str, Any] = vars(model).setdefault("bibliograph_originals", {})
+    if name not in originals:
+        originals[name] = attrgetter(name)(model)
+    return originals[name]
 
 
 def set_language(language: str) -> None:
@@ -58,7 +71,7 @@ def _noting[**P, T](original: Callable[P, T]) -> Callable[P, T]:
     return process
 
 
-_original_substitute = model.Substitute.render
+_original_substitute = _original("Substitute.render")
 
 
 def _substitute(element: Any, item: Any, context: Any = None, **kwargs: Any) -> Any:
@@ -79,7 +92,7 @@ def _substitute(element: Any, item: Any, context: Any = None, **kwargs: Any) -> 
     return text
 
 
-_original_initialize = model.Name.initialize
+_original_initialize = _original("Name.initialize")
 
 
 def _initialize(element: _Element, given: str, mark: str, context: Any) -> str:
@@ -93,7 +106,7 @@ def _initialize(element: _Element, given: str, mark: str, context: Any) -> str:
     return result
 
 
-_original_ordinal = model.to_ordinal
+_original_ordinal = _original("to_ordinal")
 
 
 def _ordinal(number: int, context: Any) -> str:
@@ -112,9 +125,9 @@ def _remembered[T](root: Any, kind: str, name: str, find: Callable[[], T]) -> T:
     return known[(kind, name)]
 
 
-_original_macro = model.CitationStylesElement.get_macro
-_original_calls = model.Text.calls_variable
-_original_year_suffix = model.Style.has_explicit_year_suffix_element
+_original_macro = _original("CitationStylesElement.get_macro")
+_original_calls = _original("Text.calls_variable")
+_original_year_suffix = _original("Style.has_explicit_year_suffix_element")
 
 
 def _macro(element: Any, name: str) -> Any:
@@ -135,7 +148,7 @@ def _has_year_suffix(root: Any, layout: Any) -> bool:
 model.CitationStylesElement.get_macro = _macro
 model.Text.calls_variable = _calls_variable
 model.Style.has_explicit_year_suffix_element = _has_year_suffix
-model.Text._variable = _noting(model.Text._variable)
+model.Text._variable = _noting(_original("Text._variable"))
 model.Substitute.render = _substitute
 model.Name.initialize = _initialize
 model.to_ordinal = _ordinal

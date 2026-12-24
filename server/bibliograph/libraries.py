@@ -115,6 +115,20 @@ class Libraries:
             raise LibraryUnavailable("This library cannot be opened at the moment") from error
         return database
 
+    def replace(
+        self, library_id: str, source: Path, adjust: Callable[[sqlite3.Connection, sqlite3.Connection], None]
+    ) -> None:
+        """Take over the content of another file, see `Database.replace`. Let every `RestoreStep` adjust it.
+
+        Raises:
+            InvalidRequest: If the other file cannot be used. The library stays as it was
+        """
+        try:
+            self.open(library_id).replace(source, adjust)
+        except DatabaseError as error:
+            logger.exception("Library '%s' cannot be replaced", library_id)
+            raise InvalidRequest("This older content cannot be used. The library has not changed") from error
+
     def delete(self, library_id: str) -> None:
         """Delete a library and its file."""
         with self._database.write() as connection:
