@@ -1,5 +1,7 @@
 /**
  * The folders as a tree below "All items". Items and folders can be dropped on a folder.
+ *
+ * Changes of other users replace the nodes. While a mouse button is pressed, they wait, because a drag needs its nodes.
  */
 @qx.decorator.Class({
   name: "bibliograph.plugins.folders.Tree",
@@ -15,6 +17,15 @@ class Tree extends qx.ui.tree.Tree {
   /** @type {string} */
   #shown = "";
 
+  /** Whether a mouse button or finger is down, so that a drag can be running */
+  #pressed = false;
+
+  /** @type {Parameters<Tree["showFolders"]>|null} what to show after that */
+  #waiting = null;
+
+  /** @type {string[]} */
+  #listeners = [];
+
   constructor() {
     super();
     this.set({ decorator: null, selectionMode: "single", openMode: "none" });
@@ -24,6 +35,31 @@ class Tree extends qx.ui.tree.Tree {
         this.fireDataEvent("select", node.getModel());
       }
     });
+    const root = qx.core.Init.getApplication().getRoot();
+    this.#listeners = [
+      root.addListener("pointerdown", () => (this.#pressed = true), this, true),
+      // The drop comes after these events
+      ...["pointerup", "pointercancel"].map(type => root.addListener(type, () => window.setTimeout(() => this.#release()), this, true))
+    ];
+  }
+
+  /**
+   * Removes the listeners of the whole application
+   */
+  destruct() {
+    this.#waiting = null;
+    const root = qx.core.Init.getApplication().getRoot();
+    this.#listeners.forEach(id => root.removeListenerById(id));
+  }
+
+  /**
+   * Shows what has waited for the end of a drag
+   */
+  #release() {
+    this.#pressed = false;
+    if (this.#waiting) {
+      this.showFolders(...this.#waiting);
+    }
   }
 
   /**
@@ -35,6 +71,11 @@ class Tree extends qx.ui.tree.Tree {
    */
   showFolders(folders, selected, label) {
     const shown = JSON.stringify([folders, label]);
+    if (this.#pressed && shown !== this.#shown) {
+      this.#waiting = [folders, selected, label];
+      return;
+    }
+    this.#waiting = null;
     if (shown !== this.#shown) {
       this.#shown = shown;
       this.#build(folders, label);

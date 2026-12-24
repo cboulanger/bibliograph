@@ -30,15 +30,33 @@ async function addFolder(page, name) {
 }
 
 /**
+ * Creates a folder without the user interface, and waits until the application knows it
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} library
+ * @param {string} name
+ * @returns {Promise<void>}
+ */
+async function addFolderElsewhere(page, library, name) {
+  const response = await page.request.post(`/api/v1/plugins/folders/libraries/${library}/folders`, { data: [{ name }] });
+  expect(response.status()).toBe(200);
+  await page.waitForFunction(expected => {
+    const { folders } = window.bibliograph.plugins.folders.api.state;
+    return window.qx.core.Init.getApplication().getManager().store.get(folders)?.some(folder => folder.name === expected);
+  }, name);
+}
+
+/**
  * Drags with the mouse, in steps that qooxdoo notices. It starts in the middle, because the border of
  * a table column changes the width of the column.
  *
  * @param {import("@playwright/test").Page} page
  * @param {import("@playwright/test").Locator} source
  * @param {import("@playwright/test").Locator} target
+ * @param {() => Promise<void>} [beforeDrop] what happens before the button is released
  * @returns {Promise<void>}
  */
-async function drag(page, source, target) {
+async function drag(page, source, target, beforeDrop) {
   let from = null;
   let to = null;
   // The table can be drawing its rows again at this moment
@@ -50,6 +68,7 @@ async function drag(page, source, target) {
   await page.mouse.down();
   await page.mouse.move(from.x + from.width / 2 + 20, from.y + from.height / 2 + 5, { steps: 5 });
   await page.mouse.move(to.x + 10, to.y + to.height / 2, { steps: 10 });
+  await beforeDrop?.();
   await page.mouse.up();
 }
 
@@ -83,8 +102,9 @@ for (const library of ["books", "remote"]) {
     await folder(page, "Beta").click();
     await expect(item).toBeVisible();
 
-    // Move, rename and delete folders
-    await drag(page, folder(page, "Beta"), folder(page, "Alpha"));
+    // Move, rename and delete folders. While the folder is dragged, somebody else adds another one
+    await drag(page, folder(page, "Beta"), folder(page, "Alpha"), () => addFolderElsewhere(page, library, "Other"));
+    await expect(folder(page, "Other")).toBeVisible();
     await expect
       .poll(async () => {
         const folders = await (await page.request.get(`/api/v1/plugins/folders/libraries/${library}/folders`)).json();

@@ -76,3 +76,7 @@ Phase 5 of the [modernization spec](https://github.com/cboulanger/bibliograph/is
 - **Attachments are only listed,** with a link if they have an address that starts with `http`. There is no storage for files yet.
 - **Exports contain the notes** as plain text: `N1` in RIS, `annote` in BibTeX, and a column `note` in CSV. BibTeX and CSV files give them back as one note for each item. `N1` in RIS files goes to the field `extra` as before, because it has all kinds of remarks there.
 - **The search index contains the text of a note** and not its tags.
+
+## Found on the way
+
+- **The tree of folders waits while a mouse button is pressed.** Changes of other users replaced its nodes, so a folder that was being dragged at that moment was not moved. The changes appear when the button is released. Widgets that can be dragged or dropped on should not be replaced during a drag.
