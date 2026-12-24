@@ -4,6 +4,6 @@ One directory per feature, see [Plugin development](../docs/development/plugin-d
 
 | Plugin | Content |
 | --- | --- |
-| `references` | Required. Storage of items for all kinds of libraries, Zotero's types and fields |
-| `folders` | Required. Folders of a library |
+| `references` | Required. Storage of items for all kinds of libraries, Zotero's types and fields, table and editor |
+| `folders` | Required. Folders of a library, with the tree in the sidebar |
 | `sample` | Example |

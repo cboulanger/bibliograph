@@ -66,9 +66,11 @@ class Context extends bibliograph.runtime.Context {
    * @param {string} [options.shortcut] for example `Ctrl+S`
    * @param {"view"|"edit"|"manage"} [options.right] right to the open library that the user needs
    * @param {boolean} [options.admin] whether the user has to be an administrator
+   * @param {{keys: bibliograph.runtime.Declaration[], test: (values: Record<string, unknown>) => boolean}} [options.when]
+   *   further condition: receives the values of the state keys whenever one of them changes
    * @returns {qx.ui.command.Command}
    */
-  command({ execute, label, icon, shortcut, right, admin }) {
+  command({ execute, label, icon, shortcut, right, admin, when }) {
     const command = new qx.ui.command.Command(shortcut);
     command.set({ label: label ?? null, icon: icon ?? null });
     command.addListener("execute", async () => {
@@ -84,11 +86,21 @@ class Context extends bibliograph.runtime.Context {
 
     const { state } = bibliograph.api;
     const rights = ["view", "edit", "manage"];
-    const update = values =>
-      command.setEnabled((!admin || Boolean(values.user?.is_admin)) && (!right || rights.indexOf(values.right) >= rights.indexOf(right)));
-    this.onStop(
-      this.#application.getStore().observe({ label: `${this.id} command`, from: [state.user, state.right], run: update })
-    );
+    let [allowed, possible] = [false, !when];
+    const update = () => command.setEnabled(allowed && possible);
+    const observe = (from, run) => this.onStop(this.#application.getStore().observe({ label: `${this.id} command`, from, run }));
+    observe([state.user, state.right], values => {
+      allowed =
+        (!admin || Boolean(values.user?.is_admin)) && (!right || rights.indexOf(values.right) >= rights.indexOf(right));
+      update();
+    });
+    if (when) {
+      when.keys.forEach(key => this.check(key));
+      observe(when.keys, values => {
+        possible = Boolean(when.test(values));
+        update();
+      });
+    }
     this.onStop(() => command.dispose());
     return command;
   }

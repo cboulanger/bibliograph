@@ -1,0 +1,35 @@
+#: bibliograph/plugins/folders/Plugin.js
+msgid "New folder"
+msgstr "Neuer Ordner"
+
+#: bibliograph/plugins/folders/Plugin.js
+msgid "Rename"
+msgstr "Umbenennen"
+
+#: bibliograph/plugins/folders/Plugin.js
+msgid "Delete"
+msgstr "Löschen"
+
+#: bibliograph/plugins/folders/Plugin.js
+msgid "Remove from folder"
+msgstr "Aus Ordner entfernen"
+
+#: bibliograph/plugins/folders/Plugin.js
+msgid "All items"
+msgstr "Alle Einträge"
+
+#: bibliograph/plugins/folders/Plugin.js
+msgid "Name of the new folder"
+msgstr "Name des neuen Ordners"
+
+#: bibliograph/plugins/folders/Plugin.js
+msgid "New name of the folder"
+msgstr "Neuer Name des Ordners"
+
+#: bibliograph/plugins/folders/Plugin.js
+msgid "Delete the folder “%1” and those in it? The items stay in the library."
+msgstr "Den Ordner „%1“ und die darin enthaltenen löschen? Die Einträge bleiben in der Bibliothek."
+
+#: bibliograph/plugins/folders/Plugin.js
+msgid "This folder does not exist any more"
+msgstr "Diesen Ordner gibt es nicht mehr"

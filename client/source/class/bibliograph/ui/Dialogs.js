@@ -41,12 +41,24 @@ class Dialogs {
    * Asks for a text.
    *
    * @param {string} message
-   * @param {{caption?: string, password?: boolean, helpUrl?: string}} [options] `password` hides what is entered,
-   *   `helpUrl` is the address of a page with more information
+   * @param {{caption?: string, value?: string, password?: boolean, helpUrl?: string}} [options] `value` is the initial
+   *   text, `password` hides what is entered, `helpUrl` is the address of a page with more information
    * @returns {Promise<string|null>} null if the user has canceled
    */
-  prompt(message, { caption, password = false, helpUrl } = {}) {
-    return this.#open({ message, caption, helpUrl, cancelable: true, input: password ? "password" : "text" });
+  prompt(message, { caption, value, password = false, helpUrl } = {}) {
+    return this.#open({ message, caption, value, helpUrl, cancelable: true, input: password ? "password" : "text" });
+  }
+
+  /**
+   * Lets the user choose between a few answers.
+   *
+   * @param {string} message
+   * @param {Array<{id: string, label: string}>} choices one button for each, the last one has the focus
+   * @param {string} [caption]
+   * @returns {Promise<string>} ID of the answer. The user has to give one
+   */
+  choose(message, choices, caption) {
+    return this.#open({ message, caption, choices });
   }
 
   /**

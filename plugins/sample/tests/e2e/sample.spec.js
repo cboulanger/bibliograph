@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, switchPlugin, widget } from "../../../../tests/e2e/helpers.js";
+import { login, openPage, switchPlugin, widget } from "../../../../tests/e2e/helpers.js";
 
 const ADD = "application/toolbar/sample-add";
 const LIST = "application/workspace/sample/list";
@@ -20,6 +20,8 @@ test("the plugin and its extension work, for all users who see the library", asy
   await login(other, "bob");
   await expect(widget(other, COUNTER)).toHaveText(/: 0$/);
 
+  await openPage(page, "sample");
+  await openPage(other, "sample");
   await widget(page, ADD).click();
   await widget(page, "application/dialog/input").fill("Hello");
   await widget(page, "application/dialog/ok").click();
@@ -55,6 +57,8 @@ test("switching off removes everything from open windows, and switching on bring
 }) => {
   await login(page, "ann");
   await expect(widget(page, COUNTER)).toBeVisible();
+  await openPage(page, "sample");
+  await expect(widget(page, LIST)).toBeVisible();
 
   await switchPlugin(playwright, baseURL, "sample", false);
   for (const id of [ADD, LIST, COUNTER]) {
@@ -63,6 +67,8 @@ test("switching off removes everything from open windows, and switching on bring
   await expect(widget(page, "application/user-name")).toHaveText("Ann");
 
   await switchPlugin(playwright, baseURL, "sample", true);
+  await expect(widget(page, COUNTER)).toBeVisible();
+  await openPage(page, "sample");
   await expect(widget(page, LIST)).toContainText("Hello (Ann)");
   await expect(widget(page, COUNTER)).toHaveText(/: 1$/);
 });

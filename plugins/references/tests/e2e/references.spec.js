@@ -1,0 +1,195 @@
+import { expect, test } from "@playwright/test";
+import { login, openLibrary, widget } from "../../../../tests/e2e/helpers.js";
+
+const EDITOR = "application/workspace/references/editor";
+const TITLE = `${EDITOR}/field-title`;
+const DATE = `${EDITOR}/field-date`;
+
+/**
+ * Messages of the browser that are no errors of the application: qooxdoo listens to "unload", and asking for an
+ * item that somebody else has just deleted is answered with 404
+ */
+const EXPECTED = ["Permissions policy violation: unload", "Failed to load resource: the server responded with a status of 404"];
+
+/** @type {string[]} */
+let errors;
+
+/**
+ * Logs in and opens a library
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} user
+ * @param {string} library
+ * @returns {Promise<void>}
+ */
+async function open(page, user, library) {
+  page.on("pageerror", error => errors.push(String(error)));
+  page.on("console", message => {
+    if (message.type() === "error" && !EXPECTED.some(start => message.text().startsWith(start))) {
+      errors.push(message.text());
+    }
+  });
+  await login(page, user);
+  await openLibrary(page, library);
+}
+
+/**
+ * The row of an item in the table
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} title
+ * @returns {import("@playwright/test").Locator}
+ */
+function row(page, title) {
+  return widget(page, "application/workspace/references/table").getByText(title, { exact: true });
+}
+
+/**
+ * Creates a book with the usual clicks
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} title
+ * @returns {Promise<void>}
+ */
+async function addBook(page, title) {
+  await expect(widget(page, "application/toolbar/references-add")).not.toHaveAttribute("aria-disabled", "true");
+  await widget(page, "application/toolbar/references-add").click();
+  await widget(page, "application/toolbar/references-add/book").click();
+  await expect(widget(page, TITLE)).toHaveValue("");
+  await enter(page, TITLE, title);
+  await expect(row(page, title)).toBeVisible();
+}
+
+/**
+ * Fills in a field and leaves it, which saves the change
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} id
+ * @param {string} text
+ * @returns {Promise<void>}
+ */
+async function enter(page, id, text) {
+  await widget(page, id).fill(text);
+  await widget(page, id).press("Tab");
+}
+
+test.beforeEach(() => {
+  errors = [];
+});
+
+for (const library of ["books", "remote"]) {
+  test.describe(library, () => {
+    test("create, change and delete an item", async ({ page }) => {
+      await open(page, "ann", library);
+      await addBook(page, "First title");
+      await widget(page, `${EDITOR}/creators/add-person`).click();
+      await enter(page, `${EDITOR}/creators/family-0`, "Smith");
+      await enter(page, `${EDITOR}/creators/given-0`, "Jane");
+      await enter(page, DATE, "May 1999");
+      await expect(row(page, "Smith, Jane")).toBeVisible();
+      await expect(row(page, "1999")).toBeVisible();
+
+      await page.reload();
+      await openLibrary(page, library);
+      await row(page, "First title").click();
+      await expect(widget(page, TITLE)).toHaveValue("First title");
+      await expect(widget(page, `${EDITOR}/creators/given-0`)).toHaveValue("Jane");
+      await expect(widget(page, DATE)).toHaveValue("May 1999");
+
+      await widget(page, "application/toolbar/references-delete").click();
+      await widget(page, "application/dialog/ok").click();
+      await expect(row(page, "First title")).toHaveCount(0);
+      await expect(widget(page, TITLE)).toBeHidden();
+      expect(errors).toEqual([]);
+    });
+
+    test("two users edit the same item", async ({ page, browser }) => {
+      await open(page, "ann", library);
+      const carl = await (await browser.newContext()).newPage();
+      await open(carl, "carl", library);
+      await addBook(page, "Shared");
+      await row(carl, "Shared").click();
+      await expect(widget(carl, TITLE)).toHaveValue("Shared");
+
+      // Changes of others appear in the open form
+      await enter(carl, DATE, "2001");
+      await expect(widget(page, DATE)).toHaveValue("2001");
+
+      // Both are changing the title. The text that Carl is typing stays
+      await widget(carl, TITLE).fill("Carl's title");
+      await enter(page, TITLE, "Ann's title");
+      await enter(page, `${EDITOR}/field-place`.replace("place", library === "books" ? "place" : "remoteField"), "x");
+      await expect(row(carl, "Ann's title")).toBeVisible();
+      await expect(widget(carl, TITLE)).toHaveValue("Carl's title");
+      await widget(carl, TITLE).press("Tab");
+      await expect(widget(carl, "application/dialog/message")).toContainText("Ann's title");
+      await widget(carl, "application/dialog/choice-theirs").click();
+      await expect(widget(carl, TITLE)).toHaveValue("Ann's title");
+
+      await widget(carl, TITLE).fill("Carl's title");
+      await enter(page, TITLE, "Ann's second title");
+      await expect(row(carl, "Ann's second title")).toBeVisible();
+      await widget(carl, TITLE).press("Tab");
+      await widget(carl, "application/dialog/choice-mine").click();
+      for (const each of [page, carl]) {
+        await expect(widget(each, TITLE)).toHaveValue("Carl's title");
+        await expect(row(each, "Carl's title")).toBeVisible();
+      }
+
+      await widget(carl, "application/toolbar/references-delete").click();
+      await widget(carl, "application/dialog/ok").click();
+      await expect(widget(page, TITLE)).toBeHidden();
+      await carl.context().close();
+      expect(errors).toEqual([]);
+    });
+  });
+}
+
+test("a change in the other system conflicts with ours", async ({ page }) => {
+  await open(page, "ann", "remote");
+  await addBook(page, "Before");
+  const url = "/api/v1/plugins/simulated_remote/libraries/remote/items";
+  const items = await (await page.request.get(url)).json();
+  const item = items.find(({ content }) => content.fields.title === "Before");
+  const content = { ...item.content, fields: { title: "Changed there", date: "1950" } };
+  expect((await page.request.post(`${url}/${item.key}`, { data: content })).status()).toBe(204);
+
+  await enter(page, TITLE, "Changed here");
+  await expect(widget(page, "application/dialog/message")).toContainText("Changed there");
+  await widget(page, "application/dialog/choice-mine").click();
+  await expect(widget(page, DATE)).toHaveValue("1950");
+  await expect(row(page, "Changed here")).toBeVisible();
+});
+
+test("the type can be changed, and text stays if it cannot be saved", async ({ page }) => {
+  await open(page, "ann", "remote");
+  await addBook(page, "Convert me");
+  await enter(page, `${EDITOR}/field-publisher`, "Reclam");
+  await widget(page, `${EDITOR}/type`).click();
+  await page.getByText("Article", { exact: true }).last().click();
+  await expect(widget(page, "application/dialog/message")).toContainText("Publisher");
+  await widget(page, "application/dialog/ok").click();
+  await expect(widget(page, `${EDITOR}/field-publicationTitle`)).toBeVisible();
+  await expect(widget(page, TITLE)).toHaveValue("Convert me");
+
+  await enter(page, TITLE, "refuse this");
+  await expect(widget(page, `${EDITOR}/message`)).toContainText("Not this title");
+  await expect(widget(page, TITLE)).toHaveValue("refuse this");
+  await enter(page, TITLE, "Accept this");
+  await expect(row(page, "Accept this")).toBeVisible();
+  await expect(widget(page, `${EDITOR}/message`)).toBeHidden();
+});
+
+test("viewers cannot change anything", async ({ page }) => {
+  await open(page, "ann", "books");
+  await addBook(page, "Read only");
+  await page.context().clearCookies();
+  await open(page, "bob", "books");
+  await row(page, "Read only").click();
+  await expect(widget(page, TITLE)).toHaveValue("Read only");
+  const enabled = await page.evaluate(
+    ids => ids.map(id => window.qx.core.Id.getQxObject(id).getEnabled()),
+    [TITLE, "application/toolbar/references-add", "application/toolbar/references-delete", "application/sidebar/folders/add"]
+  );
+  expect(enabled).toEqual([false, false, false, false]);
+});

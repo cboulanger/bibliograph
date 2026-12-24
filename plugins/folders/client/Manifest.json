@@ -1,0 +1,20 @@
+{
+  "$schema": "https://qooxdoo.org/schema/Manifest-2-0-0.json",
+  "info": {
+    "name": "bibliograph.plugins.folders",
+    "summary": "Client of the plugin folders",
+    "description": "The folders of a library as a tree",
+    "license": "MIT",
+    "authors": [],
+    "version": "1.0.0"
+  },
+  "provides": {
+    "namespace": "bibliograph.plugins.folders",
+    "encoding": "utf-8",
+    "class": "source/class",
+    "translation": "source/translation"
+  },
+  "requires": {
+    "@qooxdoo/framework": "^8.0.0-beta.3"
+  }
+}

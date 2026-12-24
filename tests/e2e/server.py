@@ -1,7 +1,8 @@
 """Starts the server for the end-to-end tests, with an empty data directory and some users.
 
-All users have the password that `helpers.js` uses. Ann can edit the library "Books" and see "Old books", Bob can see
-"Books", and the administrator can reach no library.
+All users have the password that `helpers.js` uses. Ann and Carl can edit "Books" and "Remote books", which belongs to the
+simulated system in `tests/plugins`. Bob can see these, Ann can also see "Old books", and the administrator can reach no
+library.
 """
 
 import os
@@ -22,18 +23,29 @@ PASSWORD = "correct horse"
 def main() -> None:
     """Prepare the data and run until the process is stopped."""
     with tempfile.TemporaryDirectory() as directory:
-        settings = replace(Settings.from_environment(), data_dir=Path(directory), admin_password=PASSWORD)
+        settings = Settings.from_environment()
+        settings = replace(
+            settings,
+            data_dir=Path(directory),
+            admin_password=PASSWORD,
+            plugin_dirs=(*settings.plugin_dirs, Path(__file__).parents[1] / "plugins"),
+            enabled_plugins=settings.enabled_plugins | {"simulated_remote"},
+        )
         core = Core(settings, lambda router: lambda: None)
         core.database.migrate()
         access = core.access
         access.add_user("admin", PASSWORD, "Admin", is_admin=True)
         ann = access.add_user("ann", PASSWORD, "Ann")
         bob = access.add_user("bob", PASSWORD, "Bob")
+        carl = access.add_user("carl", PASSWORD, "Carl")
         project = access.add_project("Project")
         access.set_member(project.id, ann.id, Right.EDIT)
+        access.set_member(project.id, carl.id, Right.EDIT)
         access.set_member(project.id, bob.id, Right.VIEW)
         core.libraries.add("books", "Books")
         access.set_library(project.id, "books")
+        core.libraries.add("remote", "Remote books", kind="remote")
+        access.set_library(project.id, "remote")
         old_project = access.add_project("Old project")
         access.set_member(old_project.id, ann.id, Right.VIEW)
         core.libraries.add("old", "Old books")

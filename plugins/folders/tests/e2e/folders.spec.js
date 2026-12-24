@@ -1,0 +1,104 @@
+import { expect, test } from "@playwright/test";
+import { login, openLibrary, widget } from "../../../../tests/e2e/helpers.js";
+
+const PANEL = "application/sidebar/folders";
+const TREE = `${PANEL}/tree`;
+
+/**
+ * The name of a folder in the tree
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} name
+ * @returns {import("@playwright/test").Locator}
+ */
+function folder(page, name) {
+  return widget(page, TREE).getByText(name, { exact: true });
+}
+
+/**
+ * Creates a folder in the open one
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} name
+ * @returns {Promise<void>}
+ */
+async function addFolder(page, name) {
+  await widget(page, `${PANEL}/add`).click();
+  await widget(page, "application/dialog/input").fill(name);
+  await widget(page, "application/dialog/ok").click();
+  await expect(folder(page, name)).toBeVisible();
+}
+
+/**
+ * Drags with the mouse, in steps that qooxdoo notices. It starts in the middle, because the border of
+ * a table column changes the width of the column.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {import("@playwright/test").Locator} source
+ * @param {import("@playwright/test").Locator} target
+ * @returns {Promise<void>}
+ */
+async function drag(page, source, target) {
+  const [from, to] = [await source.boundingBox(), await target.boundingBox()];
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2 + 20, from.y + from.height / 2 + 5, { steps: 5 });
+  await page.mouse.move(to.x + 10, to.y + to.height / 2, { steps: 10 });
+  await page.mouse.up();
+}
+
+for (const library of ["books", "remote"]) {
+  test(`folders in ${library}`, async ({ page }) => {
+    /** @type {string[]} */
+    const errors = [];
+    page.on("pageerror", error => errors.push(String(error)));
+    await login(page, "ann");
+    await openLibrary(page, library);
+    await addFolder(page, "Alpha");
+    await addFolder(page, "Beta");
+
+    // A new item belongs to the open folder
+    await folder(page, "Alpha").click();
+    await widget(page, "application/toolbar/references-add").click();
+    await widget(page, "application/toolbar/references-add/book").click();
+    const title = widget(page, "application/workspace/references/editor/field-title");
+    await title.fill("In a folder");
+    await title.press("Tab");
+    const item = widget(page, "application/workspace/references/table").getByText("In a folder", { exact: true });
+    await expect(item).toBeVisible();
+    await folder(page, "Beta").click();
+    await expect(item).toHaveCount(0);
+
+    // Drag it to another folder
+    await folder(page, "Alpha").click();
+    await expect(item).toBeVisible();
+    await drag(page, item, folder(page, "Beta"));
+    await expect(item).toHaveCount(0);
+    await folder(page, "Beta").click();
+    await expect(item).toBeVisible();
+
+    // Move, rename and delete folders
+    await drag(page, folder(page, "Beta"), folder(page, "Alpha"));
+    await expect
+      .poll(async () => {
+        const folders = await (await page.request.get(`/api/v1/plugins/folders/libraries/${library}/folders`)).json();
+        return folders.find(({ name }) => name === "Beta").parent === folders.find(({ name }) => name === "Alpha").key;
+      })
+      .toBe(true);
+    await expect(folder(page, "Beta")).toBeVisible();
+    await widget(page, `${PANEL}/rename`).click();
+    await widget(page, "application/dialog/input").fill("Gamma");
+    await widget(page, "application/dialog/ok").click();
+    await expect(folder(page, "Gamma")).toBeVisible();
+
+    await item.click();
+    await widget(page, "application/toolbar/folders-remove-items").click();
+    await expect(item).toHaveCount(0);
+    await folder(page, "Alpha").click();
+    await widget(page, `${PANEL}/delete`).click();
+    await widget(page, "application/dialog/ok").click();
+    await expect(folder(page, "Gamma")).toHaveCount(0);
+    await expect(item).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
