@@ -14,4 +14,4 @@ Windows have a button "open in new window". The mixin `qx.ui.window.MDetachable`
 
 ## Limits
 
-Tested in Chromium only. The limits of native windows are in the [documentation of the fork](https://github.com/cboulanger/qooxdoo/blob/integration/docs/desktop/widget/nativewindow.md).
+Tested in Chromium and Firefox, not in Safari. In Firefox, qooxdoo passes no keys such as arrows and Escape to listeners for `keypress`, in any window. Styles that browser extensions add to the page are not copied to the other browser window. The limits of native windows are in the [documentation of the fork](https://github.com/cboulanger/qooxdoo/blob/integration/docs/desktop/widget/nativewindow.md).
