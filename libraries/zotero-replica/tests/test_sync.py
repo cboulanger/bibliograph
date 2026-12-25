@@ -256,6 +256,27 @@ def test_folders_never_need_a_decision(app: App, zotero: FakeZotero) -> None:
     assert {each["name"] for each in library.objects["collections"].values()} == {"Theirs", "Needed"}
 
 
+@pytest.mark.parametrize("deleted_there", [False, True])
+def test_a_deleted_folder_does_not_come_back_with_an_item(app: App, zotero: FakeZotero, deleted_there: bool) -> None:
+    library = zotero.library
+    folder = library.put("collections", {"name": "Folder", "parentCollection": False})
+    key = library.put("items", {**book("Book"), "collections": [folder]})
+    app.sync()
+    app.replica.delete(Kind.COLLECTION, folder)
+    library.change(key, {"title": "Changed in Zotero"})
+
+    def delete(method: str, path: str) -> None:
+        # After the item was fetched with the folder
+        if deleted_there and method == "GET" and path.endswith("/deleted") and folder in library.objects["collections"]:
+            library.delete("collections", folder)
+
+    zotero.before = delete
+    app.sync()
+    app.sync()
+    same(app, library)
+    assert app.item(key).data["collections"] == []
+
+
 def test_somebody_writes_at_the_same_time(app: App, zotero: FakeZotero) -> None:
     library = zotero.library
     library.put("items", book("First"))

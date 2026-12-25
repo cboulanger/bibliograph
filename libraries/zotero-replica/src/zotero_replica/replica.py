@@ -472,7 +472,7 @@ class Writer:
         data = {**merged.data, **{name: remote[name] for name in merged.conflicts if name in remote}}
         self._store(old.kind, old.key, version, data, remote, synced=not differences(data, remote))
 
-    def apply_deletions(self, kind: Kind, keys: Iterable[str]) -> None:
+    def apply_deletions(self, kind: Kind, keys: Sequence[str]) -> None:
         """Delete what was deleted in Zotero, unless there are local changes."""
         known = self.get_many(kind, keys)
         for key, stored in known.items():
@@ -487,6 +487,7 @@ class Writer:
             else:
                 for each in tree.values():
                     self._store(kind, each.key, 0, each.data, None, synced=False)
+        self._forget_members(kind, keys)
         gone = [(kind, key) for key in keys]
         self._connection.executemany("UPDATE deleted SET pending = 0 WHERE kind = ? AND key = ?", gone)
 
@@ -526,6 +527,7 @@ class Writer:
         self._connection.executemany(
             "UPDATE deleted SET pending = 0 WHERE kind = ? AND key = ?", [(kind, key) for key in keys]
         )
+        self._forget_members(kind, keys)
 
     def put_settings(self, settings: Mapping[str, Json]) -> None:
         """Take over settings from Zotero."""
@@ -634,6 +636,16 @@ class Writer:
         if kind is Kind.COLLECTION:
             self._leave(gone)
         return gone
+
+    def _forget_members(self, kind: Kind, keys: Sequence[str]) -> None:
+        """Take items out of collections that Zotero does not have any more.
+
+        This is necessary although they were taken out when the collection was deleted here: somebody can have changed
+        such an item in Zotero before the deletion arrived there, and then it was fetched with the collection.
+        """
+        if kind is Kind.COLLECTION:
+            present = self.get_many(kind, keys)
+            self._leave([key for key in keys if key not in present])
 
     def _leave(self, collections: Sequence[str]) -> None:
         """Take all items out of collections that are gone. Zotero does the same, so this is not a change."""
