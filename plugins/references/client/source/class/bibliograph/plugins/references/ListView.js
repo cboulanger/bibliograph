@@ -57,7 +57,7 @@ class ListView extends qx.ui.container.Composite {
     add("menu", new MenuButton(more, "icon/16/actions/system-run.png", new qx.ui.menu.Menu()), more);
     add("reload", new Button(reload, "icon/16/actions/view-refresh.png"), reload);
     const status = this.#createLine("status", "number", "problem");
-    status.getQxObject("problem").setTextColor("red");
+    status.getQxObject("problem").setTextColor("invalid");
     toolbar.add(status, { flex: 1 });
     toolbar.addOwnedQxObject(status, "status");
     return toolbar;

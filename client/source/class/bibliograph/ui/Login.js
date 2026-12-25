@@ -47,13 +47,13 @@ class Login extends qx.ui.container.Composite {
   /** @returns {qx.ui.basic.Label} */
   @qx.decorator.Object()
   message() {
-    return new qx.ui.basic.Label().set({ rich: true, textColor: "red", visibility: "excluded" });
+    return new qx.ui.basic.Label().set({ rich: true, textColor: "invalid", visibility: "excluded" });
   }
 
   /** @returns {qx.ui.form.Button} */
   @qx.decorator.Object()
   submit() {
-    const button = new qx.ui.form.Button(this.tr("Log in"));
+    const button = new qx.ui.form.Button(this.tr("Log in")).set({ appearance: "primary-button" });
     button.addListener("execute", () => {
       button.setEnabled(false);
       const [username, password] = ["username", "password"].map(id => this.getQxObject(id).getValue() ?? "");

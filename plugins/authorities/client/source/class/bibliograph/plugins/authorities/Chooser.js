@@ -252,7 +252,7 @@ class Chooser extends qx.ui.window.Window {
    */
   #report(text, isError = false) {
     if (!this.isDisposed()) {
-      this.getQxObject("message").set({ value: qx.bom.String.escape(String(text)), textColor: isError ? "red" : null });
+      this.getQxObject("message").set({ value: qx.bom.String.escape(String(text)), textColor: isError ? "invalid" : null });
     }
   }
 

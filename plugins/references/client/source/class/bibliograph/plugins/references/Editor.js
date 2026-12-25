@@ -146,7 +146,7 @@ class Editor extends qx.ui.container.Composite {
     this.getQxObject("message").set({
       value: qx.bom.String.escape(String(text)),
       visibility: text ? "visible" : "excluded",
-      textColor: isError ? "red" : null
+      textColor: isError ? "invalid" : null
     });
   }
 

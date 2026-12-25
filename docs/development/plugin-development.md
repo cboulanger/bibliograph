@@ -178,6 +178,14 @@ export default class Counter {
 
 A plugin can consist of extensions only. Then the client does not have to be compiled again when it is added.
 
+### Look
+
+The theme [Bootlace](../../themes/bootlace/README.md) has a light and a dark version, and users can switch while the application runs.
+
+- Use names for colors, for example `text-muted`, `invalid` for errors, `link`, `border` or `background-pane`. All names are in [ColorLight.js](../../themes/bootlace/source/class/qxl/bootlace/theme/ColorLight.js).
+- Give the main button of a form the appearance `primary-button`.
+- Use the icons of Bootstrap, for example `@BootstrapIcons/trash/16`, or the names in [Icon.js](../../themes/bootlace/source/class/qxl/bootlace/theme/Icon.js), such as `icon/16/actions/list-add.png`.
+
 ### Object IDs
 
 The interface is a tree of qooxdoo objects, and the object IDs follow what the user sees: the button "New" is in the toolbar of the list on the page "references", so it is `application/workspace/references/list/toolbar/add`.

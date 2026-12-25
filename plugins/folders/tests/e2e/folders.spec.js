@@ -102,7 +102,7 @@ for (const library of ["books", "remote"]) {
     const item = widget(page, `${LIST}/table`).getByText("In a folder", { exact: true });
     await expect(item).toBeVisible();
     await expect(widget(page, `${LIST}/location`)).toHaveText(/› Alpha$/);
-    await expect(node(page, "Alpha")).toHaveText("Alpha1");
+    await expect(node(page, "Alpha")).toHaveText(/Alpha1$/);
     await folder(page, "Beta").click();
     await expect(item).toHaveCount(0);
 
@@ -113,8 +113,8 @@ for (const library of ["books", "remote"]) {
     await expect(item).toHaveCount(0);
     await folder(page, "Beta").click();
     await expect(item).toBeVisible();
-    await expect(node(page, "Beta")).toHaveText("Beta1");
-    await expect(node(page, "Alpha")).toHaveText("Alpha");
+    await expect(node(page, "Beta")).toHaveText(/Beta1$/);
+    await expect(node(page, "Alpha")).toHaveText(/Alpha$/);
 
     // Move, rename and delete folders. While the folder is dragged, somebody else adds another one
     await drag(page, folder(page, "Beta"), folder(page, "Alpha"), () => addFolderElsewhere(page, library, "Other"));

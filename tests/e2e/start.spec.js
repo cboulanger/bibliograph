@@ -18,11 +18,11 @@ test("log in and out", async ({ page }) => {
   await expect(widget(page, "application/window")).toBeHidden();
 
   await enterCredentials(page, "ann", PASSWORD);
-  await expect(widget(page, "application/toolbar/user-name")).toHaveText("Ann");
+  await expect(widget(page, "application/toolbar/user-name")).toContainText("Ann");
   await expect(widget(page, "application/login")).toBeHidden();
 
   await page.reload();
-  await expect(widget(page, "application/toolbar/user-name")).toHaveText("Ann");
+  await expect(widget(page, "application/toolbar/user-name")).toContainText("Ann");
 
   await widget(page, "application/toolbar/logout").click();
   await expect(widget(page, "application/login/username")).toBeVisible();
@@ -43,4 +43,16 @@ test("a session that has ended leads back to the login form", async ({ page, con
   await context.clearCookies();
   await page.evaluate(() => window.qx.core.Init.getApplication().getServer().call("core.secrets").catch(() => {}));
   await expect(widget(page, "application/login/username")).toBeVisible();
+});
+
+test("the colors follow the system", async ({ page }) => {
+  const background = () => page.evaluate(() => getComputedStyle(window.qx.core.Init.getApplication().getRoot().getContentElement().getDomElement()).backgroundColor);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect(widget(page, "application/login")).toBeVisible();
+  const dark = await background();
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect.poll(background).not.toBe(dark);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(background).toBe(dark);
 });

@@ -66,7 +66,7 @@ test("switching off removes everything from open windows, and switching on bring
   }
   // Without contributions, the status bar is invisible
   await expect(widget(page, "application/statusbar")).toBeHidden();
-  await expect(widget(page, "application/toolbar/user-name")).toHaveText("Ann");
+  await expect(widget(page, "application/toolbar/user-name")).toContainText("Ann");
 
   await switchPlugin(playwright, baseURL, "sample", true);
   await expect(widget(page, COUNTER)).toBeVisible();

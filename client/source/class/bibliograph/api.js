@@ -64,8 +64,9 @@ class api {
    * - `login({username, password})`; without an argument, it reads the current session again
    * - `logout()`
    * - `openLibrary(id)`
+   * - `setColorScheme(choice)`: "light", "dark", or "system" to follow the operating system. The browser remembers it
    */
-  static actions = bibliograph.declare.actions("core", { login: {}, logout: {}, openLibrary: {} });
+  static actions = bibliograph.declare.actions("core", { login: {}, logout: {}, openLibrary: {}, setColorScheme: {} });
 
   /**
    * Events of the core.

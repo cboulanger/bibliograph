@@ -24,6 +24,7 @@ If the documentation does not match the code, or you learn something that is mis
 - `client/`: the qooxdoo application, a standard qooxdoo project with its own `package.json`, `Manifest.json` and `compile.json`
 - `client/qooxdoo/`: Git submodule with the [fork of qooxdoo](https://github.com/cboulanger/qooxdoo), pinned to a commit. Change it only in the fork
 - `server/`: the FastAPI application (`server/bibliograph`) and its tests (`server/tests`)
+- `themes/bootlace/`: the theme in a light and a dark version, a qooxdoo library that does not depend on Bibliograph, see its [README](themes/bootlace/README.md)
 - `plugins/<id>/`: one directory per feature, with `server/`, `client/` and `extensions/`
 - `tests/e2e/`: end-to-end tests of the core
 - `tests/plugins/`: plugins that exist only for tests, such as `simulated_remote`, a system like Zotero in memory
@@ -38,6 +39,7 @@ If the documentation does not match the code, or you learn something that is mis
 - **Table, editor and folders:** other plugins use them only through the state, actions and drag types in the class `api` of `references` and `folders`, see [Working with table, editor and folders](docs/development/plugin-development.md#working-with-table-editor-and-folders).
 - **ES6 classes:** write client classes as ES6 classes with the decorators of `qx.decorator`, see `client/qooxdoo/docs/core/es6_classes.md`. Mixins, interfaces and themes use `qx.Mixin.define` etc.
 - **Interface as a tree of qooxdoo objects:** write a class for each pane or window, and create its parts with `@qx.decorator.Object()`, so that the object IDs follow the hierarchy that the user sees, see [Object IDs](docs/development/plugin-development.md#object-ids). Where a function belongs: [Where things belong](docs/development/plugin-development.md#where-things-belong).
+- **Colors and icons:** use the names of the theme, never a value such as `red` or `#eee`, which is wrong in the light or the dark version. See [Look](docs/development/plugin-development.md#look).
 - **Object IDs:** interface parts that others may use have a qooxdoo object ID. Tests find widgets by ID, through `qx.core.Id.getQxObject("application/…")` or the attribute `data-qx-object-id`, never by text or CSS class.
 - **No object rest in client classes:** `const { a, ...rest } = b` compiles to a global variable, and two such files break each other.
 - **JSDoc:** every function has a JSDoc header with specific types, not `Object`.

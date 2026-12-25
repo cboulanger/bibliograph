@@ -47,6 +47,20 @@ async function addBook(page, title) {
 }
 
 /**
+ * Selects an item in the table. Other tests add items to the same library, so the row can move away before the click
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} title
+ * @returns {Promise<void>}
+ */
+async function select(page, title) {
+  await expect(async () => {
+    await row(page, title).click();
+    await expect(widget(page, TITLE)).toHaveValue(title, { timeout: 2000 });
+  }).toPass({ timeout: 15000 });
+}
+
+/**
  * Fills in a field and leaves it, which saves the change
  *
  * @param {import("@playwright/test").Page} page
@@ -92,8 +106,7 @@ for (const library of ["books", "remote"]) {
 
       await page.reload();
       await openLibrary(page, library);
-      await row(page, "First title").click();
-      await expect(widget(page, TITLE)).toHaveValue("First title");
+      await select(page, "First title");
       await expect(widget(page, `${EDITOR}/main/creators/given-0`)).toHaveValue("Jane");
       await expect(widget(page, DATE)).toHaveValue("May 1999");
 
@@ -108,8 +121,7 @@ for (const library of ["books", "remote"]) {
       const carl = await (await browser.newContext()).newPage();
       await open(carl, "carl", library);
       await addBook(page, "Shared");
-      await row(carl, "Shared").click();
-      await expect(widget(carl, TITLE)).toHaveValue("Shared");
+      await select(carl, "Shared");
 
       // Changes of others appear in the open form
       await enter(carl, DATE, "2001");
@@ -197,8 +209,7 @@ test("viewers cannot change anything", async ({ page }) => {
   await addBook(page, "Read only");
   await page.context().clearCookies();
   await open(page, "bob", "books");
-  await row(page, "Read only").click();
-  await expect(widget(page, TITLE)).toHaveValue("Read only");
+  await select(page, "Read only");
   const enabled = await page.evaluate(
     ids => ids.map(id => window.qx.core.Id.getQxObject(id).getEnabled()),
     [TITLE, `${LIST}/toolbar/add`, `${LIST}/toolbar/delete`, "application/sidebar/folders/toolbar/add"]
