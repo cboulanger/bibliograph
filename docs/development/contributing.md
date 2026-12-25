@@ -13,7 +13,7 @@ npx playwright install chromium                       # browser for the end-to-e
 
 ### qooxdoo
 
-The client uses the [fork of qooxdoo](https://github.com/cboulanger/qooxdoo), whose compiler supports [ES6 classes with decorators](https://github.com/cboulanger/qooxdoo/blob/branch_8_0_beta/docs/core/es6_classes.md). It is a Git submodule in `client/qooxdoo`, so the client is always built with the commit recorded in this repository. When that commit changes, for example after `git pull`, run:
+The client uses the [fork of qooxdoo](https://github.com/cboulanger/qooxdoo), whose compiler supports [ES6 classes with decorators](https://github.com/cboulanger/qooxdoo/blob/integration/docs/core/es6_classes.md). It is a Git submodule in `client/qooxdoo`, so the client is always built with the commit recorded in this repository. When that commit changes, for example after `git pull`, run:
 
 ```bash
 git submodule update --init
@@ -22,6 +22,23 @@ npm --prefix client run build:qooxdoo
 ```
 
 To use another commit, check it out in `client/qooxdoo`, run the last two commands, and commit `client/qooxdoo` together with `client/package-lock.json`.
+
+#### Branches of the fork
+
+Each change to qooxdoo stays separate, so that it can become a pull request of its own to the original, and all of them are tested together:
+
+| Branch | Content |
+| --- | --- |
+| `branch_8_0_beta` | A copy of the original's branch. Never commit or merge changes here; update it with "Sync fork" on GitHub |
+| `topic/<name>` | One change, started from `branch_8_0_beta`. |
+| `integration` | The original with all topics merged. Bibliograph uses commits of this branch only |
+
+- **New change:** start a `topic/` branch from `branch_8_0_beta` and open a pull request to `integration`. Merge it with a merge commit, never squashed, and keep the topic branch.
+- **Correction:** commit it to the topic branch, then merge that into `integration` again. Never merge `integration` or another topic into a topic branch.
+- **News from the original:** sync `branch_8_0_beta`, then merge it into `integration`.
+- **Pull request to the original:** GitHub cannot move a pull request to another repository. Open a new one from the topic branch to `qooxdoo/qooxdoo`.
+- **Tests:** a push to a `topic/` branch starts none. The pull request does, or start the workflow "Run tests" for the branch by hand.
+- Never force-push `integration`, because Bibliograph is pinned to its commits.
 
 ## Development
 

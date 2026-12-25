@@ -22,7 +22,7 @@ If the documentation does not match the code, or you learn something that is mis
 ## Directories
 
 - `client/`: the qooxdoo application, a standard qooxdoo project with its own `package.json`, `Manifest.json` and `compile.json`
-- `client/qooxdoo/`: Git submodule with the [fork of qooxdoo](https://github.com/cboulanger/qooxdoo), pinned to a commit. Change it only in the fork
+- `client/qooxdoo/`: Git submodule with the [fork of qooxdoo](https://github.com/cboulanger/qooxdoo), pinned to a commit. Change it only in the fork, with one `topic/` branch for each change, see [Branches of the fork](docs/development/contributing.md#branches-of-the-fork)
 - `client/libraries/qxl.markup/`: a library of its own that builds dialogs and forms from XML files. It knows nothing about Bibliograph, see its [README](client/libraries/qxl.markup/README.md)
 - `server/`: the FastAPI application (`server/bibliograph`) and its tests (`server/tests`)
 - `themes/bootlace/`: the theme in a light and a dark version, a qooxdoo library that does not depend on Bibliograph, see its [README](themes/bootlace/README.md)
