@@ -13,6 +13,12 @@ class Section extends qx.ui.tabview.Page {
   /** @type {string} what the fields were built for */
   #built = "";
 
+  /** @type {string} the types in the menu of the button "New" */
+  #types = "";
+
+  /** @type {boolean} whether the list is being filled, so that its selection means nothing */
+  #isFilling = false;
+
   /** @type {string|null} an entry to select when it appears */
   #wanted = null;
 
@@ -27,6 +33,7 @@ class Section extends qx.ui.tabview.Page {
     const left = new qx.ui.container.Composite(new qx.ui.layout.VBox(5));
     left.add(this.getQxObject("list"), { flex: 1 });
     left.add(this.getQxObject("add"));
+    left.add(this.getQxObject("add-menu"));
     this.add(left);
     this.add(new qx.ui.container.Scroll(this.getQxObject("details")), { flex: 1 });
     this.getQxObject("list").addListener("changeSelection", () => this.#show());
@@ -44,10 +51,44 @@ class Section extends qx.ui.tabview.Page {
     return new qx.ui.form.Button(this.tr("New …"));
   }
 
+  /** @returns {qx.ui.form.MenuButton} replaces the button `add` if there are several types, see {@link #offerTypes} */
+  @qx.decorator.Object("add-menu")
+  addMenuButton() {
+    return new qx.ui.form.MenuButton(this.tr("New")).set({ visibility: "excluded" });
+  }
+
   /** @returns {bibliograph.plugins.access_admin.Details} */
   @qx.decorator.Object()
   details() {
     return new bibliograph.plugins.access_admin.Details();
+  }
+
+  /**
+   * Lets the user choose the type of a new entry in a menu. With less than two types, there is the button without a menu.
+   *
+   * @param {Entry[]} types their IDs are the object IDs of the menu entries, below `add-menu`
+   * @param {(type: string) => void} add creates an entry of a type, given by its ID
+   */
+  offerTypes(types, add) {
+    const state = JSON.stringify(types);
+    if (state === this.#types) {
+      return; // The menu can be open
+    }
+    this.#types = state;
+    const button = this.getQxObject("add-menu");
+    button.getOwnedQxObjects().forEach(entry => button.removeOwnedQxObject(entry));
+    button.getMenu()?.destroy();
+    const menu = new qx.ui.menu.Menu();
+    types.forEach(({ id, label }) => {
+      const entry = new qx.ui.menu.Button(label);
+      entry.addListener("execute", () => add(id));
+      menu.add(entry);
+      button.addOwnedQxObject(entry, id);
+    });
+    button.setMenu(menu);
+    const hasChoice = types.length > 1;
+    button.setVisibility(hasChoice ? "visible" : "excluded");
+    this.getQxObject("add").setVisibility(hasChoice ? "excluded" : "visible");
   }
 
   /**
@@ -59,12 +100,14 @@ class Section extends qx.ui.tabview.Page {
     const list = this.getQxObject("list");
     const selected = this.#wanted ?? list.getSelection()[0]?.getModel();
     this.#entries = entries;
+    this.#isFilling = true;
     list.removeAll().forEach(item => item.destroy());
     entries.forEach(({ id, label }) => list.add(new qx.ui.form.ListItem(label, null, id)));
     if (entries.some(({ id }) => id === selected)) {
       list.setModelSelection([selected]);
       this.#wanted = null;
     }
+    this.#isFilling = false;
     this.#show();
   }
 
@@ -86,6 +129,9 @@ class Section extends qx.ui.tabview.Page {
 
   /** Shows the fields of the selected entry. If nothing has changed, what the user is entering stays */
   #show() {
+    if (this.#isFilling) {
+      return;
+    }
     const id = this.getQxObject("list").getSelection()[0]?.getModel();
     const entry = this.#entries.find(each => each.id === id);
     const state = JSON.stringify(entry ?? null);

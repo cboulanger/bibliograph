@@ -107,7 +107,7 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 
 **File formats:** a plugin adds formats to import and export with the interface `FileFormats`. Existing ones are in [import_export](../../plugins/import_export/server).
 
-**Libraries of other systems:** a plugin provides a `LibraryProvider` with a `kind`. Libraries with this kind (`python -m bibliograph add-library --kind …`) belong to it. It delivers changes since a version and accepts writes, the store does the rest. [simulated_remote](../../tests/plugins/simulated_remote/server/__init__.py) is a complete example. A provider can return a `LibraryContent` instead, which answers everything itself, so that the store keeps no copy. The plugin [zotero](../../plugins/zotero/server/__init__.py) does both. `label` is the name of the system for administrators, and `LibrarySettings` are the place for its address and key.
+**Libraries of other systems:** a plugin provides a `LibraryProvider` with a `kind`. Libraries with this kind (`python -m bibliograph add-library --kind …`) belong to it. It delivers changes since a version and accepts writes, the store does the rest. [simulated_remote](../../tests/plugins/simulated_remote/server/__init__.py) is a complete example. A provider can return a `LibraryContent` instead, which answers everything itself, so that the store keeps no copy. The plugin [zotero](../../plugins/zotero/server/__init__.py) does both. `label` is the name of the system for administrators, who find it in the menu "New" of the window "Libraries", and `LibrarySettings` are the place for its address and key.
 
 ## Client
 

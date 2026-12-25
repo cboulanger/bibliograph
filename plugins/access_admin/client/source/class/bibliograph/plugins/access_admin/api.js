@@ -5,6 +5,8 @@
  * `projects`, `users` and `groups`, `access_admin-plugins/window` with `plugins`, and `access_admin-libraries/window` with
  * `libraries`. For managers of projects, `application/toolbar/user/access_admin` opens the first of these windows. Each section
  * has `list` and `add`, and in `details` the fields of the selected entry.
+ * If there are several types of libraries, `libraries` has the menu button `add-menu` instead of `add`, with an entry for each
+ * type, such as `add-menu/local`.
  * The settings of a plugin are in `details/settings`, those that a plugin has for a library in `details/settings-<plugin>`, see
  * {@link bibliograph.plugins.access_admin.SettingsForm}.
  */
