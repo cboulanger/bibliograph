@@ -159,6 +159,14 @@ export default class Counter {
 
 A plugin can consist of extensions only. Then the client does not have to be compiled again when it is added.
 
+### Look
+
+The theme [Bootlace](../../themes/bootlace/README.md) has a light and a dark version, and users can switch while the application runs.
+
+- Use names for colors, for example `text-muted`, `invalid` for errors, `link`, `border` or `background-pane`. All names are in [ColorLight.js](../../themes/bootlace/source/class/qxl/bootlace/theme/ColorLight.js).
+- Give the main button of a form the appearance `primary-button`.
+- Use the icons of Bootstrap, for example `@BootstrapIcons/trash/16`, or the names in [Icon.js](../../themes/bootlace/source/class/qxl/bootlace/theme/Icon.js), such as `icon/16/actions/list-add.png`.
+
 ### Object IDs
 
 The parts of the window are `application/toolbar`, `application/sidebar`, `application/workspace` and `application/statusbar`. A contribution with the ID `sample` in the workspace is `application/workspace/sample`, and `addOwnedQxObject(list, "list")` makes its list `application/workspace/sample/list`. IDs that others may use are documented in the class `api`.

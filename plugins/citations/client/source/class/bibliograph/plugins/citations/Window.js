@@ -221,7 +221,7 @@ class Window extends qx.ui.window.Window {
    */
   #report(text, isError = false) {
     if (!this.isDisposed()) {
-      this.getQxObject("message").set({ value: text, textColor: isError ? "red" : null });
+      this.getQxObject("message").set({ value: text, textColor: isError ? "invalid" : null });
     }
   }
 

@@ -83,7 +83,7 @@ class Dialog extends qx.ui.window.Window {
   /** @returns {qx.ui.form.Button} */
   @qx.decorator.Object()
   ok() {
-    const button = new qx.ui.form.Button(this.tr("OK"));
+    const button = new qx.ui.form.Button(this.tr("OK")).set({ appearance: "primary-button" });
     button.addListener("execute", () => this.#finish(this.#input ? this.getQxObject("input").getValue() ?? "" : true));
     return button;
   }

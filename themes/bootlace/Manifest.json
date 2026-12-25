@@ -1,0 +1,37 @@
+{
+  "$schema": "https://qooxdoo.org/schema/Manifest-2-0-0.json",
+  "info": {
+    "name": "Bootlace",
+    "summary": "A light and a dark theme",
+    "description": "A clean theme for qooxdoo 8 in the style of Shoelace and Bootstrap, in a light and a dark version, with the icons of Bootstrap",
+    "homepage": "https://github.com/cboulanger/bibliograph/tree/main/themes/bootlace",
+    "license": "MIT",
+    "authors": [],
+    "version": "0.1.0"
+  },
+  "provides": {
+    "namespace": "qxl.bootlace",
+    "encoding": "utf-8",
+    "class": "source/class",
+    "resource": "source/resource",
+    "translation": "source/translation",
+    "fonts": {
+      "BootstrapIcons": {
+        "family": ["bootstrap-icons"],
+        "defaultSize": 16,
+        "comparisonString": "\uf285\uf287",
+        "version": "1.13.2",
+        "fontFaces": [
+          {
+            "fontFamily": "bootstrap-icons",
+            "paths": ["qxl/bootlace/bootstrap-icons.woff"]
+          }
+        ],
+        "glyphs": "qxl/bootlace/bootstrap-icons.json"
+      }
+    }
+  },
+  "requires": {
+    "@qooxdoo/framework": "^8.0.0-beta.3"
+  }
+}

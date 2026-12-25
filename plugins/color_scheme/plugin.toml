@@ -1,0 +1,8 @@
+id = "color_scheme"
+name = "Light and dark"
+version = "1.0.0"
+api = 1
+description = "Lets users choose the light or the dark version of the theme. Without it, the setting of the operating system applies."
+
+[dependencies]
+required = ["preferences"]
