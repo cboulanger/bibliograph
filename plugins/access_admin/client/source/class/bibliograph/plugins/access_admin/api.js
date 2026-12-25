@@ -1,8 +1,10 @@
 /**
  * What the plugin offers to extensions and to plugins that require it.
  *
- * **Object IDs** that others may use: `application/toolbar/setup/access_admin`, and below it `window` with the sections `users`,
- * `groups`, `projects`, `libraries` and `plugins`. Each section has `list` and `add`, and in `details` the fields of the selected entry.
+ * **Object IDs** that others may use: below `application/toolbar/admin`, `access_admin-access/window` with the sections
+ * `projects`, `users` and `groups`, `access_admin-plugins/window` with `plugins`, and `access_admin-libraries/window` with
+ * `libraries`. For managers of projects, `application/toolbar/user/access_admin` opens the first of these windows. Each section
+ * has `list` and `add`, and in `details` the fields of the selected entry.
  * The settings of a plugin are in `details/settings`, those that a plugin has for a library in `details/settings-<plugin>`, see
  * {@link bibliograph.plugins.access_admin.SettingsForm}.
  */

@@ -57,11 +57,11 @@ The ID is also the Python module `bibliograph_plugins.<id>` and the qooxdoo name
 
 **Events for the client:** subclasses of `LibraryEvent` reach everybody who can see the library. Subclasses of `ClientEvent` decide themselves who receives them. Other events stay on the server.
 
-**Secrets:** register a service with `context.secrets.register()`, then call `context.secrets.get()`. If the secret is missing, the client asks the user for it and repeats the request. If the service also works without a secret, use `find()`, which returns None. Secrets with the scope `INSTALLATION` appear in the window "Administration", those of the users in "Settings".
+**Secrets:** register a service with `context.secrets.register()`, then call `context.secrets.get()`. If the secret is missing, the client asks the user for it and repeats the request. If the service also works without a secret, use `find()`, which returns None. Secrets with the scope `INSTALLATION` appear in the menu "Admin", "Plugins", those of the users in "Settings".
 
-**Settings for the installation:** return a `PluginSettings` from a method with `@provides(PluginSettings)`. It lists the fields with their labels in all languages, and administrators get a form for them under "Administration", "Plugins". No client code is necessary. With `check`, the form has a button that tries the settings.
+**Settings for the installation:** return a `PluginSettings` from a method with `@provides(PluginSettings)`. It lists the fields with their labels in all languages, and administrators get a form for them in the menu "Admin", "Plugins". No client code is necessary. With `check`, the form has a button that tries the settings.
 
-**Settings of single libraries:** return a `LibrarySettings` from a method with `@provides(LibrarySettings)`. Its fields appear under "Administration", "Libraries", for the kinds of libraries that you name, for example to connect a library with another system. No client code is necessary. `settings.of(library_id)` reads the values.
+**Settings of single libraries:** return a `LibrarySettings` from a method with `@provides(LibrarySettings)`. Its fields appear in the menu "Admin", "Libraries", for the kinds of libraries that you name, for example to connect a library with another system. No client code is necessary. `settings.of(library_id)` reads the values.
 
 ```python
 LibrarySettings(self.context.plugin_id, self.context.library_settings, FIELDS, kinds=["zotero"], validate=…, changed=…, check=…)
@@ -149,8 +149,23 @@ The window follows version 3: a toolbar, the folders at the left, and at the rig
 | Folders, or the whole library as a tree | `bibliograph.plugins.folders.api.points.menu`, and `entries` for nodes of the tree, such as the trash |
 | What the table shows | `bibliograph.plugins.references.api.points.location`, the line above the table |
 | Progress of work with items | `bibliograph.plugins.references.api.points.status`, beside the number of items |
-| Settings and administration | `bibliograph.api.points.setup`, the menu "Setup" |
+| The user | `bibliograph.api.points.userMenu`, the menu with the name of the user |
+| Settings of the user | a setting or a tab in the window "Settings", see [Settings of the user](#settings-of-the-user) |
+| The open library as a whole, such as its backups | `bibliograph.api.points.libraryMenu`, the menu with the name of the library |
+| Configuration and maintenance of the whole application | `bibliograph.api.points.adminMenu`, the menu "Admin", which only administrators see |
 | The whole application | `bibliograph.api.points.toolbar`, `toolbarEnd`, `sidebar`, `workspace` and `statusbar` |
+
+**Menus of the toolbar:** a contribution to `userMenu` or `adminMenu` names its `section`. The sections are listed in [api.js](../../client/source/class/bibliograph/api.js), and `order` applies within a section:
+
+```javascript
+@bibliograph.annotation.contributes(bibliograph.api.points.adminMenu)
+adminButtons() {
+  const command = this.context.command({ label: this.tr("Check data"), icon: "icon/16/actions/system-run.png", admin: true, execute: () => … });
+  return [{ id: "sample", section: "data", widget: new qx.ui.menu.Button(null, null, command) }];
+}
+```
+
+Exclude an entry (`button.exclude()`) while the user cannot use it at all. Headings, lines and empty menus then disappear by themselves. The menu only hides what others may not do, so the server has to check the rights too.
 
 Functions that need more space, such as a search in other services, open a window. Use `bibliograph.Window` for it, see [Windows](#windows). Pages in the workspace are for views that replace table and editor; tabs appear if there are several. The part `statusbar` and the menus are invisible while they are empty.
 
@@ -193,7 +208,7 @@ const values = await dialog.edit({ text: "" }); // null if the user cancels
 
 ### Settings of the user
 
-A plugin that requires `preferences` adds settings to the window with a contribution to `bibliograph.plugins.preferences.api.points.settings`: `{ id: "sample.compact", label, kind: "boolean", init: false }`. The state `values` of the same class contains what the user has changed; if a setting is missing there, its default applies. The action `set(values)` also stores values without a contribution, for example the width of a column. `sections` adds a tab with a widget of its own.
+A plugin that requires `preferences` adds settings to the window with a contribution to `bibliograph.plugins.preferences.api.points.settings`: `{ id: "sample.compact", label, kind: "boolean", init: false }`. The state `values` of the same class contains what the user has changed; if a setting is missing there, its default applies. The action `set(values)` also stores values without a contribution, for example the width of a column. A tab with a widget of its own is a contribution to `sections`: `{ id: "sample", label: this.tr("Sample"), widget, order }`. The plugin `access_admin` adds the tab "Password" in this way.
 
 Settings for the whole installation are described on the server, see [Server](#server).
 
@@ -247,8 +262,8 @@ The interface is a tree of qooxdoo objects, and the object IDs follow what the u
 - **Write a class for every pane, window and group of widgets.** Its parts are methods with the decorator `@qx.decorator.Object()`, which create a widget when `getQxObject()` asks for it for the first time. The class then owns it. [ListView](../../plugins/references/client/source/class/bibliograph/plugins/references/ListView.js) and [SearchBox](../../plugins/search/client/source/class/bibliograph/plugins/search/SearchBox.js) are examples.
 - **Such a class knows neither state nor context.** It announces what the user does with events, or offers its buttons. The class `Plugin` connects both: `list.getQxObject("toolbar/delete").setCommand(command)`.
 - **Use `addOwnedQxObject(widget, id)`** only for widgets that depend on data, such as the fields of the editor, or if several are created in the same way.
-- **Contributions belong to the part that shows them.** The parts of the window are `application/toolbar`, `application/toolbar/setup`, `application/toolbar/end`, `application/sidebar`, `application/workspace` and `application/statusbar`. A contribution with the ID `sample` in the workspace is `application/workspace/sample`.
-- **A window belongs to the button that opens it,** for example `application/toolbar/setup/preferences/window`.
+- **Contributions belong to the part that shows them.** The parts of the window are `application/toolbar`, `application/toolbar/user`, `application/toolbar/admin`, `application/toolbar/library`, `application/toolbar/end`, `application/sidebar`, `application/workspace` and `application/statusbar`. A contribution with the ID `sample` in the workspace is `application/workspace/sample`.
+- **A window belongs to the button that opens it,** for example `application/toolbar/user/preferences/window`.
 
 IDs that others may use are documented in the class `api` and in the classes it refers to.
 

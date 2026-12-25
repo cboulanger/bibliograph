@@ -1,9 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { choose, detachWindow, enterCredentials, login, PASSWORD, widget } from "../../../../tests/e2e/helpers.js";
+import { choose, detachWindow, enterCredentials, login, logout, PASSWORD, widget } from "../../../../tests/e2e/helpers.js";
 
-const WINDOW = "application/toolbar/setup/access_admin/window";
+const ADMIN = "application/toolbar/admin";
+const USER = "application/toolbar/user";
+const ACCESS = `${ADMIN}/access_admin-access/window`;
+const LIBRARIES = `${ADMIN}/access_admin-libraries/window`;
 const DIALOG = "application/dialog";
-const SETUP = "application/toolbar/setup";
 
 /**
  * Brings a section of the window to the front
@@ -16,20 +18,32 @@ async function openSection(page, name) {
   await page.evaluate(id => {
     const section = window.qx.core.Id.getQxObject(id);
     section.getLayoutParent().getLayoutParent().setSelection([section]);
-  }, `${WINDOW}/${name}`);
+  }, `${ACCESS}/${name}`);
 }
 
 /**
- * Makes sure that the menu "Setup" does not offer the administration
+ * Makes sure that a user finds no administration, neither in the menu "Admin" nor in the own menu
  *
  * @param {import("@playwright/test").Page} page
  * @returns {Promise<void>}
  */
 async function expectNoAdministration(page) {
-  await widget(page, SETUP).click();
-  await expect(widget(page, `${SETUP}/preferences`)).toBeVisible();
-  await expect(widget(page, `${SETUP}/access_admin`)).toBeHidden();
-  await widget(page, SETUP).click();
+  await expect(widget(page, ADMIN)).toBeHidden();
+  await widget(page, USER).click();
+  await expect(widget(page, `${USER}/preferences`)).toBeVisible();
+  await expect(widget(page, `${USER}/access_admin`)).toBeHidden();
+  await widget(page, USER).click();
+}
+
+/**
+ * Closes a window, so that it does not cover another one
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} id
+ * @returns {Promise<void>}
+ */
+async function closeWindow(page, id) {
+  await page.evaluate(name => window.qx.core.Id.getQxObject(name).close(), id);
 }
 
 /**
@@ -49,34 +63,37 @@ test("from a new user to a shared library", async ({ page, browser }) => {
   const errors = [];
   page.on("pageerror", error => errors.push(String(error)));
   await login(page, "admin");
-  await choose(page, SETUP, "access_admin");
+  await choose(page, ADMIN, "access_admin-access");
 
   await openSection(page, "users");
-  await widget(page, `${WINDOW}/users/add`).click();
+  await widget(page, `${ACCESS}/users/add`).click();
   await answer(page, "dora");
   await expect(widget(page, `${DIALOG}/input`)).toHaveAttribute("type", "password");
   await answer(page, PASSWORD);
-  await widget(page, `${WINDOW}/users/details/name`).fill("Dora");
-  await widget(page, `${WINDOW}/users/details/save`).click();
-  await expect(widget(page, `${WINDOW}/users/list`)).toContainText("Dora (dora)");
+  await widget(page, `${ACCESS}/users/details/name`).fill("Dora");
+  await widget(page, `${ACCESS}/users/details/save`).click();
+  await expect(widget(page, `${ACCESS}/users/list`)).toContainText("Dora (dora)");
 
-  await openSection(page, "libraries");
-  await widget(page, `${WINDOW}/libraries/add`).click();
+  await closeWindow(page, ACCESS);
+  await choose(page, ADMIN, "access_admin-libraries");
+  await widget(page, `${LIBRARIES}/libraries/add`).click();
   await answer(page, "Döras Bücher");
   await expect(widget(page, `${DIALOG}/input`)).toHaveValue("doras-bucher");
   await widget(page, `${DIALOG}/ok`).click();
   await widget(page, `${DIALOG}/choice-local`).click();
-  await expect(widget(page, `${WINDOW}/libraries/details/name`)).toHaveValue("Döras Bücher");
+  await expect(widget(page, `${LIBRARIES}/libraries/details/name`)).toHaveValue("Döras Bücher");
 
   // Dora has nothing yet
   const dora = await (await browser.newContext()).newPage();
   await login(dora, "dora");
   await expectNoAdministration(dora);
 
+  await closeWindow(page, LIBRARIES);
+  await choose(page, ADMIN, "access_admin-access");
   await openSection(page, "projects");
-  await widget(page, `${WINDOW}/projects/add`).click();
+  await widget(page, `${ACCESS}/projects/add`).click();
   await answer(page, "Doras Projekt");
-  const details = `${WINDOW}/projects/details`;
+  const details = `${ACCESS}/projects/details`;
   await widget(page, `${details}/username`).locator("input").fill("dora");
   await widget(page, `${details}/add-user`).click();
   await expect(widget(page, `${details}/role-dora`)).toBeVisible();
@@ -88,25 +105,27 @@ test("from a new user to a shared library", async ({ page, browser }) => {
   await expect(widget(page, `${details}/read-only-doras-bucher`)).toBeVisible();
 
   // The library appears without a reload. As a manager, she can administrate the project
-  await expect(widget(dora, "application/toolbar/library-name")).toContainText("Döras Bücher");
+  await expect(widget(dora, "application/toolbar/library")).toContainText("Döras Bücher");
   await expectNoAdministration(dora);
   await page.evaluate(id => window.qx.core.Id.getQxObject(id).setModelSelection(["manager"]), `${details}/role-dora`);
-  await choose(dora, SETUP, "access_admin");
-  await expect(widget(dora, `${WINDOW}/projects/list`)).toContainText("Doras Projekt");
-  await expect(widget(dora, `${WINDOW}/projects/add`)).toBeHidden();
+  await choose(dora, USER, "access_admin");
+  await expect(widget(dora, `${ACCESS}/projects/list`)).toContainText("Doras Projekt");
+  await expect(widget(dora, `${ACCESS}/projects/add`)).toBeHidden();
+  await expect(widget(dora, ADMIN)).toBeHidden();
 
   // Deleting the library needs its ID
-  await openSection(page, "libraries");
-  await widget(page, `${WINDOW}/libraries/details/delete`).click();
+  await closeWindow(page, ACCESS);
+  await choose(page, ADMIN, "access_admin-libraries");
+  await widget(page, `${LIBRARIES}/libraries/details/delete`).click();
   await answer(page, "wrong");
   await widget(page, `${DIALOG}/ok`).click();
-  await widget(page, `${WINDOW}/libraries/details/delete`).click();
+  await widget(page, `${LIBRARIES}/libraries/details/delete`).click();
   await answer(page, "doras-bucher");
-  await expect(widget(page, `${WINDOW}/libraries/list`)).not.toContainText("Döras Bücher");
+  await expect(widget(page, `${LIBRARIES}/libraries/list`)).not.toContainText("Döras Bücher");
 
   // Changing the password ends the session
-  await choose(dora, SETUP, "preferences");
-  const section = "application/toolbar/setup/preferences/window/tabs/password";
+  await choose(dora, USER, "preferences");
+  const section = "application/toolbar/user/preferences/window/tabs/password";
   await dora.evaluate(id => {
     const tab = window.qx.core.Id.getQxObject(id).getLayoutParent();
     tab.getLayoutParent().getLayoutParent().setSelection([tab]);
@@ -127,26 +146,26 @@ test("the administration in a browser window of its own", async ({ page }) => {
   const errors = [];
   page.context().on("weberror", error => errors.push(String(error.error())));
   await login(page, "admin");
-  await choose(page, SETUP, "access_admin");
+  await choose(page, ADMIN, "access_admin-access");
   await openSection(page, "groups");
-  const popup = await detachWindow(page, WINDOW);
-  await expect(popup).toHaveTitle("Administration");
+  const popup = await detachWindow(page, ACCESS);
+  await expect(popup).toHaveTitle("Users and projects");
 
   // Questions appear where the user is working
-  await widget(popup, `${WINDOW}/groups/add`).click();
+  await widget(popup, `${ACCESS}/groups/add`).click();
   await answer(popup, "Readers");
-  await expect(widget(popup, `${WINDOW}/groups/details/name`)).toHaveValue("Readers");
+  await expect(widget(popup, `${ACCESS}/groups/details/name`)).toHaveValue("Readers");
 
   // A question that is still open returns with the content
-  await widget(popup, `${WINDOW}/groups/details/delete`).click();
+  await widget(popup, `${ACCESS}/groups/details/delete`).click();
   await expect(widget(popup, `${DIALOG}/ok`)).toBeVisible();
   await popup.close({ runBeforeUnload: true });
-  await expect(widget(page, `${WINDOW}/groups/list`)).toContainText("Readers");
+  await expect(widget(page, `${ACCESS}/groups/list`)).toContainText("Readers");
   await widget(page, `${DIALOG}/ok`).click();
-  await expect(widget(page, `${WINDOW}/groups/list`)).not.toContainText("Readers");
+  await expect(widget(page, `${ACCESS}/groups/list`)).not.toContainText("Readers");
 
   // Logging out closes the browser window
-  const again = await detachWindow(page, WINDOW);
-  await Promise.all([again.waitForEvent("close"), widget(page, "application/toolbar/logout").click()]);
+  const again = await detachWindow(page, ACCESS);
+  await Promise.all([again.waitForEvent("close"), logout(page)]);
   expect(errors).toEqual([]);
 });

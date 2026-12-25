@@ -1,10 +1,22 @@
-#: bibliograph/ui/Toolbar.js
+#: bibliograph/CorePlugin.js
 msgid "Log out"
 msgstr "Abmelden"
 
 #: bibliograph/ui/Toolbar.js
-msgid "Setup"
-msgstr "Einrichtung"
+msgid "Admin"
+msgstr "Admin"
+
+#: bibliograph/Application.js
+msgid "Users and access"
+msgstr "Benutzer und Zugriff"
+
+#: bibliograph/Application.js
+msgid "System"
+msgstr "System"
+
+#: bibliograph/Application.js
+msgid "Data"
+msgstr "Daten"
 
 #: bibliograph/Application.js
 msgid "Please enter the password or key for “%1”."

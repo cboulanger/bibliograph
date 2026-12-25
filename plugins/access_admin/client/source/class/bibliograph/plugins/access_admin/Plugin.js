@@ -1,6 +1,10 @@
 /**
- * The client side: a window in which administrators change users, groups, projects and libraries, and managers their own
- * projects. Changes of roles and members apply at once, names and other text with the button "Save".
+ * The client side: windows in which administrators change users, groups, projects, libraries and plugins, and managers their
+ * own projects. Changes of roles and members apply at once, names and other text with the button "Save".
+ *
+ * @asset(qx/icon/${qx.icontheme}/16/apps/preferences-users.png)
+ * @asset(qx/icon/${qx.icontheme}/16/apps/utilities-archiver.png)
+ * @asset(qx/icon/${qx.icontheme}/16/places/network-workgroup.png)
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.access_admin.Plugin" })
 class Plugin extends bibliograph.Plugin {
@@ -9,41 +13,49 @@ class Plugin extends bibliograph.Plugin {
   // Interface
 
   /**
-   * @returns {Array<{id: string, widget: qx.ui.core.Widget, order: number}>}
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, section: string}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.api.points.setup)
-  buttons() {
+  @bibliograph.annotation.contributes(bibliograph.api.points.adminMenu)
+  adminButtons() {
     const { Section } = bibliograph.plugins.access_admin;
-    const open = this.context.command({ label: this.tr("Administration"), execute: () => this.window.open() });
-    this.button = new qx.ui.menu.Button(null, null, open).set({ visibility: "excluded" });
-    this.window = new bibliograph.Window(this.tr("Administration")).set({
-      layout: new qx.ui.layout.Grow(),
-      width: 900,
-      height: 600,
-      showMinimize: false,
-      contentPadding: 10
-    });
-    this.window.addListenerOnce("appear", () => this.window.center());
-    const tabs = new qx.ui.tabview.TabView();
-    this.window.add(tabs);
     this.projects = new Section(this.tr("Projects"), (details, project) => this.#buildProject(details, project));
     this.users = new Section(this.tr("Users"), (details, user) => this.#buildUser(details, user));
     this.groups = new Section(this.tr("Groups"), (details, group) => this.#buildGroup(details, group));
     this.libraries = new Section(this.tr("Libraries"), (details, library) => this.#buildLibrary(details, library));
     this.plugins = new Section(this.tr("Plugins"), (details, plugin) => this.#buildPlugin(details, plugin));
     this.plugins.getQxObject("add").exclude();
-    const sections = { projects: this.projects, users: this.users, groups: this.groups, libraries: this.libraries, plugins: this.plugins };
-    for (const [id, section] of Object.entries(sections)) {
-      tabs.add(section);
-      this.window.addOwnedQxObject(section, id);
-    }
     this.#onExecute(this.projects.getQxObject("add"), () => this.addProject());
     this.#onExecute(this.users.getQxObject("add"), () => this.addUser());
     this.#onExecute(this.groups.getQxObject("add"), () => this.addGroup());
     this.#onExecute(this.libraries.getQxObject("add"), () => this.addLibrary());
-    this.button.addOwnedQxObject(this.window, "window");
-    this.context.onStop(() => this.window.destroy());
-    return [{ id: "access_admin", widget: this.button, order: 90 }];
+
+    const { projects, users, groups, libraries, plugins } = this;
+    this.accessTabs = new qx.ui.tabview.TabView();
+    this.accessWindow = this.#createWindow({ projects, users, groups }, this.accessTabs);
+    this.librariesWindow = this.#createWindow({ libraries });
+    this.pluginsWindow = this.#createWindow({ plugins });
+    const entry = (id, section, label, icon, window) => {
+      const widget = this.#createEntry(label, icon, window);
+      widget.addOwnedQxObject(window, "window");
+      return { id, section, widget };
+    };
+    return [
+      entry("access_admin-access", "access", this.tr("Users and projects"), "icon/16/apps/preferences-users.png", this.accessWindow),
+      entry("access_admin-plugins", "system", this.tr("Plugins"), "@BootstrapIcons/plug/16", this.pluginsWindow),
+      entry("access_admin-libraries", "data", this.tr("Libraries"), "icon/16/apps/utilities-archiver.png", this.librariesWindow)
+    ];
+  }
+
+  /**
+   * Managers of projects have no menu "Admin", so they find their projects in their own menu
+   *
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, section: string}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.api.points.userMenu)
+  userButtons() {
+    this.ownProjects = this.#createEntry(this.tr("My projects"), "icon/16/places/network-workgroup.png", this.accessWindow);
+    this.ownProjects.exclude();
+    return [{ id: "access_admin", section: "user", widget: this.ownProjects }];
   }
 
   /**
@@ -103,14 +115,21 @@ class Plugin extends bibliograph.Plugin {
    */
   @bibliograph.annotation.observe(bibliograph.plugins.access_admin.api.state.overview)
   show({ overview }) {
-    const mayOpen = Boolean(overview && (overview.is_admin || overview.projects.length));
-    this.button.setVisibility(mayOpen ? "visible" : "excluded");
-    if (!mayOpen) {
-      this.window.close();
+    const isAdmin = Boolean(overview?.is_admin);
+    const isManager = !isAdmin && Boolean(overview?.projects.length);
+    this.ownProjects.setVisibility(isManager ? "visible" : "excluded");
+    if (!isAdmin) {
+      [this.librariesWindow, this.pluginsWindow].forEach(window => window.close());
+    }
+    if (!isAdmin && !isManager) {
+      this.accessWindow.close();
       return;
     }
-    const isAdmin = overview.is_admin;
-    [this.users, this.groups, this.libraries, this.plugins].forEach(section => section.getButton().setVisibility(isAdmin ? "visible" : "excluded"));
+    // Managers see only the page with their projects, which needs no tab
+    this.accessTabs.getChildControl("bar").setVisibility(isAdmin ? "visible" : "excluded");
+    if (!isAdmin) {
+      this.accessTabs.setSelection([this.projects]);
+    }
     this.projects.getQxObject("add").setVisibility(isAdmin ? "visible" : "excluded");
     const label = entry => ({ ...entry, label: entry.name });
     // What a project offers to add depends on these lists
@@ -479,6 +498,46 @@ class Plugin extends bibliograph.Plugin {
   }
 
   // Helpers
+
+  /**
+   * @param {Record<string, bibliograph.plugins.access_admin.Section>} sections by their object IDs. A single one has no tab
+   * @param {qx.ui.tabview.TabView} [tabs] will contain the sections
+   * @returns {bibliograph.Window}
+   */
+  #createWindow(sections, tabs = new qx.ui.tabview.TabView()) {
+    const window = new bibliograph.Window().set({
+      layout: new qx.ui.layout.Grow(),
+      width: 900,
+      height: 600,
+      showMinimize: false,
+      contentPadding: 10
+    });
+    window.addListenerOnce("appear", () => window.center());
+    window.add(tabs);
+    for (const [id, section] of Object.entries(sections)) {
+      tabs.add(section);
+      window.addOwnedQxObject(section, id);
+    }
+    if (Object.keys(sections).length < 2) {
+      tabs.getChildControl("bar").exclude();
+    }
+    this.context.onStop(() => window.destroy());
+    return window;
+  }
+
+  /**
+   * @param {string} label also the title of the window
+   * @param {string} icon
+   * @param {bibliograph.Window} window
+   * @returns {qx.ui.menu.Button} opens the window
+   */
+  #createEntry(label, icon, window) {
+    const execute = () => {
+      window.setCaption(label);
+      window.open();
+    };
+    return new qx.ui.menu.Button(null, null, this.context.command({ label, icon, execute }));
+  }
 
   /**
    * Adds a field for the name with a button to save it

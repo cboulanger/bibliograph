@@ -1,6 +1,10 @@
 #: bibliograph/plugins/access_admin/Plugin.js
-msgid "Administration"
-msgstr "Verwaltung"
+msgid "Users and projects"
+msgstr "Benutzer und Projekte"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "My projects"
+msgstr "Meine Projekte"
 
 #: bibliograph/plugins/access_admin/Plugin.js
 msgid "Projects"

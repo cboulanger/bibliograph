@@ -160,12 +160,12 @@ for (const library of ["books", "remote"]) {
 
 test("another library is opened from the list of libraries", async ({ page }) => {
   await open(page, "ann", "books");
-  await expect(widget(page, "application/toolbar/library-name")).toHaveText("Books");
+  await expect(widget(page, "application/toolbar/library")).toHaveText("Books");
   await widget(page, "application/toolbar/references-library").click();
   const list = widget(page, "application/toolbar/references-library/window/list");
   await list.getByText("Remote books", { exact: true }).click();
   await expect(list).toBeHidden();
-  await expect(widget(page, "application/toolbar/library-name")).toHaveText("Remote books");
+  await expect(widget(page, "application/toolbar/library")).toHaveText("Remote books");
   await expect(widget(page, `${LIST}/location/library`)).toHaveText("Remote books");
 });
 

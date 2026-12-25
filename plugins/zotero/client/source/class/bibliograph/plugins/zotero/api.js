@@ -2,7 +2,7 @@
  * What the plugin offers to extensions and to plugins that require it.
  *
  * **Object IDs** that others may use: `application/workspace/references/list/toolbar/status/zotero` (a short text) and
- * `application/toolbar/setup/zotero` with `window`, see {@link bibliograph.plugins.zotero.SyncWindow}.
+ * `application/toolbar/library/zotero` with `window`, see {@link bibliograph.plugins.zotero.SyncWindow}.
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.zotero.api", type: "static" })
 class api {

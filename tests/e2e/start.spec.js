@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { enterCredentials, login, PASSWORD, widget } from "./helpers.js";
+import { enterCredentials, login, logout, PASSWORD, widget } from "./helpers.js";
 
 /** @type {string[]} */
 let errors;
@@ -18,21 +18,36 @@ test("log in and out", async ({ page }) => {
   await expect(widget(page, "application/window")).toBeHidden();
 
   await enterCredentials(page, "ann", PASSWORD);
-  await expect(widget(page, "application/toolbar/user-name")).toContainText("Ann");
+  await expect(widget(page, "application/toolbar/user")).toContainText("Ann");
   await expect(widget(page, "application/login")).toBeHidden();
 
   await page.reload();
-  await expect(widget(page, "application/toolbar/user-name")).toContainText("Ann");
+  await expect(widget(page, "application/toolbar/user")).toContainText("Ann");
 
-  await widget(page, "application/toolbar/logout").click();
+  await logout(page);
   await expect(widget(page, "application/login/username")).toBeVisible();
   await page.reload();
   await expect(widget(page, "application/login/username")).toBeVisible();
 });
 
+test("only administrators have the menu Admin, with a heading for each section", async ({ page }) => {
+  await login(page, "ann");
+  await widget(page, "application/toolbar/user").click();
+  await expect(widget(page, "application/toolbar/user/logout")).toBeVisible();
+  await expect(widget(page, "application/toolbar/admin")).toBeHidden();
+  await page.keyboard.press("Escape");
+  await logout(page);
+
+  await enterCredentials(page, "admin", PASSWORD);
+  await widget(page, "application/toolbar/admin").click();
+  for (const heading of ["Users and access", "System", "Data"]) {
+    await expect(page.getByText(heading, { exact: true })).toBeVisible();
+  }
+});
+
 test("all documented object IDs exist", async ({ page }) => {
   await login(page, "ann");
-  for (const part of ["toolbar", "toolbar/setup", "toolbar/end", "sidebar", "workspace", "statusbar"]) {
+  for (const part of ["toolbar", "toolbar/user", "toolbar/user/logout", "toolbar/admin", "toolbar/library", "toolbar/end", "sidebar", "workspace", "statusbar"]) {
     const found = await page.evaluate(id => Boolean(window.qx.core.Id.getQxObject(id)), `application/${part}`);
     expect(found, part).toBe(true);
   }

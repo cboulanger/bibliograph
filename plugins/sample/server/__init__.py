@@ -75,7 +75,7 @@ class Plugin(BasePlugin):
 
     @provides(PluginSettings)
     def plugin_settings(self) -> PluginSettings:
-        """Administrators find these settings in the window "Administration"."""
+        """Administrators find these settings in the menu "Admin", "Plugins"."""
         self._settings = PluginSettings(
             self.context.plugin_id,
             self.context.settings,

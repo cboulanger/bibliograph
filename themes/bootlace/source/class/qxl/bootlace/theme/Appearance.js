@@ -642,6 +642,13 @@ qx.Theme.define("qxl.bootlace.theme.Appearance", {
       }
     },
 
+    // For a label above a group of entries
+    "menu-heading": {
+      style() {
+        return { font: "small", textColor: "text-muted", padding: [5, 8, 3] };
+      }
+    },
+
     "menu-button": {
       alias: "atom",
       style(states) {
