@@ -18,8 +18,8 @@ class Plugin extends bibliograph.Plugin {
     this.button = new qx.ui.menu.Button(null, null, open).set({ visibility: "excluded" });
     this.window = new qx.ui.window.Window(this.tr("Administration")).set({
       layout: new qx.ui.layout.Grow(),
-      width: 750,
-      height: 500,
+      width: 900,
+      height: 600,
       showMinimize: false,
       contentPadding: 10
     });
@@ -120,7 +120,30 @@ class Plugin extends bibliograph.Plugin {
     this.users.showEntries(
       overview.users.map(user => ({ ...user, label: `${user.name} (${user.username})${user.is_active ? "" : " –"}` }))
     );
-    this.libraries.showEntries(libraries.map(label));
+  }
+
+  /**
+   * @param {{overview: {is_admin: boolean, libraries: Array<{id: string, name: string, kind: string}>,
+   *   kinds: Array<{id: string, label: string}>}|null, plugins: Array<{id: string, name: string}>,
+   *   librarySettings: Array<{library: string, plugin: string}>}} state
+   */
+  @bibliograph.annotation.observe(
+    bibliograph.plugins.access_admin.api.state.overview,
+    bibliograph.plugins.access_admin.api.state.plugins,
+    bibliograph.plugins.access_admin.api.state.librarySettings
+  )
+  showLibraries({ overview, plugins, librarySettings }) {
+    const name = id => plugins.find(plugin => plugin.id === id)?.name ?? id;
+    this.libraries.showEntries(
+      (overview?.libraries ?? []).map(library => ({
+        ...library,
+        label: library.name,
+        kinds: overview.kinds,
+        settings: librarySettings
+          .filter(each => each.library === library.id)
+          .map(each => ({ ...each, plugin_name: name(each.plugin) }))
+      }))
+    );
   }
 
   /**
@@ -161,12 +184,14 @@ class Plugin extends bibliograph.Plugin {
   @bibliograph.annotation.handles(bibliograph.plugins.access_admin.api.actions.reload)
   async reload({ set }) {
     const overview = await this.context.request("overview");
-    let plugins = [];
+    let [plugins, librarySettings] = [[], []];
     if (overview.is_admin) {
-      const [all, settings] = await Promise.all([this.context.request("core.plugins"), this.context.request("plugin_settings")]);
+      const requests = ["core.plugins", "plugin_settings", "library_settings"].map(operation => this.context.request(operation));
+      const [all, settings, ofLibraries] = await Promise.all(requests);
+      librarySettings = ofLibraries;
       plugins = all.map(plugin => ({ ...plugin, settings: settings.find(each => each.plugin === plugin.id) ?? null }));
     }
-    set({ overview, plugins });
+    set({ overview, plugins, librarySettings });
   }
 
   // New entries
@@ -223,10 +248,10 @@ class Plugin extends bibliograph.Plugin {
     const { kinds } = this.context.get(bibliograph.plugins.access_admin.api.state.overview);
     const kind =
       kinds.length < 2 ?
-        kinds[0] :
+        kinds[0].id :
         await this.context.dialogs.choose(
           this.tr("Where should the content of the library be kept? This cannot be changed later."),
-          kinds.toReversed().map(each => ({ id: each, label: this.#kindLabel(each) }))
+          kinds.toReversed().map(each => ({ id: each.id, label: this.#kindLabel(each) }))
         );
     this.libraries.select((await this.#change("add_library", { body: { id, name, kind } })).id);
   }
@@ -359,13 +384,20 @@ class Plugin extends bibliograph.Plugin {
 
   /**
    * @param {bibliograph.plugins.access_admin.Details} details
-   * @param {{id: string, name: string, kind: string}} library
+   * @param {{id: string, name: string, kind: string, kinds: Array<{id: string, label: string}>,
+   *   settings: Array<bibliograph.plugins.access_admin.SettingsForm.Description & {plugin: string, plugin_name: string}>}} library
    */
   #buildLibrary(details, library) {
-    const { id, kind } = library;
+    const { id, settings } = library;
+    // The plugin for this kind may be switched off
+    const kind = library.kinds.find(each => each.id === library.kind) ?? { id: library.kind, label: library.kind };
     details.addField("id", this.tr("ID"), new qx.ui.basic.Label(id).set({ selectable: true }));
     details.addField("kind", this.tr("Content"), new qx.ui.basic.Label(this.#kindLabel(kind)));
     this.#addName(details, library, "rename_library", { library_id: id });
+    for (const each of settings) {
+      const parameters = { library_id: id, plugin: each.plugin };
+      this.#addSettings(details, `settings-${each.plugin}`, each.plugin_name, each, "change_library_settings", parameters);
+    }
     const remove = async () => {
       const question = this.tr("This deletes the library “%1” with everything in it, and cannot be undone. Enter the ID of the library to confirm.", library.name);
       const answer = await this.context.dialogs.prompt(question);
@@ -383,7 +415,7 @@ class Plugin extends bibliograph.Plugin {
    * @param {bibliograph.plugins.access_admin.Details} details
    * @param {{id: string, name: string, description: string, required: boolean, enabled: boolean, status: string,
    *   error: string, secrets: Array<{id: string, label: string, stored: boolean}>,
-   *   settings: {fields: Array<Record<string, unknown>>, values: Record<string, unknown>, can_check: boolean}|null}} plugin
+   *   settings: bibliograph.plugins.access_admin.SettingsForm.Description|null}} plugin
    */
   #buildPlugin(details, plugin) {
     const { id, description, required, enabled, error, secrets, settings } = plugin;
@@ -401,7 +433,7 @@ class Plugin extends bibliograph.Plugin {
       details.addText(this.tr("It does not run: %1", error));
     }
     if (settings) {
-      this.#addSettings(details, id, settings);
+      this.#addSettings(details, "settings", this.tr("Settings"), settings, "change_plugin_settings", { plugin: id });
     }
     if (secrets.length) {
       details.addHeading(this.tr("Passwords and keys"));
@@ -418,44 +450,32 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * Adds the settings of a plugin for the whole installation, which the server describes
+   * Adds the settings of a plugin, for the whole installation or for a library
    *
    * @param {bibliograph.plugins.access_admin.Details} details
-   * @param {string} plugin
-   * @param {{fields: Array<{id: string, kind: string, labels: Record<string, string>, help: Record<string, string>}>,
-   *   values: Record<string, unknown>, can_check: boolean}} settings
+   * @param {string} id object ID of the form
+   * @param {string} title
+   * @param {bibliograph.plugins.access_admin.SettingsForm.Description} settings
+   * @param {string} operation ID of the route that stores them. There are also routes that begin with `check_` instead of
+   *   `change_`
+   * @param {Record<string, string>} parameters of these routes
    */
-  #addSettings(details, plugin, { fields, values, can_check: canCheck }) {
-    const language = qx.locale.Manager.getInstance().getLanguage();
-    details.addHeading(this.tr("Settings"));
-    const widgets = fields.map(({ id, kind, labels, help }) => {
-      const field =
-        kind === "boolean" ? new qx.ui.form.CheckBox() :
-          kind === "long" ? new qx.ui.form.TextArea().set({ minimalLineHeight: 5, wrap: false }) :
-            new qx.ui.form.TextField();
-      field.setValue(kind === "number" ? String(values[id]) : values[id]);
-      details.addField(`setting-${id}`, labels[language] ?? labels.en, field);
-      details.addText(help[language] ?? help.en ?? "", 1);
-      return { id, kind, field };
-    });
-    const read = ({ kind, field }) => {
-      const value = field.getValue();
-      return kind === "number" ? Number((value ?? "").trim() || NaN) : value ?? "";
-    };
+  #addSettings(details, id, title, settings, operation, parameters) {
+    const form = new bibliograph.plugins.access_admin.SettingsForm(settings);
     const save = async () => {
-      const body = Object.fromEntries(widgets.map(widget => [widget.id, read(widget)]));
-      await this.#change("change_plugin_settings", { plugin, body });
+      await this.#change(operation, { ...parameters, body: form.getChanges() });
+      form.settle();
       await this.update();
     };
     const check = async () => {
       await save();
-      const { message } = await this.context.request("check_plugin_settings", { plugin });
+      const { message } = await this.context.request(operation.replace("change_", "check_"), parameters);
       await this.context.dialogs.alert(message);
     };
-    details.addRow([
-      { id: "save", widget: this.#button(this.tr("Save"), save) },
-      ...(canCheck ? [{ id: "check", widget: this.#button(this.tr("Save and check"), check) }] : [])
-    ]);
+    this.#onExecute(form.getQxObject("save"), save);
+    this.#onExecute(form.getQxObject("check"), check);
+    details.addHeading(title);
+    details.addWide(id, form);
   }
 
   // Helpers
@@ -491,11 +511,11 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {string} kind
+   * @param {{id: string, label: string}} kind
    * @returns {string}
    */
-  #kindLabel(kind) {
-    return kind === "local" ? this.tr("In Bibliograph") : kind;
+  #kindLabel({ id, label }) {
+    return id === "local" ? this.tr("In Bibliograph") : label;
   }
 
   /**

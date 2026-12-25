@@ -27,13 +27,20 @@ def convert(item: Item, source: Schema, target: Schema) -> tuple[ItemChange | No
             lost.append(name)
             continue
         fields[field] = text
-        if name in item.pids and target.fields[field].names:
+        if name in item.pids and target.identifiers and target.fields[field].names:
             pids[field] = item.pids[name]
     creators = []
     if info.creators:
         for creator in item.creators:
             role = creator.role if creator.role in info.creators else info.creators[0]
-            creators.append(Creator(role=role, family=creator.family, given=creator.given, pid=creator.pid))
+            creators.append(
+                Creator(
+                    role=role,
+                    family=creator.family,
+                    given=creator.given,
+                    pid=creator.pid if target.identifiers else None,
+                )
+            )
     elif item.creators:
         lost.append("creators")
     return ItemChange(type=item.type, fields=fields, pids=pids, creators=creators, tags=item.tags), sorted(lost)

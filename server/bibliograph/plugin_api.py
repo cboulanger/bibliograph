@@ -36,7 +36,7 @@ from bibliograph.errors import (
 )
 from bibliograph.events import ClientEvent, Event, LibraryEvent
 from bibliograph.identifiers import doi_of, gnd_pid, isbn_of, issn_pid, orcid_pid, split_name
-from bibliograph.libraries import LOCAL, Library
+from bibliograph.libraries import LOCAL, Library, LibraryDeleted
 from bibliograph.library_api import (
     KEY_LETTERS,
     AllOf,
@@ -57,6 +57,7 @@ from bibliograph.library_api import (
     Item,
     ItemChange,
     ItemContent,
+    ItemFile,
     ItemPage,
     ItemQuery,
     ItemRow,
@@ -94,7 +95,8 @@ from bibliograph.library_api import (
     note_text,
     sort_text,
 )
-from bibliograph.plugin_settings import PluginSettings, SettingField
+from bibliograph.library_settings import LibrarySettings, LibraryValues
+from bibliograph.plugin_settings import PluginSettings, SettingField, SettingOption
 from bibliograph.runtime.annotations import (
     File,
     Permission,
@@ -153,6 +155,7 @@ __all__ = [
     "Item",
     "ItemChange",
     "ItemContent",
+    "ItemFile",
     "ItemPage",
     "ItemQuery",
     "ItemRow",
@@ -165,11 +168,14 @@ __all__ = [
     "LibraryAccess",
     "LibraryChanged",
     "LibraryContent",
+    "LibraryDeleted",
     "LibraryEvent",
     "LibraryProvider",
     "LibraryRestored",
+    "LibrarySettings",
     "LibraryStore",
     "LibraryUnavailable",
+    "LibraryValues",
     "LoginProvider",
     "Member",
     "Migration",
@@ -198,6 +204,7 @@ __all__ = [
     "SecretService",
     "ServiceUnavailable",
     "SettingField",
+    "SettingOption",
     "ShortText",
     "ShownCreator",
     "SortKey",

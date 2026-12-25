@@ -39,6 +39,17 @@ class Context extends bibliograph.runtime.Context {
   }
 
   /**
+   * The address of a route of the plugin with the method GET, for a link that the browser opens itself.
+   *
+   * @param {string} operation name of the annotated method in the server plugin
+   * @param {Record<string, unknown>} [parameters] parameters in the path and the query
+   * @returns {Promise<string>}
+   */
+  address(operation, parameters = {}) {
+    return this.#application.getServer().address(`${bibliograph.runtime.Context.owner(this.id)}.${operation}`, parameters);
+  }
+
+  /**
    * Waits for a job that a route of the plugin has started.
    *
    * @param {string} id

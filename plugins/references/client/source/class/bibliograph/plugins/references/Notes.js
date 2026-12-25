@@ -1,9 +1,9 @@
 /**
- * The notes of an item, which can be edited as plain text, and a list of its attachments. Changes of a note are saved when
+ * The notes of an item, which can be edited as plain text, and a list of its attachments with links to their files. Changes of a note are saved when
  * the user leaves it.
  *
  * Object IDs, below `application/workspace/references/editor/about/notes`: `add`, and for each note, counted from 0, `note-<n>`
- * and `delete-<n>`; `attachment-<n>`.
+ * and `delete-<n>`; `attachment-<n>`; `attach`.
  *
  * @typedef {{key: string, version: number, type: string, fields: Record<string, string>}} Child
  */
@@ -37,6 +37,8 @@ class Notes extends qx.ui.container.Composite {
    *   Promise<boolean>} options.save returns whether it was saved
    * @param {(parent: string) => Promise<string|null>} options.create adds an empty note and returns its key
    * @param {(note: Child, isEmpty: boolean) => Promise<void>} options.remove
+   * @param {(parent: string) => Promise<void>} options.attach lets the user choose a file, and stores it
+   * @param {(attachment: Child) => Promise<string>} options.getAddress address of the file of an attachment
    */
   constructor(options) {
     super(new qx.ui.layout.VBox(6));
@@ -44,7 +46,9 @@ class Notes extends qx.ui.container.Composite {
     this.#options = options;
     this.#rows = new qx.ui.container.Composite(new qx.ui.layout.VBox(6));
     this.add(this.#rows);
-    this.add(this.getQxObject("add"));
+    const buttons = new qx.ui.container.Composite(new qx.ui.layout.HBox(6));
+    ["add", "attach"].forEach(id => buttons.add(this.getQxObject(id)));
+    this.add(buttons);
     this.exclude();
   }
 
@@ -62,14 +66,27 @@ class Notes extends qx.ui.container.Composite {
     return button;
   }
 
+  /** @returns {qx.ui.form.Button} */
+  @qx.decorator.Object("attach")
+  attachButton() {
+    const button = new qx.ui.form.Button(this.tr("Attach file …"));
+    button.addListener("execute", async () => {
+      button.setEnabled(false);
+      await this.#options.attach(this.#item);
+      button.setEnabled(true);
+    });
+    return button;
+  }
+
   /**
    * Shows the children of an item. Notes that the user is just changing stay as they are.
    *
    * @param {string} item its key
    * @param {Child[]} children
    * @param {boolean} editable
+   * @param {boolean} canAttach whether files can be added
    */
-  show(item, children, editable) {
+  show(item, children, editable, canAttach) {
     const { NoteText } = bibliograph.plugins.references;
     const built = JSON.stringify([item, editable, children.map(({ key, fields }) => [key, NoteText.isPlain(fields.note ?? "")]),
       children.filter(({ type }) => type !== "note")]);
@@ -85,6 +102,7 @@ class Notes extends qx.ui.container.Composite {
       this.#built = built;
     }
     this.getQxObject("add").setVisibility(editable ? "visible" : "excluded");
+    this.getQxObject("attach").setVisibility(editable && canAttach ? "visible" : "excluded");
     this.setVisibility(editable || children.length ? "visible" : "excluded");
     this.#focusNext();
   }
@@ -140,14 +158,17 @@ class Notes extends qx.ui.container.Composite {
     if (others.length) {
       this.#rows.add(this.#title(this.tr("Attachments")));
     }
-    others.forEach(({ fields: { title = "", url = "" } }, index) => {
-      const text = qx.bom.String.escape(title || url || "–");
-      // Other addresses could run a script
-      const isLink = /^https?:\/\//i.test(url);
-      const link = `<a href="${qx.bom.String.escape(url)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
-      const label = new qx.ui.basic.Label(isLink ? link : text).set({ rich: true });
+    others.forEach((attachment, index) => {
+      const { title, url = "", filename } = attachment.fields;
+      const text = title || filename || url || "–";
+      const label = new qx.ui.basic.Label().set({ rich: true });
       this.#own(label, `attachment-${index}`);
       this.#rows.add(label);
+      // Other addresses could run a script
+      Notes.#link(label, text, /^https?:\/\//i.test(url) ? url : null);
+      if (filename) {
+        this.#options.getAddress(attachment).then(address => label.isDisposed() || Notes.#link(label, text, address));
+      }
     });
   }
 
@@ -222,6 +243,17 @@ class Notes extends qx.ui.container.Composite {
         entry.field.addListenerOnce("appear", () => entry.field.focus());
       }
     }
+  }
+
+  /**
+   * @param {qx.ui.basic.Label} label
+   * @param {string} text
+   * @param {string|null} address without it, the label shows only the text
+   */
+  static #link(label, text, address) {
+    const escaped = qx.bom.String.escape(text);
+    const link = `<a href="${qx.bom.String.escape(address ?? "")}" target="_blank" rel="noopener noreferrer">${escaped}</a>`;
+    label.setValue(address ? link : escaped);
   }
 
   /**

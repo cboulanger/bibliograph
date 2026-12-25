@@ -11,6 +11,12 @@ class Plugin extends bibliograph.Plugin {
   /** @type {bibliograph.plugins.references.Draft|null} the item in the editor */
   #draft = null;
 
+  /** @type {{choose: Function}|null} what another plugin contributes to find the entry that a name stands for */
+  #chooser = null;
+
+  /** @type {{choose: Function}|null} the same, if the open library can store the links */
+  #offered = null;
+
   // Interface
 
   /**
@@ -67,9 +73,12 @@ class Plugin extends bibliograph.Plugin {
   /**
    * @param {{library: string|null}} state
    * @param {{signal: AbortSignal}} helpers
-   * @returns {Promise<{schema: bibliograph.plugins.references.Schema.SchemaData, can_edit: boolean}>|null}
+   * @returns {Promise<{schema: bibliograph.plugins.references.Schema.SchemaData, can_edit: boolean, can_add_files: boolean}>|null}
    */
-  @bibliograph.annotation.loaded(bibliograph.plugins.references.api.state.info, [bibliograph.api.state.library])
+  @bibliograph.annotation.loaded(bibliograph.plugins.references.api.state.info, [
+    bibliograph.api.state.library,
+    bibliograph.plugins.references.api.state.infoRevision
+  ])
   describeLibrary({ library }, { signal }) {
     return library ? this.context.request("describe_library", { library }, { signal }) : null;
   }
@@ -262,15 +271,17 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{children: {item: string, list: bibliograph.plugins.references.Notes.Child[]}|null, editable: boolean}} state
+   * @param {{children: {item: string, list: bibliograph.plugins.references.Notes.Child[]}|null, editable: boolean,
+   *   info: {can_add_files: boolean}|null}} state
    */
   @bibliograph.annotation.observe(
     bibliograph.plugins.references.api.state.children,
-    bibliograph.plugins.references.api.state.editable
+    bibliograph.plugins.references.api.state.editable,
+    bibliograph.plugins.references.api.state.info
   )
-  showChildren({ children, editable }) {
+  showChildren({ children, editable, info }) {
     if (children && children.item === this.#draft?.item.key) {
-      this.notes.show(children.item, children.list, editable);
+      this.notes.show(children.item, children.list, editable, Boolean(info?.can_add_files));
     }
   }
 
@@ -283,11 +294,25 @@ class Plugin extends bibliograph.Plugin {
     this.context.fill(points.status, status, { container: this.list.getLabels("status") });
     this.context.fill(points.itemMenu, menu, { container: menu.getMenu(), frame: menu });
     this.context.fill(points.importMenu, this.importButton, { container: this.importButton.getMenu(), frame: this.importButton });
-    this.context.watch(bibliograph.plugins.references.api.points.names, ([chooser]) => {
-      const choose = chooser ? options => this.#attempt(() => chooser.choose(options)) : null;
-      this.editor.setChooser(choose);
-      this.#showDraft(this.#draft);
+    this.context.watch(points.names, ([chooser]) => {
+      this.#chooser = chooser ?? null;
+      this.offerNames({ info: this.context.get(bibliograph.plugins.references.api.state.info) });
     });
+  }
+
+  /**
+   * Lets the user link names, if a plugin offers it and the library can store the links
+   *
+   * @param {{info: {schema: bibliograph.plugins.references.Schema.SchemaData}|null}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.plugins.references.api.state.info)
+  offerNames({ info }) {
+    const chooser = info?.schema.identifiers ? this.#chooser : null;
+    if (info && chooser !== this.#offered) {
+      this.#offered = chooser;
+      this.editor.setChooser(chooser ? options => this.#attempt(() => chooser.choose(options)) : null);
+      this.#showDraft(this.#draft);
+    }
   }
 
   // Actions
@@ -353,7 +378,7 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{item?: boolean}|undefined} what
+   * @param {{item?: boolean, info?: boolean}|undefined} what
    * @param {{set: Function}} helpers
    */
   @bibliograph.annotation.handles(bibliograph.plugins.references.api.actions.reload)
@@ -361,7 +386,8 @@ class Plugin extends bibliograph.Plugin {
     const { state } = bibliograph.plugins.references.api;
     set({
       revision: this.context.get(state.revision) + 1,
-      itemRevision: this.context.get(state.itemRevision) + (what?.item ? 1 : 0)
+      itemRevision: this.context.get(state.itemRevision) + (what?.item ? 1 : 0),
+      infoRevision: this.context.get(state.infoRevision) + (what?.info ? 1 : 0)
     });
   }
 
@@ -414,6 +440,26 @@ class Plugin extends bibliograph.Plugin {
     const { state, actions } = bibliograph.plugins.references.api;
     if (!(await this.context.call(actions.discard, this.context.get(state.selection)))) {
       await this.confirmRemoval();
+    }
+  }
+
+  /**
+   * Lets the user choose a file, and attaches it to an item
+   *
+   * @param {string} parent key of the item
+   * @returns {Promise<void>}
+   */
+  async attachFile(parent) {
+    const library = this.context.get(bibliograph.api.state.library);
+    const input = document.createElement("input");
+    input.type = "file";
+    const file = await new Promise(resolve => {
+      input.addEventListener("change", () => resolve(input.files[0]));
+      input.addEventListener("cancel", () => resolve(null));
+      input.click();
+    });
+    if (file) {
+      await this.context.request("add_file", { library, key: parent, name: file.name, body: file });
     }
   }
 
@@ -524,6 +570,8 @@ class Plugin extends bibliograph.Plugin {
       createDraft: note => this.#createDraft(note, NoteText.toText),
       save: async (draft, parts) => Boolean(await this.#attempt(() => draft.change(parts).then(() => true))),
       create: parent => this.#attempt(() => save({ type: "note", parent })),
+      attach: parent => this.#attempt(() => this.attachFile(parent)),
+      getAddress: ({ key }) => this.context.address("open_file", { library: this.context.get(bibliograph.api.state.library), key }),
       remove: (note, isEmpty) =>
         this.#attempt(async () => {
           if (isEmpty || (await this.context.dialogs.confirm(this.tr("Delete this note? This cannot be undone.")))) {

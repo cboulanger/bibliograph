@@ -7,7 +7,9 @@ from bibliograph.plugin_api import (
     CurrentUser,
     Forbidden,
     InvalidRequest,
+    Library,
     LibraryProvider,
+    LibrarySettings,
     NotFound,
     Permission,
     PluginSettings,
@@ -86,6 +88,14 @@ class LibraryInfo(BaseModel):
     kind: str
 
 
+class KindInfo(BaseModel):
+    """A kind of library that can be created."""
+
+    id: str
+    label: str
+    """Name of the other system. Empty for local libraries"""
+
+
 class Overview(BaseModel):
     """Everything that the user may administrate."""
 
@@ -96,7 +106,7 @@ class Overview(BaseModel):
     projects: list[ProjectInfo]
     libraries: list[LibraryInfo]
     """Those that the user can add to projects"""
-    kinds: list[str] = []
+    kinds: list[KindInfo] = []
 
 
 class NewUser(BaseModel):
@@ -182,6 +192,14 @@ class SettingsInfo(BaseModel):
     """Whether the plugin can try its settings"""
 
 
+class LibrarySettingsInfo(SettingsInfo):
+    """The settings that a plugin has for a library."""
+
+    library: str
+    stored: list[str]
+    """The passwords and keys that are stored. Their values stay on the server"""
+
+
 class CheckResult(BaseModel):
     """What a plugin says about its settings."""
 
@@ -225,6 +243,10 @@ class Plugin(BasePlugin):
                 projects=projects,
                 libraries=[each for each in self._libraries() if each.id in own] if projects else [],
             )
+        others = [
+            KindInfo(id=provider.kind, label=provider.label or provider.kind)
+            for provider in self.context.services(LibraryProvider)
+        ]
         return Overview(
             is_admin=True,
             users=[
@@ -250,7 +272,7 @@ class Plugin(BasePlugin):
             ],
             projects=projects,
             libraries=self._libraries(),
-            kinds=[LOCAL, *sorted(provider.kind for provider in self.context.services(LibraryProvider))],
+            kinds=[KindInfo(id=LOCAL, label=""), *sorted(others, key=lambda kind: kind.label.casefold())],
         )
 
     def _libraries(self) -> list[LibraryInfo]:
@@ -415,7 +437,55 @@ class Plugin(BasePlugin):
             raise NotFound("This plugin cannot check its settings")
         return CheckResult(message=check())
 
+    # Settings of libraries
+
+    @get("/library-settings", Permission.ADMIN)
+    def library_settings(self) -> list[LibrarySettingsInfo]:
+        """The settings that plugins have for libraries."""
+        found = []
+        for library in self.context.libraries.list():
+            for settings in self._settings_for(library):
+                values = settings.of(library.id)
+                found.append(
+                    LibrarySettingsInfo(
+                        library=library.id,
+                        plugin=settings.plugin_id,
+                        fields=list(settings.fields),
+                        values=values.values(),
+                        stored=values.stored_secrets(),
+                        can_check=settings.check is not None,
+                    )
+                )
+        return found
+
+    @put("/library-settings/{library_id}/{plugin}", Permission.ADMIN, status_code=204)
+    def change_library_settings(self, library_id: str, plugin: str, values: dict[str, JsonValue]) -> None:
+        """Change settings of a library. Null deletes a password or key."""
+        self._library_settings_of(library_id, plugin).change(library_id, values)
+        self.context.emit(AccessChanged())
+
+    @post("/library-settings/{library_id}/{plugin}/check", Permission.ADMIN)
+    def check_library_settings(self, library_id: str, plugin: str) -> CheckResult:
+        """Let a plugin try the settings of a library, for example connect with the other system."""
+        check = self._library_settings_of(library_id, plugin).check
+        if check is None:
+            raise NotFound("This plugin cannot check its settings")
+        return CheckResult(message=check(library_id))
+
     # Helpers
+
+    def _settings_for(self, library: Library) -> list[LibrarySettings]:
+        return [
+            settings
+            for settings in self.context.services(LibrarySettings)
+            if settings.kinds is None or library.kind in settings.kinds
+        ]
+
+    def _library_settings_of(self, library_id: str, plugin: str) -> LibrarySettings:
+        for settings in self._settings_for(self.context.libraries.get(library_id)):
+            if settings.plugin_id == plugin:
+                return settings
+        raise NotFound("This plugin has no settings for the library")
 
     def _settings_of(self, plugin: str) -> PluginSettings:
         for settings in self.context.services(PluginSettings):

@@ -1,11 +1,14 @@
 """Items of libraries: storage for all kinds of libraries, and the routes for the table and the editor."""
 
 import sqlite3
+import tempfile
 import threading
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import quote
 
 from bibliograph.plugin_api import (
     LOCAL,
@@ -17,6 +20,7 @@ from bibliograph.plugin_api import (
     InvalidRequest,
     Item,
     ItemChange,
+    ItemFile,
     ItemPage,
     ItemQuery,
     LibraryChanged,
@@ -30,6 +34,7 @@ from bibliograph.plugin_api import (
     Permission,
     PluginContext,
     QueryLanguage,
+    RemoteLibrary,
     RestoreStep,
     Schema,
     Search,
@@ -44,7 +49,9 @@ from bibliograph.plugin_api import (
     put,
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
-from fastapi import Query
+from fastapi import Query, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from .content import Content
@@ -55,12 +62,25 @@ MAX_CHANGES = 1000
 """Per request. More are the work of a job"""
 
 
+MAX_FILE_SIZE = 500_000_000
+SHOWN_TYPES = frozenset({"application/pdf", "image/png", "image/jpeg", "image/gif", "image/webp"})
+"""Media types that browsers show without running scripts in them. All other files are saved"""
+
+
+class NewFile(BaseModel):
+    """A file that was added."""
+
+    key: str
+    """Key of the attachment"""
+
+
 class LibraryDescription(BaseModel):
     """What the client needs to know to show and edit a library."""
 
     schema_: Schema = Field(alias="schema")
     can_edit: bool
     """Whether the system that the content belongs to allows changes. The user's right is checked in addition"""
+    can_add_files: bool
 
 
 def built_in_schema() -> Schema:
@@ -76,15 +96,24 @@ class Store(LibraryStore):
         self._schema = built_in_schema()
         self._locks: defaultdict[str, threading.RLock] = defaultdict(threading.RLock)
 
-    def open(self, library_id: str, user: User) -> LibraryContent:
+    @property
+    def schema(self) -> Schema:
+        """Types and fields of our own libraries."""
+        return self._schema
+
+    def open(self, library_id: str, user: User | None) -> LibraryContent:
         """The content of a library, whichever system it belongs to."""
         library = self._context.libraries.get(library_id)
-        schema, remote = self._schema, None
+        schema: Schema = self._schema
+        remote: RemoteLibrary | None = None
         if library.kind != LOCAL:
             providers = [each for each in self._context.services(LibraryProvider) if each.kind == library.kind]
             if not providers:
                 raise LibraryUnavailable(f"The plugin for libraries of the kind '{library.kind}' does not run")
-            schema, remote = providers[0].schema, providers[0].open(library, user)
+            schema, opened = providers[0].schema, providers[0].open(library, user)
+            if isinstance(opened, LibraryContent):
+                return opened
+            remote = opened
         database = self._context.libraries.open(library_id)
         return Content(
             library_id,
@@ -189,7 +218,9 @@ class Plugin(BasePlugin):
     def describe_library(self, library: str, user: CurrentUser) -> LibraryDescription:
         """Types and fields of a library, and whether it can be changed."""
         content = self._store.open(library, user)
-        return LibraryDescription(schema=content.schema, can_edit=content.can_edit())
+        return LibraryDescription(
+            schema=content.schema, can_edit=content.can_edit(), can_add_files=content.can_add_files()
+        )
 
     @post("/libraries/{library}/refresh", Permission.VIEW, status_code=204)
     def refresh_library(self, library: str, user: CurrentUser) -> None:
@@ -226,6 +257,36 @@ class Plugin(BasePlugin):
         _check_number(list(versions))
         return self._store.open(library, user).delete(versions)
 
+    @get("/libraries/{library}/items/{key}/file", Permission.VIEW)
+    def open_file(self, library: str, key: str, user: CurrentUser) -> StreamingResponse:
+        """The file of an attachment."""
+        stack = ExitStack()
+        file = stack.enter_context(self._store.open(library, user).open_file(key))
+        return StreamingResponse(_read(file, stack), media_type=file.media_type, headers=file_headers(file))
+
+    @post("/libraries/{library}/items/{key}/files", Permission.EDIT)
+    async def add_file(
+        self, library: str, key: str, name: Annotated[str, Query(max_length=1000)], request: Request, user: CurrentUser
+    ) -> NewFile:
+        """Attach a file to an item. The body is the content of the file, and its media type is that of the request."""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "file"
+            size = 0
+            with path.open("wb") as file:
+                async for part in request.stream():
+                    size += len(part)
+                    if size > MAX_FILE_SIZE:
+                        raise InvalidRequest(f"A file can have at most {MAX_FILE_SIZE // 1_000_000} MB")
+                    file.write(part)
+            media_type = request.headers.get("Content-Type", "").partition(";")[0].strip()
+
+            def add() -> str:
+                return self._store.open(library, user).add_file(
+                    path, name, media_type or "application/octet-stream", key
+                )
+
+            return NewFile(key=await run_in_threadpool(add))
+
     @get("/libraries/{library}/entities", Permission.VIEW)
     def list_entities(self, library: str, user: CurrentUser, kind: EntityKind | None = None) -> list[Entity]:
         """The names that the library itself knows for identifiers."""
@@ -240,6 +301,23 @@ class Plugin(BasePlugin):
     def delete_entity(self, library: str, pid: str, user: CurrentUser) -> None:
         """Forget the name for an identifier. Items keep the identifier."""
         self._store.open(library, user).delete_entity(pid)
+
+
+def file_headers(file: ItemFile) -> dict[str, str]:
+    """Headers for a file that somebody else may have written, so that it cannot run a script in the application."""
+    place = "inline" if file.media_type in SHOWN_TYPES else "attachment"
+    return {
+        "Content-Disposition": f"{place}; filename*=UTF-8''{quote(file.name, safe='')}",
+        "Content-Length": str(file.path.stat().st_size),
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, no-cache",
+    }
+
+
+def _read(file: ItemFile, stack: ExitStack) -> Iterator[bytes]:
+    with stack, file.path.open("rb") as content:
+        while part := content.read(1 << 18):
+            yield part
 
 
 def _check_number(changes: Sequence[object]) -> None:

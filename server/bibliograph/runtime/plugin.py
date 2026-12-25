@@ -14,6 +14,7 @@ from bibliograph.database import Database
 from bibliograph.errors import SecretRequired
 from bibliograph.events import Event
 from bibliograph.libraries import Libraries
+from bibliograph.library_settings import LibrarySettingsStore
 from bibliograph.secret_store import SecretService, SecretStore
 from bibliograph.settings_store import SettingsStore
 from bibliograph.web import WebService
@@ -65,6 +66,8 @@ class PluginContext:
         self.database: Database = core.database
         """The file `app.db`. Plugins read and write only tables of their own"""
         self.settings = SettingsStore(core.database, plugin_id)
+        self.library_settings = LibrarySettingsStore(core.database, core.secrets, plugin_id)
+        """Settings of single libraries, see `LibrarySettings`"""
         self.secrets = PluginSecrets(core.secrets, plugin_id, self.on_stop)
 
     @property

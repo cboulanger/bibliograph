@@ -19,5 +19,6 @@ One directory per feature, see [Plugin development](../docs/development/plugin-d
 | `authorities` | Links names with ORCID, GND, ROR, GeoNames and ISSN, and supplies their names |
 | `citations` | Bibliographies and references in many citation styles, to copy into a text |
 | `backup` | Snapshots of libraries, made regularly or by hand, and the way back to them |
+| `zotero` | Libraries in Zotero, used directly or with a synchronized copy |
 | `ldap` | Login with the passwords of an LDAP server. Switched off by default |
 | `sample` | Example |

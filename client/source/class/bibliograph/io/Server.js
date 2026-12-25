@@ -1,8 +1,10 @@
+/* global Blob */
 /**
  * Calls the routes of the server by their operation IDs, such as `core.login`. Paths and methods come from the API
  * description that the server generates, so no other code contains URLs.
  *
  * @ignore(URLSearchParams)
+ * @ignore(Blob)
  *
  * @typedef {{method: string, path: string, parameters: Array<{name: string, in: string}>}} Operation
  */
@@ -39,7 +41,8 @@ class Server {
    * Calls a route.
    *
    * @param {string} operationId
-   * @param {Record<string, unknown>} [parameters] parameters in the path and the query, and `body`
+   * @param {Record<string, unknown>} [parameters] parameters in the path and the query, and `body`. A body that is a file or
+   *   another `Blob` is sent as it is, everything else as JSON
    * @param {{signal?: AbortSignal}} [options]
    * @returns {Promise<unknown>} the answer, null if it is empty
    * @throws {bibliograph.io.ServerError}
@@ -58,6 +61,21 @@ class Server {
       }
       throw error;
     }
+  }
+
+  /**
+   * The address of a route with the method GET, for a link that the browser opens itself, for example to a file.
+   *
+   * @param {string} operationId
+   * @param {Record<string, unknown>} [parameters] parameters in the path and the query
+   * @returns {Promise<string>}
+   */
+  async address(operationId, parameters = {}) {
+    const operation = await this.#operation(operationId);
+    if (operation.method !== "GET") {
+      throw new TypeError(`"${operationId}" cannot be opened as a link`);
+    }
+    return Server.#request(operationId, operation, parameters).url;
   }
 
   /**
@@ -156,7 +174,10 @@ class Server {
     }
     const options = { method, headers: {} };
     const { body } = values;
-    if (body !== undefined) {
+    if (body instanceof Blob) {
+      options.headers["Content-Type"] = body.type || "application/octet-stream";
+      options.body = body;
+    } else if (body !== undefined) {
       options.headers["Content-Type"] = "application/json";
       options.body = JSON.stringify(body);
     }

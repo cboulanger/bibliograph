@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qx:window xmlns:qx="https://qooxdoo.org/ns/markup" id="window" caption="Synchronization with Zotero" width="560">
+  <qx:label id="status" rich="true" wrap="true"/>
+  <qx:label id="problems" rich="true" wrap="true" selectable="true" textColor="invalid"/>
+  <qx:vbox id="decisions" visibility="excluded">
+    <qx:label rich="true" wrap="true">These items were changed here and in Zotero. Please decide which version to keep.</qx:label>
+    <qx:list id="conflicts" height="120"/>
+    <qx:label id="differences" rich="true" wrap="true" selectable="true"/>
+    <qx:hbox>
+      <qx:button id="local" on.execute="keepLocal">Keep the version in Bibliograph</qx:button>
+      <qx:button id="remote" on.execute="keepRemote">Keep the version in Zotero</qx:button>
+    </qx:hbox>
+  </qx:vbox>
+  <qx:buttons>
+    <qx:button id="synchronize" on.execute="synchronize">Synchronize now</qx:button>
+    <qx:button id="close" on.execute="cancel">Close</qx:button>
+  </qx:buttons>
+</qx:window>
