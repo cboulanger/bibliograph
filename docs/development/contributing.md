@@ -30,7 +30,7 @@ Each change to qooxdoo stays separate, so that it can become a pull request of i
 | Branch | Content |
 | --- | --- |
 | `branch_8_0_beta` | A copy of the original's branch. Never commit or merge changes here; update it with "Sync fork" on GitHub |
-| `topic/<name>` | One change, started from `branch_8_0_beta`. Native windows are on `claude/native-windows-179818723231068` |
+| `topic/<name>` | One change, started from `branch_8_0_beta`. |
 | `integration` | The original with all topics merged. Bibliograph uses commits of this branch only |
 
 - **New change:** start a `topic/` branch from `branch_8_0_beta` and open a pull request to `integration`. Merge it with a merge commit, never squashed, and keep the topic branch.
