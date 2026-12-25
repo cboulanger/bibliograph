@@ -48,6 +48,16 @@ export async function enterCredentials(page, username, password) {
 }
 
 /**
+ * Logs out with the menu of the user.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @returns {Promise<void>}
+ */
+export async function logout(page) {
+  await choose(page, "application/toolbar/user", "logout");
+}
+
+/**
  * Opens a menu and chooses an entry.
  *
  * @param {import("@playwright/test").Page} page

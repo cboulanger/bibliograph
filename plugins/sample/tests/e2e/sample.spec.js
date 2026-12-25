@@ -71,7 +71,7 @@ test("switching off removes everything from open windows, and switching on bring
   }
   // Without contributions, the status bar is invisible
   await expect(widget(page, "application/statusbar")).toBeHidden();
-  await expect(widget(page, "application/toolbar/user-name")).toContainText("Ann");
+  await expect(widget(page, "application/toolbar/user")).toContainText("Ann");
 
   await switchPlugin(playwright, baseURL, "sample", true);
   await expect(widget(page, COUNTER)).toBeVisible();
@@ -82,12 +82,8 @@ test("switching off removes everything from open windows, and switching on bring
 
 test("administrators switch plugins and change their settings, users store their keys", async ({ page }) => {
   await login(page, "admin");
-  await choose(page, "application/toolbar/setup", "access_admin");
-  const section = "application/toolbar/setup/access_admin/window/plugins";
-  await page.evaluate(id => {
-    const plugins = window.qx.core.Id.getQxObject(id);
-    plugins.getLayoutParent().getLayoutParent().setSelection([plugins]);
-  }, section);
+  await choose(page, "application/toolbar/admin", "access_admin-plugins");
+  const section = "application/toolbar/admin/access_admin-plugins/window/plugins";
   await widget(page, `${section}/list`).getByText("Sample", { exact: true }).click();
   await expect(widget(page, COUNTER)).toBeVisible();
   const setting = widget(page, `${section}/details/settings/setting-longest_note`);
@@ -103,14 +99,14 @@ test("administrators switch plugins and change their settings, users store their
   await widget(page, `${section}/details/enabled`).click();
   await expect(widget(page, COUNTER)).toBeVisible();
 
-  await page.evaluate(() => window.qx.core.Id.getQxObject("application/toolbar/setup/access_admin/window").close());
-  await choose(page, "application/toolbar/setup", "preferences");
+  await page.evaluate(() => window.qx.core.Id.getQxObject("application/toolbar/admin/access_admin-plugins/window").close());
+  await choose(page, "application/toolbar/user", "preferences");
   await page.evaluate(() => {
-    const secrets = window.qx.core.Id.getQxObject("application/toolbar/setup/preferences/window/tabs/secrets");
-    const tabs = window.qx.core.Id.getQxObject("application/toolbar/setup/preferences/window/tabs");
+    const secrets = window.qx.core.Id.getQxObject("application/toolbar/user/preferences/window/tabs/secrets");
+    const tabs = window.qx.core.Id.getQxObject("application/toolbar/user/preferences/window/tabs");
     tabs.setSelection([tabs.getChildren().find(each => each.getChildren().includes(secrets))]);
   });
-  const secrets = widget(page, "application/toolbar/setup/preferences/window/tabs/secrets");
+  const secrets = widget(page, "application/toolbar/user/preferences/window/tabs/secrets");
   await expect(secrets).toContainText("Not stored");
   await secrets.getByText("Change …").click();
   await widget(page, "application/dialog/input").fill("key");

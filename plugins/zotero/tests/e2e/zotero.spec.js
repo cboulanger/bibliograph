@@ -6,7 +6,8 @@ import { choose, EDITOR, LIST, login, openLibrary, PASSWORD, row, widget } from 
 const KEY = "key-for-e2e-tests";
 const TITLE = `${EDITOR}/main/field-title`;
 const STATUS = `${LIST}/toolbar/status/zotero`;
-const SETUP = "application/toolbar/setup";
+const ADMIN = "application/toolbar/admin";
+const LIBRARY = "application/toolbar/library";
 
 /** @type {import("node:child_process").ChildProcess} */
 let zotero;
@@ -84,12 +85,8 @@ test("a library with a copy, from its settings to a conflict", async ({ page, br
 
   // The administrator creates it
   await login(page, "admin");
-  await choose(page, SETUP, "access_admin");
-  const section = `${SETUP}/access_admin/window/libraries`;
-  await page.evaluate(id => {
-    const libraries = window.qx.core.Id.getQxObject(id);
-    libraries.getLayoutParent().getLayoutParent().setSelection([libraries]);
-  }, section);
+  await choose(page, ADMIN, "access_admin-libraries");
+  const section = `${ADMIN}/access_admin-libraries/window/libraries`;
   await widget(page, `${section}/add`).click();
   await widget(page, "application/dialog/input").fill("Zotero group");
   await widget(page, "application/dialog/ok").click();
@@ -149,8 +146,8 @@ test("a library with a copy, from its settings to a conflict", async ({ page, br
   await widget(ann, TITLE).fill("Changed again by Ann");
   await widget(ann, TITLE).press("Tab");
   await expect(widget(ann, STATUS)).toContainText("1 conflicts");
-  await choose(ann, SETUP, "zotero");
-  const view = `${SETUP}/zotero/window`;
+  await choose(ann, LIBRARY, "zotero");
+  const view = `${LIBRARY}/zotero/window`;
   await expect(widget(ann, `${view}/conflicts`)).toContainText("Changed again by Ann");
   await expect(widget(ann, `${view}/differences`)).toContainText("In Zotero: Changed in Zotero");
   await widget(ann, `${view}/local`).click();
@@ -174,7 +171,7 @@ test("a library that is used directly in Zotero", async ({ page }) => {
   await widget(page, TITLE).press("Tab");
   await expect.poll(async () => (await readFromZotero("groups/8/items/BBBB2222")).title).toBe("Changed directly");
   await expect(row(page, "Changed directly")).toBeVisible();
-  await widget(page, SETUP).click();
-  await expect(widget(page, `${SETUP}/preferences`)).toBeVisible();
-  await expect(widget(page, `${SETUP}/zotero`)).toBeHidden();
+  // There is nothing to synchronize, so the name of the library has no menu
+  await widget(page, LIBRARY).click();
+  await expect(widget(page, `${LIBRARY}/zotero`)).toBeHidden();
 });

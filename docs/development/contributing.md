@@ -55,7 +55,7 @@ Start the server after the first compilation has finished, since it looks for th
 
 ### Users and libraries
 
-Administrators create users, projects and libraries with the button "Administration" in the application. The first administrator needs a command, and there are commands for the rest too:
+Administrators create users, projects and libraries in the menu "Admin" of the application. The first administrator needs a command, and there are commands for the rest too:
 
 ```bash
 cd server

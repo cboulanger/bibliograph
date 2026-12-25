@@ -38,7 +38,7 @@ class Slot {
     }
     contributions.forEach((contribution, index) => {
       if (!this.#shown.includes(contribution)) {
-        Slot.#check(contribution);
+        Slot.check(contribution);
         this.#owner.addOwnedQxObject(contribution.widget, contribution.id);
         this.#container.addAt(contribution.widget, index);
         this.#shown.splice(index, 0, contribution);
@@ -49,10 +49,11 @@ class Slot {
 
   /**
    * @param {{id: string, widget: qx.ui.core.Widget, plugin: string}} contribution
+   * @throws {Error} if the ID does not belong to the plugin, or if there is no widget. The core may use all IDs
    */
-  static #check({ id, widget, plugin }) {
+  static check({ id, widget, plugin }) {
     const owner = bibliograph.runtime.Context.owner(plugin);
-    if (id !== owner && !String(id).startsWith(`${owner}-`)) {
+    if (owner !== "core" && id !== owner && !String(id).startsWith(`${owner}-`)) {
       throw new Error(`The ID "${id}" has to be "${owner}" or start with "${owner}-"`);
     }
     if (!(widget instanceof qx.ui.core.Widget)) {

@@ -1,8 +1,8 @@
 /**
  * What the plugin offers to extensions and to plugins that require it.
  *
- * **Object IDs** that others may use: `application/toolbar/setup/preferences`, and below it `window` with `tabs`. In `tabs`, each
- * setting has its ID, and each section too.
+ * **Object IDs** that others may use: `application/toolbar/user/preferences`, and below it `window` with `tabs`. In `tabs`,
+ * each setting has its ID, and each section too.
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.preferences.api", type: "static" })
 class api {
@@ -20,7 +20,8 @@ class api {
    * - `settings`: settings that the window shows. A contribution has the entries `id` (the ID of the plugin, a dot and a
    *   name), `label`, `kind` ("boolean", "choice" or "text"), `init` (the default) and for choices `choices`, as
    *   `{id, label}`
-   * - `sections`: further tabs of the window, with the entries `id`, `label` and `widget`
+   * - `sections`: further tabs of the window, with the entries `id`, `label`, `widget` and `order`. They follow the tab
+   *   "General"
    */
   static points = bibliograph.declare.points("preferences", ["settings", "sections"]);
 

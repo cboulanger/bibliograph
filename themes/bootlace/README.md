@@ -30,6 +30,7 @@ qxl.bootlace.ColorScheme.getInstance().setChoice("system"); // or "light", "dark
 
 - **Colors** are always names, such as `text-muted`, `border`, `background-pane`, `link` or `invalid`. A value like `red` or `#eee` is wrong in one of the versions.
 - **The main button** of a form has the appearance `primary-button`.
+- **A heading in a menu** is a label with the appearance `menu-heading`.
 - **Icons** can be used by name, `@BootstrapIcons/trash/16`, and take the color of the text. The usual names of Tango work too, for example `icon/16/actions/list-add.png`, if they are listed in `theme.Icon`.
 
 ## Limits

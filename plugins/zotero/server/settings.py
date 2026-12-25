@@ -204,7 +204,7 @@ class LibraryConfig:
             address = LibraryId.parse(values.text("address"))
         except ValueError as error:
             raise LibraryUnavailable(
-                "An administrator has to enter first which library in Zotero this is: Administration, Libraries"
+                "An administrator has to enter first which library in Zotero this is: menu Admin, Libraries"
             ) from error
         return cls(
             library_id=values.library_id,

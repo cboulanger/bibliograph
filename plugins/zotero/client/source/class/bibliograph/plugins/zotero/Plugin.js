@@ -1,5 +1,7 @@
 /**
  * The client side: shows how the open library is synchronized with Zotero, and lets users decide about conflicts.
+ *
+ * @asset(qx/icon/${qx.icontheme}/16/actions/view-refresh.png)
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.zotero.Plugin" })
 class Plugin extends bibliograph.Plugin {
@@ -26,11 +28,15 @@ class Plugin extends bibliograph.Plugin {
   /**
    * @returns {Array<{id: string, widget: qx.ui.menu.Button, order: number}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.api.points.setup)
+  @bibliograph.annotation.contributes(bibliograph.api.points.libraryMenu)
   buttons() {
-    const command = this.context.command({ label: this.tr("Synchronization with Zotero"), execute: () => this.openWindow() });
+    const command = this.context.command({
+      label: this.tr("Synchronization with Zotero"),
+      icon: "icon/16/actions/view-refresh.png",
+      execute: () => this.openWindow()
+    });
     this.button = new qx.ui.menu.Button(null, null, command).set({ visibility: "excluded" });
-    return [{ id: "zotero", widget: this.button, order: 17 }];
+    return [{ id: "zotero", widget: this.button, order: 10 }];
   }
 
   // State

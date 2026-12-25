@@ -4,12 +4,26 @@
 @qx.decorator.Class({ name: "bibliograph.plugins.backup.Plugin" })
 class Plugin extends bibliograph.Plugin {
   /**
-   * @returns {Array<{id: string, widget: qx.ui.core.Widget, order: number}>}
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, order: number}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.api.points.setup)
+  @bibliograph.annotation.contributes(bibliograph.api.points.libraryMenu)
   buttons() {
-    const command = this.context.command({ label: this.tr("Backups"), right: "manage", execute: () => this.showSnapshots() });
-    return [{ id: "backup", widget: new qx.ui.menu.Button(null, null, command), order: 18 }];
+    const command = this.context.command({
+      label: this.tr("Backups"),
+      icon: "@BootstrapIcons/clock-history/16",
+      right: "manage",
+      execute: () => this.showSnapshots()
+    });
+    this.button = new qx.ui.menu.Button(null, null, command);
+    return [{ id: "backup", widget: this.button, order: 20 }];
+  }
+
+  /**
+   * @param {{right: string|null}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.api.state.right)
+  showButton({ right }) {
+    this.button.setVisibility(right === "manage" ? "visible" : "excluded");
   }
 
   /**

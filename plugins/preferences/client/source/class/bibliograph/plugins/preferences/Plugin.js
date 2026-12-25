@@ -1,5 +1,7 @@
 /**
  * The client side: the window with the settings, and the choice of the language.
+ *
+ * @asset(qx/icon/${qx.icontheme}/16/categories/system.png)
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.preferences.Plugin" })
 class Plugin extends bibliograph.Plugin {
@@ -17,11 +19,15 @@ class Plugin extends bibliograph.Plugin {
   #filling = false;
 
   /**
-   * @returns {Array<{id: string, widget: qx.ui.core.Widget, order: number}>}
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, section: string}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.api.points.setup)
+  @bibliograph.annotation.contributes(bibliograph.api.points.userMenu)
   buttons() {
-    const open = this.context.command({ label: this.tr("Settings"), execute: () => this.window.open() });
+    const open = this.context.command({
+      label: this.tr("Settings"),
+      icon: "icon/16/categories/system.png",
+      execute: () => this.window.open()
+    });
     const button = new qx.ui.menu.Button(null, null, open);
     this.window = new bibliograph.Window(this.tr("Settings")).set({
       layout: new qx.ui.layout.Grow(),
@@ -36,7 +42,7 @@ class Plugin extends bibliograph.Plugin {
     this.window.addOwnedQxObject(this.tabs, "tabs");
     button.addOwnedQxObject(this.window, "window");
     this.context.onStop(() => this.window.destroy());
-    return [{ id: "preferences", widget: button, order: 100 }];
+    return [{ id: "preferences", widget: button, section: "account" }];
   }
 
   /**

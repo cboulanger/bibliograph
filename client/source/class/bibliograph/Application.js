@@ -204,15 +204,7 @@ class Application extends qx.application.Standalone {
   /** @returns {bibliograph.ui.Toolbar} */
   @qx.decorator.Object()
   toolbar() {
-    const toolbar = new bibliograph.ui.Toolbar();
-    toolbar.addListener("logout", async () => {
-      try {
-        await this.#manager.call(bibliograph.api.actions.logout);
-      } catch (error) {
-        await this.#dialogs.alert(error.message);
-      }
-    });
-    return toolbar;
+    return new bibliograph.ui.Toolbar();
   }
 
   /** @returns {qx.ui.container.Composite} panels of plugins at the left edge */
@@ -242,9 +234,8 @@ class Application extends qx.application.Standalone {
     const { actions, points, state } = bibliograph.api;
     await this.#manager.update([this.#coreDefinition()]);
     const toolbar = this.getQxObject("toolbar");
-    const [setup, sidebar, statusbar] = ["toolbar/setup", "sidebar", "statusbar"].map(id => this.getQxObject(id));
+    const [sidebar, statusbar] = ["sidebar", "statusbar"].map(id => this.getQxObject(id));
     this.#fill(points.toolbar, toolbar, { container: toolbar.getButtons() });
-    this.#fill(points.setup, setup, { container: setup.getMenu(), frame: setup });
     this.#fill(points.toolbarEnd, this.getQxObject("toolbar/end"));
     this.#fill(points.sidebar, sidebar, { frame: sidebar });
     this.#fill(points.statusbar, statusbar, { frame: statusbar });
@@ -253,12 +244,10 @@ class Application extends qx.application.Standalone {
     this.#manager.watch(points.workspace, ({ length }) => {
       workspace.getChildControl("bar").setVisibility(length > 1 ? "visible" : "excluded");
     });
-    this.getStateValue(state.user).bind("value", this.getQxObject("toolbar/user-name"), "label", {
-      converter: user => user?.name ?? ""
-    });
+    this.#fillMenus();
     const showLibrary = () => {
       const library = this.#store.get(state.libraries).find(({ id }) => id === this.#store.get(state.library));
-      this.getQxObject("toolbar/library-name").setValue(library?.name ?? "");
+      this.getQxObject("toolbar/library").setLabel(library?.name ?? "");
     };
     [state.libraries, state.library].forEach(key => this.getStateValue(key).addListener("changeValue", showLibrary));
     try {
@@ -279,6 +268,46 @@ class Application extends qx.application.Standalone {
   #fill(point, owner, options) {
     const slot = new bibliograph.ui.Slot(owner, options);
     this.#manager.watch(point, contributions => slot.show(contributions));
+  }
+
+  /** Shows the name of the user, and the contributions to the menus of the toolbar. Their sections are documented in the API */
+  #fillMenus() {
+    const { points, state } = bibliograph.api;
+    const [user, admin, library] = ["user", "admin", "library"].map(id => this.getQxObject(`toolbar/${id}`));
+    const fill = (point, button, options) => {
+      const slot = new bibliograph.ui.MenuSlot(button, button.getMenu(), options);
+      this.#manager.watch(point, contributions => slot.show(contributions));
+    };
+
+    fill(points.userMenu, user, { sections: [{ id: "user" }, { id: "account" }, { id: "session" }] });
+
+    let [hasEntries, isAdmin] = [false, false];
+    const showAdmin = () => admin.setVisibility(hasEntries && isAdmin ? "visible" : "excluded");
+    fill(points.adminMenu, admin, {
+      sections: [
+        { id: "access", label: this.tr("Users and access") },
+        { id: "system", label: this.tr("System") },
+        { id: "data", label: this.tr("Data") }
+      ],
+      onChange: isFilled => {
+        hasEntries = isFilled;
+        showAdmin();
+      }
+    });
+    const showUser = () => {
+      const current = this.#store.get(state.user);
+      user.setLabel(current?.name ?? "");
+      isAdmin = Boolean(current?.is_admin);
+      showAdmin();
+    };
+    this.getStateValue(state.user).addListener("changeValue", showUser);
+    showUser();
+
+    // Without entries, the button only shows the name
+    const menu = library.getMenu();
+    fill(points.libraryMenu, library, {
+      onChange: isFilled => library.set({ menu: isFilled ? menu : null, showArrow: isFilled })
+    });
   }
 
   /**

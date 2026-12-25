@@ -1,5 +1,7 @@
 /**
  * The part of the core that works like a plugin: the session and the choice of the library.
+ *
+ * @asset(qx/icon/${qx.icontheme}/16/actions/application-exit.png)
  */
 @qx.decorator.Class({ name: "bibliograph.CorePlugin" })
 class CorePlugin extends bibliograph.Plugin {
@@ -15,6 +17,19 @@ class CorePlugin extends bibliograph.Plugin {
   constructor(context, application) {
     super(context);
     this.#application = application;
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, section: string}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.api.points.userMenu)
+  logoutButton() {
+    const command = this.context.command({
+      label: this.tr("Log out"),
+      icon: "icon/16/actions/application-exit.png",
+      execute: () => this.context.call(bibliograph.api.actions.logout)
+    });
+    return [{ id: "logout", widget: new qx.ui.menu.Button(null, null, command), section: "session" }];
   }
 
   /**

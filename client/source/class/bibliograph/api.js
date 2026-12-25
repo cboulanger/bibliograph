@@ -3,9 +3,11 @@
  * {@link bibliograph.declare}, {@link bibliograph.Plugin} and their {@link bibliograph.Context}, and nothing else of the
  * core. Incompatible changes increase `PLUGIN_API_VERSION` on the server.
  *
- * **Object IDs** that belong to this interface: `application/toolbar`, `application/toolbar/setup`,
- * `application/toolbar/end`, `application/sidebar`, `application/workspace` and `application/statusbar`, which own the
- * contributions to the points `toolbar`, `setup`, `toolbarEnd`, `sidebar`, `workspace` and `statusbar`.
+ * **Object IDs** that belong to this interface: `application/toolbar`, `application/toolbar/user`,
+ * `application/toolbar/admin`, `application/toolbar/library`, `application/toolbar/end`, `application/sidebar`,
+ * `application/workspace` and `application/statusbar`, which own the contributions to the points `toolbar`, `userMenu`,
+ * `adminMenu`, `libraryMenu`, `toolbarEnd`, `sidebar`, `workspace` and `statusbar`. The entry to log out is
+ * `application/toolbar/user/logout`.
  */
 @qx.decorator.Class({ name: "bibliograph.api", type: "static" })
 class api {
@@ -37,8 +39,12 @@ class api {
    *
    * - `toolbar`: buttons for what concerns the whole application. Those for items and folders are below their lists, see the
    *   extension points of the plugins that show them
-   * - `setup`: entries of the menu "Setup" in the toolbar
-   * - `toolbarEnd`: widgets at the right end of the toolbar
+   * - `userMenu`: entries of the menu with the name of the user, for what concerns this user. Sections: `user` for what
+   *   belongs to the user, `account` for settings, `session`, which has the entry to log out
+   * - `adminMenu`: entries of the menu "Admin", for configuration and maintenance of the whole application. Only
+   *   administrators see it. Sections: `access` for users and rights, `system`, `data`
+   * - `libraryMenu`: entries of the menu with the name of the open library, for what concerns this library. No sections
+   * - `toolbarEnd`: widgets in the toolbar, between the name of the library and the menus "Admin" and of the user
    * - `sidebar`: panels at the left edge
    * - `workspace`: pages. They have tabs only if there are several
    * - `statusbar`: short information at the lower edge
@@ -46,12 +52,19 @@ class api {
    * All parts except the toolbar are invisible while they are empty. A contribution is an object with these entries:
    *
    * - `id`: becomes the object ID below the part. It is the ID of the plugin, or starts with it and a hyphen
-   * - `widget`: the widget; for `workspace` a `qx.ui.tabview.Page`, for `setup` a `qx.ui.menu.Button`. It is destroyed when the plugin stops
-   * - `order`: a number, 0 by default; smaller ones come first
+   * - `widget`: the widget; for `workspace` a `qx.ui.tabview.Page`, for menus a `qx.ui.menu.Button`. It is destroyed when
+   *   the plugin stops
+   * - `section`: only for menus with sections, where it is required
+   * - `order`: a number, 0 by default; smaller ones come first, in menus within their section
+   *
+   * An entry of a menu that the user cannot use at all should be excluded. A section without visible entries has no heading,
+   * and a menu without visible entries does not appear.
    */
   static points = bibliograph.declare.points("core", [
     "toolbar",
-    "setup",
+    "userMenu",
+    "adminMenu",
+    "libraryMenu",
     "toolbarEnd",
     "sidebar",
     "workspace",
