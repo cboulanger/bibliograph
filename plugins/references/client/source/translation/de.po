@@ -181,3 +181,7 @@ msgstr "Diese Notiz hat eine Formatierung, die hier nicht bearbeitet werden kann
 #: bibliograph/plugins/references/Plugin.js
 msgid "Delete this note? This cannot be undone."
 msgstr "Diese Notiz löschen? Das lässt sich nicht rückgängig machen."
+
+#: bibliograph/plugins/references/Notes.js
+msgid "Attach file …"
+msgstr "Datei anhängen …"

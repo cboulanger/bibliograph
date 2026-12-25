@@ -186,6 +186,7 @@ class Provider(LibraryProvider):
     """Libraries of the kind `remote`."""
 
     kind = "remote"
+    label = "Simulated system"
 
     def __init__(self) -> None:
         self._states: dict[str, RemoteState] = {}
@@ -199,7 +200,7 @@ class Provider(LibraryProvider):
         """What the other system knows."""
         return self._states.setdefault(library_id, RemoteState())
 
-    def open(self, library: Library, user: User) -> RemoteLibrary:
+    def open(self, library: Library, user: User | None) -> RemoteLibrary:
         """Access for a user; everybody has the same rights."""
         return Connection(self.state(library.id))
 

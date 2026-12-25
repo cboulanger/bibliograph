@@ -13,7 +13,7 @@ from bibliograph.database import Database
 from bibliograph.errors import Forbidden, NotLoggedIn
 from bibliograph.events import Events
 from bibliograph.jobs import Jobs
-from bibliograph.libraries import Libraries
+from bibliograph.libraries import Libraries, LibraryDeleted
 from bibliograph.runtime.annotations import File, Permission
 from bibliograph.runtime.manager import PluginManager
 from bibliograph.runtime.services import Services
@@ -43,7 +43,10 @@ class Core:
         self.services = Services(SettingsStore(self.database, CORE))
         self.access = Access(self.database, lambda: self.services.all(LoginProvider))
         self.libraries = Libraries(
-            self.database, settings.data_dir / "libraries", lambda: self.plugins.migrations(File.LIBRARY)
+            self.database,
+            settings.data_dir / "libraries",
+            lambda: self.plugins.migrations(File.LIBRARY),
+            self._library_deleted,
         )
         self.secrets = SecretStore(self.database, settings.data_dir, settings.secrets_key)
         self.events = Events(self.access)
@@ -97,6 +100,10 @@ class Core:
         if user is None:
             raise NotLoggedIn
         return Principal(id=user.id, is_admin=user.is_admin)
+
+    def _library_deleted(self, library_id: str) -> None:
+        self.secrets.forget_library(library_id)
+        self.events.emit(LibraryDeleted(library=library_id))
 
     def _create_first_user(self) -> None:
         if self.access.users():

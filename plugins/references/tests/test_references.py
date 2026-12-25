@@ -343,3 +343,13 @@ def test_provider_is_missing(set_up: SetUp) -> None:
     library = set_up("unknown")
     response = library.ann.get(BASE)
     assert (response.status_code, response.json()["code"]) == (503, "library_unavailable")
+
+
+@pytest.mark.parametrize("kind", ["local", "remote"])
+def test_libraries_without_files(set_up: SetUp, kind: str) -> None:
+    setup = set_up(kind)
+    item = setup.add(fields={"title": "Title"})
+    assert not setup.ann.get(BASE).json()["can_add_files"]
+    assert setup.ann.get(f"{BASE}/items/{item['key']}/file").status_code == 404
+    response = setup.ann.post(f"{BASE}/items/{item['key']}/files", params={"name": "a.txt"}, content=b"text")
+    assert response.status_code == 400, response.text

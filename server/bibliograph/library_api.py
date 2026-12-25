@@ -8,8 +8,8 @@ The core does not use this module. It is here because plugins share it, and plug
 - `FileFormats` adds formats for import and export.
 - `ItemSources` adds services in which users search for items to import.
 - `Authorities` knows the names of persons, organisations, journals and places from authority files.
-- `LibraryProvider` connects libraries whose content belongs to another system, such as Zotero. The store keeps a copy of
-  them in the file of the library, so reading, sorting and searching work the same way for all libraries.
+- `LibraryProvider` connects libraries whose content belongs to another system, such as Zotero. Usually, the store keeps a
+  copy of them in the file of the library, so reading, sorting and searching work the same way for all libraries.
 - `RestoreStep` changes older content before it comes back.
 """
 
@@ -20,13 +20,17 @@ import sqlite3
 import unicodedata
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Mapping, Sequence
+from contextlib import AbstractContextManager
+from dataclasses import dataclass
 from enum import StrEnum
 from html.parser import HTMLParser
+from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from bibliograph.access import User
+from bibliograph.errors import InvalidRequest, NotFound
 from bibliograph.events import Event, LibraryEvent
 from bibliograph.libraries import Library
 
@@ -161,6 +165,8 @@ class Schema(BaseModel):
     fields: dict[str, FieldInfo]
     labels: dict[str, Labels]
     """By language. There is always `en`"""
+    identifiers: bool = True
+    """Whether names in this library can have persistent identifiers"""
 
     def fields_for(self, base: str) -> list[str]:
         """All fields for something general such as the title, whatever the types call them."""
@@ -434,10 +440,49 @@ class LibraryChanged(LibraryEvent, name="library.changed"):
     """Names of entities have changed"""
 
 
+@dataclass(frozen=True)
+class ItemFile:
+    """The file of an attachment. It exists only as long as the context that has returned it."""
+
+    path: Path
+    name: str
+    media_type: str
+
+
 # Interfaces
 
 
-class LibraryContent(ABC):
+class Files:
+    """The files of attachments. Whatever stores none leaves these methods as they are.
+
+    An attachment with a file has its name in the field `filename`.
+    """
+
+    def can_add_files(self) -> bool:
+        """Whether the user can add files."""
+        return False
+
+    def open_file(self, key: str) -> AbstractContextManager[ItemFile]:
+        """The file of an attachment.
+
+        Raises:
+            NotFound: If there is none
+        """
+        raise NotFound("There is no such file")
+
+    def add_file(self, source: Path, name: str, media_type: str, parent: str) -> str:
+        """Store a file as a new attachment, and return its key.
+
+        Args:
+            source: The file. It is copied
+            name: Its name
+            media_type: For example `application/pdf`
+            parent: Key of the item that it belongs to
+        """
+        raise InvalidRequest("This library cannot store files")
+
+
+class LibraryContent(Files, ABC):
     """The content of one library, for one user. The caller has checked the rights of the user.
 
     All methods block and can take long if the content belongs to another system. Call them in a thread.
@@ -535,9 +580,20 @@ class QueryLanguage(ABC):
 class LibraryStore(ABC):
     """Gives access to the content of libraries."""
 
+    @property
     @abstractmethod
-    def open(self, library_id: str, user: User) -> LibraryContent:
-        """The content of a library, on behalf of a user whose rights were checked before."""
+    def schema(self) -> Schema:
+        """Types and fields of local libraries. They are those of Zotero."""
+
+    @abstractmethod
+    def open(self, library_id: str, user: User | None) -> LibraryContent:
+        """The content of a library.
+
+        Args:
+            library_id: ID of the library
+            user: On whose behalf, with rights that were checked before. None: for the application itself, for example
+                to refresh a library in the background
+        """
 
 
 class FileContent(BaseModel):
@@ -714,7 +770,7 @@ class RemoteResult(BaseModel):
     message: str = ""
 
 
-class RemoteLibrary(ABC):
+class RemoteLibrary(Files, ABC):
     """One library in another system, with the credentials of one user. The methods block.
 
     Versions are numbers that grow with every change in the library. Raise a `BibliographError` if the system cannot be
@@ -758,6 +814,8 @@ class LibraryProvider(ABC):
 
     kind: str
     """Libraries created with this kind belong to the provider"""
+    label: str = ""
+    """Name of the kind for users, for example the name of the other system"""
 
     @property
     @abstractmethod
@@ -765,5 +823,13 @@ class LibraryProvider(ABC):
         """Types and fields of all libraries of this kind."""
 
     @abstractmethod
-    def open(self, library: Library, user: User) -> RemoteLibrary:
-        """Connect with a library. If a secret of the user is missing, let `SecretRequired` pass."""
+    def open(self, library: Library, user: User | None) -> RemoteLibrary | LibraryContent:
+        """Connect with a library. If a secret of the user is missing, let `SecretRequired` pass.
+
+        Return a `RemoteLibrary`, and the store keeps a copy of the content, which it uses to read, sort and search. Or
+        return a `LibraryContent` to answer everything yourself.
+
+        Args:
+            library: The library
+            user: See `LibraryStore.open`
+        """

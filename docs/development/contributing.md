@@ -36,7 +36,9 @@ Each change to qooxdoo stays separate, so that it can become a pull request of i
 - **New change:** start a `topic/` branch from `branch_8_0_beta` and open a pull request to `integration`. Merge it with a merge commit, never squashed, and keep the topic branch.
 - **Correction:** commit it to the topic branch, then merge that into `integration` again. Never merge `integration` or another topic into a topic branch.
 - **News from the original:** sync `branch_8_0_beta`, then merge it into `integration`.
-- **Pull request to the original:** GitHub cannot move a pull request to another repository. Open a new one from the topic branch to `qooxdoo/qooxdoo`.
+- **Pull request to the original:** open it from the topic branch to `branch_8_0_beta` of `qooxdoo/qooxdoo`, as a draft if it is not finished. It can be open while the topic is already in `integration`, and shows every later commit of the topic branch by itself. `integration` does not: merge the topic branch again after each correction, also when a reviewer pushed it.
+- **Conflict with the original:** merge `branch_8_0_beta` into the topic branch, then the topic branch into `integration`. Do not rebase a topic branch, because `integration` already contains its commits.
+- **The original merged a topic:** sync `branch_8_0_beta`, merge it into `integration`, and stop using the topic branch.
 - **Tests:** a push to a `topic/` branch starts none. The pull request does, or start the workflow "Run tests" for the branch by hand.
 - Never force-push `integration`, because Bibliograph is pinned to its commits.
 
@@ -78,6 +80,8 @@ The data is in `data/`. These environment variables change the defaults:
 ### Client
 
 The client is a standard qooxdoo project, except that `client/compile.js` adds the clients of all [plugins](plugin-development.md). In `client/`, all commands of the qooxdoo compiler work as documented, for example `npx qx pkg list`. `qx compile` and `qx test` need `--force`, because `qxl.logpane`, a dependency of the test runner, does not yet declare support for qooxdoo 8. The npm scripts set it.
+
+`libraries/` contains Python packages that are developed here but do not depend on Bibliograph. At present this is [zotero-replica](../../libraries/zotero-replica/README.md), a local copy of a Zotero library with synchronization. `uv sync` installs it from this directory. `zotero_replica.testing.FakeZotero` is a server that behaves like Zotero's web API, for tests of the library and of the plugin.
 
 `client/libraries/` contains libraries that are developed here but do not depend on Bibliograph. At present this is [qxl.markup](../../client/libraries/qxl.markup/README.md), which builds dialogs and forms from XML files. The compiler generates a class from each of these files, in a directory `markup` that Git ignores.
 

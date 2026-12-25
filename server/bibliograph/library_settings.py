@@ -1,0 +1,169 @@
+"""Settings that plugins have for single libraries, for example the address of a library that belongs to another system.
+
+Administrators change them in the client, in the list of libraries.
+"""
+
+import json
+from collections.abc import Callable, Collection, Mapping, Sequence
+
+from pydantic import JsonValue
+
+from bibliograph.database import Database
+from bibliograph.errors import InvalidRequest
+from bibliograph.plugin_settings import SettingField, field_of, fits
+from bibliograph.secret_store import SecretStore
+
+
+class LibrarySettingsStore:
+    """The values of one plugin. They are deleted together with the library."""
+
+    def __init__(self, database: Database, secrets: SecretStore, plugin_id: str):
+        self._database = database
+        self._secrets = secrets
+        self._plugin_id = plugin_id
+
+    def all(self, library_id: str) -> dict[str, JsonValue]:
+        """Everything that is stored for a library, without the secrets."""
+        with self._database.read() as connection:
+            rows = connection.execute(
+                "SELECT name, value FROM library_settings WHERE library_id = ? AND plugin = ?",
+                (library_id, self._plugin_id),
+            ).fetchall()
+        return {row["name"]: json.loads(row["value"]) for row in rows}
+
+    def get(self, library_id: str, name: str, default: JsonValue = None) -> JsonValue:
+        """One value, or the default if it was never set."""
+        return self.all(library_id).get(name, default)
+
+    def set(self, library_id: str, values: Mapping[str, JsonValue]) -> None:
+        """Store some values. The library has to exist."""
+        with self._database.write() as connection:
+            connection.executemany(
+                "INSERT OR REPLACE INTO library_settings (library_id, plugin, name, value) VALUES (?, ?, ?, ?)",
+                [(library_id, self._plugin_id, name, json.dumps(value)) for name, value in values.items()],
+            )
+
+    def secret(self, library_id: str, name: str) -> str | None:
+        """A key or password, or None if there is none. It is encrypted in the file."""
+        return self._secrets.get_for_library(self._service(name), library_id)
+
+    def has_secret(self, library_id: str, name: str) -> bool:
+        """Whether a key or password is stored."""
+        return self._secrets.has_for_library(self._service(name), library_id)
+
+    def set_secret(self, library_id: str, name: str, value: str | None) -> None:
+        """Store a key or password. None deletes it."""
+        self._secrets.set_for_library(self._service(name), library_id, value)
+
+    def _service(self, name: str) -> str:
+        return f"{self._plugin_id}.{name}"
+
+
+class LibraryValues:
+    """The settings of one library, to read."""
+
+    def __init__(self, library_id: str, fields: Sequence[SettingField], store: LibrarySettingsStore):
+        self.library_id = library_id
+        self._fields = fields
+        self._store = store
+        self._stored = store.all(library_id)
+
+    def text(self, field_id: str) -> str:
+        """The value of a text or a choice."""
+        return str(self._value(field_of(self._fields, field_id))).strip()
+
+    def number(self, field_id: str) -> int:
+        """The value of a number."""
+        value = self._value(field_of(self._fields, field_id))
+        assert isinstance(value, int)
+        return value
+
+    def flag(self, field_id: str) -> bool:
+        """The value of a boolean setting."""
+        return self._value(field_of(self._fields, field_id)) is True
+
+    def secret(self, field_id: str) -> str:
+        """A key or password, or an empty text if there is none."""
+        return self._store.secret(self.library_id, field_id) or ""
+
+    def values(self) -> dict[str, JsonValue]:
+        """All values except secrets."""
+        return {field.id: self._value(field) for field in self._fields if field.kind != "secret"}
+
+    def stored_secrets(self) -> list[str]:
+        """The IDs of the secrets that are there."""
+        return [
+            field.id
+            for field in self._fields
+            if field.kind == "secret" and self._store.has_secret(self.library_id, field.id)
+        ]
+
+    def _value(self, field: SettingField) -> JsonValue:
+        value = self._stored.get(field.id, field.default)
+        return value if fits(field, value) else field.default
+
+
+class LibrarySettings:
+    """The settings that a plugin has for libraries. Return them from a method with `@provides(LibrarySettings)`.
+
+    The client shows them below each library that they apply to, see `PluginSettings` for those of the installation.
+    """
+
+    def __init__(
+        self,
+        plugin_id: str,
+        store: LibrarySettingsStore,
+        fields: Sequence[SettingField],
+        *,
+        kinds: Collection[str] | None = None,
+        validate: Callable[[LibraryValues, Mapping[str, JsonValue]], None] | None = None,
+        changed: Callable[[str], None] | None = None,
+        check: Callable[[str], str] | None = None,
+    ):
+        """
+        Args:
+            plugin_id: `context.plugin_id`
+            store: `context.library_settings`
+            fields: The settings in the order of the form
+            kinds: The kinds of libraries that have these settings. None: all
+            validate: Receives the present values and those that shall change. Raises `InvalidRequest` if they make no
+                sense
+            changed: Called with the ID of a library after its settings were changed
+            check: Tries the stored settings of a library, and returns a message for the administrator. The form has a
+                button for it. It may block
+        """
+        self.plugin_id = plugin_id
+        self.fields = tuple(fields)
+        self.kinds = None if kinds is None else frozenset(kinds)
+        self.check = check
+        self._store = store
+        self._validate = validate
+        self._changed = changed
+
+    def of(self, library_id: str) -> LibraryValues:
+        """The settings of a library as they are now."""
+        return LibraryValues(library_id, self.fields, self._store)
+
+    def change(self, library_id: str, values: Mapping[str, JsonValue]) -> None:
+        """Store new values. Settings that are missing keep theirs. For secrets, None deletes the present one.
+
+        Raises:
+            InvalidRequest: If a value is wrong. Then nothing is stored
+        """
+        secrets: dict[str, str | None] = {}
+        others: dict[str, JsonValue] = {}
+        for field_id, value in values.items():
+            field = field_of(self.fields, field_id)
+            if field.kind == "secret" and (value is None or isinstance(value, str) and value.strip()):
+                secrets[field_id] = value
+            elif field.kind != "secret" and fits(field, value):
+                others[field_id] = value.strip() if isinstance(value, str) else value
+            else:
+                raise InvalidRequest(f"This is not a valid value for '{field.labels['en']}'")
+        if self._validate:
+            self._validate(self.of(library_id), {**others, **secrets})
+        self._store.set(library_id, others)
+        for field_id, secret in secrets.items():
+            self._store.set_secret(library_id, field_id, secret)
+        if self._changed:
+            self._changed(library_id)

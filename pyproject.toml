@@ -14,14 +14,18 @@ dependencies = [
     "httpx2>=2.18.1",
     "ldap3>=2.9.1",
     "uvicorn[standard]>=0.36.0",
+    "zotero-replica[s3,webdav]",
 ]
 
 [dependency-groups]
 dev = [
+    "cheroot>=10.0",
+    "moto[s3,server]>=5.1.0",
     "mypy>=2.3.1",
     "pytest>=8.4.0",
     "ruff>=0.14.0",
     "types-ldap3>=2.9.13",
+    "wsgidav>=4.3.3",
 ]
 
 [tool.uv]
@@ -29,16 +33,17 @@ package = false
 
 [tool.uv.sources]
 fastapi-jobqueue = { git = "https://github.com/cboulanger/fastapi-jobqueue", rev = "v0.4.1" }
+zotero-replica = { path = "libraries/zotero-replica", editable = true }
 
 [tool.pytest.ini_options]
 pythonpath = [".", "server"]
-testpaths = ["server", "plugins"]
+testpaths = ["server", "plugins", "libraries"]
 addopts = "--import-mode=importlib"
 
 [tool.mypy]
 strict = true
-mypy_path = "server"
-files = ["server", "plugins", "tests", ".husky", "conftest.py"]
+mypy_path = "server:libraries/zotero-replica/src:libraries/zotero-replica/tests"
+files = ["server", "plugins", "libraries", "tests", ".husky", "conftest.py"]
 exclude = ["/node_modules/"]
 explicit_package_bases = true
 # Services are found by their interface, which is an abstract class
@@ -50,7 +55,7 @@ ignore_missing_imports = true
 follow_untyped_imports = true
 
 [[tool.mypy.overrides]]
-module = ["citeproc.*", "lxml.*"]
+module = ["boto3.*", "cheroot.*", "citeproc.*", "fsspec.*", "lxml.*", "moto.*", "s3fs.*", "webdav4.*", "wsgidav.*"]
 ignore_missing_imports = true
 
 [tool.ruff]

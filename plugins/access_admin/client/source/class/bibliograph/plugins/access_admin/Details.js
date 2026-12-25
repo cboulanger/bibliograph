@@ -3,6 +3,9 @@
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.access_admin.Details" })
 class Details extends qx.ui.container.Composite {
+  /** Longer labels are wrapped */
+  static LABEL_WIDTH = 180;
+
   #row = 0;
 
   /** @type {qx.ui.core.Widget[]} */
@@ -11,6 +14,7 @@ class Details extends qx.ui.container.Composite {
   constructor() {
     super(new qx.ui.layout.Grid(10, 6));
     this.getLayout().setColumnFlex(1, 1);
+    this.getLayout().setColumnMaxWidth(0, Details.LABEL_WIDTH);
   }
 
   /** Removes everything */
@@ -31,7 +35,7 @@ class Details extends qx.ui.container.Composite {
    * @returns {W} the widget
    */
   addField(id, label, widget) {
-    this.add(new qx.ui.basic.Label(label).set({ alignY: "middle" }), { row: this.#row, column: 0 });
+    this.#addLabel(label);
     this.add(widget, { row: this.#row++, column: 1 });
     return this.#name(id, widget);
   }
@@ -74,9 +78,31 @@ class Details extends qx.ui.container.Composite {
       }
     });
     if (label) {
-      this.add(new qx.ui.basic.Label(label).set({ alignY: "middle" }), { row: this.#row, column: 0 });
+      this.#addLabel(label);
     }
     this.add(row, { row: this.#row++, column: label ? 1 : 0, colSpan: label ? 1 : 2 });
+  }
+
+  /**
+   * Adds a widget that takes both columns.
+   *
+   * @param {string} id
+   * @param {qx.ui.core.Widget} widget
+   */
+  addWide(id, widget) {
+    this.add(this.#name(id, widget), { row: this.#row++, column: 0, colSpan: 2 });
+  }
+
+  /**
+   * Adds a label at the left of the present row
+   *
+   * @param {string|qx.locale.LocalizedString} text
+   */
+  #addLabel(text) {
+    // Translated texts are no strings, and change with the language. The others may come from the server
+    const value = typeof text === "string" ? qx.bom.String.escape(text) : text;
+    const label = new qx.ui.basic.Label(value).set({ rich: true, wrap: true, alignY: "middle" });
+    this.add(label, { row: this.#row, column: 0 });
   }
 
   /**

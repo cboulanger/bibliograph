@@ -1,0 +1,292 @@
+/**
+ * The client side: shows how the open library is synchronized with Zotero, and lets users decide about conflicts.
+ */
+@qx.decorator.Class({ name: "bibliograph.plugins.zotero.Plugin" })
+class Plugin extends bibliograph.Plugin {
+  static state = bibliograph.plugins.zotero.api.state;
+
+  /** @type {bibliograph.plugins.zotero.SyncWindow|null} */
+  #window = null;
+
+  /** Number of conflicts that the window shows */
+  #shown = 0;
+
+  // Interface
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.basic.Label}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.status)
+  statusLabel() {
+    this.label = new qx.ui.basic.Label().set({ cursor: "pointer" });
+    this.label.addListener("tap", () => this.openWindow());
+    return [{ id: "zotero", widget: this.label }];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, order: number}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.api.points.setup)
+  buttons() {
+    const command = this.context.command({ label: this.tr("Synchronization with Zotero"), execute: () => this.openWindow() });
+    this.button = new qx.ui.menu.Button(null, null, command).set({ visibility: "excluded" });
+    return [{ id: "zotero", widget: this.button, order: 17 }];
+  }
+
+  // State
+
+  /**
+   * @param {{library: string|null}} state
+   * @param {{signal: AbortSignal}} helpers
+   * @returns {Promise<Record<string, unknown>|null>|null}
+   */
+  @bibliograph.annotation.loaded(bibliograph.plugins.zotero.api.state.loaded, [bibliograph.api.state.library])
+  loadStatus({ library }, { signal }) {
+    return library ? this.#load(library, signal) : null;
+  }
+
+  /**
+   * @param {{loaded: Record<string, unknown>|null}} state
+   * @returns {Record<string, unknown>|null} what was loaded, until the server reports something new
+   */
+  @bibliograph.annotation.computed(
+    bibliograph.plugins.zotero.api.state.status,
+    [bibliograph.api.state.library, bibliograph.plugins.zotero.api.state.loaded],
+    { editable: true }
+  )
+  firstStatus({ loaded }) {
+    return loaded;
+  }
+
+  /**
+   * @param {{status: Record<string, unknown>|null, right: string|null}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.plugins.zotero.api.state.status, bibliograph.api.state.right)
+  showStatus({ status }) {
+    const isCopy = status?.mode === "copy";
+    this.button.setVisibility(isCopy ? "visible" : "excluded");
+    const attention = isCopy && !status.phase && Boolean(status.error || status.conflicts || status.problems.length);
+    this.label.set({ value: isCopy ? this.#summary(status) : "", textColor: attention ? "invalid" : null });
+    if (!isCopy) {
+      this.#window?.cancel();
+    } else if (this.#window) {
+      this.#update(status);
+    }
+  }
+
+  // Actions
+
+  /**
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.zotero.api.actions.synchronize)
+  async synchronize() {
+    await this.context.request("synchronize", { library: this.context.get(bibliograph.api.state.library) });
+  }
+
+  /**
+   * @param {{library: string, status: Record<string, unknown>}} event
+   * @param {{set: Function}} helpers
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.zotero.api.actions.report)
+  report({ library, status }, { set }) {
+    if (library === this.context.get(bibliograph.api.state.library)) {
+      set({ status });
+    }
+  }
+
+  // Events
+
+  /**
+   * @param {{library: string, status: {mode: string, can_edit: boolean}}} event
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.on(bibliograph.plugins.zotero.api.events.status)
+  async noticeStatus({ library, status }) {
+    await this.context.call(bibliograph.plugins.zotero.api.actions.report, { library, status });
+    const { state, actions } = bibliograph.plugins.references.api;
+    const info = this.context.get(state.info);
+    // Whether the key allows changes is known only after the first contact with Zotero
+    if (library === this.context.get(bibliograph.api.state.library) && info && status.mode === "copy" && info.can_edit !== status.can_edit) {
+      await this.context.call(actions.reload, { info: true });
+    }
+  }
+
+  /**
+   * Events may have been missed while there was no connection
+   *
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.on(bibliograph.api.events.connected)
+  async readAgain() {
+    const library = this.context.get(bibliograph.api.state.library);
+    if (library) {
+      const status = await this.#load(library, this.context.signal);
+      await this.context.call(bibliograph.plugins.zotero.api.actions.report, { library, status });
+    }
+  }
+
+  // Window
+
+  /**
+   * Shows the window until the user closes it
+   *
+   * @returns {Promise<void>}
+   */
+  async openWindow() {
+    const { state, actions } = bibliograph.plugins.zotero.api;
+    if (this.#window || this.context.get(state.status)?.mode !== "copy") {
+      return;
+    }
+    const library = this.context.get(bibliograph.api.state.library);
+    const view = new bibliograph.plugins.zotero.SyncWindow({
+      synchronize: () => this.#attempt(() => this.context.call(actions.synchronize)),
+      decide: (key, keep) =>
+        this.#attempt(async () => {
+          await this.context.request("decide", { library, key, body: { keep } });
+          await this.#loadConflicts();
+        }),
+      getLabel: name => this.#label(name)
+    });
+    this.#window = view;
+    this.#shown = 0;
+    this.button.addOwnedQxObject(view, "window");
+    const stop = () => view.cancel();
+    this.context.signal.addEventListener("abort", stop);
+    const closed = view.edit();
+    this.#update(this.context.get(state.status));
+    await closed;
+    this.context.signal.removeEventListener("abort", stop);
+    this.#window = null;
+  }
+
+  /**
+   * @param {{conflicts: number, problems: string[], error: string, phase: string|null}} status
+   */
+  #update(status) {
+    this.#window.showStatus(this.#details(status), [status.error, ...status.problems].filter(Boolean), Boolean(status.phase));
+    const mayDecide = ["edit", "manage"].includes(this.context.get(bibliograph.api.state.right));
+    if (mayDecide && status.conflicts !== this.#shown) {
+      this.#attempt(() => this.#loadConflicts());
+    }
+  }
+
+  /**
+   * @returns {Promise<void>}
+   */
+  async #loadConflicts() {
+    const view = this.#window;
+    if (view) {
+      const conflicts = await this.context.request("conflicts", { library: this.context.get(bibliograph.api.state.library) });
+      if (view === this.#window) {
+        this.#shown = conflicts.length;
+        view.showConflicts(conflicts);
+      }
+    }
+  }
+
+  // Helpers
+
+  /**
+   * @param {string} library
+   * @param {AbortSignal} signal
+   * @returns {Promise<Record<string, unknown>|null>}
+   */
+  async #load(library, signal) {
+    try {
+      return await this.context.request("status", { library }, { signal });
+    } catch (error) {
+      if (error.code === "library_unavailable") {
+        return null; // `references` shows the reason
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * @param {{phase: string|null, done: number, total: number, error: string, conflicts: number, problems: string[],
+   *   pending: number, pending_files: number, synchronized: number|null}} status
+   * @returns {string} for the line below the table
+   */
+  #summary(status) {
+    const { phase, error, conflicts, problems, pending, pending_files: files, synchronized } = status;
+    if (phase) {
+      return this.#progress(status);
+    }
+    if (conflicts) {
+      return this.tr("Zotero: %1 conflicts", conflicts);
+    }
+    if (error || problems.length) {
+      return this.tr("Zotero: there is a problem");
+    }
+    if (pending || files) {
+      return this.tr("Zotero: %1 changes are waiting", pending + files);
+    }
+    return synchronized ? this.tr("Zotero: up to date") : "";
+  }
+
+  /**
+   * @param {{phase: string, done: number, total: number}} status
+   * @returns {string}
+   */
+  #progress({ phase, done, total }) {
+    const texts = {
+      download: this.tr("Fetching changes from Zotero"),
+      upload: this.tr("Sending changes to Zotero"),
+      files: this.tr("Copying files")
+    };
+    return total ? this.tr("%1: %2 of %3", texts[phase], done, total) : `${texts[phase]} …`;
+  }
+
+  /**
+   * @param {{phase: string|null, done: number, total: number, can_edit: boolean, pending: number, pending_files: number,
+   *   synchronized: number|null}} status
+   * @returns {string} for the window
+   */
+  #details(status) {
+    const { phase, can_edit: canEdit, pending, pending_files: files, synchronized } = status;
+    const language = qx.locale.Manager.getInstance().getLanguage();
+    const time = synchronized && new Date(synchronized * 1000).toLocaleString(language, { dateStyle: "medium", timeStyle: "medium" });
+    return [
+      phase ? `${this.#progress(status)}.` : "",
+      time ? this.tr("Last synchronized: %1.", time) : this.tr("The library was not synchronized completely yet."),
+      pending || files ? this.tr("Waiting for Zotero: %1 changes and %2 files.", pending, files) : "",
+      synchronized && !canEdit ? this.tr("The key for Zotero does not allow changes.") : ""
+    ]
+      .filter(text => String(text))
+      .join(" ");
+  }
+
+  /**
+   * @param {string} name a field, or another property of items in Zotero
+   * @returns {string}
+   */
+  #label(name) {
+    const info = this.context.get(bibliograph.plugins.references.api.state.info);
+    const others = {
+      itemType: this.tr("Type"),
+      creators: this.tr("Persons"),
+      tags: this.tr("Tags"),
+      collections: this.tr("Folders"),
+      note: this.tr("Note"),
+      deleted: this.tr("In the trash")
+    };
+    return String(others[name] ?? (info ? bibliograph.plugins.references.Schema.label(info.schema, "fields", name) : name));
+  }
+
+  /**
+   * Runs something that the user has started, and shows errors
+   *
+   * @param {() => Promise<void>} run
+   * @returns {Promise<void>}
+   */
+  async #attempt(run) {
+    try {
+      await run();
+    } catch (error) {
+      if (!this.context.signal.aborted) {
+        await this.context.dialogs.alert(error.message);
+      }
+    }
+  }
+}

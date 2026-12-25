@@ -145,7 +145,7 @@ def _copy_names(items: list[Item], source: LibraryContent, target: LibraryConten
     """Copy the names that the source knows for identifiers, unless the target has its own."""
     used = {pid for item in items for pid in item.pids.values()}
     used |= {creator.pid for item in items for creator in item.creators if creator.pid}
-    if used:
+    if used and target.schema.identifiers:
         known = {entity.pid for entity in target.entities()}
         for entity in source.entities():
             if entity.pid in used - known:

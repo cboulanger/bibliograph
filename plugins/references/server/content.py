@@ -2,10 +2,11 @@
 
 import threading
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from itertools import batched
+from pathlib import Path
 
 from bibliograph.plugin_api import (
     Authorities,
@@ -21,6 +22,7 @@ from bibliograph.plugin_api import (
     Item,
     ItemChange,
     ItemContent,
+    ItemFile,
     ItemPage,
     ItemQuery,
     LibraryChanged,
@@ -307,6 +309,24 @@ class Content(LibraryContent):
         deleted = {write.key: write.remote_version for write in writes if write.new is None}
         results = _by_key([folder.key for folder in changed], remote.write_folders(changed) if changed else [])
         return results | _by_key(list(deleted), remote.delete_folders(deleted) if deleted else [])
+
+    # Files
+
+    def can_add_files(self) -> bool:
+        return self._remote is not None and self._remote.can_add_files()
+
+    def open_file(self, key: str) -> AbstractContextManager[ItemFile]:
+        return self._remote.open_file(key) if self._remote else super().open_file(key)
+
+    def add_file(self, source: Path, name: str, media_type: str, parent: str) -> str:
+        if self._remote is None:
+            return super().add_file(source, name, media_type, parent)
+        self._check_writable([])
+        if not any(item.parent is None for item in self.get([parent])):
+            raise NotFound("There is no item that this could belong to")
+        key = self._remote.add_file(source, name, media_type, parent)
+        self.refresh()
+        return key
 
     # Entities
 

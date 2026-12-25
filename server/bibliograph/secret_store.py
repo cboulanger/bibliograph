@@ -98,22 +98,12 @@ class SecretStore:
                 help_url=service.help_url,
                 can_store=bool(user and (user.is_admin or not self._is_shared(service))),
             )
-        try:
-            return self._cipher().decrypt(token.encode()).decode()
-        except InvalidToken as error:
-            raise Conflict(f"The secret for '{service.label}' cannot be read, please store it again") from error
+        return self._decrypt(token, service.label)
 
     def set(self, service_id: str, user: User, value: str) -> None:
         """Store or replace a secret."""
         service = self._writable(service_id, user)
-        if not value.strip():
-            raise InvalidRequest("The value is empty")
-        token = self._cipher().encrypt(value.strip().encode()).decode()
-        with self._database.write() as connection:
-            connection.execute(
-                "INSERT INTO secrets VALUES (?, ?, ?) ON CONFLICT (service, owner) DO UPDATE SET token = excluded.token",
-                (service.id, self._owner(service, user), token),
-            )
+        self._write(service.id, self._owner(service, user), value)
 
     def delete(self, service_id: str, user: User) -> None:
         """Delete a secret. Nothing happens if there is none."""
@@ -122,6 +112,32 @@ class SecretStore:
             connection.execute(
                 "DELETE FROM secrets WHERE service = ? AND owner = ?", (service.id, self._owner(service, user))
             )
+
+    # Secrets that belong to a library, such as the key for a library in another system. Those who may use the library
+    # use them without seeing them
+
+    def get_for_library(self, service_id: str, library_id: str) -> str | None:
+        """The secret of a library, or None if there is none."""
+        token = self._read(service_id, _library_owner(library_id))
+        return None if token is None else self._decrypt(token, service_id)
+
+    def has_for_library(self, service_id: str, library_id: str) -> bool:
+        """Whether a library has a secret."""
+        return self._read(service_id, _library_owner(library_id)) is not None
+
+    def set_for_library(self, service_id: str, library_id: str, value: str | None) -> None:
+        """Store or replace the secret of a library. None deletes it."""
+        owner = _library_owner(library_id)
+        if value is None:
+            with self._database.write() as connection:
+                connection.execute("DELETE FROM secrets WHERE service = ? AND owner = ?", (service_id, owner))
+        else:
+            self._write(service_id, owner, value)
+
+    def forget_library(self, library_id: str) -> None:
+        """Delete all secrets of a library."""
+        with self._database.write() as connection:
+            connection.execute("DELETE FROM secrets WHERE owner = ?", (_library_owner(library_id),))
 
     def _service(self, service_id: str) -> SecretService:
         service = self._services.get(service_id)
@@ -142,11 +158,30 @@ class SecretStore:
         return user.id if user and not self._is_shared(service) else ""
 
     def _token(self, service: SecretService, owner: str) -> str | None:
+        return self._read(service.id, owner)
+
+    def _read(self, service_id: str, owner: str) -> str | None:
         with self._database.read() as connection:
             row = connection.execute(
-                "SELECT token FROM secrets WHERE service = ? AND owner = ?", (service.id, owner)
+                "SELECT token FROM secrets WHERE service = ? AND owner = ?", (service_id, owner)
             ).fetchone()
         return str(row["token"]) if row else None
+
+    def _write(self, service_id: str, owner: str, value: str) -> None:
+        if not value.strip():
+            raise InvalidRequest("The value is empty")
+        token = self._cipher().encrypt(value.strip().encode()).decode()
+        with self._database.write() as connection:
+            connection.execute(
+                "INSERT INTO secrets VALUES (?, ?, ?) ON CONFLICT (service, owner) DO UPDATE SET token = excluded.token",
+                (service_id, owner, token),
+            )
+
+    def _decrypt(self, token: str, label: str) -> str:
+        try:
+            return self._cipher().decrypt(token.encode()).decode()
+        except InvalidToken as error:
+            raise Conflict(f"The secret for '{label}' cannot be read, please store it again") from error
 
     def _cipher(self) -> Fernet:
         with self._lock:
@@ -166,3 +201,8 @@ class SecretStore:
             self._key_file,
         )
         return self._key_file.read_text().strip()
+
+
+def _library_owner(library_id: str) -> str:
+    # IDs of users contain no colon
+    return f"library:{library_id}"

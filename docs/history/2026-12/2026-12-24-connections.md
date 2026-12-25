@@ -73,7 +73,7 @@ Phase 5 of the [modernization spec](https://github.com/cboulanger/bibliograph/is
 - **Notes are HTML, as in Zotero, and the editor shows plain text.** A line is a paragraph. A note with any other format, for example with bold words, is shown without it and cannot be changed, because saving would lose the format. An editor for formatted text can come as a plugin.
 - **Notes are items with their own versions,** so two users can write in different notes of an item. If both change the same one, they are asked, as for fields.
 - **What the user is writing stays in place** with the focus when somebody else adds or deletes a note.
-- **Attachments are only listed,** with a link if they have an address that starts with `http`. There is no storage for files yet.
+- **Attachments are only listed,** with a link if they have an address that starts with `http`. There is no storage for files yet. (Libraries in Zotero have one since [the plugin for Zotero](2026-12-25-zotero.md).)
 - **Exports contain the notes** as plain text: `N1` in RIS, `annote` in BibTeX, and a column `note` in CSV. BibTeX and CSV files give them back as one note for each item. `N1` in RIS files goes to the field `extra` as before, because it has all kinds of remarks there.
 - **The search index contains the text of a note** and not its tags.
 
