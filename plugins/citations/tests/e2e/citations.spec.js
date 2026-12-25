@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItems, chooseItemAction, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, chooseItemAction, detachWindow, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
 
 const WINDOW = "application/workspace/references/citations";
 
@@ -45,4 +45,26 @@ test("copy a bibliography", async ({ page, context }) => {
   await expect(widget(page, `${WINDOW}/message`)).toHaveText("Copied.");
   const note = await page.evaluate(() => navigator.clipboard.readText());
   expect(note).toContain("Donald E. Knuth");
+});
+
+test("copy a bibliography from a browser window of its own", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await login(page, "ann");
+  await openLibrary(page, "books");
+  await addItems(page, "books", [{ type: "book", fields: { title: "Orality", date: "1982" }, creators: [{ role: "author", family: "Ong", given: "Walter" }] }]);
+  await row(page, "Ong, Walter").click();
+  await chooseItemAction(page, "citations");
+  const popup = await detachWindow(page, WINDOW);
+  await expect(widget(popup, `${WINDOW}/bibliography`)).toContainText("Orality");
+  await widget(popup, `${WINDOW}/copy-bibliography`).click();
+  await expect(widget(popup, `${WINDOW}/message`)).toHaveText("Copied.");
+  expect(await popup.evaluate(() => navigator.clipboard.readText())).toContain("Orality");
+
+  await popup.evaluate(() => Object.defineProperty(navigator.clipboard, "write", { value: undefined }));
+  await widget(popup, `${WINDOW}/copy-references`).click();
+  await expect(widget(popup, `${WINDOW}/message`)).toHaveText("Copied.");
+  expect(await popup.evaluate(() => navigator.clipboard.readText())).toContain("1982");
+
+  await Promise.all([popup.waitForEvent("close"), popup.keyboard.press("Escape").catch(() => {})]);
+  await expect(widget(page, WINDOW)).toHaveCount(0);
 });

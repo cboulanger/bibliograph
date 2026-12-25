@@ -1,16 +1,14 @@
-/* global Blob, ClipboardItem */
+/* global Blob */
 /**
  * A window with a bibliography and the references for the text. Object IDs: `style`, `bibliography`, `references`,
  * `message`, `copy-bibliography`, `copy-references` and `close`, below `application/workspace/references/citations`.
  *
  * @typedef {{key: string, html: string, text: string, citation_html: string, citation_text: string}} Entry
  *
- * @ignore(navigator)
  * @ignore(Blob)
- * @ignore(ClipboardItem)
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.citations.Window" })
-class Window extends qx.ui.window.Window {
+class Window extends bibliograph.Window {
   #options;
 
   /** @type {PromiseWithResolvers<void>} */
@@ -170,6 +168,8 @@ class Window extends qx.ui.window.Window {
    * @returns {Promise<void>}
    */
   async #copy(html, text) {
+    // The content can be in a native window of its own, and only the window with the focus may use the clipboard
+    const { document, navigator, ClipboardItem } = qx.dom.Node.getWindow(this.getQxObject("message").getContentElement().getDomElement());
     const formats = { "text/html": Window.#paragraphs(html), "text/plain": text.join("\n") };
     if (navigator.clipboard?.write) {
       const blobs = Object.entries(formats).map(([type, content]) => [type, new Blob([content], { type })]);

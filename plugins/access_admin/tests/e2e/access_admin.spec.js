@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { choose, enterCredentials, login, PASSWORD, widget } from "../../../../tests/e2e/helpers.js";
+import { choose, detachWindow, enterCredentials, login, PASSWORD, widget } from "../../../../tests/e2e/helpers.js";
 
 const WINDOW = "application/toolbar/setup/access_admin/window";
 const DIALOG = "application/dialog";
@@ -119,5 +119,34 @@ test("from a new user to a shared library", async ({ page, browser }) => {
   await enterCredentials(dora, "dora", "another password");
   await expect(widget(dora, "application/window")).toBeVisible();
   await dora.context().close();
+  expect(errors).toEqual([]);
+});
+
+test("the administration in a browser window of its own", async ({ page }) => {
+  /** @type {string[]} */
+  const errors = [];
+  page.context().on("weberror", error => errors.push(String(error.error())));
+  await login(page, "admin");
+  await choose(page, SETUP, "access_admin");
+  await openSection(page, "groups");
+  const popup = await detachWindow(page, WINDOW);
+  await expect(popup).toHaveTitle("Administration");
+
+  // Questions appear where the user is working
+  await widget(popup, `${WINDOW}/groups/add`).click();
+  await answer(popup, "Readers");
+  await expect(widget(popup, `${WINDOW}/groups/details/name`)).toHaveValue("Readers");
+
+  // A question that is still open returns with the content
+  await widget(popup, `${WINDOW}/groups/details/delete`).click();
+  await expect(widget(popup, `${DIALOG}/ok`)).toBeVisible();
+  await popup.close({ runBeforeUnload: true });
+  await expect(widget(page, `${WINDOW}/groups/list`)).toContainText("Readers");
+  await widget(page, `${DIALOG}/ok`).click();
+  await expect(widget(page, `${WINDOW}/groups/list`)).not.toContainText("Readers");
+
+  // Logging out closes the browser window
+  const again = await detachWindow(page, WINDOW);
+  await Promise.all([again.waitForEvent("close"), widget(page, "application/toolbar/logout").click()]);
   expect(errors).toEqual([]);
 });

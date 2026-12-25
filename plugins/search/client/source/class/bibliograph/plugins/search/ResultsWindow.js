@@ -8,7 +8,7 @@
   events: { openResult: "qx.event.type.Data" },
   include: [qx.locale.MTranslation]
 })
-class ResultsWindow extends qx.ui.window.Window {
+class ResultsWindow extends bibliograph.Window {
   constructor() {
     super();
     this.set({

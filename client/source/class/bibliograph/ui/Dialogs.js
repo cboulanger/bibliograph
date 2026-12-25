@@ -1,5 +1,7 @@
 /**
  * Messages and questions. Only one is open at a time, with the object ID `application/dialog`; others wait.
+ *
+ * They open in the browser window in which the user is working, because the content of a window can be in one of its own.
  */
 @qx.decorator.Class({ name: "bibliograph.ui.Dialogs" })
 class Dialogs {
@@ -8,11 +10,25 @@ class Dialogs {
 
   #owner;
 
+  /** @type {Window} the browser window in which the user did something last */
+  #window = window;
+
   /**
    * @param {qx.core.Object} owner object that owns the open dialog
    */
   constructor(owner) {
     this.#owner = owner;
+    const notice = event => {
+      this.#window = event.currentTarget.defaultView;
+    };
+    const types = ["pointerdown", "keydown"];
+    qx.bom.WindowRegistry.observe(
+      win => types.forEach(type => win.document.addEventListener(type, notice, true)),
+      win => {
+        types.forEach(type => win.document.removeEventListener(type, notice, true));
+        this.#window = window;
+      }
+    );
   }
 
   /**
@@ -62,6 +78,26 @@ class Dialogs {
   }
 
   /**
+   * Puts a dialog into the browser window in which the user is working, and back into the main window when that is closed
+   *
+   * @param {bibliograph.ui.Dialog} dialog
+   */
+  #place(dialog) {
+    const main = dialog.getLayoutParent();
+    const native = qx.ui.core.Widget.getWidgetByElement(this.#window.document.body.firstElementChild);
+    if (this.#window !== window && native instanceof qx.ui.window.NativeWindow) {
+      native.add(dialog);
+      native.addListenerOnce("close", () => {
+        if (!dialog.isDisposed()) {
+          main.add(dialog);
+          dialog.center();
+        }
+      });
+    }
+    dialog.center();
+  }
+
+  /**
    * @param {ConstructorParameters<typeof bibliograph.ui.Dialog>[0]} options
    * @returns {Promise<string|boolean|null>}
    */
@@ -77,7 +113,7 @@ class Dialogs {
             dialog.close();
             dialog.destroy();
           });
-          dialog.center();
+          this.#place(dialog);
           dialog.open();
         })
     );
