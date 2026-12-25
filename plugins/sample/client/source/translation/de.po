@@ -10,6 +10,14 @@ msgstr "Unterschreiben"
 msgid "Notes"
 msgstr "Notizen"
 
-#: bibliograph/plugins/sample/Plugin.js
+#: bibliograph/plugins/sample/NoteDialog.xml
 msgid "Text of the note"
 msgstr "Text der Notiz"
+
+#: bibliograph/plugins/sample/NoteDialog.js
+msgid "Please enter a text"
+msgstr "Bitte einen Text eingeben"
+
+#: bibliograph/plugins/sample/NoteDialog.xml
+msgid "Save"
+msgstr "Speichern"

@@ -11,7 +11,7 @@
       "outputPath": "compiled/build"
     }
   ],
-  "libraries": [".", "../themes/bootlace"],
+  "libraries": [".", "../themes/bootlace", "libraries/qxl.markup"],
   "defaultTarget": "source",
   "locales": ["en", "de"],
   "environment": {

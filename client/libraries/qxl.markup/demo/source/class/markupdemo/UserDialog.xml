@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qx:window xmlns:qx="https://qooxdoo.org/ns/markup" xmlns:demo="https://example.org/ns/demo" id="window" caption="Edit user" width="420">
+  <qx:tabview>
+    <qx:tab label="Person">
+      <qx:fields>
+        <qx:textfield id="name" name="name" fieldLabel="Name" required="true"/>
+        <qx:textfield id="email" name="email" fieldLabel="E-mail" validate="email" required="true"/>
+        <qx:password id="password" name="password" fieldLabel="Password" validate="checkPassword"/>
+        <qx:selectbox id="role" name="role" fieldLabel="Role" on.changeSelection="showExpiry">
+          <qx:option value="viewer">Viewer</qx:option>
+          <qx:option value="editor">Editor</qx:option>
+          <qx:option value="guest">Guest</qx:option>
+        </qx:selectbox>
+        <qx:datefield id="expires" name="expires" fieldLabel="Expires"/>
+        <qx:checkbox id="active" name="active">Active</qx:checkbox>
+        <qx:textarea name="notes" fieldLabel="Notes" height="60"/>
+      </qx:fields>
+    </qx:tab>
+    <qx:tab label="Settings">
+      <qx:groupbox legend="Display">
+        <qx:fields>
+          <qx:spinner id="rows" name="rows" fieldLabel="Rows" value="150" maximum="200"/>
+          <qx:combobox name="language" fieldLabel="Language">
+            <qx:option>English</qx:option>
+            <qx:option>German</qx:option>
+          </qx:combobox>
+          <qx:radiogroup name="theme" fieldLabel="Theme">
+            <qx:option value="light">Light</qx:option>
+            <qx:option value="dark">Dark</qx:option>
+          </qx:radiogroup>
+          <qx:list name="groups" fieldLabel="Groups" selectionMode="additive" height="70">
+            <qx:option value="a">Group A</qx:option>
+            <qx:option value="b">Group B</qx:option>
+          </qx:list>
+          <demo:rating id="stars" name="stars" fieldLabel="Stars" maximum="5" margin="2 0"/>
+        </qx:fields>
+      </qx:groupbox>
+    </qx:tab>
+  </qx:tabview>
+  <qx:buttons>
+    <qx:button id="reset" on.execute="resetPassword">Reset
+      password</qx:button>
+    <qx:spacer layout.flex="1"/>
+    <qx:button id="cancel" on.execute="cancel">Cancel</qx:button>
+    <qx:button id="save" on.execute="submit">Save</qx:button>
+  </qx:buttons>
+</qx:window>

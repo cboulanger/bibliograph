@@ -142,6 +142,29 @@ Functions that need more space, such as a search in other services, open a windo
 
 Use only icons of the icon theme (`icon/16/actions/list-add.png`) with an `@asset` for them, and leave colours, fonts and decorators to the theme.
 
+### Dialogs and forms
+
+Write dialogs and forms that are built by hand as XML files, with the library [qxl.markup](../../client/libraries/qxl.markup/README.md). The compiler checks the files and reports mistakes with file and line. The plugin `sample` has an example: [NoteDialog.xml](../../plugins/sample/client/source/class/bibliograph/plugins/sample/NoteDialog.xml) contains the widgets, and [NoteDialog.js](../../plugins/sample/client/source/class/bibliograph/plugins/sample/NoteDialog.js) beside it the behavior:
+
+```javascript
+/* global qxl */
+@qx.decorator.Class({ name: "bibliograph.plugins.sample.NoteDialog" })
+class NoteDialog extends qxl.markup.Dialog {
+  static markup = bibliograph.plugins.sample.markup.NoteDialog; // generated from NoteDialog.xml
+}
+```
+
+```javascript
+const dialog = new bibliograph.plugins.sample.NoteDialog();
+this.page.addOwnedQxObject(dialog, "note"); // the field "text" is then application/workspace/sample/note/text
+const values = await dialog.edit({ text: "" }); // null if the user cancels
+```
+
+- The comment `global` is for `qx lint`, which knows only the namespace of the plugin.
+- Texts in the XML file are translated like those in the code: add them to the `.po` files of the plugin.
+- For widgets of your own, put a file `markup.json` beside the `Manifest.json` of the client.
+- Simple messages and questions need no file, use `context.dialogs`.
+
 ### Settings of the user
 
 A plugin that requires `preferences` adds settings to the window with a contribution to `bibliograph.plugins.preferences.api.points.settings`: `{ id: "sample.compact", label, kind: "boolean", init: false }`. The state `values` of the same class contains what the user has changed; if a setting is missing there, its default applies. The action `set(values)` also stores values without a contribution, for example the width of a column. `sections` adds a tab with a widget of its own.

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qx:window xmlns:qx="https://qooxdoo.org/ns/markup" id="window" caption="Add note" width="400">
+  <qx:fields>
+    <qx:textarea id="text" name="text" fieldLabel="Text of the note" required="true" validate="checkText" height="80"/>
+  </qx:fields>
+  <qx:buttons>
+    <qx:button id="cancel" on.execute="cancel">Cancel</qx:button>
+    <qx:button id="save" on.execute="submit">Save</qx:button>
+  </qx:buttons>
+</qx:window>
