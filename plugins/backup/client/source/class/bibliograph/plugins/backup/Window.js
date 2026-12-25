@@ -7,7 +7,7 @@
  * @ignore(Intl.DateTimeFormat)
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.backup.Window" })
-class Window extends qx.ui.window.Window {
+class Window extends qx.ui.window.DetachableWindow {
   #options;
 
   /** @type {PromiseWithResolvers<void>} */

@@ -147,3 +147,21 @@ export async function addItems(page, library, items) {
 export function row(page, text) {
   return widget(page, `${LIST}/table`).getByText(text, { exact: true });
 }
+
+/**
+ * Moves the content of a window to a browser window of its own, with the button in its caption bar.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} id object ID of the window
+ * @returns {Promise<import("@playwright/test").Page>} the new browser window. Object IDs are the same there
+ */
+export async function detachWindow(page, id) {
+  await expect(widget(page, id)).toBeVisible();
+  const button = await page.evaluateHandle(
+    name => window.qx.core.Id.getQxObject(name).getChildControl("detach-button").getContentElement().getDomElement(),
+    id
+  );
+  const [popup] = await Promise.all([page.waitForEvent("popup"), button.asElement().click()]);
+  await page.waitForFunction(name => window.qx.core.Id.getQxObject(name).isDetached(), id);
+  return popup;
+}

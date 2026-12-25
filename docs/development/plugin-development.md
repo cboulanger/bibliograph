@@ -138,9 +138,21 @@ The window follows version 3: a toolbar, the folders at the left, and at the rig
 | Settings and administration | `bibliograph.api.points.setup`, the menu "Setup" |
 | The whole application | `bibliograph.api.points.toolbar`, `toolbarEnd`, `sidebar`, `workspace` and `statusbar` |
 
-Functions that need more space, such as a search in other services, open a window. Pages in the workspace are for views that replace table and editor; tabs appear if there are several. The part `statusbar` and the menus are invisible while they are empty.
+Functions that need more space, such as a search in other services, open a window. Use `qx.ui.window.DetachableWindow` for it, see [Windows](#windows). Pages in the workspace are for views that replace table and editor; tabs appear if there are several. The part `statusbar` and the menus are invisible while they are empty.
 
 Use only icons of the icon theme (`icon/16/actions/list-add.png`) with an `@asset` for them, and leave colours, fonts and decorators to the theme.
+
+### Windows
+
+Windows are of the class `qx.ui.window.DetachableWindow`, which the [fork of qooxdoo](contributing.md#qooxdoo) adds. A button in the caption bar moves the content to a browser window of its own, and closing that brings it back. Messages, questions and small forms are the exception: they stay a `qx.ui.window.Window`, because they have to be answered at once. For the code of a window this means:
+
+- `isVisible()` is false while the content is in the other browser window. Ask `isVisible() || isDetached()`.
+- The global `document` and `navigator` are always those of the main window. Use `qx.dom.Node.getWindow(element)` for the clipboard, for example.
+- Listeners for keys on the window work in both states. Add other listeners for the content to `getChildrenContainer()`.
+- `context.dialogs` opens in the browser window in which the user is working. Nothing needs to be done for this.
+- A modal window stays modal: the main window is blocked until it is closed.
+
+In end-to-end tests, `detachWindow(page, id)` presses the button and returns the new page.
 
 ### Dialogs and forms
 

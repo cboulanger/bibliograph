@@ -8,7 +8,7 @@
  * @typedef {{pid: string, name: string, note: string}} Entry
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.authorities.Chooser" })
-class Chooser extends qx.ui.window.Window {
+class Chooser extends qx.ui.window.DetachableWindow {
   #options;
 
   /** @type {PromiseWithResolvers<Entry|null>} */
@@ -86,7 +86,7 @@ class Chooser extends qx.ui.window.Window {
   source() {
     const box = new qx.ui.form.SelectBox().set({ width: 130 });
     box.addListener("changeSelection", () => {
-      if (this.isVisible() && this.getQxObject("text").getValue()?.trim()) {
+      if ((this.isVisible() || this.isDetached()) && this.getQxObject("text").getValue()?.trim()) {
         this.#search();
       }
     });

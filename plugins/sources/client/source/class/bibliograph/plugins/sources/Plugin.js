@@ -15,7 +15,7 @@ class Plugin extends bibliograph.Plugin {
    */
   @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.importMenu)
   importActions() {
-    this.window = new qx.ui.window.Window(this.tr("Other services")).set({
+    this.window = new qx.ui.window.DetachableWindow(this.tr("Other services")).set({
       layout: new qx.ui.layout.VBox(5),
       width: 800,
       height: 500,

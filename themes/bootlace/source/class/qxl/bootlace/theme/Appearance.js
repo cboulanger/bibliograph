@@ -1177,6 +1177,14 @@ qx.Theme.define("qxl.bootlace.theme.Appearance", {
       }
     },
 
+    "window/detach-button": {
+      alias: "flat-button",
+      include: "flat-button",
+      style() {
+        return { icon: "@BootstrapIcons/box-arrow-up-right/13", alignY: "middle" };
+      }
+    },
+
     "window/close-button": {
       alias: "flat-button",
       include: "flat-button",
