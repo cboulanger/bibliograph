@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItems, choose, EDITOR, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, choose, EDITOR, login, openLibrary, PROJECTS, row, treeNode, widget } from "../../../../tests/e2e/helpers.js";
 
 const BOX = "application/toolbar/end/search";
 const FOLDERS = "application/sidebar/folders";
@@ -41,7 +41,7 @@ test("search in a library, saved searches", async ({ page }) => {
   await expect(widget(page, FIELD)).toHaveValue("");
   await expect(row(page, "Aardvark tales")).toBeVisible();
 
-  const saved = widget(page, `${FOLDERS}/tree`).getByText("Early aardvarks");
+  const saved = widget(page, PROJECTS).getByText("Early aardvarks");
   await saved.click();
   await expect(row(page, "Aardvark tales")).toHaveCount(0);
   await expect(widget(page, FIELD)).toHaveValue("aardvark year:1990-1995");
@@ -49,8 +49,8 @@ test("search in a library, saved searches", async ({ page }) => {
   await widget(page, "application/dialog/ok").click();
   await expect(saved).toHaveCount(0);
 
-  // A click on "All items" ends the search
-  await widget(page, `${FOLDERS}/tree`).getByText("All items", { exact: true }).click();
+  // A click on the library ends the search
+  await treeNode(page, "books").click();
   await expect(row(page, "Aardvark tales")).toBeVisible();
 });
 

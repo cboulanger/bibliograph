@@ -27,7 +27,7 @@ def test_starts_without_a_compiled_client(start_app: StartApp) -> None:
 
 def test_login_and_logout(start_app: StartApp) -> None:
     client = start_app().client
-    assert client.get("/api/v1/session").json() == {"user": None, "libraries": []}
+    assert client.get("/api/v1/session").json() == {"user": None, "libraries": [], "projects": []}
 
     assert client.post("/api/v1/session", json={"username": "admin", "password": "wrong"}).status_code == 401
     response = client.post("/api/v1/session", json={"username": "admin", "password": PASSWORD})

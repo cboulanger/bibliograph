@@ -3,7 +3,7 @@
  *
  * **Object IDs** that others may use: `application/workspace/references` (the page), and in it `list` and `editor`, see
  * {@link bibliograph.plugins.references.ListView} and {@link bibliograph.plugins.references.Editor};
- * `application/toolbar/references-library` with `window/list`, and `application/toolbar/references-import`.
+ * `application/toolbar/references-import`.
  *
  * **Places for other plugins:** actions with items belong to `points.itemMenu`, ways to get new items to
  * `points.importMenu`.

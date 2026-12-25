@@ -50,10 +50,6 @@ msgstr "Hauptfelder"
 msgid "About"
 msgstr "Inhalt"
 
-#: bibliograph/plugins/references/LibraryWindow.js
-msgid "Libraries"
-msgstr "Bibliotheken"
-
 #: bibliograph/plugins/references/Plugin.js
 msgid "Import"
 msgstr "Import"

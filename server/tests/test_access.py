@@ -53,6 +53,19 @@ def test_projects_give_rights(access: Access) -> None:
         access.require(ann, "a", Right.VIEW)
 
 
+def test_projects_of_a_user(access: Access) -> None:
+    ann = access.add_user("ann", "password")
+    second, first, empty = access.add_project("second"), access.add_project("First"), access.add_project("Zero")
+    access.set_library(access.add_project("Of somebody else").id, "a")
+    for project in (first, second, empty):
+        access.set_member(project.id, ann.id, Right.VIEW)
+    access.set_library(first.id, "b")
+    access.set_library(first.id, "a")
+    access.set_library(second.id, "a")
+    found = [(project.name, list(project.libraries)) for project in access.projects_of(ann)]
+    assert found == [("First", ["a", "b"]), ("second", ["a"]), ("Zero", [])]
+
+
 def test_administrators_need_a_project_too(access: Access) -> None:
     admin = access.add_user("admin", "password", is_admin=True)
     access.set_library(access.add_project("First").id, "a")

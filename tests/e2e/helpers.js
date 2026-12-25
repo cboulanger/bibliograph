@@ -6,6 +6,9 @@ export const LIST = "application/workspace/references/list";
 /** The object ID of the editor of items */
 export const EDITOR = "application/workspace/references/editor";
 
+/** The object ID of the projects with the trees of their libraries and folders */
+export const PROJECTS = "application/sidebar/folders/projects";
+
 /** Password of all users, see server.py */
 export const PASSWORD = "correct horse";
 
@@ -18,6 +21,19 @@ export const PASSWORD = "correct horse";
  */
 export function widget(page, id) {
   return page.locator(`[data-qx-object-id="${id}"]`);
+}
+
+/**
+ * Finds a library, or something in it, in the trees of the projects. It is found once for each project with this library.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} library
+ * @param {string} [key] key of a folder, or ID of an entry such as `trash`
+ * @returns {import("@playwright/test").Locator}
+ */
+export function treeNode(page, library, key) {
+  const path = key ? `${library}/${key}` : library;
+  return page.locator(`[data-qx-object-id^="${PROJECTS}/"][data-qx-object-id$="/tree/${path}"]`);
 }
 
 /**
