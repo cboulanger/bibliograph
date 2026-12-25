@@ -190,64 +190,47 @@ class Application extends qx.application.Standalone {
   /** @returns {qx.ui.container.Composite} everything that is visible after login */
   @qx.decorator.Object()
   window() {
-    const window = new qx.ui.container.Composite(new qx.ui.layout.Dock());
+    const window = new qx.ui.container.Composite(new qx.ui.layout.VBox());
     window.exclude();
-    const bar = new qx.ui.toolbar.ToolBar();
-    // Has arrows at its ends if there are more buttons than fit into the window
-    const buttons = new qx.ui.container.SlideBar();
-    buttons.add(this.getQxObject("toolbar"));
-    bar.add(buttons, { flex: 1 });
-    bar.add(this.getQxObject("user-name"));
-    bar.add(this.getQxObject("logout"));
-    window.add(bar, { edge: "north" });
-    window.add(this.getQxObject("statusbar"), { edge: "south" });
-    window.add(this.getQxObject("sidebar"), { edge: "west" });
-    window.add(this.getQxObject("workspace"), { edge: "center" });
+    window.add(this.getQxObject("toolbar"));
+    const panes = new qx.ui.splitpane.Pane("horizontal").set({ decorator: null });
+    panes.add(this.getQxObject("sidebar"), 1);
+    panes.add(this.getQxObject("workspace"), 3);
+    window.add(panes, { flex: 1 });
+    window.add(this.getQxObject("statusbar"));
     return window;
   }
 
-  /** @returns {qx.ui.toolbar.Part} buttons of plugins */
+  /** @returns {bibliograph.ui.Toolbar} */
   @qx.decorator.Object()
   toolbar() {
-    return new qx.ui.toolbar.Part();
-  }
-
-  /** @returns {qx.ui.container.Composite} panels of plugins at the left edge; invisible if there are none */
-  @qx.decorator.Object()
-  sidebar() {
-    return new qx.ui.container.Composite(new qx.ui.layout.VBox(5)).set({ padding: 5, minWidth: 200 });
-  }
-
-  /** @returns {qx.ui.tabview.TabView} pages of plugins */
-  @qx.decorator.Object()
-  workspace() {
-    return new qx.ui.tabview.TabView();
-  }
-
-  /** @returns {qx.ui.container.Composite} short information of plugins */
-  @qx.decorator.Object()
-  statusbar() {
-    return new qx.ui.container.Composite(new qx.ui.layout.HBox(15)).set({ padding: 5, minHeight: 25 });
-  }
-
-  /** @returns {qx.ui.basic.Label} name of the user */
-  @qx.decorator.Object("user-name")
-  userName() {
-    return new qx.ui.basic.Label().set({ alignY: "middle", paddingRight: 10 });
-  }
-
-  /** @returns {qx.ui.toolbar.Button} */
-  @qx.decorator.Object()
-  logout() {
-    const button = new qx.ui.toolbar.Button(this.tr("Log out"));
-    button.addListener("execute", async () => {
+    const toolbar = new bibliograph.ui.Toolbar();
+    toolbar.addListener("logout", async () => {
       try {
         await this.#manager.call(bibliograph.api.actions.logout);
       } catch (error) {
         await this.#dialogs.alert(error.message);
       }
     });
-    return button;
+    return toolbar;
+  }
+
+  /** @returns {qx.ui.container.Composite} panels of plugins at the left edge */
+  @qx.decorator.Object()
+  sidebar() {
+    return new qx.ui.container.Composite(new qx.ui.layout.VBox()).set({ minWidth: 150, width: 280 });
+  }
+
+  /** @returns {qx.ui.tabview.TabView} pages of plugins */
+  @qx.decorator.Object()
+  workspace() {
+    return new qx.ui.tabview.TabView().set({ contentPadding: 0, minWidth: 300 });
+  }
+
+  /** @returns {qx.ui.container.Composite} short information of plugins */
+  @qx.decorator.Object()
+  statusbar() {
+    return new qx.ui.container.Composite(new qx.ui.layout.HBox(15)).set({ padding: 5 });
   }
 
   /**
@@ -258,24 +241,44 @@ class Application extends qx.application.Standalone {
   async #start() {
     const { actions, points, state } = bibliograph.api;
     await this.#manager.update([this.#coreDefinition()]);
-    for (const [name, point] of Object.entries(points)) {
-      const slot = new bibliograph.ui.Slot(this.getQxObject(name));
-      this.#manager.watch(point, contributions => {
-        slot.show(contributions);
-        if (name === "sidebar") {
-          this.getQxObject("sidebar").setVisibility(contributions.length ? "visible" : "excluded");
-        }
-      });
-    }
-    this.getStateValue(state.user).bind("value", this.getQxObject("user-name"), "value", {
+    const toolbar = this.getQxObject("toolbar");
+    const [setup, sidebar, statusbar] = ["toolbar/setup", "sidebar", "statusbar"].map(id => this.getQxObject(id));
+    this.#fill(points.toolbar, toolbar, { container: toolbar.getButtons() });
+    this.#fill(points.setup, setup, { container: setup.getMenu(), frame: setup });
+    this.#fill(points.toolbarEnd, this.getQxObject("toolbar/end"));
+    this.#fill(points.sidebar, sidebar, { frame: sidebar });
+    this.#fill(points.statusbar, statusbar, { frame: statusbar });
+    const workspace = this.getQxObject("workspace");
+    this.#fill(points.workspace, workspace);
+    this.#manager.watch(points.workspace, ({ length }) => {
+      workspace.getChildControl("bar").setVisibility(length > 1 ? "visible" : "excluded");
+    });
+    this.getStateValue(state.user).bind("value", this.getQxObject("toolbar/user-name"), "label", {
       converter: user => user?.name ?? ""
     });
+    const showLibrary = () => {
+      const library = this.#store.get(state.libraries).find(({ id }) => id === this.#store.get(state.library));
+      this.getQxObject("toolbar/library-name").setValue(library?.name ?? "");
+    };
+    [state.libraries, state.library].forEach(key => this.getStateValue(key).addListener("changeValue", showLibrary));
     try {
       await this.#manager.call(actions.login);
     } catch (error) {
       this.report("core", error);
       this.getQxObject("login").showMessage(error.message);
     }
+  }
+
+  /**
+   * Shows the contributions to a part of the window
+   *
+   * @param {bibliograph.runtime.Declaration} point
+   * @param {qx.ui.core.Widget} owner
+   * @param {{container?: qx.ui.core.Widget, frame?: qx.ui.core.Widget}} [options] see {@link bibliograph.ui.Slot}
+   */
+  #fill(point, owner, options) {
+    const slot = new bibliograph.ui.Slot(owner, options);
+    this.#manager.watch(point, contributions => slot.show(contributions));
   }
 
   /**

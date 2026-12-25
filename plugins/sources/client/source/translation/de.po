@@ -57,3 +57,7 @@ msgstr "Weitere Ergebnisse"
 #: bibliograph/plugins/sources/Plugin.js
 msgid "%1 items were added to the library."
 msgstr "%1 Einträge wurden zur Bibliothek hinzugefügt."
+
+#: bibliograph/plugins/sources/Plugin.js
+msgid "From other services …"
+msgstr "Aus anderen Diensten …"

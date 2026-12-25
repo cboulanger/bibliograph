@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, openPage, switchPlugin, widget } from "../../../../tests/e2e/helpers.js";
+import { choose, login, openPage, switchPlugin, widget } from "../../../../tests/e2e/helpers.js";
 
 const ADD = "application/toolbar/sample-add";
 const LIST = "application/workspace/sample/list";
@@ -66,10 +66,12 @@ test("switching off removes everything from open windows, and switching on bring
   await expect(widget(page, LIST)).toBeVisible();
 
   await switchPlugin(playwright, baseURL, "sample", false);
-  for (const id of [ADD, LIST, COUNTER]) {
+  for (const id of [ADD, LIST]) {
     await expect(widget(page, id)).toHaveCount(0);
   }
-  await expect(widget(page, "application/user-name")).toHaveText("Ann");
+  // Without contributions, the status bar is invisible
+  await expect(widget(page, "application/statusbar")).toBeHidden();
+  await expect(widget(page, "application/toolbar/user-name")).toContainText("Ann");
 
   await switchPlugin(playwright, baseURL, "sample", true);
   await expect(widget(page, COUNTER)).toBeVisible();
@@ -80,14 +82,14 @@ test("switching off removes everything from open windows, and switching on bring
 
 test("administrators switch plugins and change their settings, users store their keys", async ({ page }) => {
   await login(page, "admin");
-  await widget(page, "application/toolbar/access_admin").click();
-  const section = "application/toolbar/access_admin/window/plugins";
+  await choose(page, "application/toolbar/setup", "access_admin");
+  const section = "application/toolbar/setup/access_admin/window/plugins";
   await page.evaluate(id => {
     const plugins = window.qx.core.Id.getQxObject(id);
     plugins.getLayoutParent().getLayoutParent().setSelection([plugins]);
   }, section);
   await widget(page, `${section}/list`).getByText("Sample", { exact: true }).click();
-  await expect(widget(page, "application/statusbar/sample-counter")).toBeAttached();
+  await expect(widget(page, COUNTER)).toBeVisible();
   const setting = widget(page, `${section}/details/setting-longest_note`);
   await setting.fill("many");
   await widget(page, `${section}/details/save`).click();
@@ -96,19 +98,19 @@ test("administrators switch plugins and change their settings, users store their
   await widget(page, `${section}/details/save`).click();
   await expect(setting).toHaveValue("500");
   await widget(page, `${section}/details/enabled`).click();
-  await expect(widget(page, "application/statusbar/sample-counter")).not.toBeAttached();
+  await expect(widget(page, "application/statusbar")).toBeHidden();
   await expect(widget(page, `${section}/list`).getByText("Sample –", { exact: true })).toBeVisible();
   await widget(page, `${section}/details/enabled`).click();
-  await expect(widget(page, "application/statusbar/sample-counter")).toBeAttached();
+  await expect(widget(page, COUNTER)).toBeVisible();
 
-  await page.evaluate(() => window.qx.core.Id.getQxObject("application/toolbar/access_admin/window").close());
-  await widget(page, "application/toolbar/preferences").click();
+  await page.evaluate(() => window.qx.core.Id.getQxObject("application/toolbar/setup/access_admin/window").close());
+  await choose(page, "application/toolbar/setup", "preferences");
   await page.evaluate(() => {
-    const secrets = window.qx.core.Id.getQxObject("application/toolbar/preferences/window/tabs/secrets");
-    const tabs = window.qx.core.Id.getQxObject("application/toolbar/preferences/window/tabs");
+    const secrets = window.qx.core.Id.getQxObject("application/toolbar/setup/preferences/window/tabs/secrets");
+    const tabs = window.qx.core.Id.getQxObject("application/toolbar/setup/preferences/window/tabs");
     tabs.setSelection([tabs.getChildren().find(each => each.getChildren().includes(secrets))]);
   });
-  const secrets = widget(page, "application/toolbar/preferences/window/tabs/secrets");
+  const secrets = widget(page, "application/toolbar/setup/preferences/window/tabs/secrets");
   await expect(secrets).toContainText("Not stored");
   await secrets.getByText("Change …").click();
   await widget(page, "application/dialog/input").fill("key");

@@ -1,8 +1,9 @@
 /**
  * What the plugin offers to extensions and to plugins that require it.
  *
- * **Object IDs** that others may use: `application/toolbar/clipboard-copy` and `-paste`, and
- * `application/statusbar/clipboard`, which shows the progress.
+ * **Object IDs** that others may use: `clipboard-copy` and `clipboard-paste` below
+ * `application/workspace/references/list/toolbar/menu`, and `clipboard` below `application/workspace/references/list/toolbar/status`,
+ * which shows the progress.
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.clipboard.api", type: "static" })
 class api {

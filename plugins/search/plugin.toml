@@ -5,4 +5,4 @@ api = 1
 description = "Search in one library and in all, and saved searches."
 
 [dependencies]
-required = ["references"]
+required = ["references", "folders"]

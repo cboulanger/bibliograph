@@ -14,7 +14,7 @@ class Plugin extends bibliograph.Plugin {
   /**
    * @returns {Array<{id: string, widget: qx.ui.core.Widget, order: number}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.api.points.toolbar)
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.itemMenu)
   buttons() {
     const { state } = bibliograph.plugins.references.api;
     const cite = this.context.command({
@@ -22,7 +22,7 @@ class Plugin extends bibliograph.Plugin {
       when: { keys: [state.selection], test: ({ selection }) => selection.length > 0 },
       execute: () => this.cite(this.context.get(state.selection))
     });
-    return [{ id: "citations", widget: new qx.ui.toolbar.Button(null, null, cite), order: 16 }];
+    return [{ id: "citations", widget: new qx.ui.menu.Button(null, null, cite), order: 16 }];
   }
 
   /**

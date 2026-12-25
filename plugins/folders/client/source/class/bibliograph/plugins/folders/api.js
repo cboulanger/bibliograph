@@ -1,10 +1,22 @@
 /**
  * What the plugin offers to extensions and to plugins that require it.
  *
- * **Object IDs** that others may use: `application/sidebar/folders` with `tree`, `add`, `rename` and `delete`, and
- * `application/toolbar/folders-remove-items`. A folder in the tree has its key as ID, below `tree`.
+ * **Object IDs** that others may use: `application/sidebar/folders`, see
+ * {@link bibliograph.plugins.folders.Panel}, with `folders-add-top` and `folders-rename` below `toolbar/menu`;
+ * `application/workspace/references/list/toolbar/menu/folders-remove-items`. A folder in the tree has
+ * its key as ID, below `tree`, and an entry of another plugin its `id`.
  *
  * Which folder is open is part of the state `query` of the plugin `references`.
+ *
+ * @typedef {object} Entry an entry in the tree
+ * @property {string} id the ID of the plugin, or starts with it and a hyphen
+ * @property {string} label
+ * @property {string} icon
+ * @property {Record<string, unknown>} query what the table shows if the user clicks on the entry, see the state `query` of
+ *   the plugin `references`
+ * @property {number} [count] number of items
+ * @property {{accepts: () => boolean, execute: (items: string[]) => unknown}} [drop] what happens to items that are dropped
+ *   on it. Shows errors itself
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.folders.api", type: "static" })
 class api {
@@ -13,12 +25,22 @@ class api {
 
   /**
    * - `folders`: all folders of the open library, as `{key, version, name, parent}`, or null while they are loaded
+   * - `counts`: `{total, folders}`, how many items the library and each folder have, or null while they are counted. Empty
+   *   folders are missing
    * - `revision`: changes when the folders have to be loaded again
    */
   static state = bibliograph.declare.state("folders", {
     folders: { check: "Array", nullable: true },
+    counts: { check: "Object", nullable: true },
     revision: { check: "Integer", init: 0 }
   });
+
+  /**
+   * - `menu`: entries of the menu below the tree, with `id`, `widget` and `order`, as those to the parts of the window
+   * - `entries`: entries of the tree after the folders, for example a trash. A contribution has `order` and `entries`, a
+   *   `qx.data.Array` of `Entry`. The tree follows its changes
+   */
+  static points = bibliograph.declare.points("folders", ["menu", "entries"]);
 
   /**
    * - `save(change)`: creates or changes a folder, with the entries `key`, `version`, `name` and `parent`; returns the key

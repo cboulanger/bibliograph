@@ -3,8 +3,9 @@
  * {@link bibliograph.declare}, {@link bibliograph.Plugin} and their {@link bibliograph.Context}, and nothing else of the
  * core. Incompatible changes increase `PLUGIN_API_VERSION` on the server.
  *
- * **Object IDs** that belong to this interface: `application/toolbar`, `application/sidebar`, `application/workspace` and
- * `application/statusbar`, which contain the contributions to the points of the same names.
+ * **Object IDs** that belong to this interface: `application/toolbar`, `application/toolbar/setup`,
+ * `application/toolbar/end`, `application/sidebar`, `application/workspace` and `application/statusbar`, which own the
+ * contributions to the points `toolbar`, `setup`, `toolbarEnd`, `sidebar`, `workspace` and `statusbar`.
  */
 @qx.decorator.Class({ name: "bibliograph.api", type: "static" })
 class api {
@@ -32,13 +33,30 @@ class api {
   });
 
   /**
-   * Parts of the window. A contribution is an object with these entries:
+   * Parts of the window.
+   *
+   * - `toolbar`: buttons for what concerns the whole application. Those for items and folders are below their lists, see the
+   *   extension points of the plugins that show them
+   * - `setup`: entries of the menu "Setup" in the toolbar
+   * - `toolbarEnd`: widgets at the right end of the toolbar
+   * - `sidebar`: panels at the left edge
+   * - `workspace`: pages. They have tabs only if there are several
+   * - `statusbar`: short information at the lower edge
+   *
+   * All parts except the toolbar are invisible while they are empty. A contribution is an object with these entries:
    *
    * - `id`: becomes the object ID below the part. It is the ID of the plugin, or starts with it and a hyphen
-   * - `widget`: the widget; for `workspace` a `qx.ui.tabview.Page`. It is destroyed when the plugin stops
+   * - `widget`: the widget; for `workspace` a `qx.ui.tabview.Page`, for `setup` a `qx.ui.menu.Button`. It is destroyed when the plugin stops
    * - `order`: a number, 0 by default; smaller ones come first
    */
-  static points = bibliograph.declare.points("core", ["toolbar", "sidebar", "workspace", "statusbar"]);
+  static points = bibliograph.declare.points("core", [
+    "toolbar",
+    "setup",
+    "toolbarEnd",
+    "sidebar",
+    "workspace",
+    "statusbar"
+  ]);
 
   /**
    * Actions of the core.

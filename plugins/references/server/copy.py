@@ -126,6 +126,18 @@ class Copy:
             row["key"] for row in self._connection.execute(f"SELECT items.key {self._sorted(query, where)}", values)
         ]
 
+    def count_by_folder(self) -> dict[str, int]:
+        """How many items `find` returns for each folder, without those that are empty."""
+        rows = self._connection.execute(
+            """
+            SELECT folder, count(*) AS number
+            FROM references_folder_items JOIN references_items items ON items.key = item
+            WHERE items.parent IS NULL AND NOT items.trashed
+            GROUP BY folder
+            """
+        )
+        return {row["folder"]: row["number"] for row in rows}
+
     @staticmethod
     def _where(query: ItemQuery, search: Search | None, pids: Sequence[str]) -> tuple[str, dict[str, str | int | None]]:
         """The condition for a query, with its values."""

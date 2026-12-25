@@ -31,4 +31,25 @@ class SchemaTest extends qx.dev.unit.TestCase {
     this.assertArrayEquals(["pages"], article.lost);
     this.assertArrayEquals(["title", "bookTitle", "pages", "creators"], Schema.convert(schema, item, "note").lost);
   }
+
+  "test describes an item in one line"() {
+    const { Schema } = bibliograph.plugins.references;
+    const schema = { fields: { caseName: { base: "title" }, dateDecided: { base: "date" }, title: { base: null } } };
+    const creators = [
+      { role: "author", family: "Smith", given: "Jane" },
+      { role: "editor", family: "Not shown", given: "" },
+      { role: "author", family: "Court", given: "" }
+    ];
+    const item = { fields: { caseName: "A v. B", dateDecided: "May 1999" }, creators };
+    this.assertEquals("Smith, Jane/Court (1999): A v. B", Schema.describe(schema, item));
+    this.assertEquals("Only a title", Schema.describe(schema, { fields: { title: "Only a title" }, creators: [] }));
+    this.assertEquals("", Schema.describe(schema, { fields: {}, creators: [] }));
+  }
+
+  "test knows the fields that need more space"() {
+    const { Schema } = bibliograph.plugins.references;
+    const schema = { fields: { bookTitle: { base: "publicationTitle" }, place: { names: "place" }, volume: { base: null }, title: {} } };
+    const wide = ["title", "bookTitle", "place", "volume", "unknown"].filter(name => Schema.isWide(schema, name));
+    this.assertArrayEquals(["title", "bookTitle"], wide);
+  }
 }

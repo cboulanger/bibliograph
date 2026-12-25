@@ -1,26 +1,18 @@
-#: bibliograph/plugins/search/Plugin.js
+#: bibliograph/plugins/search/SearchBox.js
 msgid "Search"
 msgstr "Suchen"
 
-#: bibliograph/plugins/search/Plugin.js
+#: bibliograph/plugins/search/SearchBox.js
 msgid "For example: smith \"open access\" year:1990-1999 -tag:read"
 msgstr "Zum Beispiel: schmidt \"open access\" year:1990-1999 -tag:gelesen"
 
-#: bibliograph/plugins/search/Plugin.js
+#: bibliograph/plugins/search/SearchBox.js
 msgid "Clear"
 msgstr "Zurücksetzen"
 
 #: bibliograph/plugins/search/Plugin.js
-msgid "In all libraries"
-msgstr "In allen Bibliotheken"
-
-#: bibliograph/plugins/search/Plugin.js
 msgid "Save search"
 msgstr "Suche speichern"
-
-#: bibliograph/plugins/search/Plugin.js
-msgid "Saved searches"
-msgstr "Gespeicherte Suchen"
 
 #: bibliograph/plugins/search/Plugin.js
 msgid "Delete search"
@@ -30,31 +22,27 @@ msgstr "Suche löschen"
 msgid "Delete the search “%1”?"
 msgstr "Die Suche „%1“ löschen?"
 
-#: bibliograph/plugins/search/Plugin.js
+#: bibliograph/plugins/search/ResultsWindow.js
 msgid "All libraries"
 msgstr "Alle Bibliotheken"
 
-#: bibliograph/plugins/search/Plugin.js
-msgid "Enter something in the search field."
-msgstr "Bitte etwas in das Suchfeld eingeben."
-
-#: bibliograph/plugins/search/Plugin.js
+#: bibliograph/plugins/search/ResultsWindow.js
 msgid "Library"
 msgstr "Bibliothek"
 
-#: bibliograph/plugins/search/Plugin.js
+#: bibliograph/plugins/search/ResultsWindow.js
 msgid "Persons"
 msgstr "Personen"
 
-#: bibliograph/plugins/search/Plugin.js
+#: bibliograph/plugins/search/ResultsWindow.js
 msgid "Title"
 msgstr "Titel"
 
-#: bibliograph/plugins/search/Plugin.js
+#: bibliograph/plugins/search/ResultsWindow.js
 msgid "Year"
 msgstr "Jahr"
 
-#: bibliograph/plugins/search/Plugin.js
+#: bibliograph/plugins/search/ResultsWindow.js
 msgid "Published in"
 msgstr "Erschienen in"
 
@@ -69,3 +57,11 @@ msgstr "%1 Einträge wurden gefunden."
 #: bibliograph/plugins/search/Plugin.js
 msgid "Name of the search"
 msgstr "Name der Suche"
+
+#: bibliograph/plugins/search/SearchBox.js
+msgid "Enter search term"
+msgstr "Suchbegriff eingeben"
+
+#: bibliograph/plugins/search/SearchBox.js
+msgid "Search in all libraries"
+msgstr "In allen Bibliotheken suchen"

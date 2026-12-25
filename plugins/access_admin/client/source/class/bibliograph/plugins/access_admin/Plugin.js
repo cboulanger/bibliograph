@@ -11,11 +11,11 @@ class Plugin extends bibliograph.Plugin {
   /**
    * @returns {Array<{id: string, widget: qx.ui.core.Widget, order: number}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.api.points.toolbar)
+  @bibliograph.annotation.contributes(bibliograph.api.points.setup)
   buttons() {
     const { Section } = bibliograph.plugins.access_admin;
     const open = this.context.command({ label: this.tr("Administration"), execute: () => this.window.open() });
-    this.button = new qx.ui.toolbar.Button(null, null, open).set({ visibility: "excluded" });
+    this.button = new qx.ui.menu.Button(null, null, open).set({ visibility: "excluded" });
     this.window = new qx.ui.window.Window(this.tr("Administration")).set({
       layout: new qx.ui.layout.Grow(),
       width: 750,

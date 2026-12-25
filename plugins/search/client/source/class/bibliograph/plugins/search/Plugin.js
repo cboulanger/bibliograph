@@ -1,104 +1,88 @@
 /**
- * The client side: the search field, the results from all libraries, and the saved searches.
+ * The client side: the search field in the toolbar, the window with results from all libraries, and the saved searches in the
+ * tree of folders.
+ *
+ * @asset(qx/icon/${qx.icontheme}/16/actions/edit-find.png)
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.search.Plugin" })
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.search.api.state;
 
-  /** The page with the results from all libraries shows this many items */
+  /** The window with the results from all libraries shows this many items */
   static SHOWN_RESULTS = 500;
 
   // Interface
 
+  /** The saved searches as entries in the tree of folders */
+  #entries = new qx.data.Array();
+
   /**
-   * @returns {Array<{id: string, widget: qx.ui.core.Widget, order: number}>}
+   * @returns {Array<{id: string, widget: qx.ui.core.Widget}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.api.points.sidebar)
+  @bibliograph.annotation.contributes(bibliograph.api.points.toolbarEnd)
   searchBox() {
     const { actions } = bibliograph.plugins.search.api;
     const { query } = bibliograph.plugins.references.api.state;
-    const box = new qx.ui.container.Composite(new qx.ui.layout.VBox(4));
-    const buttons = new qx.ui.container.Composite(new qx.ui.layout.Flow(4, 4));
-    this.field = new qx.ui.form.TextField().set({
-      placeholder: this.tr("Search"),
-      toolTipText: this.tr("For example: smith \"open access\" year:1990-1999 -tag:read")
-    });
-    box.add(this.field);
-    box.add(buttons);
-    box.addOwnedQxObject(this.field, "text");
-    const isSearch = { keys: [query], test: values => Boolean(values.query.search) };
-    const find = this.context.command({ execute: () => this.context.call(actions.find, this.field.getValue() ?? "") });
-    this.field.addListener("keypress", event => {
-      if (event.getKeyIdentifier() === "Enter") {
-        find.execute();
+    this.box = new bibliograph.plugins.search.SearchBox();
+    this.box.addListener("find", event => this.#attempt(() => this.context.call(actions.find, event.getData())));
+    this.box.addListener("findInAll", event => this.#attempt(() => this.context.call(actions.findInAll, event.getData())));
+    this.box.addListener("clear", () => {
+      if (this.context.get(query).search) {
+        this.#attempt(() => this.context.call(actions.find, ""));
       }
     });
-    const add = (id, options) => {
-      const button = new qx.ui.form.Button(null, null, this.context.command(options));
-      buttons.add(button);
-      box.addOwnedQxObject(button, id);
-    };
-    add("clear", { label: this.tr("Clear"), when: isSearch, execute: () => this.context.call(actions.find, "") });
-    add("all", {
-      label: this.tr("In all libraries"),
-      execute: () => this.context.call(actions.findInAll, this.field.getValue() ?? "")
-    });
-    add("save", { label: this.tr("Save search"), right: "edit", when: isSearch, execute: () => this.askForName() });
-    return [{ id: "search", widget: box, order: -20 }];
+    this.window = this.box.getQxObject("window");
+    this.window.addListener("openResult", event => this.#attempt(() => this.#openResult(event.getData())));
+    this.context.onStop(() => this.window.destroy());
+    return [{ id: "search", widget: this.box }];
   }
 
   /**
-   * @returns {Array<{id: string, widget: qx.ui.core.Widget, order: number}>}
+   * @returns {Array<{id: string, entries: qx.data.Array}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.api.points.sidebar)
+  @bibliograph.annotation.contributes(bibliograph.plugins.folders.api.points.entries)
   savedSearches() {
-    this.panel = new qx.ui.container.Composite(new qx.ui.layout.VBox(4));
-    this.panel.add(new qx.ui.basic.Label(this.tr("Saved searches")));
-    this.list = new qx.ui.form.List().set({ maxHeight: 120, height: 80, selectionMode: "single" });
-    // A click on the selected search runs it again
-    this.list.addListener("tap", () => this.#runSaved());
-    this.panel.add(this.list);
-    this.panel.addOwnedQxObject(this.list, "list");
+    this.context.onStop(() => this.#entries.dispose());
+    return [{ id: "search", entries: this.#entries }];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.folders.api.points.menu)
+  folderActions() {
+    const { state, actions } = bibliograph.plugins.search.api;
+    const { query } = bibliograph.plugins.references.api.state;
+    const save = this.context.command({
+      label: this.tr("Save search"),
+      right: "edit",
+      when: { keys: [query], test: values => Boolean(values.query.search) },
+      execute: () => this.askForName()
+    });
     const remove = this.context.command({
       label: this.tr("Delete search"),
       right: "edit",
+      when: { keys: [query, state.saved], test: () => Boolean(this.#openSearch()) },
       execute: async () => {
-        const saved = this.#selectedSearch();
-        if (saved && (await this.context.dialogs.confirm(this.tr("Delete the search “%1”?", saved.name)))) {
-          await this.context.call(bibliograph.plugins.search.api.actions.remove, saved.id);
+        const { id, name } = this.#openSearch();
+        if (await this.context.dialogs.confirm(this.tr("Delete the search “%1”?", name))) {
+          await this.context.call(actions.remove, id);
         }
       }
     });
-    const button = new qx.ui.form.Button(null, null, remove).set({ alignX: "left", allowGrowX: false });
-    this.panel.add(button);
-    this.panel.addOwnedQxObject(button, "delete");
-    return [{ id: "search-saved", widget: this.panel }];
+    return [
+      { id: "search-save", widget: new qx.ui.menu.Button(null, null, save) },
+      { id: "search-delete", widget: new qx.ui.menu.Button(null, null, remove) }
+    ];
   }
 
   /**
-   * @returns {Array<{id: string, widget: qx.ui.tabview.Page, order: number}>}
+   * @returns {Array<{id: string, widget: qx.ui.basic.Label, order: number}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.api.points.workspace)
-  pages() {
-    this.page = new qx.ui.tabview.Page(this.tr("All libraries"));
-    this.page.setLayout(new qx.ui.layout.VBox(5));
-    this.summary = new qx.ui.basic.Label(this.tr("Enter something in the search field.")).set({ rich: true, padding: 5 });
-    this.page.add(this.summary);
-    this.model = new qx.ui.table.model.Simple();
-    this.model.setColumns(
-      [this.tr("Library"), this.tr("Persons"), this.tr("Title"), this.tr("Year"), this.tr("Published in")].map(String),
-      ["library", "creators", "title", "year", "publication"]
-    );
-    const table = new qx.ui.table.Table(this.model, {
-      tableColumnModel: owner => new qx.ui.table.columnmodel.Resize(owner)
-    }).set({ showCellFocusIndicator: false, statusBarVisible: false, decorator: null });
-    const behavior = table.getTableColumnModel().getBehavior();
-    ["1*", "2*", "3*", 60, "2*"].forEach((width, column) => behavior.setWidth(column, width));
-    table.addListener("cellDbltap", event => this.#attempt(() => this.#openResult(event.getRow())));
-    this.page.add(table, { flex: 1 });
-    this.page.addOwnedQxObject(this.summary, "summary");
-    this.page.addOwnedQxObject(table, "table");
-    return [{ id: "search-all", widget: this.page, order: 10 }];
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.location)
+  location() {
+    this.label = new qx.ui.basic.Label();
+    return [{ id: "search", widget: this.label, order: 100 }];
   }
 
   // State
@@ -121,7 +105,8 @@ class Plugin extends bibliograph.Plugin {
    */
   @bibliograph.annotation.observe(bibliograph.plugins.references.api.state.query)
   showQuery({ query }) {
-    this.field.setValue(query.search ?? "");
+    this.box.getQxObject("text").setValue(query.search ?? "");
+    this.label.setValue(query.search ? `› “${query.search}”` : "");
   }
 
   /**
@@ -129,9 +114,13 @@ class Plugin extends bibliograph.Plugin {
    */
   @bibliograph.annotation.observe(bibliograph.plugins.search.api.state.saved)
   showSaved({ saved }) {
-    this.list.removeAll().forEach(item => item.destroy());
-    saved.forEach(({ id, name }) => this.list.add(new qx.ui.form.ListItem(name, null, id)));
-    this.panel.setVisibility(saved.length ? "visible" : "excluded");
+    const entries = saved.map(({ id, name, text }) => ({
+      id: `search-${id}`,
+      label: name,
+      icon: "icon/16/actions/edit-find.png",
+      query: { search: text }
+    }));
+    this.#entries.replace(entries);
   }
 
   /**
@@ -145,7 +134,7 @@ class Plugin extends bibliograph.Plugin {
     }
     const { libraries, items } = results;
     const names = new Map(libraries.map(({ id, name }) => [id, name]));
-    this.model.setDataAsMapArray(items.map(item => ({ ...item, library: names.get(item.library), libraryId: item.library })), true);
+    const rows = items.map(item => ({ ...item, library: names.get(item.library), libraryId: item.library }));
     const total = libraries.reduce((sum, library) => sum + library.total, 0);
     const lines = [
       total > items.length ?
@@ -153,7 +142,7 @@ class Plugin extends bibliograph.Plugin {
         this.tr("%1 items were found.", total),
       ...libraries.filter(({ problem }) => problem).map(({ name, problem }) => `${name}: ${problem}`)
     ];
-    this.summary.setValue(lines.map(line => qx.bom.String.escape(String(line))).join("<br>"));
+    this.window.showResults(rows, lines);
   }
 
   // Actions
@@ -178,7 +167,7 @@ class Plugin extends bibliograph.Plugin {
         ...(trashed ? { trashed } : {}),
         ...(search ? { search } : {})
       });
-      this.#bringToFront("references");
+      this.#showTable();
     }
   }
 
@@ -190,7 +179,7 @@ class Plugin extends bibliograph.Plugin {
   @bibliograph.annotation.handles(bibliograph.plugins.search.api.actions.findInAll)
   async findInAll(text, { set }) {
     set({ results: await this.context.request("search_all", { search: text, limit: Plugin.SHOWN_RESULTS }) });
-    this.#bringToFront("search-all");
+    this.window.open();
   }
 
   /**
@@ -255,45 +244,32 @@ class Plugin extends bibliograph.Plugin {
     }
   }
 
-  /** @returns {{id: string, name: string, text: string}|undefined} */
-  #selectedSearch() {
-    const id = this.list.getSelection()[0]?.getModel();
-    return this.context.get(bibliograph.plugins.search.api.state.saved).find(saved => saved.id === id);
-  }
-
-  /** Runs the selected search in the whole library */
-  #runSaved() {
-    const saved = this.#selectedSearch();
-    if (saved) {
-      const { show } = bibliograph.plugins.references.api.actions;
-      this.#attempt(async () => {
-        await this.context.call(show, { search: saved.text });
-        this.#bringToFront("references");
-      });
-    }
+  /** @returns {{id: string, name: string, text: string}|undefined} the saved search that the table shows */
+  #openSearch() {
+    const { search, folder, trashed } = this.context.get(bibliograph.plugins.references.api.state.query);
+    const saved = this.context.get(bibliograph.plugins.search.api.state.saved);
+    return folder || trashed ? undefined : saved.find(({ text }) => text === search);
   }
 
   /**
-   * Opens a result in its library
+   * Opens a result in its library, and closes the window, which would cover it
    *
-   * @param {number} row
+   * @param {{key: string, libraryId: string}} row
    * @returns {Promise<void>}
    */
-  async #openResult(row) {
-    const { key, libraryId } = this.model.getRowDataAsMap(row);
+  async #openResult({ key, libraryId }) {
     const { actions } = bibliograph.plugins.references.api;
     await this.context.call(bibliograph.api.actions.openLibrary, libraryId);
     await this.context.call(actions.show, {});
     await this.context.call(actions.select, [key]);
-    this.#bringToFront("references");
+    this.window.close();
+    this.#showTable();
   }
 
-  /**
-   * @param {string} id a page of the workspace
-   */
-  #bringToFront(id) {
+  /** Brings the table to the front, if there are other pages */
+  #showTable() {
     const workspace = qx.core.Id.getQxObject("application/workspace");
-    workspace.setSelection([workspace.getQxObject(id)]);
+    workspace.setSelection([workspace.getQxObject("references")]);
   }
 
   /**

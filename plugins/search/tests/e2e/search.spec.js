@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { addItems, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, choose, EDITOR, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
 
-const BOX = "application/sidebar/search";
+const BOX = "application/toolbar/end/search";
+const FOLDERS = "application/sidebar/folders";
 const FIELD = `${BOX}/text`;
 
 /**
@@ -33,23 +34,23 @@ test("search in a library, saved searches", async ({ page }) => {
   await widget(page, "application/dialog/ok").click();
   await expect(row(page, "Aardvarks")).toBeVisible();
 
-  await widget(page, `${BOX}/save`).click();
+  await choose(page, `${FOLDERS}/toolbar/menu`, "search-save");
   await widget(page, "application/dialog/input").fill("Early aardvarks");
   await widget(page, "application/dialog/ok").click();
   await widget(page, `${BOX}/clear`).click();
   await expect(widget(page, FIELD)).toHaveValue("");
   await expect(row(page, "Aardvark tales")).toBeVisible();
 
-  const saved = widget(page, "application/sidebar/search-saved/list").getByText("Early aardvarks");
+  const saved = widget(page, `${FOLDERS}/tree`).getByText("Early aardvarks");
   await saved.click();
   await expect(row(page, "Aardvark tales")).toHaveCount(0);
   await expect(widget(page, FIELD)).toHaveValue("aardvark year:1990-1995");
-  await widget(page, "application/sidebar/search-saved/delete").click();
+  await choose(page, `${FOLDERS}/toolbar/menu`, "search-delete");
   await widget(page, "application/dialog/ok").click();
-  await expect(saved).toBeHidden();
+  await expect(saved).toHaveCount(0);
 
   // A click on "All items" ends the search
-  await widget(page, "application/sidebar/folders/tree").getByText("All items", { exact: true }).click();
+  await widget(page, `${FOLDERS}/tree`).getByText("All items", { exact: true }).click();
   await expect(row(page, "Aardvark tales")).toBeVisible();
 });
 
@@ -60,8 +61,8 @@ test("search in all libraries", async ({ page }) => {
   await addItems(page, "remote", [{ type: "book", fields: { title: "Zebras there" } }]);
   await widget(page, FIELD).fill("zebras");
   await widget(page, `${BOX}/all`).click();
-  const table = widget(page, "application/workspace/search-all/table");
+  const table = widget(page, `${BOX}/window/table`);
   await expect(table.getByText("Zebras here")).toBeVisible();
   await table.getByText("Zebras there").dblclick();
-  await expect(widget(page, "application/workspace/references/editor/field-title")).toHaveValue("Zebras there");
+  await expect(widget(page, `${EDITOR}/main/field-title`)).toHaveValue("Zebras there");
 });
