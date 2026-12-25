@@ -11,23 +11,36 @@ from bibliograph.settings_store import SettingsStore
 MAX_LENGTH = 100_000
 
 
+class SettingOption(BaseModel):
+    """A value to choose."""
+
+    value: str
+    labels: dict[str, str]
+
+
 class SettingField(BaseModel):
     """A setting. Texts are by language; there is always `en`."""
 
     id: str
     labels: dict[str, str]
-    kind: Literal["text", "long", "number", "boolean"] = "text"
+    kind: Literal["text", "long", "number", "boolean", "choice", "secret"] = "text"
+    """`secret` is only for `LibrarySettings`. Its value is encrypted, and the client never receives it"""
     default: str | int | bool = ""
     help: dict[str, str] = {}
     """What users should know to fill in the field"""
     minimum: int = 0
     """For numbers"""
+    options: list[SettingOption] = []
+    """For choices. `default` is the value of one of them"""
+    only_if: dict[str, list[str]] = {}
+    """Show the field only if other fields, which are choices, have one of these values"""
 
 
 class PluginSettings:
     """The settings of a plugin. Return them from a method with `@provides(PluginSettings)`, and the client shows a form.
 
-    Passwords and keys do not belong here, but into `context.secrets`.
+    Passwords and keys do not belong here, but into `context.secrets`. For settings of single libraries, see
+    `LibrarySettings`.
     """
 
     def __init__(
@@ -48,6 +61,8 @@ class PluginSettings:
             check: Tries the settings that are stored, and returns a message for the administrator. The form has a
                 button for it. It may block
         """
+        if any(field.kind == "secret" for field in fields):
+            raise ValueError("Passwords and keys for the whole installation belong into context.secrets")
         self.plugin_id = plugin_id
         self.fields = tuple(fields)
         self.check = check
@@ -79,8 +94,8 @@ class PluginSettings:
             InvalidRequest: If a value is wrong. Then nothing is stored
         """
         for field_id, value in values.items():
-            field = self._field(field_id)
-            if not _fits(field, value):
+            field = field_of(self.fields, field_id)
+            if not fits(field, value):
                 label = field.labels["en"]
                 raise InvalidRequest(f"This is not a valid value for '{label}'")
         if self._validate:
@@ -88,20 +103,25 @@ class PluginSettings:
         for field_id, value in values.items():
             self._store.set(field_id, value)
 
-    def _field(self, field_id: str) -> SettingField:
-        for field in self.fields:
-            if field.id == field_id:
-                return field
-        raise NotFound(f"There is no setting '{field_id}'")
-
     def _value(self, field_id: str) -> JsonValue:
-        field = self._field(field_id)
+        field = field_of(self.fields, field_id)
         value = self._store.get(field_id, field.default)
         # An earlier version of the plugin may have stored something else
-        return value if _fits(field, value) else field.default
+        return value if fits(field, value) else field.default
 
 
-def _fits(field: SettingField, value: JsonValue) -> bool:
+def field_of(fields: Sequence[SettingField], field_id: str) -> SettingField:
+    """The field with an ID."""
+    for field in fields:
+        if field.id == field_id:
+            return field
+    raise NotFound(f"There is no setting '{field_id}'")
+
+
+def fits(field: SettingField, value: JsonValue) -> bool:
+    """Whether a value is possible for a field."""
+    if field.kind == "choice":
+        return value in [option.value for option in field.options]
     if field.kind == "boolean":
         return isinstance(value, bool)
     if field.kind == "number":

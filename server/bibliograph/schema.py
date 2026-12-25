@@ -72,4 +72,17 @@ APP_MIGRATIONS: tuple[Migration, ...] = (
         """,
     ),
     sql(CORE, 2, "ALTER TABLE libraries ADD COLUMN kind TEXT NOT NULL DEFAULT 'local'"),
+    sql(
+        CORE,
+        3,
+        """
+        CREATE TABLE library_settings (
+            library_id TEXT NOT NULL REFERENCES libraries ON DELETE CASCADE,
+            plugin TEXT NOT NULL,
+            name TEXT NOT NULL,
+            value TEXT NOT NULL,
+            PRIMARY KEY (library_id, plugin, name)
+        ) WITHOUT ROWID;
+        """,
+    ),
 )

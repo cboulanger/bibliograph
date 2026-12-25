@@ -297,11 +297,7 @@ class _Handler(BaseHTTPRequestHandler):
             wanted = {each.strip() for each in kind.removeprefix("-").split("||")}
             items = [each for each in items if (each["itemType"] in wanted) != kind.startswith("-")]
         for word in query.get("q", "").lower().split():
-            items = [
-                each
-                for each in items
-                if word in json.dumps([each.get(name) for name in ("title", "creators", "date")]).lower()
-            ]
+            items = [each for each in items if word in _searched(each)]
         return items
 
     @staticmethod
@@ -434,6 +430,12 @@ def _changed(library: FakeLibrary, kind: str, key: str, before: Data | None, cha
     if before and {**after, "version": 0} == {**before, "version": 0}:
         return before
     return after
+
+
+def _searched(item: Data) -> str:
+    """What the quick search of Zotero looks at: title, names and year."""
+    names = [value for each in _entries(item.get("creators")) if isinstance(each, dict) for value in each.values()]
+    return " ".join(str(value) for value in [item.get("title", ""), item.get("date", ""), *names]).lower()
 
 
 def _data_key(entry: Json) -> Json:

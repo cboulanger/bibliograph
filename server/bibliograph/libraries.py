@@ -10,6 +10,7 @@ from pathlib import Path
 
 from bibliograph.database import IDLE_TIMEOUT, Database, DatabaseError, Migration
 from bibliograph.errors import Conflict, InvalidRequest, LibraryUnavailable, NotFound
+from bibliograph.events import Event
 
 logger = logging.getLogger(__name__)
 
@@ -30,19 +31,33 @@ class Library:
     """Which provider the content belongs to, see `LibraryProvider`. `LOCAL` if it exists only in the library's file"""
 
 
+class LibraryDeleted(Event):
+    """A library was deleted. Plugins delete what they have stored for it outside of its file."""
+
+    library: str
+
+
 class Libraries:
     """Creates, opens and deletes libraries. Whether a user may do that is checked by the caller, see `Access`."""
 
-    def __init__(self, database: Database, directory: Path, migrations: Callable[[], Sequence[Migration]]):
+    def __init__(
+        self,
+        database: Database,
+        directory: Path,
+        migrations: Callable[[], Sequence[Migration]],
+        deleted: Callable[[str], None] = lambda library_id: None,
+    ):
         """
         Args:
             database: `app.db`, which contains the list
             directory: Where the files are
             migrations: Returns the migrations that the active plugins have for library files
+            deleted: Called with the ID of a library that was deleted
         """
         self._database = database
         self._directory = directory
         self._migrations = migrations
+        self._deleted = deleted
         self._open: dict[str, Database] = {}
         self._lock = threading.Lock()
 
@@ -140,6 +155,7 @@ class Libraries:
             database.close()
         for suffix in ("", "-wal", "-shm"):
             self._path(library_id).with_name(f"{library_id}.db{suffix}").unlink(missing_ok=True)
+        self._deleted(library_id)
 
     def close(self, idle_for: float = IDLE_TIMEOUT) -> None:
         """Close the connections that were not used for some time.

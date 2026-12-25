@@ -236,18 +236,19 @@ class S3Storage(_RemoteStorage):
 
 
 class WebDavStorage(_RemoteStorage):
-    """A directory `zotero` on a WebDAV server, in the format of the Zotero app.
+    """A directory on a WebDAV server, in the format of the Zotero app.
 
     There are two files for each attachment: `<key>.zip` with the file, and `<key>.prop` with its checksum and time. If the
     app uses the same address, both share the files.
     """
 
-    def __init__(self, address: str, username: str = "", password: str = ""):
+    def __init__(self, address: str, username: str = "", password: str = "", directory: str = "zotero"):
         """
         Args:
             address: The same as in the settings of the Zotero app, without `zotero` at the end
             username: Empty: no login
             password: Belongs to `username`
+            directory: Below the address. The app always uses `zotero`
         """
         from webdav4.fsspec import WebdavFileSystem
 
@@ -257,7 +258,7 @@ class WebDavStorage(_RemoteStorage):
             timeout=TIMEOUT,
             skip_instance_cache=True,
         )
-        super().__init__(files, "zotero", "The WebDAV server")
+        super().__init__(files, directory, "The WebDAV server")
 
     def put(self, key: str, source: Path, info: FileInfo) -> None:
         archive = source.with_name(f"{uuid.uuid4().hex}.zip")

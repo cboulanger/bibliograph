@@ -395,7 +395,7 @@ class Writer:
         version = old.version if old else self._forget_deletion(kind, key)
         self._store(kind, key, version, new, base, synced=False)
         if kind is Kind.COLLECTION and "deleted" in changed:
-            self._touch_members([key])
+            self._touch_members(self._tree(kind, [key]))
         stored = self.get(kind, key)
         assert stored
         return stored
@@ -457,7 +457,7 @@ class Writer:
                 self._combine(old, version, data)
             before = old.data.get("deleted") if old else None
             if kind is Kind.COLLECTION and bool(before) != bool(data.get("deleted")):
-                self._touch_members([key])
+                self._touch_members(self._tree(kind, [key]))
 
     def _combine(self, old: Stored, version: int, remote: Data) -> None:
         merged = merge(old.base or {}, old.data, remote)
@@ -590,6 +590,10 @@ class Writer:
         """Forget a file."""
         self._connection.execute("DELETE FROM files WHERE key = ?", (key,))
 
+    def forget_files(self) -> None:
+        """Forget what the storage has, because it is another one now. Files that wait for their upload stay noted."""
+        self._connection.execute("DELETE FROM files WHERE state <> ?", (FileState.TO_UPLOAD,))
+
     # Helpers
 
     def _store(
@@ -654,7 +658,7 @@ class Writer:
         return [_stored(row) for row in rows]
 
     def _touch_members(self, collections: Sequence[str]) -> None:
-        """Items count as changed if their collection was put into the trash or taken out of it."""
+        """Items count as changed if their collection, or one above it, was put into the trash or taken out of it."""
         for item in self._members(collections):
             self._touch(Kind.ITEM, "key = ?", item.key)
 

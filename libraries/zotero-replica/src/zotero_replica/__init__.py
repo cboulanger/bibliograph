@@ -10,8 +10,8 @@ from .errors import (
     ReplicaError,
     Unavailable,
 )
-from .files import Fetch, Files, OpenedFile
-from .model import FILE_LINK_MODES, Data, Json, Kind, LibraryId, has_file, is_key, new_key, now, patch
+from .files import Fetch, Files, OpenedFile, attachment, opened_file
+from .model import FILE_LINK_MODES, Data, Json, Kind, LibraryId, differences, has_file, is_key, new_key, now, patch
 from .remote import ENDPOINT, KeyAccess, Page, Remote, Written, md5_of
 from .replica import Changes, Conflict, FileRecord, FileState, Pending, Replica, Side, Stored, Writer
 from .storage import FileInfo, LocalStorage, S3Storage, Storage, WebDavStorage, safe_name
@@ -56,11 +56,14 @@ __all__ = [
     "WebDavStorage",
     "Writer",
     "Written",
+    "attachment",
+    "differences",
     "has_file",
     "is_key",
     "md5_of",
     "new_key",
     "now",
+    "opened_file",
     "patch",
     "safe_name",
 ]

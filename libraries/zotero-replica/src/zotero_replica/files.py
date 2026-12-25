@@ -73,15 +73,9 @@ class Files:
             record = self._replica.file(key)
             if self.shared:
                 self._storage.fetch(key, text_of(item.data, "filename"), target)
-            elif record and record.state is not FileState.FAILED and not self._is_outdated(record, item.data):
-                self._storage.fetch(key, record.name, target)
-            else:
-                record = self._download(connect(), item.data, target)
-            name = text_of(item.data, "filename") or key
-            content_type = text_of(item.data, "contentType") or "application/octet-stream"
-            if content_type != "application/zip" and _is_web_archive(target, name):
-                name, content_type = f"{name}.zip", "application/zip"
-            yield OpenedFile(target, safe_name(name, key), content_type)
+            elif not (record and self._has(record, item.data) and self._fetch_stored(record, target)):
+                self._download(connect(), item.data, target)
+            yield opened_file(target, item.data)
 
     def add(self, source: Path, name: str, content_type: str, parent: str | None) -> Stored:
         """Create an attachment with a file.
@@ -96,23 +90,7 @@ class Files:
         name = safe_name(name, key)
         info = FileInfo(name, md5_of(source), int(time.time() * 1000))
         self._storage.put(key, source, info)
-        data: Data = {
-            "key": key,
-            "itemType": "attachment",
-            "linkMode": "imported_file",
-            "title": name,
-            "accessDate": "",
-            "url": "",
-            "note": "",
-            "contentType": content_type,
-            "charset": "",
-            "filename": name,
-            "tags": [],
-            "relations": {},
-            "dateAdded": now(),
-        }
-        if parent:
-            data["parentItem"] = parent
+        data = {**attachment(name, content_type, parent), "key": key}
         if self.shared:
             data |= {"md5": info.md5, "mtime": info.mtime}
         state = FileState.STORED if self.shared else FileState.TO_UPLOAD
@@ -186,6 +164,19 @@ class Files:
         md5 = text_of(data, "md5")
         return record.state is not FileState.TO_UPLOAD and bool(md5) and md5 != record.md5
 
+    def _has(self, record: FileRecord, data: Data) -> bool:
+        return record.state is not FileState.FAILED and not self._is_outdated(record, data)
+
+    def _fetch_stored(self, record: FileRecord, target: Path) -> bool:
+        """Copy a file from the storage. If somebody has deleted it there, it may still be in Zotero."""
+        try:
+            self._storage.fetch(record.key, record.name, target)
+        except NotFound:
+            if record.state is FileState.TO_UPLOAD:
+                raise
+            return False
+        return True
+
     def _is_missing(self, record: FileRecord | None, data: Data) -> bool:
         if not text_of(data, "md5"):
             return False  # Zotero does not have it either
@@ -217,6 +208,37 @@ class Files:
     def _note(self, record: FileRecord) -> None:
         with self._replica.writing() as writer:
             writer.put_file(record)
+
+
+def attachment(name: str, content_type: str, parent: str | None) -> Data:
+    """A new item for a file, without its key."""
+    data: Data = {
+        "itemType": "attachment",
+        "linkMode": "imported_file",
+        "title": name,
+        "accessDate": "",
+        "url": "",
+        "note": "",
+        "contentType": content_type,
+        "charset": "",
+        "filename": name,
+        "tags": [],
+        "relations": {},
+        "dateAdded": now(),
+    }
+    if parent:
+        data["parentItem"] = parent
+    return data
+
+
+def opened_file(path: Path, data: Data) -> OpenedFile:
+    """Describe a file that was downloaded for an attachment. Web pages can be ZIP archives with all that belongs to them."""
+    key = str(data["key"])
+    name = text_of(data, "filename") or key
+    content_type = text_of(data, "contentType") or "application/octet-stream"
+    if content_type != "application/zip" and _is_web_archive(path, name):
+        name, content_type = f"{name}.zip", "application/zip"
+    return OpenedFile(path, safe_name(name, key), content_type)
 
 
 def _is_web_archive(path: Path, name: str) -> bool:
