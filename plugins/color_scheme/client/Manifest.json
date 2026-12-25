@@ -1,0 +1,20 @@
+{
+  "$schema": "https://qooxdoo.org/schema/Manifest-2-0-0.json",
+  "info": {
+    "name": "bibliograph.plugins.color_scheme",
+    "summary": "Client of the plugin color_scheme",
+    "description": "The setting for the light and the dark version of the theme",
+    "license": "MIT",
+    "authors": [],
+    "version": "1.0.0"
+  },
+  "provides": {
+    "namespace": "bibliograph.plugins.color_scheme",
+    "encoding": "utf-8",
+    "class": "source/class",
+    "translation": "source/translation"
+  },
+  "requires": {
+    "@qooxdoo/framework": "^8.0.0-beta.3"
+  }
+}

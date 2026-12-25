@@ -7,6 +7,7 @@ One directory per feature, see [Plugin development](../docs/development/plugin-d
 | `references` | Required. Storage of items for all kinds of libraries, Zotero's types and fields, table and editor |
 | `folders` | Required. Folders of a library, with the tree in the sidebar |
 | `preferences` | Required. Settings of the users, also for other plugins |
+| `color_scheme` | Setting for the light and the dark version of the theme |
 | `access_admin` | Required. Administration of users, groups, projects and libraries |
 | `search` | Query language, search in all libraries, saved searches |
 | `trash` | Trash of a library |
