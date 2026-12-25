@@ -33,7 +33,7 @@ def test_settings_of_libraries(tmp_path: Path) -> None:
     database = Database(tmp_path / "app.db", lambda: APP_MIGRATIONS)
     database.migrate()
     secrets = SecretStore(database, tmp_path, "")
-    libraries = Libraries(database, tmp_path / "libraries", lambda: [], secrets.forget_library)
+    libraries = Libraries(database, tmp_path / "libraries", list, secrets.forget_library)
     libraries.add("one", "One")
     libraries.add("two", "Two")
     changed: list[str] = []

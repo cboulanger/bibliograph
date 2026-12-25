@@ -24,6 +24,7 @@ If the documentation does not match the code, or you learn something that is mis
 - `client/`: the qooxdoo application, a standard qooxdoo project with its own `package.json`, `Manifest.json` and `compile.json`
 - `client/qooxdoo/`: Git submodule with the [fork of qooxdoo](https://github.com/cboulanger/qooxdoo), pinned to a commit. Change it only in the fork, with one `topic/` branch for each change, see [Branches of the fork](docs/development/contributing.md#branches-of-the-fork)
 - `client/libraries/qxl.markup/`: a library of its own that builds dialogs and forms from XML files. It knows nothing about Bibliograph, see its [README](client/libraries/qxl.markup/README.md)
+- `libraries/zotero-replica/`: a Python package of its own that keeps a synchronized copy of a Zotero library. It knows nothing about Bibliograph, see its [README](libraries/zotero-replica/README.md)
 - `server/`: the FastAPI application (`server/bibliograph`) and its tests (`server/tests`)
 - `themes/bootlace/`: the theme in a light and a dark version, a qooxdoo library that does not depend on Bibliograph, see its [README](themes/bootlace/README.md)
 - `plugins/<id>/`: one directory per feature, with `server/`, `client/` and `extensions/`
@@ -37,6 +38,8 @@ If the documentation does not match the code, or you learn something that is mis
 - **Never make up APIs.** Read the class or module before you use a method. qooxdoo 8 differs from version 7; its source is in `client/qooxdoo/source/class`.
 - **Isolation:** the core refers to no plugin, and plugins use only the plugin API and their dependencies. `server/tests/test_isolation.py` checks it.
 - **Content of libraries:** read and write items and folders only through `LibraryStore`, state versions, and handle conflicts, see [Content of libraries](docs/development/plugin-development.md#content-of-libraries). Test with the kinds `local` and `remote`.
+- **Settings:** describe them on the server, with `PluginSettings` for the installation and `LibrarySettings` for single libraries. The client shows a form, so write none, see [Server](docs/development/plugin-development.md#server). Keys and passwords go only into the secret store.
+- **Zotero:** never test with a real library of a user. Use `FakeZotero` from `zotero_replica.testing`; if Zotero behaves differently, correct it there first.
 - **Table, editor and folders:** other plugins use them only through the state, actions and drag types in the class `api` of `references` and `folders`, see [Working with table, editor and folders](docs/development/plugin-development.md#working-with-table-editor-and-folders).
 - **Dialogs and forms:** write new ones that are built by hand as XML files, see [Dialogs and forms](docs/development/plugin-development.md#dialogs-and-forms). Tables, trees and whatever depends on data stay in JavaScript.
 - **ES6 classes:** write client classes as ES6 classes with the decorators of `qx.decorator`, see `client/qooxdoo/docs/core/es6_classes.md`. Mixins, interfaces and themes use `qx.Mixin.define` etc. `qxl.markup` uses `qx.Class.define`, so that it works with the official qooxdoo too.

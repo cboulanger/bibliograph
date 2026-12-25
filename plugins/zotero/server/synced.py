@@ -19,7 +19,7 @@ from zotero_replica import Data, Files, Kind, ObjectChanged, Replica, Stored, Wr
 
 from .convert import from_content, is_shown, shown_folders, to_content
 from .errors import translated
-from .service import AFTER_CHANGE, Connection, Service
+from .service import Connection, Service
 
 SAVED_CONFLICT = RemoteResult(status=Status.CONFLICT)
 
@@ -148,7 +148,7 @@ class SyncedLibrary(RemoteLibrary):
     def _writing(self) -> Iterator[Writer]:
         with translated(), self._replica.writing() as writer:
             yield writer
-        self._service.request(self._library_id, AFTER_CHANGE)
+        self._service.changed(self._library_id)
 
     # Files
 
@@ -168,7 +168,7 @@ class SyncedLibrary(RemoteLibrary):
         """Store a file, and create the attachment."""
         with translated():
             stored = self._files().add(source, name, media_type, parent)
-        self._service.request(self._library_id, AFTER_CHANGE)
+        self._service.changed(self._library_id)
         return stored.key
 
     def _files(self) -> Files:

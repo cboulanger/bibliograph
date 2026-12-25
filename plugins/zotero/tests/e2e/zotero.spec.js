@@ -1,0 +1,180 @@
+import { spawn } from "node:child_process";
+import { createInterface } from "node:readline";
+import { expect, test } from "@playwright/test";
+import { choose, EDITOR, LIST, login, openLibrary, PASSWORD, row, widget } from "../../../../tests/e2e/helpers.js";
+
+const KEY = "key-for-e2e-tests";
+const TITLE = `${EDITOR}/main/field-title`;
+const STATUS = `${LIST}/toolbar/status/zotero`;
+const SETUP = "application/toolbar/setup";
+
+/** @type {import("node:child_process").ChildProcess} */
+let zotero;
+
+/** Address of the simulated web API */
+let endpoint = "";
+
+/** @type {import("@playwright/test").APIRequestContext} of an administrator */
+let admin;
+
+test.beforeAll(async ({ playwright, baseURL }) => {
+  zotero = spawn("uv", ["run", "python", "plugins/zotero/tests/e2e/zotero.py", KEY, "groups/7", "groups/8"], {
+    stdio: ["pipe", "pipe", "inherit"]
+  });
+  [endpoint] = await Promise.race([
+    new Promise(resolve => createInterface({ input: zotero.stdout }).once("line", line => resolve([line]))),
+    new Promise((_, reject) => zotero.once("exit", () => reject(new Error("The simulated Zotero does not run"))))
+  ]);
+  admin = await playwright.request.newContext({ baseURL });
+  await admin.post("/api/v1/session", { data: { username: "admin", password: PASSWORD } });
+  await expectSuccess(admin.put("/api/v1/plugins/access_admin/plugin-settings/zotero", { data: { endpoint } }));
+});
+
+test.afterAll(async () => {
+  zotero.stdin.end();
+  await admin.dispose();
+});
+
+/**
+ * @param {Promise<import("@playwright/test").APIResponse>} request
+ * @returns {Promise<import("@playwright/test").APIResponse>}
+ */
+async function expectSuccess(request) {
+  const response = await request;
+  expect(response.ok(), await response.text()).toBe(true);
+  return response;
+}
+
+/**
+ * Changes something in the simulated Zotero, like another program would
+ *
+ * @param {string} group for example `groups/7`
+ * @param {Array<Record<string, unknown>>} items
+ * @returns {Promise<void>}
+ */
+async function writeToZotero(group, items) {
+  const response = await admin.post(`${endpoint}/${group}/items`, { data: items, headers: { "Zotero-API-Key": KEY } });
+  expect(response.ok()).toBe(true);
+  expect((await response.json()).failed).toEqual({});
+}
+
+/**
+ * @param {string} path for example `groups/7/items/ABCD2345`
+ * @returns {Promise<Record<string, unknown>>} the data of an item in the simulated Zotero
+ */
+async function readFromZotero(path) {
+  const response = await admin.get(`${endpoint}/${path}`, { headers: { "Zotero-API-Key": KEY } });
+  return (await response.json()).data;
+}
+
+/**
+ * Makes a library available to the users of the project "Project"
+ *
+ * @param {string} library
+ * @returns {Promise<void>}
+ */
+async function share(library) {
+  const { projects } = await (await admin.get("/api/v1/plugins/access_admin/overview")).json();
+  const { id } = projects.find(({ name }) => name === "Project");
+  await expectSuccess(admin.put(`/api/v1/plugins/access_admin/projects/${id}/libraries`, { data: { library } }));
+}
+
+test("a library with a copy, from its settings to a conflict", async ({ page, browser }) => {
+  await writeToZotero("groups/7", [{ key: "AAAA2222", itemType: "book", title: "Written in Zotero" }]);
+
+  // The administrator creates it
+  await login(page, "admin");
+  await choose(page, SETUP, "access_admin");
+  const section = `${SETUP}/access_admin/window/libraries`;
+  await page.evaluate(id => {
+    const libraries = window.qx.core.Id.getQxObject(id);
+    libraries.getLayoutParent().getLayoutParent().setSelection([libraries]);
+  }, section);
+  await widget(page, `${section}/add`).click();
+  await widget(page, "application/dialog/input").fill("Zotero group");
+  await widget(page, "application/dialog/ok").click();
+  await widget(page, "application/dialog/ok").click();
+  await widget(page, "application/dialog/choice-zotero").click();
+
+  const form = `${section}/details/settings-zotero`;
+  await widget(page, `${form}/setting-address`).fill("https://www.zotero.org/groups/7/some_name");
+  await widget(page, `${form}/setting-api_key`).fill(KEY);
+  // Fields appear with the choice they belong to, and what was entered stays
+  await expect(widget(page, `${form}/setting-path`)).toBeVisible();
+  await expect(widget(page, `${form}/setting-webdav_url`)).toHaveCount(0);
+  await widget(page, `${form}/setting-storage`).click();
+  await page.getByText("WebDAV server", { exact: true }).click();
+  await expect(widget(page, `${form}/setting-webdav_url`)).toBeVisible();
+  await expect(widget(page, `${form}/setting-path`)).toHaveCount(0);
+  await expect(widget(page, `${form}/setting-address`)).toHaveValue("https://www.zotero.org/groups/7/some_name");
+  await widget(page, `${form}/save`).click();
+  await expect(widget(page, "application/dialog/message")).toContainText("The address of the WebDAV server");
+  await widget(page, "application/dialog/ok").click();
+  await widget(page, `${form}/setting-storage`).click();
+  await page.getByText("Directory on the server", { exact: true }).click();
+  await widget(page, `${form}/check`).click();
+  await expect(widget(page, "application/dialog/message")).toContainText("It can be read and changed.");
+  await widget(page, "application/dialog/ok").click();
+  await expect(widget(page, `${form}/setting-api_key`)).toHaveValue("");
+  await expect(widget(page, `${form}/setting-api_key`)).toHaveAttribute("placeholder", "Stored");
+  await expect(widget(page, `${form}/remove-api_key`)).toBeVisible();
+  await share("zotero-group");
+
+  // Ann edits it, and Zotero gets the change
+  const ann = await (await browser.newContext()).newPage();
+  await login(ann, "ann");
+  await openLibrary(ann, "zotero-group");
+  await row(ann, "Written in Zotero").click();
+  await expect(widget(ann, STATUS)).toContainText("up to date");
+  await expect(widget(ann, TITLE)).toBeEnabled();
+  await widget(ann, TITLE).fill("Changed by Ann");
+  await widget(ann, TITLE).press("Tab");
+  await expect.poll(async () => (await readFromZotero("groups/7/items/AAAA2222")).title).toBe("Changed by Ann");
+
+  // A file goes to Zotero too, and can be opened
+  await widget(ann, `${EDITOR}/toolbar/about`).click();
+  const chooser = ann.waitForEvent("filechooser");
+  await widget(ann, `${EDITOR}/about/notes/attach`).click();
+  await (await chooser).setFiles({ name: "text.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") });
+  const link = widget(ann, `${EDITOR}/about/notes/attachment-0`).locator("a");
+  await expect(link).toHaveText("text.pdf");
+  const file = await ann.request.get(await link.getAttribute("href"));
+  expect(file.headers()["content-type"]).toBe("application/pdf");
+  expect(await file.text()).toBe("%PDF-1.4");
+  await expect(widget(ann, STATUS)).toContainText("up to date");
+
+  // Both sides change the same field
+  await writeToZotero("groups/7", [{ ...(await readFromZotero("groups/7/items/AAAA2222")), title: "Changed in Zotero" }]);
+  await widget(ann, `${EDITOR}/toolbar/main`).click();
+  await widget(ann, TITLE).fill("Changed again by Ann");
+  await widget(ann, TITLE).press("Tab");
+  await expect(widget(ann, STATUS)).toContainText("1 conflicts");
+  await choose(ann, SETUP, "zotero");
+  const view = `${SETUP}/zotero/window`;
+  await expect(widget(ann, `${view}/conflicts`)).toContainText("Changed again by Ann");
+  await expect(widget(ann, `${view}/differences`)).toContainText("In Zotero: Changed in Zotero");
+  await widget(ann, `${view}/local`).click();
+  await expect(widget(ann, `${view}/conflicts`)).toBeHidden();
+  await expect.poll(async () => (await readFromZotero("groups/7/items/AAAA2222")).title).toBe("Changed again by Ann");
+  await widget(ann, `${view}/close`).click();
+  await ann.context().close();
+});
+
+test("a library that is used directly in Zotero", async ({ page }) => {
+  await writeToZotero("groups/8", [{ key: "BBBB2222", itemType: "book", title: "Only in Zotero" }]);
+  await expectSuccess(admin.post("/api/v1/plugins/access_admin/libraries", { data: { id: "direct", name: "Direct", kind: "zotero" } }));
+  const settings = { address: "groups/8", api_key: KEY, mode: "direct" };
+  await expectSuccess(admin.put("/api/v1/plugins/access_admin/library-settings/direct/zotero", { data: settings }));
+  await share("direct");
+
+  await login(page, "ann");
+  await openLibrary(page, "direct");
+  await row(page, "Only in Zotero").click();
+  await widget(page, TITLE).fill("Changed directly");
+  await widget(page, TITLE).press("Tab");
+  await expect.poll(async () => (await readFromZotero("groups/8/items/BBBB2222")).title).toBe("Changed directly");
+  await expect(row(page, "Changed directly")).toBeVisible();
+  await widget(page, SETUP).click();
+  await expect(widget(page, `${SETUP}/preferences`)).toBeVisible();
+  await expect(widget(page, `${SETUP}/zotero`)).toBeHidden();
+});

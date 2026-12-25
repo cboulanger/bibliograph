@@ -21,7 +21,7 @@ class api {
   /**
    * State of the plugin.
    *
-   * - `info`: `{schema, can_edit}` of the open library, or null while it is loaded
+   * - `info`: `{schema, can_edit, can_add_files}` of the open library, or null while it is loaded
    * - `editable`: whether the user can change the open library
    * - `problem`: why the latest changes of the system that the library belongs to are missing, or an empty string
    * - `query`: which items the table shows, as parameters of the route `find_items`, for example `{folder}`. With
@@ -41,7 +41,8 @@ class api {
     children: { check: "Object", nullable: true },
     revision: { check: "Integer", init: 0 },
     itemRevision: { check: "Integer", init: 0 },
-    refreshes: { check: "Integer", init: 0 }
+    refreshes: { check: "Integer", init: 0 },
+    infoRevision: { check: "Integer", init: 0 }
   });
 
   /**
@@ -62,7 +63,8 @@ class api {
    * - `discard(keys)`: the user wants to delete items. A plugin that has a trash handles it and returns true. If it returns
    *   something else, or if there is no such plugin, the items are deleted for good after a question
    * - `remove(versions)`: deletes items for good; the argument has the versions by the keys
-   * - `reload({item})`: loads the table again, with `item` also the selected item
+   * - `reload({item, info})`: loads the table again, with `item` also the selected item, with `info` also what the library
+   *   allows
    * - `refresh()`: fetches the latest changes from the system that the library belongs to
    */
   static actions = bibliograph.declare.actions("references", {

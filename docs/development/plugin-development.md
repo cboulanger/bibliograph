@@ -53,13 +53,24 @@ The ID is also the Python module `bibliograph_plugins.<id>` and the qooxdoo name
 
 **Permissions:** a route is for users who are logged in, unless it names another `Permission`. `VIEW`, `EDIT` and `MANAGE` need the path parameter `{library}` and are checked before the method runs. A library that the user may not see is answered with 404.
 
-**Context:** `self.context` gives access to `libraries`, `database` (`app.db`), `settings`, `secrets`, `access`, `web()`, `directory`, `emit()`, `services()`, `submit_job()`, `logger` and `on_stop()`. `directory` is for files of the plugin, also for a `Database` of its own.
+**Context:** `self.context` gives access to `libraries`, `database` (`app.db`), `settings`, `library_settings`, `secrets`, `access`, `web()`, `directory`, `emit()`, `services()`, `submit_job()`, `logger` and `on_stop()`. `directory` is for files of the plugin, also for a `Database` of its own.
 
 **Events for the client:** subclasses of `LibraryEvent` reach everybody who can see the library. Subclasses of `ClientEvent` decide themselves who receives them. Other events stay on the server.
 
 **Secrets:** register a service with `context.secrets.register()`, then call `context.secrets.get()`. If the secret is missing, the client asks the user for it and repeats the request. If the service also works without a secret, use `find()`, which returns None. Secrets with the scope `INSTALLATION` appear in the window "Administration", those of the users in "Settings".
 
 **Settings for the installation:** return a `PluginSettings` from a method with `@provides(PluginSettings)`. It lists the fields with their labels in all languages, and administrators get a form for them under "Administration", "Plugins". No client code is necessary. With `check`, the form has a button that tries the settings.
+
+**Settings of single libraries:** return a `LibrarySettings` from a method with `@provides(LibrarySettings)`. Its fields appear under "Administration", "Libraries", for the kinds of libraries that you name, for example to connect a library with another system. No client code is necessary. `settings.of(library_id)` reads the values.
+
+```python
+LibrarySettings(self.context.plugin_id, self.context.library_settings, FIELDS, kinds=["zotero"], validate=…, changed=…, check=…)
+```
+
+- A `SettingField` has one of the kinds `text`, `long`, `number`, `boolean`, `choice` and `secret`. A choice needs `options`. With `only_if={"storage": ["s3"]}`, the field appears only for this choice.
+- Values of the kind `secret` go encrypted into the secret store, and the client learns only whether there is one. They exist only for libraries; keys for the whole installation belong into `context.secrets`.
+- `validate` receives the present values and the changes, and can refuse them. `changed` is called afterwards.
+- Settings and secrets are deleted with the library. If a plugin has other data of it, handle the event `LibraryDeleted`.
 
 **Services on the web:** send requests only through `context.web(label, address)`. It limits time and size, asks busy services again, and raises errors with a message for the user that contain no address, because the address can contain a key. The methods block. In tests, `app.core.web.answer_with(function)` takes the place of the real services. `web.get(Model, path, parameters)` reads JSON into a model; derive it from `Answer` and describe only what you use.
 
@@ -89,11 +100,14 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 - **Search:** `ItemQuery(search="author:smith year:1990-")` uses the language of the plugin `search`, see [language.py](../../plugins/search/server/language.py). `find_keys` returns the keys of everything that was found, without pages.
 - **Trash:** items with `trashed` are left out, unless the query asks for them. To delete something at the wish of a user, change `trashed`; `delete` is final.
 - **Events:** the store emits `LibraryChanged` after every change.
+- **Files:** `can_add_files()` tells whether the library stores files. `add_file()` creates an attachment with a file, `open_file()` gives access to one. Libraries of Bibliograph itself have no files yet.
+- **Identifiers:** if `content.schema.identifiers` is false, names cannot have PIDs. Leave them out then.
+- **Work in the background** opens a library with `None` instead of a user.
 - The methods block, and can take long for libraries of other systems. Routes without `async` run in a thread already.
 
 **File formats:** a plugin adds formats to import and export with the interface `FileFormats`. Existing ones are in [import_export](../../plugins/import_export/server).
 
-**Libraries of other systems:** a plugin provides a `LibraryProvider` with a `kind`. Libraries with this kind (`python -m bibliograph add-library --kind …`) belong to it. It delivers changes since a version and accepts writes, the store does the rest. [simulated_remote](../../tests/plugins/simulated_remote/server/__init__.py) is a complete example. A provider for Zotero needs additions to the interface first, see [the check with real libraries](../history/2026-12/2026-12-24-zotero-check.md).
+**Libraries of other systems:** a plugin provides a `LibraryProvider` with a `kind`. Libraries with this kind (`python -m bibliograph add-library --kind …`) belong to it. It delivers changes since a version and accepts writes, the store does the rest. [simulated_remote](../../tests/plugins/simulated_remote/server/__init__.py) is a complete example. A provider can return a `LibraryContent` instead, which answers everything itself, so that the store keeps no copy. The plugin [zotero](../../plugins/zotero/server/__init__.py) does both. `label` is the name of the system for administrators, and `LibrarySettings` are the place for its address and key.
 
 ## Client
 
@@ -185,9 +199,14 @@ A plugin that requires `references` finds everything in `bibliograph.plugins.ref
 - **Other items in the table:** call the action `show(query)`. The query has the parameters of the route `find_items`, for example `{ folder }`, `{ search }` or `{ trashed: true }`.
 - **Deleting:** the button calls the action `discard(keys)`, which the plugin `trash` handles. Without it, the items are deleted for good after a question.
 - **After a change through the server** nothing has to be done. The event `library.changed` updates table, editor and folders of all users.
+- **What a library allows** is in the state `info`, for example `can_add_files`. If this changes on the server, call the action `reload({ info: true })`.
 - **Drag and drop:** dragged rows have the type `api.ITEMS`, the data are keys. Dragged folders have the type `api.FOLDER` of the plugin `folders`.
 
 The editor saves a field when the user leaves it. `Draft` combines this with changes of others and asks the user only if both have changed the same field.
+
+### Files
+
+A `File` or `Blob` as `body` of `context.request()` is sent as it is. `context.address(operation, parameters)` returns the address of a route with the method GET, for a link to a file.
 
 ### Extensions
 

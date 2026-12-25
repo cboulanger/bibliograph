@@ -90,12 +90,12 @@ test("administrators switch plugins and change their settings, users store their
   }, section);
   await widget(page, `${section}/list`).getByText("Sample", { exact: true }).click();
   await expect(widget(page, COUNTER)).toBeVisible();
-  const setting = widget(page, `${section}/details/setting-longest_note`);
+  const setting = widget(page, `${section}/details/settings/setting-longest_note`);
   await setting.fill("many");
-  await widget(page, `${section}/details/save`).click();
+  await widget(page, `${section}/details/settings/save`).click();
   await widget(page, "application/dialog/ok").click();
   await setting.fill("500");
-  await widget(page, `${section}/details/save`).click();
+  await widget(page, `${section}/details/settings/save`).click();
   await expect(setting).toHaveValue("500");
   await widget(page, `${section}/details/enabled`).click();
   await expect(widget(page, "application/statusbar")).toBeHidden();

@@ -1,0 +1,107 @@
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "Synchronization with Zotero"
+msgstr "Synchronisierung mit Zotero"
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "Zotero: %1 conflicts"
+msgstr "Zotero: %1 Konflikte"
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "Zotero: there is a problem"
+msgstr "Zotero: Es gibt ein Problem"
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "Zotero: %1 changes are waiting"
+msgstr "Zotero: %1 Änderungen warten"
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "Zotero: up to date"
+msgstr "Zotero: aktuell"
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "Fetching changes from Zotero"
+msgstr "Änderungen werden von Zotero geholt"
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "Sending changes to Zotero"
+msgstr "Änderungen werden an Zotero gesendet"
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "Copying files"
+msgstr "Dateien werden kopiert"
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "%1: %2 of %3"
+msgstr "%1: %2 von %3"
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "Last synchronized: %1."
+msgstr "Zuletzt synchronisiert: %1."
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "The library was not synchronized completely yet."
+msgstr "Die Bibliothek wurde noch nicht vollständig synchronisiert."
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "Waiting for Zotero: %1 changes and %2 files."
+msgstr "Für Zotero stehen aus: %1 Änderungen und %2 Dateien."
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "The key for Zotero does not allow changes."
+msgstr "Der Schlüssel für Zotero erlaubt keine Änderungen."
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "Type"
+msgstr "Typ"
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "Persons"
+msgstr "Personen"
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "Tags"
+msgstr "Schlagwörter"
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "Folders"
+msgstr "Ordner"
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "Note"
+msgstr "Notiz"
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "In the trash"
+msgstr "Im Papierkorb"
+
+#: bibliograph/plugins/zotero/SyncWindow.js
+msgid "These items were changed here and in Zotero. Please decide which version to keep."
+msgstr "Diese Einträge wurden hier und in Zotero geändert. Bitte entscheiden Sie, welche Fassung bleiben soll."
+
+#: bibliograph/plugins/zotero/SyncWindow.js
+msgid "Keep the version in Bibliograph"
+msgstr "Fassung in Bibliograph behalten"
+
+#: bibliograph/plugins/zotero/SyncWindow.js
+msgid "Keep the version in Zotero"
+msgstr "Fassung in Zotero behalten"
+
+#: bibliograph/plugins/zotero/SyncWindow.js
+msgid "Synchronize now"
+msgstr "Jetzt synchronisieren"
+
+#: bibliograph/plugins/zotero/SyncWindow.js
+msgid "Close"
+msgstr "Schließen"
+
+#: bibliograph/plugins/zotero/SyncWindow.js
+msgid "The item was deleted in Zotero."
+msgstr "Der Eintrag wurde in Zotero gelöscht."
+
+#: bibliograph/plugins/zotero/SyncWindow.js
+msgid "In Bibliograph: %1"
+msgstr "In Bibliograph: %1"
+
+#: bibliograph/plugins/zotero/SyncWindow.js
+msgid "In Zotero: %1"
+msgstr "In Zotero: %1"

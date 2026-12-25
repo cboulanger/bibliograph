@@ -53,7 +53,7 @@ for the libraries of users, not for those of groups.
 | Changed | Deleted | A conflict. Folders are created again |
 | Deleted | Changed | The object comes back |
 
-A conflict (`Replica.conflicts()`) stops only the synchronization of this item, until `Replica.resolve()` says which version
+A conflict (`Replica.conflicts()`) stops only the upload of this item and of the notes and files below it, until `Replica.resolve()` says which version
 to keep.
 
 An upload states the version that it is based on, for the library and for each object, so nothing in Zotero is overwritten

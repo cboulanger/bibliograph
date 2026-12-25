@@ -41,4 +41,6 @@ In the order of importance:
 
 ## Decision
 
+**Later:** the plugin exists since 2026-12-25, and solves these points in another way, see [Zotero](2026-12-25-zotero.md).
+
 The interface stays as it is for now. The additions belong to the plugin for Zotero, which the spec lists under "Later", because only that plugin can show whether they are right. Points 1 to 4 come first there, since they change interfaces or tables.

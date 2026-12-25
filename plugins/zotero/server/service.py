@@ -305,6 +305,11 @@ class Service:
             self._due[library_id] = min(due, self._due.get(library_id, due))
             self._changed.notify_all()
 
+    def changed(self, library_id: str) -> None:
+        """Somebody has changed the local copy: send it soon, and tell the clients that it waits."""
+        self.request(library_id, AFTER_CHANGE)
+        self.report(library_id)
+
     def request_if_old(self, library_id: str) -> None:
         """Synchronize a library unless this has just happened."""
         connection = self.connection(library_id)

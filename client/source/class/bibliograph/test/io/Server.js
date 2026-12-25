@@ -1,4 +1,9 @@
-/** Unit tests of {@link bibliograph.io.Server} */
+/* global Blob */
+/**
+ * Unit tests of {@link bibliograph.io.Server}
+ *
+ * @ignore(Blob)
+ */
 @qx.decorator.Class({ name: "bibliograph.test.io.Server" })
 class ServerTest extends qx.dev.unit.TestCase {
   /** @type {Array<[number, unknown]>} answers of the simulated server, after the API description */
@@ -17,10 +22,11 @@ class ServerTest extends qx.dev.unit.TestCase {
       "/items/{library}": { get: { operationId: "test.list", parameters }, post: { operationId: "test.add", parameters } }
     };
     this.server = new bibliograph.io.Server({
-      fetch: async (url, { method, body }) => {
+      fetch: async (url, { method, headers, body }) => {
         if (url.endsWith("openapi.json")) {
           return ServerTest.#response(200, { paths });
         }
+        this.sent = { type: headers["Content-Type"], body };
         this.requests.push([method, url, body].filter(Boolean).join(" "));
         return ServerTest.#response(...this.#answers.shift());
       },
@@ -38,6 +44,20 @@ class ServerTest extends qx.dev.unit.TestCase {
       ["GET /items/a%2Fb%20%24%26?tag=x%26y", "POST /items/a {\"text\":\"ä\"}", "GET /items/a?tag=x&tag=y"],
       this.requests
     );
+  }
+
+  async "test files and addresses"() {
+    this.#answers = [[200, null], [200, null]];
+    const file = new Blob(["%PDF"], { type: "application/pdf" });
+    await this.server.call("test.add", { library: "a", body: file });
+    this.assertEquals("application/pdf", this.sent.type);
+    this.assertIdentical(file, this.sent.body);
+    await this.server.call("test.add", { library: "a", body: new Blob(["?"]) });
+    this.assertEquals("application/octet-stream", this.sent.type);
+    this.assertEquals("/items/a%2Fb?tag=x", await this.server.address("test.list", { library: "a/b", tag: "x" }));
+    let problem = null;
+    await this.server.address("test.add", { library: "a" }).catch(error => (problem = error));
+    this.assertMatch(problem.message, /cannot be opened as a link/);
   }
 
   async "test mistakes in calls"() {
