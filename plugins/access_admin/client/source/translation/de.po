@@ -71,8 +71,12 @@ msgid "Permanent ID of the library: lower-case letters, digits, “-” and “_
 msgstr "Dauerhafte ID der Bibliothek: Kleinbuchstaben, Ziffern, „-“ und „_“"
 
 #: bibliograph/plugins/access_admin/Plugin.js
-msgid "Where should the content of the library be kept? This cannot be changed later."
-msgstr "Wo soll der Inhalt der Bibliothek liegen? Das kann später nicht geändert werden."
+msgid "New library: %1"
+msgstr "Neue Bibliothek: %1"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "The type of a library cannot be changed later."
+msgstr "Der Typ einer Bibliothek kann später nicht geändert werden."
 
 #: bibliograph/plugins/access_admin/Plugin.js
 msgid "Login name"
@@ -159,8 +163,8 @@ msgid "ID"
 msgstr "ID"
 
 #: bibliograph/plugins/access_admin/Plugin.js
-msgid "Content"
-msgstr "Inhalt"
+msgid "Type"
+msgstr "Typ"
 
 #: bibliograph/plugins/access_admin/Plugin.js
 msgid "This deletes the library “%1” with everything in it, and cannot be undone. Enter the ID of the library to confirm."
@@ -175,12 +179,12 @@ msgid "Delete library …"
 msgstr "Bibliothek löschen …"
 
 #: bibliograph/plugins/access_admin/Plugin.js
-msgid "In Bibliograph"
-msgstr "In Bibliograph"
-
-#: bibliograph/plugins/access_admin/Plugin.js
 msgid "New password, at least 8 characters"
 msgstr "Neues Passwort, mindestens 8 Zeichen"
+
+#: bibliograph/plugins/access_admin/Section.js
+msgid "New"
+msgstr "Neu"
 
 #: bibliograph/plugins/access_admin/Section.js
 msgid "New …"

@@ -23,6 +23,7 @@ class Plugin extends bibliograph.Plugin {
     this.groups = new Section(this.tr("Groups"), (details, group) => this.#buildGroup(details, group));
     this.libraries = new Section(this.tr("Libraries"), (details, library) => this.#buildLibrary(details, library));
     this.plugins = new Section(this.tr("Plugins"), (details, plugin) => this.#buildPlugin(details, plugin));
+    this.libraries.getQxObject("add-menu").setToolTipText(this.tr("The type of a library cannot be changed later."));
     this.plugins.getQxObject("add").exclude();
     this.#onExecute(this.projects.getQxObject("add"), () => this.addProject());
     this.#onExecute(this.users.getQxObject("add"), () => this.addUser());
@@ -152,6 +153,8 @@ class Plugin extends bibliograph.Plugin {
     bibliograph.plugins.access_admin.api.state.librarySettings
   )
   showLibraries({ overview, plugins, librarySettings }) {
+    const types = (overview?.kinds ?? []).map(kind => ({ id: kind.id, label: this.#kindLabel(kind) }));
+    this.libraries.offerTypes(types, kind => this.#attempt(() => this.addLibrary(kind)));
     const name = id => plugins.find(plugin => plugin.id === id)?.name ?? id;
     this.libraries.showEntries(
       (overview?.libraries ?? []).map(library => ({
@@ -247,10 +250,13 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
+   * @param {string} [kind] ID of one of the kinds in the overview
    * @returns {Promise<void>}
    */
-  async addLibrary() {
-    const name = await this.context.dialogs.prompt(this.tr("Name of the new library"));
+  async addLibrary(kind = "local") {
+    const { kinds } = this.context.get(bibliograph.plugins.access_admin.api.state.overview);
+    const caption = this.tr("New library: %1", this.#kindLabel(kinds.find(({ id }) => id === kind)));
+    const name = await this.context.dialogs.prompt(this.tr("Name of the new library"), { caption });
     if (!name) {
       return;
     }
@@ -259,19 +265,11 @@ class Plugin extends bibliograph.Plugin {
     const value = letters.split(" ").filter(Boolean).join("-").slice(0, 64);
     const id = await this.context.dialogs.prompt(
       this.tr("Permanent ID of the library: lower-case letters, digits, “-” and “_”"),
-      { value }
+      { caption, value }
     );
     if (!id) {
       return;
     }
-    const { kinds } = this.context.get(bibliograph.plugins.access_admin.api.state.overview);
-    const kind =
-      kinds.length < 2 ?
-        kinds[0].id :
-        await this.context.dialogs.choose(
-          this.tr("Where should the content of the library be kept? This cannot be changed later."),
-          kinds.toReversed().map(each => ({ id: each.id, label: this.#kindLabel(each) }))
-        );
     this.libraries.select((await this.#change("add_library", { body: { id, name, kind } })).id);
   }
 
@@ -411,7 +409,7 @@ class Plugin extends bibliograph.Plugin {
     // The plugin for this kind may be switched off
     const kind = library.kinds.find(each => each.id === library.kind) ?? { id: library.kind, label: library.kind };
     details.addField("id", this.tr("ID"), new qx.ui.basic.Label(id).set({ selectable: true }));
-    details.addField("kind", this.tr("Content"), new qx.ui.basic.Label(this.#kindLabel(kind)));
+    details.addField("kind", this.tr("Type"), new qx.ui.basic.Label(this.#kindLabel(kind)));
     this.#addName(details, library, "rename_library", { library_id: id });
     for (const each of settings) {
       const parameters = { library_id: id, plugin: each.plugin };
@@ -574,7 +572,7 @@ class Plugin extends bibliograph.Plugin {
    * @returns {string}
    */
   #kindLabel({ id, label }) {
-    return id === "local" ? this.tr("In Bibliograph") : label;
+    return id === "local" ? "Bibliograph" : label;
   }
 
   /**

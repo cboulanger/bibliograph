@@ -87,11 +87,10 @@ test("a library with a copy, from its settings to a conflict", async ({ page, br
   await login(page, "admin");
   await choose(page, ADMIN, "access_admin-libraries");
   const section = `${ADMIN}/access_admin-libraries/window/libraries`;
-  await widget(page, `${section}/add`).click();
+  await choose(page, `${section}/add-menu`, "zotero");
   await widget(page, "application/dialog/input").fill("Zotero group");
   await widget(page, "application/dialog/ok").click();
   await widget(page, "application/dialog/ok").click();
-  await widget(page, "application/dialog/choice-zotero").click();
 
   const form = `${section}/details/settings-zotero`;
   await widget(page, `${form}/setting-address`).fill("https://www.zotero.org/groups/7/some_name");

@@ -76,12 +76,16 @@ test("from a new user to a shared library", async ({ page, browser }) => {
 
   await closeWindow(page, ACCESS);
   await choose(page, ADMIN, "access_admin-libraries");
-  await widget(page, `${LIBRARIES}/libraries/add`).click();
+  // There are several types of libraries, so the button has a menu
+  await expect(widget(page, `${LIBRARIES}/libraries/add`)).toBeHidden();
+  await widget(page, `${LIBRARIES}/libraries/add-menu`).click();
+  await expect(widget(page, `${LIBRARIES}/libraries/add-menu/remote`)).toContainText("Simulated system");
+  await widget(page, `${LIBRARIES}/libraries/add-menu/local`).click();
   await answer(page, "Döras Bücher");
   await expect(widget(page, `${DIALOG}/input`)).toHaveValue("doras-bucher");
   await widget(page, `${DIALOG}/ok`).click();
-  await widget(page, `${DIALOG}/choice-local`).click();
   await expect(widget(page, `${LIBRARIES}/libraries/details/name`)).toHaveValue("Döras Bücher");
+  await expect(widget(page, `${LIBRARIES}/libraries/details/kind`)).toHaveText("Bibliograph");
 
   // Dora has nothing yet
   const dora = await (await browser.newContext()).newPage();
@@ -168,4 +172,25 @@ test("the administration in a browser window of its own", async ({ page }) => {
   const again = await detachWindow(page, ACCESS);
   await Promise.all([again.waitForEvent("close"), logout(page)]);
   expect(errors).toEqual([]);
+});
+
+test("what the user is entering stays when somebody changes something else", async ({ page }) => {
+  await login(page, "admin");
+  await choose(page, ADMIN, "access_admin-libraries");
+  await widget(page, `${LIBRARIES}/libraries/list`).getByText("Old books").click();
+  await widget(page, `${LIBRARIES}/libraries/details/name`).fill("Very old books");
+  const reloaded = page.waitForResponse(response => response.url().endsWith("/library-settings"));
+  await page.evaluate(() =>
+    fetch("/api/v1/plugins/access_admin/groups", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Another group" })
+    })
+  );
+  await reloaded;
+  await page.waitForFunction(
+    id => window.qx.core.Id.getQxObject(id).getChildren().some(item => item.getLabel() === "Another group"),
+    `${ACCESS}/groups/list`
+  );
+  await expect(widget(page, `${LIBRARIES}/libraries/details/name`)).toHaveValue("Very old books");
 });
