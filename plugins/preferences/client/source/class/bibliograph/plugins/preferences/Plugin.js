@@ -23,7 +23,7 @@ class Plugin extends bibliograph.Plugin {
   buttons() {
     const open = this.context.command({ label: this.tr("Settings"), execute: () => this.window.open() });
     const button = new qx.ui.menu.Button(null, null, open);
-    this.window = new qx.ui.window.DetachableWindow(this.tr("Settings")).set({
+    this.window = new bibliograph.Window(this.tr("Settings")).set({
       layout: new qx.ui.layout.Grow(),
       width: 500,
       height: 400,

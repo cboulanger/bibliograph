@@ -16,7 +16,7 @@ class Plugin extends bibliograph.Plugin {
     const { Section } = bibliograph.plugins.access_admin;
     const open = this.context.command({ label: this.tr("Administration"), execute: () => this.window.open() });
     this.button = new qx.ui.menu.Button(null, null, open).set({ visibility: "excluded" });
-    this.window = new qx.ui.window.DetachableWindow(this.tr("Administration")).set({
+    this.window = new bibliograph.Window(this.tr("Administration")).set({
       layout: new qx.ui.layout.Grow(),
       width: 750,
       height: 500,

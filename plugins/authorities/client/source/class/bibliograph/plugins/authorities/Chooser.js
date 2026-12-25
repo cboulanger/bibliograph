@@ -8,7 +8,7 @@
  * @typedef {{pid: string, name: string, note: string}} Entry
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.authorities.Chooser" })
-class Chooser extends qx.ui.window.DetachableWindow {
+class Chooser extends bibliograph.Window {
   #options;
 
   /** @type {PromiseWithResolvers<Entry|null>} */

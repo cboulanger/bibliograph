@@ -8,7 +8,7 @@
  * @ignore(Blob)
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.citations.Window" })
-class Window extends qx.ui.window.DetachableWindow {
+class Window extends bibliograph.Window {
   #options;
 
   /** @type {PromiseWithResolvers<void>} */
