@@ -43,7 +43,7 @@ class CorePlugin extends bibliograph.Plugin {
     const session = await (credentials ?
       this.context.request("login", { body: credentials }) :
       this.context.request("session"));
-    set({ user: session.user, libraries: session.libraries });
+    set({ user: session.user, libraries: session.libraries, projects: session.projects });
   }
 
   /**
@@ -53,7 +53,7 @@ class CorePlugin extends bibliograph.Plugin {
   @bibliograph.annotation.handles(bibliograph.api.actions.logout)
   async logout({ set }) {
     await this.context.request("logout");
-    set({ user: null, libraries: [] });
+    set({ user: null, libraries: [], projects: [] });
   }
 
   /**

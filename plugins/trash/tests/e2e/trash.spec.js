@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItems, choose, chooseItemAction, LIST, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, choose, chooseItemAction, LIST, login, openLibrary, row, treeNode, widget } from "../../../../tests/e2e/helpers.js";
 
 const FOLDERS = "application/sidebar/folders";
 
@@ -23,7 +23,7 @@ for (const library of ["books", "remote"]) {
     }
 
     // Restore
-    await widget(page, `${FOLDERS}/tree/trash`).click();
+    await treeNode(page, library, "trash").click();
     await expect(row(page, "Gone")).toBeVisible();
     await row(page, "Restored").click();
     await chooseItemAction(page, "trash-restore");
@@ -35,7 +35,7 @@ for (const library of ["books", "remote"]) {
     await widget(page, "application/dialog/ok").click();
     await expect(row(page, "Gone")).toHaveCount(0);
 
-    await widget(page, `${FOLDERS}/tree`).getByText("All items", { exact: true }).click();
+    await treeNode(page, library).click();
     await expect(row(page, "Restored")).toBeVisible();
     await expect(row(page, "Gone")).toHaveCount(0);
     expect(errors).toEqual([]);

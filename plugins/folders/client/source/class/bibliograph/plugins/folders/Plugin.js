@@ -1,12 +1,31 @@
+/* global AbortController */
 /**
- * The client side: the tree beside the table, and what can be done with folders.
+ * The client side: the projects with their libraries and folders beside the table, and what can be done with folders.
+ *
+ * The state `folders` and `counts` has only those of the open library. The panel also shows others, which are kept here.
+ *
+ * @ignore(AbortController)
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.folders.Plugin" })
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.folders.api.state;
 
-  /** @type {string|null} library whose folders are shown */
+  /** @type {string|null} the open library */
   #library = null;
+
+  /** @type {string|null} the project in which the user has chosen the open library, because it can be in several */
+  #project = null;
+
+  /**
+   * What is known of libraries that are or were open, or that the user has expanded
+   *
+   * @type {Map<string, {folders: Array<{key: string, version: number, name: string, parent: string|null}>|null,
+   *   counts: {total: number, folders: Record<string, number>}|null}>}
+   */
+  #contents = new Map();
+
+  /** @type {Map<string, AbortController>} running requests for libraries that are not open */
+  #requests = new Map();
 
   /** @type {Array<{id: string, label: string, query: Record<string, unknown>}>} what other plugins add to the tree */
   #entries = [];
@@ -16,12 +35,18 @@ class Plugin extends bibliograph.Plugin {
    */
   @bibliograph.annotation.contributes(bibliograph.api.points.sidebar)
   panel() {
-    const { state, actions } = bibliograph.plugins.references.api;
+    const { state } = bibliograph.plugins.references.api;
     this.panel = new bibliograph.plugins.folders.Panel();
-    this.tree = this.panel.getQxObject("tree");
-    this.tree.addListener("select", event => this.#attempt(() => this.context.call(actions.show, event.getData())));
-    this.tree.addListener("dropItems", event => this.#attempt(() => this.#dropItems(event.getData())));
-    this.tree.addListener("dropFolder", event => this.#attempt(() => this.#moveFolder(event.getData())));
+    this.panel.addListener("addProject", event => {
+      const { id, panel } = event.getData();
+      const connect = (type, run) =>
+        panel.getQxObject("tree").addListener(type, each => this.#attempt(() => run(each.getData())));
+      connect("select", ({ library, query }) => this.#show(id, library, query));
+      connect("expand", library => this.#contents.get(library)?.folders ? undefined : this.#load(library));
+      connect("dropItems", drop => this.#dropItems(drop));
+      connect("dropFolder", drop => this.#moveFolder(drop));
+    });
+    this.context.onStop(() => this.#requests.forEach(request => request.abort()));
 
     const editable = { keys: [state.editable], test: values => values.editable };
     const isOpen = { keys: [state.editable, state.query], test: values => values.editable && Boolean(values.query.folder) };
@@ -136,37 +161,75 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{library: string|null, folders: Array<{key: string}>|null}} state
+   * While folders or numbers are loaded again, the old ones stay
+   *
+   * @param {{library: string|null, folders: Array<{key: string}>|null, counts: {total: number}|null}} state
    */
   @bibliograph.annotation.observe(
+    bibliograph.api.state.projects,
+    bibliograph.api.state.libraries,
     bibliograph.api.state.library,
     bibliograph.plugins.folders.api.state.folders,
+    bibliograph.plugins.folders.api.state.counts,
     bibliograph.plugins.references.api.state.query
   )
-  showFolders({ library, folders }) {
-    // While the folders are loaded again, the old ones stay
-    if (folders || library !== this.#library) {
-      this.#library = library;
-      this.#showTree();
+  showLibraries({ library, folders, counts }) {
+    this.#library = library;
+    if (library) {
+      this.#remember(library, { folders, counts });
     }
+    this.#showTree();
   }
 
   /**
-   * @param {{library: string|null, counts: {total: number, folders: Record<string, number>}|null}} state
+   * @param {string} library
+   * @param {{folders: Array<{key: string}>|null, counts: {total: number}|null}} content null for what is not known
    */
-  @bibliograph.annotation.observe(bibliograph.api.state.library, bibliograph.plugins.folders.api.state.counts)
-  showCounts({ library, counts }) {
-    if (counts || library !== this.#library) {
-      this.tree.showCounts(counts?.total ?? 0, counts?.folders ?? {});
+  #remember(library, { folders, counts }) {
+    const known = this.#contents.get(library);
+    this.#contents.set(library, { folders: folders ?? known?.folders ?? null, counts: counts ?? known?.counts ?? null });
+  }
+
+  /**
+   * Loads folders and numbers of a library that is not open. Those of the open one are in the state.
+   *
+   * @param {string} library
+   * @returns {Promise<void>}
+   */
+  async #load(library) {
+    this.#requests.get(library)?.abort();
+    const request = new AbortController();
+    const { signal } = request;
+    this.#requests.set(library, request);
+    try {
+      const [folders, counts] = await Promise.all(
+        ["list_folders", "count_items"].map(operation => this.context.request(operation, { library }, { signal }))
+      );
+      if (!signal.aborted && library !== this.#library) {
+        this.#remember(library, { folders, counts });
+        this.#showTree();
+      }
+    } catch (error) {
+      if (!signal.aborted) {
+        throw error;
+      }
+    } finally {
+      if (this.#requests.get(library) === request) {
+        this.#requests.delete(library);
+      }
     }
   }
 
   /**
-   * Shows the folders and the entries of other plugins, and where the user is
+   * Shows the projects with what is known of their libraries, and where the user is
    */
   #showTree() {
     const query = this.context.get(bibliograph.plugins.references.api.state.query);
-    const folders = this.context.get(bibliograph.plugins.folders.api.state.folders) ?? [];
+    const projects = this.context.get(bibliograph.api.state.projects);
+    const libraries = new Map(this.context.get(bibliograph.api.state.libraries).map(library => [library.id, library]));
+    [...this.#contents.keys()].filter(id => !libraries.has(id)).forEach(id => this.#contents.delete(id));
+
+    const folders = this.#contents.get(this.#library)?.folders ?? [];
     const names = [];
     for (let key = query.folder; key;) {
       const folder = folders.find(each => each.key === key);
@@ -174,7 +237,40 @@ class Plugin extends bibliograph.Plugin {
       key = folder?.parent;
     }
     this.path.setValue(names.filter(Boolean).map(name => `› ${name}`).join(" "));
-    this.tree.showContent(folders, this.#entries, query, this.tr("All items").toString());
+
+    const containing = projects.filter(project => project.libraries.includes(this.#library));
+    const current = containing.find(({ id }) => id === this.#project) ?? containing[0];
+    this.panel.showProjects(
+      projects.map(project => ({
+        id: project.id,
+        name: project.name,
+        content: {
+          libraries: project.libraries
+            .filter(id => libraries.has(id))
+            .map(id => ({ id, name: libraries.get(id).name, folders: null, counts: null, ...this.#contents.get(id) })),
+          open: this.#library,
+          isCurrent: project === current,
+          query,
+          entries: this.#entries
+        }
+      }))
+    );
+  }
+
+  /**
+   * Shows what the user has chosen in the tree of a project
+   *
+   * @param {string} project
+   * @param {string} library
+   * @param {Record<string, unknown>} query
+   * @returns {Promise<void>}
+   */
+  async #show(project, library, query) {
+    this.#project = project;
+    if (library !== this.#library) {
+      await this.context.call(bibliograph.api.actions.openLibrary, library);
+    }
+    await this.context.call(bibliograph.plugins.references.api.actions.show, query);
   }
 
   /**
@@ -208,19 +304,28 @@ class Plugin extends bibliograph.Plugin {
 
   /**
    * @param {{set: Function}} helpers
+   * @returns {Promise<void>}
    */
   @bibliograph.annotation.handles(bibliograph.plugins.folders.api.actions.reload)
-  reload({ set }) {
+  async reload({ set }) {
     set({ revision: this.context.get(bibliograph.plugins.folders.api.state.revision) + 1 });
+    const others = [...this.#contents.keys()].filter(library => library !== this.#library);
+    await Promise.all(others.map(library => this.#load(library)));
   }
 
   /**
+   * The state notices itself that items of the open library have changed
+   *
    * @param {{library: string, folders: boolean}} event
    * @returns {Promise<void>}
    */
   @bibliograph.annotation.on(bibliograph.plugins.references.api.events.changed)
   async noticeChange({ library, folders }) {
-    if (folders && library === this.#library) {
+    if (library !== this.#library) {
+      if (this.#contents.has(library)) {
+        await this.#load(library);
+      }
+    } else if (folders) {
       await this.context.call(bibliograph.plugins.folders.api.actions.reload);
     }
   }
@@ -286,7 +391,7 @@ class Plugin extends bibliograph.Plugin {
    * @returns {{key: string, version: number, name: string}}
    */
   #find(key) {
-    const found = this.context.get(bibliograph.plugins.folders.api.state.folders)?.find(folder => folder.key === key);
+    const found = this.#contents.get(this.#library)?.folders?.find(folder => folder.key === key);
     if (!found) {
       throw new Error(this.tr("This folder does not exist any more").toString());
     }

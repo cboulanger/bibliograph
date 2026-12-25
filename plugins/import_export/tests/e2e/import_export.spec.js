@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import { choose, chooseItemAction, EDITOR, LIST, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
+import { choose, chooseItemAction, EDITOR, LIST, login, openLibrary, PROJECTS, row, widget } from "../../../../tests/e2e/helpers.js";
 
 const FILE = new URL("../library.bib", import.meta.url).pathname;
 const TITLE = `${EDITOR}/main/field-title`;
@@ -17,7 +17,7 @@ test("build a library from a BibTeX file, edit it and export it again", async ({
   await widget(page, "application/dialog/ok").click();
 
   // The new folder is open
-  await expect(widget(page, "application/sidebar/folders/tree").getByText("library", { exact: true })).toBeVisible();
+  await expect(widget(page, PROJECTS).getByText("library", { exact: true })).toBeVisible();
   await row(page, "Ein Märchen").click();
   await widget(page, TITLE).fill("Ein anderes Märchen");
   await widget(page, TITLE).press("Tab");

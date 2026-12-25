@@ -7,10 +7,6 @@ msgid "Remove from folder"
 msgstr "Aus Ordner entfernen"
 
 #: bibliograph/plugins/folders/Plugin.js
-msgid "All items"
-msgstr "Alle Einträge"
-
-#: bibliograph/plugins/folders/Plugin.js
 msgid "Name of the new folder"
 msgstr "Name des neuen Ordners"
 
@@ -25,14 +21,6 @@ msgstr "Den Ordner „%1“ und die darin enthaltenen löschen? Die Einträge bl
 #: bibliograph/plugins/folders/Plugin.js
 msgid "This folder does not exist any more"
 msgstr "Diesen Ordner gibt es nicht mehr"
-
-#: bibliograph/plugins/folders/Panel.js
-msgid "Folders"
-msgstr "Ordner"
-
-#: bibliograph/plugins/folders/Panel.js
-msgid "Number of items"
-msgstr "Anzahl der Einträge"
 
 #: bibliograph/plugins/folders/Panel.js
 msgid "Delete folder"
@@ -53,3 +41,15 @@ msgstr "Neuer Ordner auf oberster Ebene"
 #: bibliograph/plugins/folders/Plugin.js
 msgid "Rename folder"
 msgstr "Ordner umbenennen"
+
+#: bibliograph/plugins/folders/Panel.js
+msgid "You are not a member of any project yet."
+msgstr "Sie sind noch in keinem Projekt Mitglied."
+
+#: bibliograph/plugins/folders/ProjectPanel.js
+msgid "Collapse all libraries and folders"
+msgstr "Alle Bibliotheken und Ordner einklappen"
+
+#: bibliograph/plugins/folders/ProjectPanel.js
+msgid "This project has no libraries."
+msgstr "Dieses Projekt hat keine Bibliotheken."

@@ -4,7 +4,7 @@
  *
  * **Object IDs** that others may use: `application/toolbar/end/search`, see
  * {@link bibliograph.plugins.search.SearchBox}; `application/sidebar/folders/toolbar/menu/search-save` and `search-delete`. A saved search is
- * `application/sidebar/folders/tree/search-<id>`.
+ * `search-<id>` below the open library in the tree of `folders`.
  *
  * What the table shows is part of the state `query` of the plugin `references`.
  */

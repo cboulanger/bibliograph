@@ -140,13 +140,13 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 
 ### Where things belong
 
-The window follows version 3: a toolbar, the folders at the left, and at the right the table above the editor. Each pane has its own small toolbar at its lower edge. Put a function where its object is:
+The window follows version 3: a toolbar, the projects with their libraries and folders at the left, and at the right the table above the editor. Each pane has its own small toolbar at its lower edge. Put a function where its object is:
 
 | What it concerns | Extension point |
 | --- | --- |
 | The selected items | `bibliograph.plugins.references.api.points.itemMenu`, the menu below the table |
 | New items from elsewhere | `bibliograph.plugins.references.api.points.importMenu`, the menu "Import" |
-| Folders, or the whole library as a tree | `bibliograph.plugins.folders.api.points.menu`, and `entries` for nodes of the tree, such as the trash |
+| Folders, or the whole library as a tree | `bibliograph.plugins.folders.api.points.menu`, and `entries` for nodes below the open library, such as the trash |
 | What the table shows | `bibliograph.plugins.references.api.points.location`, the line above the table |
 | Progress of work with items | `bibliograph.plugins.references.api.points.status`, beside the number of items |
 | The user | `bibliograph.api.points.userMenu`, the menu with the name of the user |
@@ -223,6 +223,8 @@ If a route starts a job and returns its ID, `context.waitForJob(id, onProgress)`
 A plugin that requires `references` finds everything in `bibliograph.plugins.references.api`:
 
 - **What the user sees:** the state of `references` has the `selection` (keys), the `item` if exactly one is selected, the `info` about the open library with its schema, and `editable`.
+- **Projects:** the state `projects` of the core has the projects of the user with the IDs of their libraries. A library can be in several projects. What the user may do with it does not depend on the project in which it was opened.
+- **Folders** in the state of `folders` are those of the open library. The tree also shows folders of other libraries, but these cannot be changed before their library is open.
 - **Other items in the table:** call the action `show(query)`. The query has the parameters of the route `find_items`, for example `{ folder }`, `{ search }` or `{ trashed: true }`.
 - **Deleting:** the button calls the action `discard(keys)`, which the plugin `trash` handles. Without it, the items are deleted for good after a question.
 - **After a change through the server** nothing has to be done. The event `library.changed` updates table, editor and folders of all users.
@@ -276,4 +278,4 @@ Compiled plugins use `this.tr()` and `source/translation/<language>.po` in their
 - **Server:** the fixture `start_app("sample")` in `conftest.py` runs an application with the given plugins. `add_user("ann", "books", Right.EDIT)` returns a client that is logged in.
 - **Client:** classes in `bibliograph.plugins.<id>.test` run with `npm run test:client`.
 - **Both kinds of libraries:** a feature that reads or writes the content of libraries has to work with those of other systems too. Start the application with `simulated_remote` from `tests/plugins`, and run the test for the kinds `local` and `remote`, as in [test_folders.py](../../plugins/folders/tests/test_folders.py).
-- **End to end:** `tests/e2e/helpers.js` logs in, opens pages and libraries, finds widgets by object ID and switches plugins on and off. `tests/e2e/server.py` creates the users `ann` and `carl`, who can edit, and `bob`, who can only read, and the libraries `books` and `remote`. For two users at the same time, open a second browser context, as in [references.spec.js](../../plugins/references/tests/e2e/references.spec.js). Start a drag in the middle of a table cell, because its border changes the width of the column.
+- **End to end:** `tests/e2e/helpers.js` logs in, opens pages and libraries, finds widgets by object ID and nodes of the tree by library and key (`treeNode`), and switches plugins on and off. `tests/e2e/server.py` creates the users `ann` and `carl`, who can edit, and `bob`, who can only read, and the libraries `books` and `remote`. For two users at the same time, open a second browser context, as in [references.spec.js](../../plugins/references/tests/e2e/references.spec.js). Start a drag in the middle of a table cell, because its border changes the width of the column.

@@ -84,6 +84,16 @@ class Project:
 
 
 @dataclass(frozen=True)
+class ProjectAccess:
+    """A project of a user, with the libraries that the user can reach through it."""
+
+    id: str
+    name: str
+    libraries: Sequence[str]
+    """IDs, sorted by the names of the libraries"""
+
+
+@dataclass(frozen=True)
 class Group:
     """A group of users. Groups do not give access to anything yet."""
 
@@ -195,7 +205,8 @@ class Access:
     def libraries(self, user: User) -> list[LibraryAccess]:
         """All libraries the user can reach, with the highest right that a project gives, sorted by name.
 
-        Every access check goes through this method. Rules that derive access from groups belong here.
+        Every access check goes through this method. Rules that derive access from groups belong here, and in
+        `projects_of()`, which tells the client where to show the libraries.
         """
         with self._database.read() as connection:
             rows = connection.execute(
@@ -212,6 +223,28 @@ class Access:
                 {"view": Right.VIEW, "user": user.id},
             ).fetchall()
         return [LibraryAccess(row["id"], row["name"], Right(row["right"])) for row in rows]
+
+    def projects_of(self, user: User) -> list[ProjectAccess]:
+        """The projects of a user, sorted by name, also those without libraries. Together they have all `libraries()`."""
+        with self._database.read() as connection:
+            rows = connection.execute(
+                """
+                SELECT projects.id, projects.name, libraries.id AS library
+                FROM project_members
+                JOIN projects ON projects.id = project_members.project_id
+                LEFT JOIN project_libraries ON project_libraries.project_id = projects.id
+                LEFT JOIN libraries ON libraries.id = project_libraries.library_id
+                WHERE project_members.user_id = ?
+                ORDER BY projects.name COLLATE NOCASE, projects.id, libraries.name COLLATE NOCASE
+                """,
+                (user.id,),
+            ).fetchall()
+        found: dict[str, tuple[str, list[str]]] = {}
+        for row in rows:
+            _, libraries = found.setdefault(row["id"], (row["name"], []))
+            if row["library"] is not None:
+                libraries.append(row["library"])
+        return [ProjectAccess(project, name, libraries) for project, (name, libraries) in found.items()]
 
     def require(self, user: User, library_id: str, right: Right) -> LibraryAccess:
         """Return the library if the user has the right to it.

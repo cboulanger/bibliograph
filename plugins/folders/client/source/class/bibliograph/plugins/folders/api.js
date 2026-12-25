@@ -3,8 +3,9 @@
  *
  * **Object IDs** that others may use: `application/sidebar/folders`, see
  * {@link bibliograph.plugins.folders.Panel}, with `folders-add-top` and `folders-rename` below `toolbar/menu`;
- * `application/workspace/references/list/toolbar/menu/folders-remove-items`. A folder in the tree has
- * its key as ID, below `tree`, and an entry of another plugin its `id`.
+ * `application/workspace/references/list/toolbar/menu/folders-remove-items`. In the panel, a library is
+ * `projects/<ID of the project>/tree/<ID of the library>`. Below it, a folder has its key as ID, and an entry of another
+ * plugin its `id`.
  *
  * Which folder is open is part of the state `query` of the plugin `references`.
  *
@@ -37,7 +38,7 @@ class api {
 
   /**
    * - `menu`: entries of the menu below the tree, with `id`, `widget` and `order`, as those to the parts of the window
-   * - `entries`: entries of the tree after the folders, for example a trash. A contribution has `order` and `entries`, a
+   * - `entries`: entries of the tree after the folders of the open library, for example its trash. A contribution has `order` and `entries`, a
    *   `qx.data.Array` of `Entry`. The tree follows its changes
    */
   static points = bibliograph.declare.points("folders", ["menu", "entries"]);
@@ -46,7 +47,7 @@ class api {
    * - `save(change)`: creates or changes a folder, with the entries `key`, `version`, `name` and `parent`; returns the key
    * - `remove(folder)`: deletes a folder and those in it
    * - `changeMembership({items, add, remove})`: puts items into the folders `add` and takes them out of `remove`
-   * - `reload()`: loads the folders again
+   * - `reload()`: loads the folders again, those of all libraries that the user has expanded
    */
   static actions = bibliograph.declare.actions("folders", { save: {}, remove: {}, changeMembership: {}, reload: {} });
 }

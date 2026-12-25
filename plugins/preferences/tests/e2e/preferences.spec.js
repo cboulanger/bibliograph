@@ -1,8 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { choose, login, widget } from "../../../../tests/e2e/helpers.js";
+import { choose, LIST, login, widget } from "../../../../tests/e2e/helpers.js";
 
 const USER = "application/toolbar/user";
-const LIBRARIES = "application/toolbar/references-library";
 const LANGUAGE = `${USER}/preferences/window/tabs/preferences.language`;
 
 /**
@@ -15,15 +14,16 @@ async function chooseLanguage(page, language) {
 }
 
 test("the language is a setting of the user", async ({ page }) => {
+  const table = widget(page, `${LIST}/table`);
   await login(page, "bob");
-  await expect(widget(page, LIBRARIES)).toContainText("Libraries");
+  await expect(table).toContainText("Title");
   await choose(page, USER, "preferences");
   await expect(widget(page, LANGUAGE)).toBeVisible();
   await chooseLanguage(page, "de");
-  await expect(widget(page, LIBRARIES)).toContainText("Bibliotheken");
+  await expect(table).toContainText("Titel");
   await page.reload();
-  await expect(widget(page, LIBRARIES)).toContainText("Bibliotheken");
+  await expect(table).toContainText("Titel");
   await choose(page, USER, "preferences");
   await chooseLanguage(page, "auto");
-  await expect(widget(page, LIBRARIES)).toContainText("Libraries");
+  await expect(table).toContainText("Title");
 });

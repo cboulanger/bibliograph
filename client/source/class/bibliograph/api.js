@@ -24,12 +24,15 @@ class api {
    *
    * - `user`: `{id, username, name, is_admin}`, or null before login
    * - `libraries`: the libraries the user can reach, as `{id, name, right}`
+   * - `projects`: the projects of the user, as `{id, name, libraries}` with the IDs of the libraries. A library can be in
+   *   several projects, and a project can have none
    * - `library`: ID of the open library, or null
    * - `right`: what the user may do with the open library: "view", "edit", "manage" or null
    */
   static state = bibliograph.declare.state("core", {
     user: { check: "Object", nullable: true },
     libraries: { check: "Array", init: [] },
+    projects: { check: "Array", init: [] },
     library: { check: "String", nullable: true },
     right: { check: ["view", "edit", "manage"], nullable: true }
   });

@@ -1,7 +1,6 @@
 /**
- * The client side: chooser of the library, table and editor.
+ * The client side: table and editor.
  *
- * @asset(qx/icon/${qx.icontheme}/16/apps/utilities-archiver.png)
  * @asset(qx/icon/${qx.icontheme}/16/places/network-server.png)
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.references.Plugin" })
@@ -24,23 +23,12 @@ class Plugin extends bibliograph.Plugin {
    */
   @bibliograph.annotation.contributes(bibliograph.api.points.toolbar)
   buttons() {
-    const libraries = new qx.ui.toolbar.Button(this.tr("Libraries"), "icon/16/apps/utilities-archiver.png");
-    this.window = new bibliograph.plugins.references.LibraryWindow();
-    this.window.addListener("openLibrary", event =>
-      this.#attempt(() => this.context.call(bibliograph.api.actions.openLibrary, event.getData()))
-    );
-    this.context.onStop(() => this.window.destroy());
-    libraries.addListener("execute", () => this.window.open());
-    libraries.addOwnedQxObject(this.window, "window");
     this.importButton = new qx.ui.toolbar.MenuButton(
       this.tr("Import"),
       "icon/16/places/network-server.png",
       new qx.ui.menu.Menu()
     ).set({ showArrow: true });
-    return [
-      { id: "references-library", widget: libraries, order: -10 },
-      { id: "references-import", widget: this.importButton, order: 10 }
-    ];
+    return [{ id: "references-import", widget: this.importButton, order: 10 }];
   }
 
   /**
@@ -192,9 +180,8 @@ class Plugin extends bibliograph.Plugin {
    * @param {{libraries: Array<{id: string, name: string}>, library: string|null}} state
    */
   @bibliograph.annotation.observe(bibliograph.api.state.libraries, bibliograph.api.state.library)
-  showLibraries({ libraries, library }) {
+  showLibrary({ libraries, library }) {
     this.list.getQxObject("location/library").setValue(libraries.find(({ id }) => id === library)?.name ?? "");
-    this.window.showLibraries(libraries, library);
   }
 
   /**

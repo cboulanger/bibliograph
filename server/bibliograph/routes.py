@@ -45,11 +45,21 @@ class LibraryInfo(BaseModel):
     right: Literal["view", "edit", "manage"]
 
 
+class ProjectInfo(BaseModel):
+    """A project of the user."""
+
+    id: str
+    name: str
+    libraries: list[str]
+    """IDs of its libraries, sorted by name"""
+
+
 class Session(BaseModel):
     """What the client needs to know after login."""
 
     user: UserInfo | None
     libraries: list[LibraryInfo] = []
+    projects: list[ProjectInfo] = []
 
 
 class ActivePlugin(BaseModel):
@@ -124,7 +134,11 @@ def core_router(core: Core) -> APIRouter:
             for library in core.access.libraries(user)
         ]
         info = UserInfo(id=user.id, username=user.username, name=user.name, is_admin=user.is_admin)
-        return Session(user=info, libraries=libraries)
+        projects = [
+            ProjectInfo(id=project.id, name=project.name, libraries=list(project.libraries))
+            for project in core.access.projects_of(user)
+        ]
+        return Session(user=info, libraries=libraries, projects=projects)
 
     @router.get("/health")
     def health() -> Health:
