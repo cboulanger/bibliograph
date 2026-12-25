@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { enterCredentials, login, PASSWORD, widget } from "../../../../tests/e2e/helpers.js";
+import { choose, enterCredentials, login, PASSWORD, widget } from "../../../../tests/e2e/helpers.js";
 
-const WINDOW = "application/toolbar/access_admin/window";
+const WINDOW = "application/toolbar/setup/access_admin/window";
 const DIALOG = "application/dialog";
+const SETUP = "application/toolbar/setup";
 
 /**
  * Brings a section of the window to the front
@@ -16,6 +17,19 @@ async function openSection(page, name) {
     const section = window.qx.core.Id.getQxObject(id);
     section.getLayoutParent().getLayoutParent().setSelection([section]);
   }, `${WINDOW}/${name}`);
+}
+
+/**
+ * Makes sure that the menu "Setup" does not offer the administration
+ *
+ * @param {import("@playwright/test").Page} page
+ * @returns {Promise<void>}
+ */
+async function expectNoAdministration(page) {
+  await widget(page, SETUP).click();
+  await expect(widget(page, `${SETUP}/preferences`)).toBeVisible();
+  await expect(widget(page, `${SETUP}/access_admin`)).toBeHidden();
+  await widget(page, SETUP).click();
 }
 
 /**
@@ -35,7 +49,7 @@ test("from a new user to a shared library", async ({ page, browser }) => {
   const errors = [];
   page.on("pageerror", error => errors.push(String(error)));
   await login(page, "admin");
-  await widget(page, "application/toolbar/access_admin").click();
+  await choose(page, SETUP, "access_admin");
 
   await openSection(page, "users");
   await widget(page, `${WINDOW}/users/add`).click();
@@ -57,7 +71,7 @@ test("from a new user to a shared library", async ({ page, browser }) => {
   // Dora has nothing yet
   const dora = await (await browser.newContext()).newPage();
   await login(dora, "dora");
-  await expect(widget(dora, "application/toolbar/access_admin")).toBeHidden();
+  await expectNoAdministration(dora);
 
   await openSection(page, "projects");
   await widget(page, `${WINDOW}/projects/add`).click();
@@ -74,10 +88,10 @@ test("from a new user to a shared library", async ({ page, browser }) => {
   await expect(widget(page, `${details}/read-only-doras-bucher`)).toBeVisible();
 
   // The library appears without a reload. As a manager, she can administrate the project
-  await expect(widget(dora, "application/toolbar/references-library")).toContainText("Döras Bücher");
-  await expect(widget(dora, "application/toolbar/access_admin")).toBeHidden();
+  await expect(widget(dora, "application/toolbar/library-name")).toContainText("Döras Bücher");
+  await expectNoAdministration(dora);
   await page.evaluate(id => window.qx.core.Id.getQxObject(id).setModelSelection(["manager"]), `${details}/role-dora`);
-  await widget(dora, "application/toolbar/access_admin").click();
+  await choose(dora, SETUP, "access_admin");
   await expect(widget(dora, `${WINDOW}/projects/list`)).toContainText("Doras Projekt");
   await expect(widget(dora, `${WINDOW}/projects/add`)).toBeHidden();
 
@@ -91,8 +105,8 @@ test("from a new user to a shared library", async ({ page, browser }) => {
   await expect(widget(page, `${WINDOW}/libraries/list`)).not.toContainText("Döras Bücher");
 
   // Changing the password ends the session
-  await widget(dora, "application/toolbar/preferences").click();
-  const section = "application/toolbar/preferences/window/tabs/password";
+  await choose(dora, SETUP, "preferences");
+  const section = "application/toolbar/setup/preferences/window/tabs/password";
   await dora.evaluate(id => {
     const tab = window.qx.core.Id.getQxObject(id).getLayoutParent();
     tab.getLayoutParent().getLayoutParent().setSelection([tab]);

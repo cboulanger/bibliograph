@@ -8,45 +8,59 @@ class Plugin extends bibliograph.Plugin {
   /** @type {string|null} library whose folders are shown */
   #library = null;
 
+  /** @type {Array<{id: string, label: string, query: Record<string, unknown>}>} what other plugins add to the tree */
+  #entries = [];
+
   /**
    * @returns {Array<{id: string, widget: qx.ui.core.Widget}>}
    */
   @bibliograph.annotation.contributes(bibliograph.api.points.sidebar)
   panel() {
-    const { state } = bibliograph.plugins.references.api;
-    const panel = new qx.ui.container.Composite(new qx.ui.layout.VBox(5)).set({ width: 220 });
-    this.tree = new bibliograph.plugins.folders.Tree();
-    this.tree.addListener("select", event => {
-      const folder = event.getData();
-      this.context.call(bibliograph.plugins.references.api.actions.show, folder ? { folder } : {});
-    });
+    const { state, actions } = bibliograph.plugins.references.api;
+    this.panel = new bibliograph.plugins.folders.Panel();
+    this.tree = this.panel.getQxObject("tree");
+    this.tree.addListener("select", event => this.#attempt(() => this.context.call(actions.show, event.getData())));
     this.tree.addListener("dropItems", event => this.#attempt(() => this.#dropItems(event.getData())));
     this.tree.addListener("dropFolder", event => this.#attempt(() => this.#moveFolder(event.getData())));
 
     const editable = { keys: [state.editable], test: values => values.editable };
     const isOpen = { keys: [state.editable, state.query], test: values => values.editable && Boolean(values.query.folder) };
-    const buttons = new qx.ui.container.Composite(new qx.ui.layout.Flow(4, 4));
-    const add = (id, options) => {
-      const button = new qx.ui.form.Button(null, null, this.context.command(options));
-      buttons.add(button);
-      panel.addOwnedQxObject(button, id);
-    };
-    add("add", { label: this.tr("New folder"), when: editable, execute: () => this.askForFolder() });
-    add("rename", { label: this.tr("Rename"), when: isOpen, execute: () => this.askForName() });
-    add("delete", { label: this.tr("Delete"), when: isOpen, execute: () => this.confirmRemoval() });
-    panel.add(this.tree, { flex: 1 });
-    panel.add(buttons);
-    panel.addOwnedQxObject(this.tree, "tree");
+    const connect = (id, options) => this.panel.getQxObject(`toolbar/${id}`).setCommand(this.context.command(options));
+    connect("add", { when: editable, execute: () => this.askForFolder() });
+    connect("delete", { when: isOpen, execute: () => this.confirmRemoval() });
+    connect("reload", { execute: () => this.context.call(bibliograph.plugins.folders.api.actions.reload) });
     // The panel uses the height of the sidebar
-    panel.setLayoutProperties({ flex: 1 });
-    return [{ id: "folders", widget: panel, order: -10 }];
+    this.panel.setLayoutProperties({ flex: 1 });
+    return [{ id: "folders", widget: this.panel, order: -10 }];
   }
 
   /**
-   * @returns {Array<{id: string, widget: qx.ui.core.Widget}>}
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, order: number}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.api.points.toolbar)
-  buttons() {
+  @bibliograph.annotation.contributes(bibliograph.plugins.folders.api.points.menu)
+  folderActions() {
+    const { state } = bibliograph.plugins.references.api;
+    const add = this.context.command({
+      label: this.tr("New folder at the top"),
+      when: { keys: [state.editable], test: ({ editable }) => editable },
+      execute: () => this.askForFolder(true)
+    });
+    const rename = this.context.command({
+      label: this.tr("Rename folder"),
+      when: { keys: [state.editable, state.query], test: ({ editable, query }) => editable && Boolean(query.folder) },
+      execute: () => this.askForName()
+    });
+    return [
+      { id: "folders-add-top", widget: new qx.ui.menu.Button(null, null, add), order: -10 },
+      { id: "folders-rename", widget: new qx.ui.menu.Button(null, null, rename), order: -10 }
+    ];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.itemMenu)
+  itemActions() {
     const { state } = bibliograph.plugins.references.api;
     const command = this.context.command({
       label: this.tr("Remove from folder"),
@@ -60,7 +74,36 @@ class Plugin extends bibliograph.Plugin {
         return this.context.call(bibliograph.plugins.folders.api.actions.changeMembership, change);
       }
     });
-    return [{ id: "folders-remove-items", widget: new qx.ui.toolbar.Button(null, null, command) }];
+    return [{ id: "folders-remove-items", widget: new qx.ui.menu.Button(null, null, command) }];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.basic.Label, order: number}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.location)
+  location() {
+    this.path = new qx.ui.basic.Label();
+    return [{ id: "folders", widget: this.path, order: -10 }];
+  }
+
+  /** Shows what other plugins contribute */
+  @bibliograph.annotation.phase(bibliograph.api.phases.ready)
+  watchContributions() {
+    const { points } = bibliograph.plugins.folders.api;
+    const menu = this.panel.getQxObject("toolbar/menu");
+    this.context.fill(points.menu, menu, { container: menu.getMenu() });
+    let stop = () => {};
+    this.context.watch(points.entries, contributions => {
+      stop();
+      const update = () => {
+        this.#entries = contributions.flatMap(({ entries }) => entries.toArray());
+        this.#showTree();
+      };
+      const listeners = contributions.map(({ entries }) => [entries, entries.addListener("change", update)]);
+      stop = () => listeners.forEach(([entries, id]) => entries.isDisposed() || entries.removeListenerById(id));
+      update();
+    });
+    this.context.onStop(() => stop());
   }
 
   /**
@@ -77,20 +120,61 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{library: string|null, folders: Array<{key: string}>|null, query: Record<string, unknown>}} state
+   * Counts again when the folders have been loaded or items have changed
+   *
+   * @param {{library: string|null, folders: Array<{key: string}>|null}} state
+   * @param {{signal: AbortSignal}} helpers
+   * @returns {Promise<{total: number, folders: Record<string, number>}>|null}
+   */
+  @bibliograph.annotation.loaded(bibliograph.plugins.folders.api.state.counts, [
+    bibliograph.api.state.library,
+    bibliograph.plugins.folders.api.state.folders,
+    bibliograph.plugins.references.api.state.revision
+  ])
+  countItems({ library, folders }, { signal }) {
+    return library && folders ? this.context.request("count_items", { library }, { signal }) : null;
+  }
+
+  /**
+   * @param {{library: string|null, folders: Array<{key: string}>|null}} state
    */
   @bibliograph.annotation.observe(
     bibliograph.api.state.library,
     bibliograph.plugins.folders.api.state.folders,
     bibliograph.plugins.references.api.state.query
   )
-  showFolders({ library, folders, query }) {
+  showFolders({ library, folders }) {
     // While the folders are loaded again, the old ones stay
     if (folders || library !== this.#library) {
       this.#library = library;
-      const isOther = query.trashed || (query.search && !query.folder);
-      this.tree.showFolders(folders ?? [], isOther ? undefined : query.folder ?? null, this.tr("All items").toString());
+      this.#showTree();
     }
+  }
+
+  /**
+   * @param {{library: string|null, counts: {total: number, folders: Record<string, number>}|null}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.api.state.library, bibliograph.plugins.folders.api.state.counts)
+  showCounts({ library, counts }) {
+    if (counts || library !== this.#library) {
+      this.tree.showCounts(counts?.total ?? 0, counts?.folders ?? {});
+    }
+  }
+
+  /**
+   * Shows the folders and the entries of other plugins, and where the user is
+   */
+  #showTree() {
+    const query = this.context.get(bibliograph.plugins.references.api.state.query);
+    const folders = this.context.get(bibliograph.plugins.folders.api.state.folders) ?? [];
+    const names = [];
+    for (let key = query.folder; key;) {
+      const folder = folders.find(each => each.key === key);
+      names.unshift(folder?.name);
+      key = folder?.parent;
+    }
+    this.path.setValue(names.filter(Boolean).map(name => `› ${name}`).join(" "));
+    this.tree.showContent(folders, this.#entries, query, this.tr("All items").toString());
   }
 
   /**
@@ -154,13 +238,14 @@ class Plugin extends bibliograph.Plugin {
   /**
    * Creates a folder in the open one
    *
+   * @param {boolean} [atTop] creates it beside the uppermost folders instead
    * @returns {Promise<void>}
    */
-  async askForFolder() {
+  async askForFolder(atTop = false) {
     const name = await this.context.dialogs.prompt(this.tr("Name of the new folder"));
     if (name) {
       const { folder } = this.context.get(bibliograph.plugins.references.api.state.query);
-      await this.context.call(bibliograph.plugins.folders.api.actions.save, { name, parent: folder ?? null });
+      await this.context.call(bibliograph.plugins.folders.api.actions.save, { name, parent: (atTop ? null : folder) ?? null });
     }
   }
 

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItems, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, chooseItemAction, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
 
 const WINDOW = "application/workspace/references/citations";
 
@@ -11,7 +11,7 @@ test("copy a bibliography", async ({ page, context }) => {
   const fields = { title: "Literate <i>Programming</i> <script>", date: "1984", publisher: "CSLI" };
   await addItems(page, "books", [{ type: "book", fields, creators }]);
   await row(page, "Knuth, Donald E.").click();
-  await widget(page, "application/toolbar/citations").click();
+  await chooseItemAction(page, "citations");
   // Shows the reason if there is no bibliography
   await expect(widget(page, `${WINDOW}/message`)).toHaveText("");
   await expect(widget(page, `${WINDOW}/bibliography`)).toContainText("Knuth, D. E. (1984). Literate Programming <script>");
@@ -26,7 +26,7 @@ test("copy a bibliography", async ({ page, context }) => {
   await expect(widget(page, `${WINDOW}/bibliography`)).toHaveText(chicago, { ignoreCase: true });
   await widget(page, `${WINDOW}/close`).click();
   await expect(widget(page, WINDOW)).toHaveCount(0);
-  await widget(page, "application/toolbar/citations").click();
+  await chooseItemAction(page, "citations");
   await expect(widget(page, `${WINDOW}/bibliography`)).toHaveText(chicago, { ignoreCase: true });
 
   await widget(page, `${WINDOW}/copy-bibliography`).click();

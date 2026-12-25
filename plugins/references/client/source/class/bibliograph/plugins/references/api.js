@@ -1,8 +1,12 @@
 /**
  * What the plugin offers to extensions and to plugins that require it.
  *
- * **Object IDs** that others may use: `application/workspace/references` (the page), and in it `table` and `editor`;
- * `application/toolbar/references-library`, `-add`, `-delete` and `-reload`.
+ * **Object IDs** that others may use: `application/workspace/references` (the page), and in it `list` and `editor`, see
+ * {@link bibliograph.plugins.references.ListView} and {@link bibliograph.plugins.references.Editor};
+ * `application/toolbar/references-library` with `window/list`, and `application/toolbar/references-import`.
+ *
+ * **Places for other plugins:** actions with items belong to `points.itemMenu`, ways to get new items to
+ * `points.importMenu`.
  *
  * **Names:** a plugin can contribute to `points.names` how users find the entry that a name stands for. Then there is a
  * button beside each name.
@@ -41,11 +45,15 @@ class api {
   });
 
   /**
-   * `names`: contributions have the entries `id` and `choose`, a function that receives `{text, kind, pid}`: the printed
-   * name, what it stands for (see `EntityKind` on the server) and its present identifier or null. It asks the user and
-   * returns a promise of `{pid, name}`, or of null. Only the first contribution is used
+   * - `itemMenu`, `importMenu`: entries of the menu below the table and of the menu "Import" in the toolbar. Contributions
+   *   have the entries `id`, `widget` and `order`, as those to the parts of the window
+   * - `location`: the same with labels that tell what the table shows, after the name of the library, for example "› Folder"
+   * - `status`: the same with labels beside the number of items, for example for progress
+   * - `names`: contributions have the entries `id` and `choose`, a function that receives `{text, kind, pid}`: the printed
+   *   name, what it stands for (see `EntityKind` on the server) and its present identifier or null. It asks the user and
+   *   returns a promise of `{pid, name}`, or of null. Only the first contribution is used
    */
-  static points = bibliograph.declare.points("references", ["names"]);
+  static points = bibliograph.declare.points("references", ["itemMenu", "importMenu", "location", "status", "names"]);
 
   /**
    * - `show(query)`: shows other items in the table, see the state `query`

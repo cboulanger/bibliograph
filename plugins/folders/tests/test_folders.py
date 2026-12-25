@@ -69,3 +69,17 @@ def test_membership(ann: TestClient) -> None:
         folder: [item["key"] for item in ann.get(ITEMS, params={"folder": folder}).json()["items"]] for folder in "AB"
     }
     assert found == {"A": ["TWO"], "B": ["ONE"]}
+
+
+def test_counts(ann: TestClient) -> None:
+    save(ann, {"key": "A", "name": "A"}, {"key": "B", "name": "B", "parent": "A"}, {"key": "C", "name": "Empty"})
+    items: list[dict[str, Any]] = [
+        {"key": "ONE", "type": "book", "folders": ["A", "B"]},
+        {"key": "TWO", "type": "book", "folders": ["B"]},
+        {"key": "GONE", "type": "book", "folders": ["B"], "trashed": True},
+        {"key": "NOTE", "type": "note", "parent": "ONE", "fields": {"note": "Not counted"}},
+        {"key": "NONE", "type": "book"},
+    ]
+    results = ann.post(ITEMS, json=items).json()
+    assert [result["status"] for result in results] == ["saved"] * len(items)
+    assert ann.get(f"{BASE}/counts").json() == {"total": 3, "folders": {"A": 1, "B": 2}}

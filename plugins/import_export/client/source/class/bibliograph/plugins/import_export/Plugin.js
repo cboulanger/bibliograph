@@ -16,26 +16,31 @@ class Plugin extends bibliograph.Plugin {
   /**
    * @returns {Array<{id: string, widget: qx.ui.core.Widget, order: number}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.api.points.toolbar)
-  buttons() {
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.importMenu)
+  importActions() {
     const { api } = bibliograph.plugins.import_export;
     const { state } = bibliograph.plugins.references.api;
     const importCommand = this.context.command({
-      label: this.tr("Import"),
+      label: this.tr("From a file …"),
       when: { keys: [state.editable, api.state.progress], test: ({ editable, progress }) => editable && !progress },
       execute: () => this.chooseFile()
     });
-    this.exportButton = new qx.ui.toolbar.MenuButton(this.tr("Export"));
-    return [
-      { id: "import_export-import", widget: new qx.ui.toolbar.Button(null, null, importCommand), order: 15 },
-      { id: "import_export-export", widget: this.exportButton, order: 15 }
-    ];
+    return [{ id: "import_export", widget: new qx.ui.menu.Button(null, null, importCommand), order: -10 }];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, order: number}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.itemMenu)
+  exportActions() {
+    this.exportButton = new qx.ui.menu.Button(this.tr("Export"));
+    return [{ id: "import_export", widget: this.exportButton, order: 15 }];
   }
 
   /**
    * @returns {Array<{id: string, widget: qx.ui.basic.Label}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.api.points.statusbar)
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.status)
   status() {
     const label = new qx.ui.basic.Label();
     this.context.bind(bibliograph.plugins.import_export.api.state.progress, label, "value");

@@ -116,12 +116,31 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 
 **Server calls:** `context.request("list_notes", { library })` calls the method `list_notes` of the server plugin. Never write URLs. Routes of the core start with `core.`, for example `core.secrets`.
 
-**Other helpers of the context:** `waitForJob()`, `get()`, `call()`, `emit()`, `collect()`, `watch()`, `bind()`, `command()`, `dialogs`, `signal` and `onStop()`. Everything added through the context or an annotation disappears when the plugin stops.
+**Other helpers of the context:** `waitForJob()`, `get()`, `call()`, `emit()`, `collect()`, `watch()`, `fill()`, `bind()`, `command()`, `dialogs`, `signal` and `onStop()`. Everything added through the context or an annotation disappears when the plugin stops.
 
 - `command({ label, execute, right, when })` creates a command that is enabled only if the user has the right to the open library. `when: { keys, test }` adds a condition: `test` receives the values of these state keys.
+- `fill(point, owner, { container, frame })` shows the widgets that others contribute to an extension point of the plugin, and gives them object IDs below `owner`. For a menu, the `container` is the menu and the owner its button.
 - `dialogs` has `alert()`, `confirm()`, `prompt()` and `choose()`. The last one shows a button for each answer, with the object ID `application/dialog/choice-<id>`.
 
 **Limits of the compiler:** do not collect the rest of an object in a pattern (`const { a, ...rest } = b`). Babel then declares a global variable, and two such files break each other. Also avoid nested patterns with default values in declarations.
+
+### Where things belong
+
+The window follows version 3: a toolbar, the folders at the left, and at the right the table above the editor. Each pane has its own small toolbar at its lower edge. Put a function where its object is:
+
+| What it concerns | Extension point |
+| --- | --- |
+| The selected items | `bibliograph.plugins.references.api.points.itemMenu`, the menu below the table |
+| New items from elsewhere | `bibliograph.plugins.references.api.points.importMenu`, the menu "Import" |
+| Folders, or the whole library as a tree | `bibliograph.plugins.folders.api.points.menu`, and `entries` for nodes of the tree, such as the trash |
+| What the table shows | `bibliograph.plugins.references.api.points.location`, the line above the table |
+| Progress of work with items | `bibliograph.plugins.references.api.points.status`, beside the number of items |
+| Settings and administration | `bibliograph.api.points.setup`, the menu "Setup" |
+| The whole application | `bibliograph.api.points.toolbar`, `toolbarEnd`, `sidebar`, `workspace` and `statusbar` |
+
+Functions that need more space, such as a search in other services, open a window. Pages in the workspace are for views that replace table and editor; tabs appear if there are several. The part `statusbar` and the menus are invisible while they are empty.
+
+Use only icons of the icon theme (`icon/16/actions/list-add.png`) with an `@asset` for them, and leave colours, fonts and decorators to the theme.
 
 ### Settings of the user
 
@@ -139,7 +158,7 @@ If a route starts a job and returns its ID, `context.waitForJob(id, onProgress)`
 
 A plugin that requires `references` finds everything in `bibliograph.plugins.references.api`:
 
-- **What the user sees:** the state has the `selection` (keys), the `item` if exactly one is selected, the `info` about the open library with its schema, and `editable`.
+- **What the user sees:** the state of `references` has the `selection` (keys), the `item` if exactly one is selected, the `info` about the open library with its schema, and `editable`.
 - **Other items in the table:** call the action `show(query)`. The query has the parameters of the route `find_items`, for example `{ folder }`, `{ search }` or `{ trashed: true }`.
 - **Deleting:** the button calls the action `discard(keys)`, which the plugin `trash` handles. Without it, the items are deleted for good after a question.
 - **After a change through the server** nothing has to be done. The event `library.changed` updates table, editor and folders of all users.
@@ -169,7 +188,15 @@ The theme [Bootlace](../../themes/bootlace/README.md) has a light and a dark ver
 
 ### Object IDs
 
-The parts of the window are `application/toolbar`, `application/sidebar`, `application/workspace` and `application/statusbar`. A contribution with the ID `sample` in the workspace is `application/workspace/sample`, and `addOwnedQxObject(list, "list")` makes its list `application/workspace/sample/list`. IDs that others may use are documented in the class `api`.
+The interface is a tree of qooxdoo objects, and the object IDs follow what the user sees: the button "New" is in the toolbar of the list on the page "references", so it is `application/workspace/references/list/toolbar/add`.
+
+- **Write a class for every pane, window and group of widgets.** Its parts are methods with the decorator `@qx.decorator.Object()`, which create a widget when `getQxObject()` asks for it for the first time. The class then owns it. [ListView](../../plugins/references/client/source/class/bibliograph/plugins/references/ListView.js) and [SearchBox](../../plugins/search/client/source/class/bibliograph/plugins/search/SearchBox.js) are examples.
+- **Such a class knows neither state nor context.** It announces what the user does with events, or offers its buttons. The class `Plugin` connects both: `list.getQxObject("toolbar/delete").setCommand(command)`.
+- **Use `addOwnedQxObject(widget, id)`** only for widgets that depend on data, such as the fields of the editor, or if several are created in the same way.
+- **Contributions belong to the part that shows them.** The parts of the window are `application/toolbar`, `application/toolbar/setup`, `application/toolbar/end`, `application/sidebar`, `application/workspace` and `application/statusbar`. A contribution with the ID `sample` in the workspace is `application/workspace/sample`.
+- **A window belongs to the button that opens it,** for example `application/toolbar/setup/preferences/window`.
+
+IDs that others may use are documented in the class `api` and in the classes it refers to.
 
 ### Translations
 

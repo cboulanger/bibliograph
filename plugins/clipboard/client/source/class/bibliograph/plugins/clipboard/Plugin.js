@@ -11,7 +11,7 @@ class Plugin extends bibliograph.Plugin {
   /**
    * @returns {Array<{id: string, widget: qx.ui.core.Widget, order: number}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.api.points.toolbar)
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.itemMenu)
   buttons() {
     const { api } = bibliograph.plugins.clipboard;
     const { state } = bibliograph.plugins.references.api;
@@ -31,15 +31,15 @@ class Plugin extends bibliograph.Plugin {
       execute: () => this.pasteAndReport()
     });
     return [
-      { id: "clipboard-copy", widget: new qx.ui.toolbar.Button(null, null, copy), order: 10 },
-      { id: "clipboard-paste", widget: new qx.ui.toolbar.Button(null, null, paste), order: 10 }
+      { id: "clipboard-copy", widget: new qx.ui.menu.Button(null, null, copy), order: 10 },
+      { id: "clipboard-paste", widget: new qx.ui.menu.Button(null, null, paste), order: 10 }
     ];
   }
 
   /**
    * @returns {Array<{id: string, widget: qx.ui.basic.Label}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.api.points.statusbar)
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.status)
   status() {
     const label = new qx.ui.basic.Label();
     this.context.bind(bibliograph.plugins.clipboard.api.state.progress, label, "value");

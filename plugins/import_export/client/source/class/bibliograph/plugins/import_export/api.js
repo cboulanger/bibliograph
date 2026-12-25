@@ -1,8 +1,9 @@
 /**
  * What the plugin offers to extensions and to plugins that require it.
  *
- * **Object IDs** that others may use: `application/toolbar/import_export-import`, `application/toolbar/import_export-export`
- * with `<format>-selection` and `<format>-shown`, and `application/statusbar/import_export`, which shows the progress.
+ * **Object IDs** that others may use: `application/toolbar/references-import/import_export`;
+ * `application/workspace/references/list/toolbar/menu/import_export` with `<format>-selection` and `<format>-shown`; and
+ * `application/workspace/references/list/toolbar/status/import_export`, which shows the progress.
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.import_export.api", type: "static" })
 class api {

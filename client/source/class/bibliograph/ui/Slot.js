@@ -8,14 +8,19 @@ class Slot {
 
   #owner;
   #container;
+  #frame;
 
   /**
    * @param {qx.ui.core.Widget} owner object that owns the widgets, and so becomes part of their IDs
-   * @param {qx.ui.core.Widget} [container] widget they are added to, by default the owner
+   * @param {object} [options]
+   * @param {qx.ui.core.Widget} [options.container] widget they are added to, by default the owner
+   * @param {qx.ui.core.Widget} [options.frame] widget that is visible only while there are contributions, for example the
+   *   button of a menu
    */
-  constructor(owner, container = owner) {
+  constructor(owner, { container = owner, frame = null } = {}) {
     this.#owner = owner;
     this.#container = container;
+    this.#frame = frame;
   }
 
   /**
@@ -39,6 +44,7 @@ class Slot {
         this.#shown.splice(index, 0, contribution);
       }
     });
+    this.#frame?.setVisibility(contributions.length ? "visible" : "excluded");
   }
 
   /**

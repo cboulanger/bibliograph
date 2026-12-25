@@ -1,8 +1,4 @@
 #: bibliograph/plugins/import_export/Plugin.js
-msgid "Import"
-msgstr "Importieren"
-
-#: bibliograph/plugins/import_export/Plugin.js
 msgid "Export"
 msgstr "Exportieren"
 
@@ -53,3 +49,7 @@ msgstr "Bitte prüfen:"
 #: bibliograph/plugins/import_export/Plugin.js
 msgid "… and %1 more"
 msgstr "… und %1 weitere"
+
+#: bibliograph/plugins/import_export/Plugin.js
+msgid "From a file …"
+msgstr "Aus einer Datei …"

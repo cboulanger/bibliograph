@@ -6,10 +6,10 @@ class Plugin extends bibliograph.Plugin {
   /**
    * @returns {Array<{id: string, widget: qx.ui.core.Widget, order: number}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.api.points.toolbar)
+  @bibliograph.annotation.contributes(bibliograph.api.points.setup)
   buttons() {
     const command = this.context.command({ label: this.tr("Backups"), right: "manage", execute: () => this.showSnapshots() });
-    return [{ id: "backup", widget: new qx.ui.toolbar.Button(null, null, command), order: 18 }];
+    return [{ id: "backup", widget: new qx.ui.menu.Button(null, null, command), order: 18 }];
   }
 
   /**

@@ -5,4 +5,4 @@ api = 1
 description = "Deleted items stay in the trash until it is emptied."
 
 [dependencies]
-required = ["references"]
+required = ["references", "folders"]

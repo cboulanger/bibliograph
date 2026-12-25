@@ -1,14 +1,6 @@
-#: bibliograph/plugins/folders/Plugin.js
+#: bibliograph/plugins/folders/Panel.js
 msgid "New folder"
 msgstr "Neuer Ordner"
-
-#: bibliograph/plugins/folders/Plugin.js
-msgid "Rename"
-msgstr "Umbenennen"
-
-#: bibliograph/plugins/folders/Plugin.js
-msgid "Delete"
-msgstr "Löschen"
 
 #: bibliograph/plugins/folders/Plugin.js
 msgid "Remove from folder"
@@ -33,3 +25,31 @@ msgstr "Den Ordner „%1“ und die darin enthaltenen löschen? Die Einträge bl
 #: bibliograph/plugins/folders/Plugin.js
 msgid "This folder does not exist any more"
 msgstr "Diesen Ordner gibt es nicht mehr"
+
+#: bibliograph/plugins/folders/Panel.js
+msgid "Folders"
+msgstr "Ordner"
+
+#: bibliograph/plugins/folders/Panel.js
+msgid "Number of items"
+msgstr "Anzahl der Einträge"
+
+#: bibliograph/plugins/folders/Panel.js
+msgid "Delete folder"
+msgstr "Ordner löschen"
+
+#: bibliograph/plugins/folders/Panel.js
+msgid "More actions"
+msgstr "Weitere Aktionen"
+
+#: bibliograph/plugins/folders/Panel.js
+msgid "Reload"
+msgstr "Neu laden"
+
+#: bibliograph/plugins/folders/Plugin.js
+msgid "New folder at the top"
+msgstr "Neuer Ordner auf oberster Ebene"
+
+#: bibliograph/plugins/folders/Plugin.js
+msgid "Rename folder"
+msgstr "Ordner umbenennen"

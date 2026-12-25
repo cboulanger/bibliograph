@@ -1,5 +1,5 @@
 /**
- * The client side: a page to search in other services and to add what was found to the open library.
+ * The client side: a window to search in other services and to add what was found to the open library.
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.sources.Plugin" })
 class Plugin extends bibliograph.Plugin {
@@ -11,21 +11,31 @@ class Plugin extends bibliograph.Plugin {
   // Interface
 
   /**
-   * @returns {Array<{id: string, widget: qx.ui.tabview.Page, order: number}>}
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.api.points.workspace)
-  pages() {
-    this.page = new qx.ui.tabview.Page(this.tr("Other services"));
-    this.page.setLayout(new qx.ui.layout.VBox(5));
-    this.page.add(this.#createSearch());
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.importMenu)
+  importActions() {
+    this.window = new qx.ui.window.Window(this.tr("Other services")).set({
+      layout: new qx.ui.layout.VBox(5),
+      width: 800,
+      height: 500,
+      showMinimize: false,
+      contentPadding: 0
+    });
+    this.window.addListenerOnce("appear", () => this.window.center());
+    this.context.onStop(() => this.window.destroy());
+    this.window.add(this.#createSearch());
     this.summary = new qx.ui.basic.Label(
       this.tr("Enter words from the title, names, a DOI or an ISBN.")
     ).set({ rich: true, padding: 5 });
-    this.page.add(this.summary);
-    this.page.addOwnedQxObject(this.summary, "summary");
-    this.page.add(this.#createTable(), { flex: 1 });
-    this.page.add(this.#createButtons());
-    return [{ id: "sources", widget: this.page, order: 20 }];
+    this.window.add(this.summary);
+    this.window.addOwnedQxObject(this.summary, "summary");
+    this.window.add(this.#createTable(), { flex: 1 });
+    this.window.add(this.#createButtons());
+    const open = this.context.command({ label: this.tr("From other services …"), execute: () => this.window.open() });
+    const button = new qx.ui.menu.Button(null, null, open);
+    button.addOwnedQxObject(this.window, "window");
+    return [{ id: "sources", widget: button }];
   }
 
   // State
@@ -160,9 +170,9 @@ class Plugin extends bibliograph.Plugin {
     row.add(this.sourceBox);
     row.add(this.field, { flex: 1 });
     row.add(button);
-    this.page.addOwnedQxObject(this.sourceBox, "source");
-    this.page.addOwnedQxObject(this.field, "text");
-    this.page.addOwnedQxObject(button, "search");
+    this.window.addOwnedQxObject(this.sourceBox, "source");
+    this.window.addOwnedQxObject(this.field, "text");
+    this.window.addOwnedQxObject(button, "search");
     return row;
   }
 
@@ -189,7 +199,7 @@ class Plugin extends bibliograph.Plugin {
       selection.iterateSelection(row => selected.push(items[row]));
       this.context.call(actions.select, selected.filter(Boolean));
     });
-    this.page.addOwnedQxObject(this.table, "table");
+    this.window.addOwnedQxObject(this.table, "table");
     return this.table;
   }
 
@@ -201,7 +211,7 @@ class Plugin extends bibliograph.Plugin {
     const add = (id, options) => {
       const button = new qx.ui.form.Button(null, null, this.context.command(options));
       row.add(button);
-      this.page.addOwnedQxObject(button, id);
+      this.window.addOwnedQxObject(button, id);
     };
     add("import", {
       label: this.tr("Add to the library"),

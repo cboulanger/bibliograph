@@ -485,6 +485,13 @@ class LibraryContent(ABC):
         """All folders, sorted by name."""
 
     @abstractmethod
+    def count_by_folder(self) -> dict[str, int]:
+        """How many items are in each folder, by the keys of the folders. Those below it and the trash do not count.
+
+        Folders without items are left out.
+        """
+
+    @abstractmethod
     def save_folders(self, changes: Sequence[FolderChange]) -> list[WriteResult[Folder]]:
         """Create and change folders."""
 

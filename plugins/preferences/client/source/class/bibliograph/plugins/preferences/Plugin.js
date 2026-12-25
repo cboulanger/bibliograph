@@ -19,10 +19,10 @@ class Plugin extends bibliograph.Plugin {
   /**
    * @returns {Array<{id: string, widget: qx.ui.core.Widget, order: number}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.api.points.toolbar)
+  @bibliograph.annotation.contributes(bibliograph.api.points.setup)
   buttons() {
     const open = this.context.command({ label: this.tr("Settings"), execute: () => this.window.open() });
-    const button = new qx.ui.toolbar.Button(null, null, open);
+    const button = new qx.ui.menu.Button(null, null, open);
     this.window = new qx.ui.window.Window(this.tr("Settings")).set({
       layout: new qx.ui.layout.Grow(),
       width: 500,

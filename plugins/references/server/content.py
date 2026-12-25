@@ -131,6 +131,10 @@ class Content(LibraryContent):
         with self._reading() as copy:
             return [stored.current for stored in copy.folders()]
 
+    def count_by_folder(self) -> dict[str, int]:
+        with self._reading() as copy:
+            return copy.count_by_folder()
+
     def entities(self, kind: EntityKind | None = None) -> list[Entity]:
         with self._reading() as copy:
             return copy.entities(kind)
