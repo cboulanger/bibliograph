@@ -31,7 +31,7 @@ from bibliograph.plugin_api import Plugin as BasePlugin
 from fastapi import Query
 from pydantic import BaseModel
 
-from .vocabularies import VOCABULARIES
+from .vocabularies import RELATED, VOCABULARIES
 
 FOUND = 20
 SHOWN_CREATORS = 3
@@ -112,6 +112,17 @@ class Plugin(BasePlugin):
                 incoming += _incoming(library, key, access, other)
             except BibliographError:
                 continue  # Another system does not answer. This must not hide the other relations
+        # Zotero notes at both ends that two items are related. That is one relation
+        mutual = {
+            (each.object if "/" in each.object else f"{library}/{each.object}")
+            for each in items[0].statements
+            if is_mutual(each)
+        }
+        incoming = [
+            each
+            for each in incoming
+            if not (is_mutual(each.statement) and f"{each.source.library}/{each.source.key}" in mutual)
+        ]
         iris = {entry.object for entry in entries if entry.kind is ObjectKind.IRI}
         iris |= {
             each.subject for each in [*items[0].statements, *(each.statement for each in incoming)] if each.subject
@@ -170,6 +181,12 @@ class Plugin(BasePlugin):
             for iri, entity in authorities.names(iris).items()
         }
         return names | {entity.pid: entity.name for entity in content.entities() if entity.pid in iris}
+
+
+def is_mutual(statement: Statement) -> bool:
+    """Whether a statement says the same at both ends, and nothing more."""
+    is_related = statement.predicate == RELATED and statement.kind is ObjectKind.ITEM
+    return is_related and not statement.subject and not statement.qualifiers
 
 
 def _incoming(library: str, key: str, access: LibraryAccess, content: LibraryContent) -> Iterable[Incoming]:

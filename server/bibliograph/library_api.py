@@ -922,11 +922,13 @@ class ItemAddresses(ABC):
 
 
 class RemoteItem(BaseModel):
-    """An item in another system. Identifiers of names and statements stay in Bibliograph."""
+    """An item in another system. Identifiers of names stay in Bibliograph, statements depend on `keeps_statements`."""
 
     key: str
     version: int
     content: ItemContent
+    has_statements: bool = True
+    """False: `content.statements` says nothing. In a change, those of the item stay as they are. In an answer, the other system cannot read them at the moment, and the store keeps those that it knows"""
     created: str = ""
     modified: str = ""
 
@@ -957,6 +959,8 @@ class RemoteResult(BaseModel):
     version: int = 0
     """The new version if the object was saved"""
     message: str = ""
+    changed_others: bool = False
+    """Whether other items have changed too, so that the store asks for them"""
 
 
 class RemoteLibrary(Files, ABC):
@@ -968,6 +972,8 @@ class RemoteLibrary(Files, ABC):
 
     batch_size = 50
     """How many objects the system accepts in one call"""
+    keeps_statements = False
+    """Whether the system stores the statements of items. Otherwise, only the copy in Bibliograph has them"""
 
     @abstractmethod
     def can_edit(self) -> bool:

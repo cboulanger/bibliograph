@@ -12,6 +12,7 @@ from bibliograph.access import Right
 from bibliograph.plugin_api import ItemAddresses
 from bibliograph.testing import RunningApp
 from fastapi.testclient import TestClient
+from zotero_replica import Replica
 from zotero_replica.testing import FakeLibrary, FakeZotero
 
 from conftest import StartApp
@@ -466,15 +467,6 @@ def test_what_zotero_cannot_do(direct: Setup) -> None:
     assert direct.save(type="book", creators=creators)["status"] == "invalid"
 
 
-@pytest.mark.parametrize("mode", ["direct", "copy"])
-def test_statements_are_not_possible_yet(request: pytest.FixtureRequest, mode: str) -> None:
-    setup: Setup = request.getfixturevalue(mode)
-    assert not setup.ann.get(ITEMS).json()["schema"]["statements"]
-    statement = {"predicate": "http://purl.org/dc/terms/subject", "kind": "iri", "object": "http://example.org/x"}
-    result = setup.save(type="book", statements=[statement])
-    assert (result["status"], result["message"]) == ("invalid", "Items in this library cannot have relations")
-
-
 def test_refused_and_missing_items(direct: Setup) -> None:
     refused = direct.save(type="book", fields={"title": "refuse this"})
     assert (refused["status"], refused["message"]) == ("refused", "Not this title")
@@ -498,3 +490,335 @@ def test_zotero_does_not_answer(direct: Setup) -> None:
     direct.zotero.failures = [500] * 3
     response = direct.ann.get(f"{ITEMS}/items")
     assert response.status_code == 502 and "reached" in response.json()["message"]
+
+
+# Relations: Zotero's own field for related items, and a note with all other statements
+
+MARK = "bibliograph:relations"
+RELATED = "http://purl.org/dc/elements/1.1/relation"
+CITES = "http://purl.org/spar/cito/citesAsEvidence"
+PAGES = "http://purl.org/ontology/bibo/pages"
+SAME = "http://www.w3.org/2002/07/owl#sameAs"
+OWN = "http://zotero.org/groups/7/items/"
+PAGE = {"predicate": PAGES, "kind": "text", "object": "4"}
+
+
+def to_item(key: str, predicate: str = CITES, **more: Any) -> Json:
+    return {"predicate": predicate, "kind": "item", "object": key, **more}
+
+
+def to_iri(iri: str, predicate: str = CITES) -> Json:
+    return {"predicate": predicate, "kind": "iri", "object": iri}
+
+
+def state(setup: Setup, key: str, *statements: Json, **more: Any) -> Json:
+    """Give an item statements, and return it."""
+    result = setup.save(key=key, version=setup.item(key)["version"], statements=list(statements), **more)
+    assert result["status"] == "saved", result
+    setup.sync()
+    item: Json = result["current"]
+    return item
+
+
+def stated(setup: Setup, key: str) -> list[tuple[str, str]]:
+    """Predicates and objects."""
+    return [(each["predicate"], each["object"]) for each in setup.item(key)["statements"]]
+
+
+def notes(setup: Setup, parent: str) -> list[Json]:
+    return [
+        item
+        for item in setup.library.objects["items"].values()
+        if item.get("parentItem") == parent and {"tag": MARK} in item["tags"] and not item.get("deleted")  # type: ignore[operator]
+    ]
+
+
+def two(setup: Setup) -> tuple[str, str]:
+    keys = setup.library.put("items", book("One")), setup.library.put("items", book("Two & <more>"))
+    setup.sync()
+    return keys
+
+
+def related(setup: Setup, key: str) -> Any:
+    return setup.library.objects["items"][key]["relations"]
+
+
+# Relations, in both modes
+
+
+def test_related_items(setup: Setup) -> None:
+    one, two_ = two(setup)
+    state(setup, one, to_item(two_, RELATED))
+    assert related(setup, one) == {"dc:relation": OWN + two_}
+    assert related(setup, two_) == {"dc:relation": OWN + one}, "As in Zotero"
+    assert (stated(setup, one), stated(setup, two_)) == ([(RELATED, two_)], [(RELATED, one)])
+    assert not notes(setup, one)
+
+    state(setup, two_)
+    assert (related(setup, one), related(setup, two_)) == ({}, {})
+    assert stated(setup, one) == []
+
+
+def test_related_items_that_are_saved_together(setup: Setup) -> None:
+    setup.sync()
+    changes = [
+        {"key": "AAAA2222", "type": "book", "statements": [to_item("BBBB2222", RELATED), to_item("BBBB2222")]},
+        {"key": "BBBB2222", "type": "book", "statements": [to_item("AAAA2222")]},
+    ]
+    results = setup.ann.post(f"{ITEMS}/items", json=changes).json()
+    assert [each["status"] for each in results] == ["saved", "saved"]
+    assert stated(setup, "BBBB2222") == [(RELATED, "AAAA2222"), (CITES, "AAAA2222")]
+    assert [each["current"]["version"] for each in results] == [setup.item(each["key"])["version"] for each in results]
+    setup.sync()
+    assert related(setup, "BBBB2222") == {"dc:relation": f"{OWN}AAAA2222"}
+    assert len(notes(setup, "AAAA2222")) == len(notes(setup, "BBBB2222")) == 1
+
+
+def test_other_statements_are_in_a_note(setup: Setup) -> None:
+    one, two_ = two(setup)
+    comment = {
+        "predicate": "http://purl.org/dc/terms/subject",
+        "kind": "text",
+        "object": "a < b\u2028c",
+        "language": "en",
+    }
+    item = state(setup, one, to_item(two_, qualifiers=[PAGE]), comment)
+    assert item["statements"][0]["qualifiers"][0]["object"] == "4"
+    assert setup.item(one)["statements"] == item["statements"]
+    assert setup.item(one)["version"] >= item["version"]
+    [note] = notes(setup, one)
+    text = note["note"]
+    assert f'<li>cites as evidence: <a href="{OWN}{two_}">Two &amp; &lt;more&gt;</a> (pages: 4)</li>' in text
+    assert f"\n&lt;{OWN}{one}&gt; &lt;{CITES}&gt; &lt;{OWN}{two_}&gt; .\n" in text
+    assert "&lt;urn:uuid:" in text
+    # It is not one of the notes that users have written
+    assert setup.ann.get(f"{ITEMS}/items/{one}/children").json() == []
+    assert setup.ann.get(f"{ITEMS}/items", params={"trashed": True}).json()["total"] == 0
+
+    # A change of something else leaves the note alone
+    version = note["version"]
+    result = setup.save(key=one, version=setup.item(one)["version"], fields={"title": "Changed"})
+    assert result["current"]["statements"] == item["statements"]
+    setup.sync()
+    assert notes(setup, one)[0]["version"] == version
+
+    state(setup, one)
+    assert (stated(setup, one), notes(setup, one)) == ([], [])
+    assert setup.ann.get(f"{ITEMS}/items", params={"trashed": True}).json()["total"] == 0
+
+
+def test_changes_in_zotero(setup: Setup) -> None:
+    one, two_ = two(setup)
+    state(setup, one, to_item(two_), to_iri("urn:x:1"))
+    [note] = notes(setup, one)
+    line = f"&lt;{OWN}{one}&gt; &lt;{CITES}&gt; &lt;urn:x:{{}}&gt; ."
+    text = note["note"].replace(line.format(1), f"{line.format(2)}\nWritten by hand")
+    # The editor of Zotero puts notes into an element, and users write around our part
+    text = f'<div data-schema-version="9"><ul><li>Mine</li></ul>\n{text}\n<p>Also mine</p></div>'
+    setup.library.change(note["key"], {"note": text})
+    setup.sync()
+    assert stated(setup, one) == [(CITES, two_), (CITES, "urn:x:2")]
+
+    state(setup, one, to_iri("urn:x:3"))
+    text = notes(setup, one)[0]["note"]
+    assert "<li>Mine</li>" in text and "<p>Also mine</p></div>" in text and "Written by hand" in text
+    assert text.count("<pre>") == 1 and text.count("<ul>") == 2 and "urn:x:2" not in text
+
+    before = setup.item(one)["version"]
+    setup.library.change(note["key"], {"deleted": True})
+    setup.sync()
+    assert stated(setup, one) == []
+    if setup.mode == "copy":
+        assert setup.item(one)["version"] > before
+    setup.library.change(note["key"], {"deleted": False})
+    setup.sync()
+    assert stated(setup, one) == [(CITES, "urn:x:3")]
+    setup.library.delete("items", note["key"])
+    setup.sync()
+    assert stated(setup, one) == []
+
+
+def test_a_damaged_note(setup: Setup) -> None:
+    one, two_ = two(setup)
+    state(setup, one, to_item(two_))
+    [note] = notes(setup, one)
+    setup.library.change(note["key"], {"note": "<p>Something else</p>"})
+    setup.sync()
+    if setup.mode == "copy":
+        assert stated(setup, one) == [(CITES, two_)], "The last ones that are known"
+    version = setup.item(one)["version"]
+    result = setup.save(key=one, version=version, statements=[to_iri("urn:x:1")])
+    assert result["status"] in ("invalid", "refused") and "has lost the lines" in result["message"]
+    assert setup.save(key=one, version=setup.item(one)["version"], fields={"title": "New"})["status"] == "saved"
+    setup.sync()
+    assert notes(setup, one)[0]["note"] == "<p>Something else</p>"
+
+
+def test_several_notes_and_merged_items(setup: Setup) -> None:
+    """Two people can create a note at the same time, and Zotero moves the notes when users merge two items."""
+    one, two_ = two(setup)
+    state(setup, one, to_iri("urn:x:1"))
+    state(setup, two_, to_iri("urn:x:1"), to_iri("urn:x:2"))
+    [moved] = notes(setup, two_)
+    setup.library.change(moved["key"], {"parentItem": one})
+    setup.library.change(one, {"relations": {"dc:replaces": OWN + two_}})
+    setup.library.delete("items", two_)
+    setup.sync()
+    item = setup.item(one)
+    assert sorted(each["object"] for each in item["statements"]) == ["urn:x:1", "urn:x:2"]
+    assert not any(each["subject"] for each in item["statements"])
+
+    state(setup, one, to_iri("urn:x:2"), to_iri("urn:x:3"))
+    assert sorted(stated(setup, one)) == [(CITES, "urn:x:2"), (CITES, "urn:x:3")]
+    assert related(setup, one) == {"dc:replaces": OWN + two_}
+
+
+def test_what_belongs_to_zotero(setup: Setup) -> None:
+    original = "http://zotero.org/users/5/items/ABCD2345"
+    elsewhere = "http://zotero.org/groups/9/items/ABCD2345"
+    relations = {"owl:sameAs": original, "dc:relation": [elsewhere], "mendeleyDB:documentUUID": "x"}
+    key = setup.library.put("items", book("One", relations=relations))
+    setup.sync()
+    [same] = setup.item(key)["statements"]
+    assert (same["predicate"], same["kind"], same["object"]) == (SAME, "iri", original)
+    result = setup.save(key=key, version=setup.item(key)["version"], statements=[])
+    assert result["status"] in ("invalid", "refused") and "copy of another one" in result["message"]
+    state(setup, key, same, to_iri("urn:x:1"))
+    assert related(setup, key) == relations
+
+
+def test_items_in_other_libraries(setup: Setup) -> None:
+    setup.app.core.libraries.add("own", "Own")
+    setup.app.core.libraries.add("copies", "Copies", "zotero")
+    response = setup.admin.put(
+        "/api/v1/plugins/access_admin/library-settings/copies/zotero",
+        json={"address": "groups/9", "api_key": KEY, "mode": "direct"},
+    )
+    assert response.status_code == 204, response.text
+    one, _ = two(setup)
+    state(setup, one, to_item("own/K1"), to_item("copies/ABCD2345"), to_item("copies/ABCD2345", RELATED))
+    assert [each for _, each in stated(setup, one)] == ["own/K1", "copies/ABCD2345", "copies/ABCD2345"]
+    text = notes(setup, one)[0]["note"]
+    assert "urn:x-bibliograph:own:K1" in text and "http://zotero.org/groups/9/items/ABCD2345" in text
+
+
+def test_limits(setup: Setup) -> None:
+    one, two_ = two(setup)
+    note = setup.library.put("items", {"itemType": "note", "note": "Text", "parentItem": one})
+    setup.sync()
+    state(setup, note, to_item(two_, RELATED))
+    assert related(setup, two_) == {"dc:relation": OWN + note}
+    version = setup.item(note)["version"]
+    result = setup.save(key=note, version=version, statements=[to_iri("urn:x:1")])
+    assert result["status"] in ("invalid", "refused") and "notes and attachments" in result["message"]
+
+    long = [{"predicate": CITES, "kind": "text", "object": f"{number} {'x' * 900}"} for number in range(300)]
+    result = setup.save(key=one, version=setup.item(one)["version"], statements=long)
+    assert result["status"] in ("invalid", "refused") and "more relations" in result["message"]
+    result = setup.save(key=one, version=setup.item(one)["version"], statements=[to_item(one)])
+    assert result["status"] == "invalid", "An item cannot be related to itself"
+
+
+def test_trash_and_deletion_with_relations(setup: Setup) -> None:
+    one, two_ = two(setup)
+    state(setup, one, to_item(two_))
+    row = next(each for each in setup.ann.get(f"{ITEMS}/items").json()["items"] if each["key"] == one)
+    # The table may know another version than the editor
+    result = setup.save(key=one, version=row["version"], trashed=True)
+    assert result["status"] == "saved"
+    setup.sync()
+    [result] = setup.ann.post(f"{ITEMS}/deleted-items", json={one: setup.item(one)["version"]}).json()
+    assert result["status"] == "saved", result
+    setup.sync()
+    assert list(setup.library.objects["items"]) == [two_]
+
+
+def test_strange_notes_are_read_quickly(setup: Setup) -> None:
+    one, _ = two(setup)
+    for text in ("<pre></pre>" * 10_000, "<ul>" * 25_000 + "</ul><pre>x</pre>", "<pre>" + "x\n" * 60_000 + "</pre>"):
+        setup.library.put("items", {"itemType": "note", "note": text, "parentItem": one, "tags": [{"tag": MARK}]})
+    setup.sync()
+    started = time.monotonic()
+    state(setup, one, to_iri("urn:x:1"))
+    assert stated(setup, one) == [(CITES, "urn:x:1")]
+    assert time.monotonic() - started < 20
+
+
+# Relations in libraries with a copy
+
+
+def test_changes_of_both_sides_are_combined(copy: Setup) -> None:
+    one, two_ = two(copy)
+    item = state(copy, one, to_iri("urn:x:1"), to_iri("urn:x:2"), to_item(two_, qualifiers=[PAGE]))
+    qualified = item["statements"][2]
+    [note] = notes(copy, one)
+    copy.zotero.failures = [500] * 100
+    changed = {**qualified, "qualifiers": [PAGE, {**PAGE, "object": "5"}]}
+    result = copy.save(
+        key=one, version=copy.item(one)["version"], statements=[to_iri("urn:x:2"), changed, to_iri("urn:x:3")]
+    )
+    assert result["status"] == "saved"
+    lines = note["note"].splitlines()
+    gone = [line for line in lines if "urn:x:2" not in line or line.startswith("<ul>")]
+    copy.library.change(note["key"], {"note": "\n".join(gone)})
+    copy.zotero.failures = []
+    copy.sync()
+    copy.sync()
+    assert copy.status()["conflicts"] == 0
+    assert sorted(each for _, each in stated(copy, one)) == sorted([two_, "urn:x:3"])
+    [now] = [each for each in copy.item(one)["statements"] if each["object"] == two_]
+    assert [each["object"] for each in now["qualifiers"]] == ["4", "5"]
+    assert "Two &amp; &lt;more&gt;</a>" in notes(copy, one)[0]["note"], "The title stays"
+
+    # Nothing is said about a statement that somebody has removed
+    copy.zotero.failures = [500] * 100
+    more = {**now, "qualifiers": [*now["qualifiers"], {**PAGE, "object": "6"}]}
+    assert copy.save(key=one, version=copy.item(one)["version"], statements=[more])["status"] == "saved"
+    [note] = notes(copy, one)
+    kept = [line for line in note["note"].splitlines() if qualified["id"] not in line and two_ not in line]
+    copy.library.change(note["key"], {"note": "\n".join([*kept, "</pre>" if "</pre>" not in kept[-1] else ""])})
+    copy.zotero.failures = []
+    copy.sync()
+    copy.sync()
+    assert stated(copy, one) == []
+
+
+def test_relations_from_before_are_read(copy: Setup) -> None:
+    """The store has the items of a library already when an update lets it read relations."""
+    one, two_ = two(copy)
+    copy.library.change(one, {"relations": {"dc:relation": OWN + two_}})
+    copy.sync()
+    with copy.app.core.libraries.open("books").write() as connection:
+        connection.execute("DELETE FROM references_statements")
+    assert stated(copy, one) == []
+    [path] = (copy.app.core.settings.data_dir / "plugins" / "zotero" / "libraries").glob("*.db")
+    Replica(path).set_meta("bibliograph_content", "")
+    copy.configure(minutes=16)
+    copy.sync()
+    assert stated(copy, one) == [(RELATED, two_)]
+
+
+# Relations in libraries without a copy
+
+
+def test_somebody_else_changes_the_note(direct: Setup) -> None:
+    one, _ = two(direct)
+    state(direct, one, to_iri("urn:x:1"))
+    seen = direct.item(one)
+    [note] = notes(direct, one)
+    direct.library.change(note["key"], {"note": note["note"].replace("urn:x:1", "urn:x:2")})
+    result = direct.save(key=one, version=seen["version"], statements=[to_iri("urn:x:3")])
+    assert result["status"] == "conflict"
+    assert [each["object"] for each in result["current"]["statements"]] == ["urn:x:2"]
+
+
+def test_many_items_need_few_requests(direct: Setup) -> None:
+    keys = [direct.library.put("items", book(f"Book {number}")) for number in range(20)]
+    state(direct, keys[0], to_iri("urn:x:1"))
+    direct.zotero.requests.clear()
+    changes = [{"key": key, "version": direct.item(key)["version"], "tags": ["x"]} for key in keys]
+    direct.zotero.requests.clear()
+    results = direct.ann.post(f"{ITEMS}/items", json=changes).json()
+    assert {each["status"] for each in results} == {"saved"}
+    assert len(results[0]["current"]["statements"]) == 1
+    assert len(direct.zotero.requests) < 12

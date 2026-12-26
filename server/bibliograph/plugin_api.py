@@ -135,6 +135,14 @@ from bibliograph.runtime.annotations import (
 from bibliograph.runtime.manifest import PLUGIN_API_VERSION
 from bibliograph.runtime.plugin import Plugin, PluginContext
 from bibliograph.secret_store import SecretScope, SecretService
+from bibliograph.statements import (
+    ReadStatements,
+    arrange_statements,
+    parse_line,
+    problem_of_statements,
+    read_ntriples,
+    write_ntriples,
+)
 from bibliograph.web import Answer, WebService
 
 CurrentUser = Annotated[User, Depends(current_user)]
@@ -218,6 +226,7 @@ __all__ = [
     "ProjectLibrary",
     "Qualifier",
     "QueryLanguage",
+    "ReadStatements",
     "RemoteChanges",
     "RemoteFolder",
     "RemoteItem",
@@ -248,6 +257,7 @@ __all__ = [
     "Words",
     "WriteResult",
     "Years",
+    "arrange_statements",
     "delete",
     "doi_of",
     "geonames_pid",
@@ -263,13 +273,17 @@ __all__ = [
     "on",
     "on_start",
     "orcid_pid",
+    "parse_line",
     "patch",
     "post",
+    "problem_of_statements",
     "provides",
     "put",
+    "read_ntriples",
     "ror_pid",
     "sort_text",
     "split_name",
     "sql",
     "wikidata_pid",
+    "write_ntriples",
 ]

@@ -11,6 +11,9 @@ DCTERMS = "http://purl.org/dc/terms/"
 CITO = "http://purl.org/spar/cito/"
 SCHEMA = "http://schema.org/"
 BIBO = "http://purl.org/ontology/bibo/"
+OWL = "http://www.w3.org/2002/07/owl#"
+RELATED = f"{DC}relation"
+"""The predicate of Zotero's related items"""
 RDFS = "http://www.w3.org/2000/01/rdf-schema#"
 
 _Labels = tuple[str, str, str, str]
@@ -147,7 +150,6 @@ VOCABULARIES = (
         prefix="dc",
         namespace=DC,
         label="Dublin Core",
-        # The predicate of Zotero's related items
         terms=_terms(DC, {"relation": ("is related to", "ist verwandt mit", "is related to", "ist verwandt mit")}),
     ),
     Vocabulary(
@@ -164,6 +166,17 @@ VOCABULARIES = (
             *_terms(SCHEMA, _SCHEMA),
             *_qualifiers(SCHEMA, {"startDate": ("from", "von"), "endDate": ("until", "bis")}, is_date=True),
         ],
+    ),
+    Vocabulary(
+        prefix="owl",
+        namespace=OWL,
+        label="OWL",
+        # Zotero writes it when somebody copies an item into another library
+        terms=_terms(
+            OWL,
+            {"sameAs": ("is the same as", "ist dasselbe wie", "is the same as", "ist dasselbe wie")},
+            ObjectKind.IRI,
+        ),
     ),
     Vocabulary(prefix="cito", namespace=CITO, label="CiTO", terms=_terms(CITO, _CITO)),
     # Places in the object of the relation, as in the citations of citation styles
