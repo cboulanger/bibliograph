@@ -105,6 +105,11 @@ class FakeZotero:
         self.requests: list[tuple[str, str]] = []
         """Methods and paths of all requests"""
         self.can_write = True
+        """Whether the key allows changes"""
+        self.public = False
+        """Whether everybody can read without a key"""
+        self.group: Data = {"name": "Group", "owner": 1, "libraryEditing": "members", "fileEditing": "members"}
+        """Properties of all groups. The key belongs to the user 1"""
         self.before: Callable[[str, str], None] = lambda method, path: None
         """Called before each request, for example to change something at a certain moment"""
         self.failures: list[int] = []
@@ -208,9 +213,8 @@ class _Handler(BaseHTTPRequestHandler):
             raise _Problem(404, "Not found")
         rest = path[2:]
         if not rest:
-            group: Data = {"name": "Group", "owner": 1, "libraryEditing": "members", "fileEditing": "members"}
-            return self._json({"id": path[1], "data": group})
-        if not key:
+            return self._json({"id": path[1], "data": zotero.group})
+        if not key and not (zotero.public and self.command == "GET"):
             raise _Problem(403, "Forbidden")
         if self.command != "GET" and not zotero.can_write:
             raise _Problem(403, "Write access denied")

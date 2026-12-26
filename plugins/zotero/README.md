@@ -15,6 +15,17 @@ Connects libraries with [Zotero](https://www.zotero.org), so that you can work w
 | With a copy | Fast, searchable in all ways, works without a connection to Zotero | The first synchronization can take a while |
 | Without a copy | Nothing is stored in Bibliograph | Every step waits for Zotero, only simple searches, no identifiers of names |
 
+## If a library is read-only
+
+"Save and check" in the settings of the library says whether it can be changed, and otherwise why. Users see "read-only" below the table, and the reason when they click on it. Without a copy, refresh the library after you have changed something in Zotero.
+
+| Reason | What to do |
+| --- | --- |
+| The key does not allow changes | Give the key write access in Zotero. The rights to groups are separate from those to the user's own library |
+| The group does not let the owner of the key change it | In the settings of the group in Zotero, let all members edit the library, or make the owner of the key an administrator |
+| The library belongs to another user than the key | Use a key of this user, or correct the number in the address |
+| Nothing is said about Zotero | The limit is in Bibliograph: the user needs the role of an editor or manager in the [project](../access_admin/README.md), and "Read-only" must be off for the library there |
+
 ## Synchronization
 
 A library with a copy is synchronized when somebody opens or changes it, and every 15 minutes, which can be changed. The state is shown below the table. "Synchronization with Zotero", in the menu with the name of the library, shows problems and starts it by hand.

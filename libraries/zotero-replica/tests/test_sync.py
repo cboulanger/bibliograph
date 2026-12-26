@@ -10,6 +10,7 @@ from zotero_replica import (
     Data,
     Kind,
     LibraryId,
+    Limit,
     ObjectChanged,
     Progress,
     Remote,
@@ -356,6 +357,29 @@ def test_only_reading(app: App, zotero: FakeZotero) -> None:
     Synchronizer(app.replica, app.remote, can_write=access.can_write).run()
     assert app.titles() == {"Theirs", "Mine"}
     assert app.replica.pending().objects == 1
+
+
+def test_why_a_library_is_read_only() -> None:
+    with FakeZotero("groups/7", "users/1", "users/2") as zotero:
+
+        def limit(path: str, key: str = zotero.key) -> Limit | None:
+            access = Remote(LibraryId.parse(path), key, endpoint=zotero.endpoint).access()
+            assert access.can_write == (access.limit is None)
+            return access.limit
+
+        assert limit("groups/7") is limit("users/1") is None
+        zotero.public = True
+        assert limit("groups/7", "") is Limit.NO_KEY
+        zotero.public = False
+        assert limit("users/2") is Limit.OTHER_USER
+        zotero.group = {**zotero.group, "owner": 5, "members": [1]}
+        assert limit("groups/7") is None
+        zotero.group = {**zotero.group, "libraryEditing": "admins"}
+        assert limit("groups/7") is Limit.ROLE
+        zotero.group = {**zotero.group, "admins": [1]}
+        assert limit("groups/7") is None
+        zotero.can_write = False
+        assert limit("groups/7") is limit("users/1") is Limit.KEY
 
 
 def test_wrong_key_and_problems_of_the_server(app: App, zotero: FakeZotero) -> None:

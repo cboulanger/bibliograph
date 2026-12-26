@@ -12,6 +12,9 @@ const LIBRARY = "application/toolbar/library";
 /** @type {import("node:child_process").ChildProcess} */
 let zotero;
 
+/** @type {import("node:readline").Interface} what it prints */
+let output;
+
 /** Address of the simulated web API */
 let endpoint = "";
 
@@ -19,11 +22,12 @@ let endpoint = "";
 let admin;
 
 test.beforeAll(async ({ playwright, baseURL }) => {
-  zotero = spawn("uv", ["run", "python", "plugins/zotero/tests/e2e/zotero.py", KEY, "groups/7", "groups/8"], {
+  zotero = spawn("uv", ["run", "python", "plugins/zotero/tests/e2e/zotero.py", KEY, "groups/7", "groups/8", "groups/9"], {
     stdio: ["pipe", "pipe", "inherit"]
   });
-  [endpoint] = await Promise.race([
-    new Promise(resolve => createInterface({ input: zotero.stdout }).once("line", line => resolve([line]))),
+  output = createInterface({ input: zotero.stdout });
+  endpoint = await Promise.race([
+    new Promise(resolve => output.once("line", resolve)),
     new Promise((_, reject) => zotero.once("exit", () => reject(new Error("The simulated Zotero does not run"))))
   ]);
   admin = await playwright.request.newContext({ baseURL });
@@ -44,6 +48,18 @@ async function expectSuccess(request) {
   const response = await request;
   expect(response.ok(), await response.text()).toBe(true);
   return response;
+}
+
+/**
+ * Changes what the key allows
+ *
+ * @param {"read-only"|"writable"} right
+ * @returns {Promise<void>}
+ */
+async function setRight(right) {
+  const done = new Promise(resolve => output.once("line", resolve));
+  zotero.stdin.write(`${right}\n`);
+  await done;
 }
 
 /**
@@ -179,4 +195,36 @@ test("a library that is used directly in Zotero", async ({ page }) => {
   // There is nothing to synchronize, so the name of the library has no menu
   await widget(page, LIBRARY).click();
   await expect(widget(page, `${LIBRARY}/zotero`)).toBeHidden();
+});
+
+test("a library that is open while its settings change", async ({ page }) => {
+  await writeToZotero("groups/9", [{ key: "CCCC2222", itemType: "book", title: "Read-only at first" }]);
+  await expectSuccess(admin.post("/api/v1/plugins/access_admin/libraries", { data: { id: "late", name: "Late", kind: "zotero" } }));
+  await share("late");
+  const configure = () => {
+    const settings = { address: "groups/9", api_key: KEY, mode: "direct" };
+    return expectSuccess(admin.put("/api/v1/plugins/access_admin/library-settings/late/zotero", { data: settings }));
+  };
+  await login(page, "ann");
+  await page.evaluate(async () => {
+    const manager = window.qx.core.Init.getApplication().getManager();
+    await manager.call(window.bibliograph.api.actions.openLibrary, "late");
+  });
+
+  // Until now, the library could not be opened at all
+  await setRight("read-only");
+  try {
+    await configure();
+    await row(page, "Read-only at first").click();
+    await expect(widget(page, STATUS)).toHaveText("Zotero: read-only");
+    await expect(widget(page, TITLE)).toBeDisabled();
+    await widget(page, STATUS).click();
+    await expect(widget(page, "application/dialog/message")).toContainText("the key for Zotero does not allow changes");
+    await widget(page, "application/dialog/ok").click();
+  } finally {
+    await setRight("writable");
+  }
+  await configure();
+  await expect(widget(page, TITLE)).toBeEnabled();
+  await expect(widget(page, STATUS)).toHaveText("");
 });

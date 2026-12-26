@@ -17,6 +17,7 @@ from zotero_replica import (
     Fetch,
     Files,
     KeyAccess,
+    Limit,
     Phase,
     Progress,
     Remote,
@@ -53,6 +54,8 @@ class Status(BaseModel):
 
     mode: Mode
     can_edit: bool = False
+    limit: Limit | None = None
+    """Why nothing can be changed, if this is known"""
     phase: Phase | None = None
     """What the synchronization is doing. Null: nothing"""
     done: int = 0
@@ -150,6 +153,22 @@ class Connection:
         if self.replica:
             self.replica.set_meta(_META_ACCESS, "1" if access.can_write else "")
         return access
+
+    def recheck(self) -> bool:
+        """Ask Zotero again if nothing could be written, and return whether this has changed.
+
+        Whoever finds a library read-only corrects the key or the group in Zotero, and should not have to wait.
+        """
+        known = self._access
+        if known is None or known[1].can_write or time.monotonic() - known[0] < AFTER_SYNC:
+            return False
+        self.forget_access()
+        return self.access().limit != known[1].limit
+
+    @property
+    def limit(self) -> Limit | None:
+        """Why nothing can be written, as far as it is known."""
+        return self._access[1].limit if self._access else None
 
     def forget_access(self) -> None:
         """Ask Zotero the next time, because it has refused something."""
@@ -322,12 +341,16 @@ class Service:
         connection = self.connection(library_id)
         config = connection.config
         if connection.replica is None:
-            return Status(mode=config.mode)
+            try:
+                return Status(mode=config.mode, can_edit=connection.can_edit, limit=connection.limit)
+            except ReplicaError as error:
+                return Status(mode=config.mode, error=str(error))
         pending = connection.replica.pending()
         progress = connection.phase
         return Status(
             mode=config.mode,
             can_edit=connection.can_edit,
+            limit=connection.limit,
             phase=progress.phase if progress else None,
             done=progress.done if progress else 0,
             total=progress.total if progress else 0,
@@ -397,6 +420,7 @@ class Service:
 
         delay: float | None = connection.config.minutes * 60 or None
         try:
+            connection.recheck()
             access = connection.access()
             if not access.can_read:
                 raise AccessDenied("The key for Zotero does not allow reading this library")

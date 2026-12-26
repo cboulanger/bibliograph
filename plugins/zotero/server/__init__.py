@@ -31,7 +31,7 @@ from bibliograph.plugin_api import (
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
 from pydantic import BaseModel, JsonValue
-from zotero_replica import Data, Kind, LibraryId, Side
+from zotero_replica import Data, Kind, LibraryId, Limit, Side
 
 from .convert import to_content, zotero_schema
 from .direct import DirectLibrary, DirectState
@@ -102,6 +102,7 @@ class Provider(LibraryProvider):
                 self._schema(identifiers=False),
                 self._parse,
                 self._context.emit,
+                self._service.report,
             )
         return SyncedLibrary(library.id, self._service, connection, self.schema, in_background=user is None)
 
@@ -266,7 +267,7 @@ class Plugin(BasePlugin):
         parts.append(
             "It can be read and changed."
             if access.can_write
-            else "It can only be read: the key does not allow changes."
+            else f"It can only be read: {_LIMITS[access.limit or Limit.KEY]}"
         )
         if not access.can_read_notes:
             parts.append("The key does not show notes.")
@@ -274,6 +275,13 @@ class Plugin(BasePlugin):
             parts.append("The storage for files works.")
         return " ".join(parts)
 
+
+_LIMITS = {
+    Limit.NO_KEY: "there is no key.",
+    Limit.OTHER_USER: "it belongs to another user than the key.",
+    Limit.KEY: "the key does not allow changes. Zotero sets the rights to each group separately from those to your own library.",
+    Limit.ROLE: "the settings of the group in Zotero do not let the owner of the key change it.",
+}
 
 _PLACES = frozenset(
     {"files", "storage", "path", "webdav_url", "webdav_shared", "s3_endpoint", "s3_bucket", "s3_prefix"}

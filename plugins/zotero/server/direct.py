@@ -37,7 +37,7 @@ from bibliograph.plugin_api import (
     new_key,
 )
 from bibliograph.plugin_api import NotFound as NoSuchObject
-from zotero_replica import Data, Json, Kind, Remote, has_file, now, opened_file, patch, safe_name
+from zotero_replica import AccessDenied, Data, Json, Kind, Remote, has_file, now, opened_file, patch, safe_name
 from zotero_replica import LibraryChanged as VersionChanged
 from zotero_replica import NotFound as NotInZotero
 from zotero_replica import attachment as new_attachment
@@ -87,6 +87,7 @@ class DirectLibrary(LibraryContent):
         schema: Schema,
         parse: Callable[[str, Schema], Search | None],
         emit: Callable[[LibraryChanged], None],
+        report: Callable[[str], None],
     ):
         """
         Args:
@@ -96,6 +97,7 @@ class DirectLibrary(LibraryContent):
             schema: Types and fields
             parse: Translates what users enter to search for something
             emit: Announces changes
+            report: Tells the clients that the rights to a library have changed
         """
         self._library_id = library_id
         self._connection = connection
@@ -103,6 +105,7 @@ class DirectLibrary(LibraryContent):
         self._schema = schema
         self._parse = parse
         self._emit = emit
+        self._report = report
 
     @property
     def schema(self) -> Schema:
@@ -350,6 +353,9 @@ class DirectLibrary(LibraryContent):
         )
 
     def refresh(self) -> None:
+        with translated():
+            if self._connection.recheck():
+                self._report(self._library_id)
         with self._remote() as remote:
             version = remote.query(Kind.ITEM, {"limit": 1}).version
         before, self._state.version = self._state.version, version
@@ -492,7 +498,11 @@ class DirectLibrary(LibraryContent):
     @contextmanager
     def _remote(self) -> Iterator[Remote]:
         with translated(), self._connection.remote() as remote:
-            yield remote
+            try:
+                yield remote
+            except AccessDenied:
+                self._connection.forget_access()
+                raise
 
     @staticmethod
     def _fetch(remote: Remote, kind: Kind, keys: Sequence[str]) -> dict[str, Data]:
