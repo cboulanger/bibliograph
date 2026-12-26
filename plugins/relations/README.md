@@ -40,5 +40,5 @@ For all other kinds of relations and details, choose "Other …" and enter the a
 - If the other item is deleted, the relation stays until you remove it.
 - Whoever cannot open the library of the other item sees only that there is a relation.
 - If you copy several items to another library, the relations between them then connect the copies.
-- In libraries of [Zotero](../zotero/README.md), other users of the library see the relations there too, see [Relations](../zotero/README.md#relations). "Is related to" is the same as "Related" in Zotero.
+- In libraries of [Zotero](../zotero/README.md), other users of the library see the relations there too. "Is related to" is the same as "Related" in Zotero.
 - The authority files come from the plugin [Authorities](../authorities/README.md). Without it, enter addresses instead.
