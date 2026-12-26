@@ -38,13 +38,14 @@ class Draft {
   }
 
   /**
-   * Accepts a state that was loaded, unless it is older than the one that is known.
+   * Accepts a state that was loaded, unless it is older than the one that is known. With the same version, the names of
+   * linked entries can still be others, because renaming an entry does not change the items.
    *
    * @param {Item} item
-   * @returns {boolean} whether it is new
+   * @returns {boolean} whether it was accepted
    */
   update(item) {
-    if (item.version <= this.#item.version) {
+    if (item.version < this.#item.version) {
       return false;
     }
     this.#item = item;

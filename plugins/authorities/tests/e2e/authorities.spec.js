@@ -25,6 +25,7 @@ for (const library of ["books", "remote"]) {
     await widget(page, "application/dialog/input").fill("Our Josiah");
     await widget(page, "application/dialog/ok").click();
     await expect(row(page, "Our Josiah")).toBeVisible();
+    await expect(widget(page, `${EDITOR}/main/creators/link-0`)).toContainText("Our Josiah");
 
     // A click on the name opens the entry, and keeps the link
     await page.context().route("https://orcid.org/**", route => route.fulfill({ body: "entry" }));
@@ -50,6 +51,15 @@ test("link a journal", async ({ page }) => {
   await widget(page, `${CHOOSER}/list`).getByText("Journal of Findings").dblclick();
   await expect(widget(page, `${EDITOR}/main/field-publicationTitle`)).toHaveValue("Journal of Findings");
   await expect(widget(page, `${EDITOR}/main/link-field-publicationTitle`)).toContainText("Journal of Findings");
+
+  // Another name for this library only. The printed name stays
+  await widget(page, `${EDITOR}/main/choose-field-publicationTitle`).click();
+  await widget(page, `${CHOOSER}/rename`).click();
+  await widget(page, "application/dialog/input").fill("Our Findings");
+  await widget(page, "application/dialog/ok").click();
+  await expect(widget(page, `${EDITOR}/main/link-field-publicationTitle`)).toContainText("Our Findings");
+  await expect(widget(page, `${EDITOR}/main/field-publicationTitle`)).toHaveValue("Journal of Findings");
+
   // An ISSN has no page that could be opened
   await widget(page, `${EDITOR}/main/unlink-field-publicationTitle`).click();
   await expect(widget(page, `${EDITOR}/main/link-field-publicationTitle`)).toBeHidden();

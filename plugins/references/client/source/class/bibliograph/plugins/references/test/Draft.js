@@ -65,6 +65,12 @@ class DraftTest extends qx.dev.unit.TestCase {
     this.assertEquals(1, this.questions.length);
   }
 
+  "test another name for an identifier, which does not change the version"() {
+    const named = { ...this.stored, names: { publisher: "New name" } };
+    this.assertTrue(this.draft.update(named));
+    this.assertIdentical(named, this.draft.item);
+  }
+
   async "test the same change by both is no conflict"() {
     this.elsewhere({ title: "Same" });
     await this.draft.change({ "field:title": { from: "Old", to: "Same" } });
