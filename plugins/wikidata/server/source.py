@@ -48,6 +48,7 @@ ISSN = "P236"
 ROR = "P6782"
 GEONAMES = "P1566"
 COORDINATES = "P625"
+POPULATION = "P1082"
 PUBLISHER_NUMBER = "P3035"
 """The part of an ISBN that stands for the publisher"""
 ORGANIZATION = (ROR, "P1454", "P159", "P2427", "P749", "P1128")
@@ -178,14 +179,16 @@ class Wikidata(AuthoritySource):
         return wikidata_pid(text)
 
     def search(self, words: Sequence[str], kind: EntityKind, limit: int) -> list[AuthorityRecord]:
-        """Search in the names and descriptions of all languages."""
+        """Search in the names of all languages, also in the other names of an item."""
         if kind is EntityKind.PERSON:
             # All words have to occur, but Wikidata seldom has initials
             words = [word for word in words if len(word) > 1 or not word.isascii()] or words
+        # Without `inlabel`, names in English come first, and `München` finds everything in the city before the city
+        conditions = [_CONDITIONS[kind], *(f"inlabel:{word}" for word in words)]
         parameters: dict[str, str | int] = {
             "action": "query",
             "list": "search",
-            "srsearch": f"{_CONDITIONS[kind]} {' '.join(words)}",
+            "srsearch": " ".join(conditions),
             "srlimit": min(limit, MAX_ITEMS),
             "srprop": "",
             "srinfo": "",
@@ -275,6 +278,9 @@ def _kind(item: _Item) -> EntityKind:
         return EntityKind.JOURNAL
     if PUBLISHER_NUMBER in item.claims or any(each in classes for each in PUBLISHERS):
         return EntityKind.PUBLISHER
+    # Some cities have a legal form
+    if POPULATION in item.claims:
+        return EntityKind.PLACE
     if not any(each in item.claims for each in ORGANIZATION) and (
         GEONAMES in item.claims or COORDINATES in item.claims
     ):

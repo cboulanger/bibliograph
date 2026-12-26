@@ -68,7 +68,7 @@ ENTITIES: Json = {
     "Q6": {
         "labels": texts(en="Munich", de="München"),
         "descriptions": texts(en="capital of Bavaria", de="Hauptstadt Bayerns"),
-        "claims": {"P625": PLACE, "P1566": [statement("2867714")]},
+        "claims": {"P625": PLACE, "P1566": [statement("2867714")], "P1454": [UNKNOWN], "P1082": [UNKNOWN]},
     },
     "Q7": {
         "labels": texts(en="Brown University"),
@@ -168,7 +168,12 @@ def test_search_for_persons(ann: TestClient, service: Service) -> None:
     ]
     assert (found[0]["pid"], found[0]["kind"]) == (f"{ENTITY}Q1", "person")
     # Neither initials nor characters with a meaning are sent
-    assert service.requests[0]["srsearch"] == "haswbstatement:P31=Q5 goethe haswbstatement p31 q6 or von"
+    assert service.requests[0]["srsearch"] == " ".join(
+        [
+            "haswbstatement:P31=Q5",
+            *(f"inlabel:{word}" for word in ("goethe", "haswbstatement", "p31", "q6", "or", "von")),
+        ]
+    )
     assert len(service.requests) == 3
 
 
