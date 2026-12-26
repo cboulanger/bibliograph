@@ -53,12 +53,12 @@ class Details extends qx.ui.container.Composite {
   /**
    * Adds a paragraph.
    *
-   * @param {string} text plain text. Nothing is added if it is empty
+   * @param {string} text plain text. Addresses in it become links. Nothing is added if it is empty
    * @param {number} [column] 1 to place it below the fields
    */
   addText(text, column = 0) {
     if (String(text)) {
-      const label = new qx.ui.basic.Label(qx.bom.String.escape(String(text))).set({ rich: true, wrap: true, selectable: true });
+      const label = new qx.ui.basic.Label(Details.#toHtml(String(text))).set({ rich: true, wrap: true, selectable: true });
       this.add(label, { row: this.#row++, column, colSpan: 2 - column });
     }
   }
@@ -104,6 +104,26 @@ class Details extends qx.ui.container.Composite {
    */
   addWide(id, widget) {
     this.add(this.#name(id, widget), { row: this.#row++, column: 0, colSpan: 2 });
+  }
+
+  /**
+   * @param {string} text plain text
+   * @returns {string} HTML in which addresses that start with `https://` are links, which open in a new tab
+   */
+  static #toHtml(text) {
+    const { escape } = qx.bom.String;
+    return text
+      .split(" ")
+      .map(word => {
+        if (!word.startsWith("https://")) {
+          return escape(word);
+        }
+        // The end of a sentence does not belong to the address
+        const end = [...word].findLastIndex(letter => !".,;:!?)".includes(letter)) + 1;
+        const address = escape(word.slice(0, end));
+        return `<a href="${address}" target="_blank" rel="noopener noreferrer">${address}</a>${escape(word.slice(end))}`;
+      })
+      .join(" ");
   }
 
   /**

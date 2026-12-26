@@ -88,6 +88,7 @@ LibrarySettings(self.context.plugin_id, self.context.library_settings, FIELDS, k
 
 - A `SettingField` has one of the kinds `text`, `long`, `number`, `boolean`, `choice` and `secret`. A choice needs `options`. With `only_if={"storage": ["s3"]}`, the field appears only for this choice.
 - Values of the kind `secret` go encrypted into the secret store, and the client learns only whether there is one. They exist only for libraries; keys for the whole installation belong into `context.secrets`.
+- Addresses in `help` that start with `https://` become links that open in a new tab.
 - `validate` receives the present values and the changes, and can refuse them. `changed` is called afterwards.
 - Settings and secrets are deleted with the library. If a plugin has other data of it, handle the event `LibraryDeleted`.
 
