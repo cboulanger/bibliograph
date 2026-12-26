@@ -13,7 +13,7 @@ from .errors import (
 from .files import Fetch, Files, OpenedFile, attachment, opened_file
 from .model import FILE_LINK_MODES, Data, Json, Kind, LibraryId, differences, has_file, is_key, new_key, now, patch
 from .remote import ENDPOINT, KeyAccess, Limit, Page, Remote, Written, md5_of
-from .replica import Changes, Conflict, FileRecord, FileState, Pending, Replica, Side, Stored, Writer
+from .replica import Changes, Conflict, FileRecord, FileState, Pending, Replica, Rules, Side, Stored, Writer
 from .storage import FileInfo, LocalStorage, S3Storage, Storage, WebDavStorage, safe_name
 from .sync import Phase, Progress, Synchronizer
 
@@ -48,6 +48,7 @@ __all__ = [
     "Remote",
     "Replica",
     "ReplicaError",
+    "Rules",
     "S3Storage",
     "Side",
     "Storage",

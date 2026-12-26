@@ -316,7 +316,8 @@ ex:Teacher a owl:Class ."""
 def test_further_vocabularies(app: RunningApp, ann: TestClient) -> None:
     assert configure(app, vocabularies=ONTOLOGY).status_code < 300
     offered = {each["prefix"]: each for each in ann.get("/api/v1/plugins/relations/vocabularies").json()}
-    assert "owl" not in offered and offered["foaf"]["terms"] == []
+    assert offered["foaf"]["terms"] == []
+    assert not any("#Object" in each["iri"] for each in offered["owl"]["terms"]), "Only what the ontology describes"
     teaches, taught, motto = offered["ex"]["terms"]
     assert teaches["labels"] == {"en": "teaches", "de": "lehrt"} and teaches["inverse"]["en"] == "is taught by"
     assert taught["inverse"]["de"] == "lehrt"

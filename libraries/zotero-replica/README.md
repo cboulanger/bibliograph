@@ -56,6 +56,9 @@ for the libraries of users, not for those of groups.
 A conflict (`Replica.conflicts()`) stops only the upload of this item and of the notes and files below it, until `Replica.resolve()` says which version
 to keep.
 
+An application that stores something of its own in notes passes `Rules` to `Replica`: which notes count as a part of their
+item, so that `changes()` lists the item too, and how two versions of such a note are combined.
+
 An upload states the version that it is based on, for the library and for each object, so nothing in Zotero is overwritten
 unseen. If somebody writes at the same time, the synchronization starts again from the new state.
 

@@ -1,6 +1,6 @@
 # Relations and knowledge graph in Bibliograph 4
 
-Spec of 2026-12-26. Christian approved it and the four recommendations at the end. Steps 1 and 2 are built, see [what was built](#what-was-built).
+Spec of 2026-12-26. Christian approved it and the four recommendations at the end. Steps 1, 2, 3 and 5 are built, see [what was built](#what-was-built).
 
 ## Recommendation
 
@@ -261,7 +261,7 @@ Each step is useful without the next one. Step 5 needs only steps 1 and 2, so it
 
 ## Limits of this check
 
-The terms of Dublin Core, CiTO and schema.org were compared with the published ontologies when step 2 was built, those of BIBO when step 3 was built. FOAF, the types of DCMI and the relator code `pup` (place of publication) of the Library of Congress were not looked up. Before step 5, a group made for tests must show that Zotero’s note editor and server leave the block in the note unchanged, and where the size limit is.
+The terms of Dublin Core, CiTO and schema.org were compared with the published ontologies when step 2 was built, those of BIBO when step 3 was built. FOAF, the types of DCMI and the relator code `pup` (place of publication) of the Library of Congress were not looked up. Still open after step 5: a group made for tests must show that Zotero’s note editor and server leave the block in the note unchanged, and where the size limit is.
 
 ## What was built
 
@@ -311,4 +311,22 @@ The plugin `graph`: export, addresses, relations as text, and further vocabulari
 - **Relations of other items** cannot be entered as text in this item, but those of anything else with an address can.
 - **Further vocabularies** are Turtle in a setting: a whole ontology or only a line with a prefix. A setting has at most 100,000 letters, and nothing is fetched from the web.
 
-Functions that write and read N-Triples come with step 5, which needs them first.
+### Step 5: Zotero
+
+Christian chose it before step 4. It is built and tested against `FakeZotero` only. **It has not been tried with the real Zotero**, see [limits of this check](#limits-of-this-check).
+
+- **N-Triples** are written and read by `bibliograph.statements` in the core, with pyoxigraph. A statement with qualifiers has a line for the triple, one with `rdf:reifies` and one for each qualifier.
+- **The note is recognized by its tag** `bibliograph:relations`. The web API can search for it, so that a list of many items without a copy needs one request more and not one for each item. Without the tag it is a normal note.
+- **Only our part of the note is written again:** the list for people and the block below it. What users add before and after it stays, and so do lines in the block that we do not understand.
+- **A damaged note** has the tag, but no block. With a copy, the last known statements stay. Changes of the relations are refused with an explanation, all other changes of the item work. Zotero's users are not told in any other way.
+- **An item without statements** has no note: it goes to Zotero's trash, where it can be restored, and is not shown in the trash of Bibliograph.
+- **Several notes** can exist if two people create one at the same time, or if items are merged in Zotero. All are read, each keeps its statements, and new ones go to the first.
+- **Copied and merged items:** the lines in a note keep the address of the old item. Zotero notes this address at the new item (`owl:sameAs`, `dc:replaces`), so such lines count as statements about the new one.
+- **`dc:replaces` is not shown,** unlike in the plan above. It names items that do not exist any more, and nobody can do anything with it. `owl:sameAs` is shown and cannot be removed.
+- **Items of our own libraries** have the address `urn:x-bibliograph:<library>:<key>` in a note. The base address of the plugin `graph` was not used, because it can be missing, and then copying an item to Zotero would fail. Only the same installation understands the address.
+- **The copy in `zotero_replica`** got general rules (`Rules`) for notes that belong to an application: the item counts as changed together with its note, and both versions of a note are combined line by line. Such a note never becomes a conflict, unless somebody deletes it for good while it is changed here.
+- **Without a copy,** the version of an item is the highest one of the item and its note. Lists know only that of the item, which is enough for everything but a change of the relations.
+- **Without a copy, a change consists of several requests.** If the note is refused after the item was saved, the user sees a conflict and can repeat the change. If the other item of "is related to" is changed all the time, only one end has the relation.
+- **"Linked from" leaves out** "is related to" if this item says the same, because Zotero writes it at both ends.
+- **Limit:** a note has at most 200,000 letters.
+- **After the update,** libraries with a copy read all items once more from the copy, so that relations from before appear. Nothing is fetched from Zotero for it.

@@ -28,7 +28,6 @@ from bibliograph.plugin_api import (
     LibraryChanged,
     LibraryContent,
     NotFound,
-    ObjectKind,
     RemoteChanges,
     RemoteFolder,
     RemoteItem,
@@ -36,14 +35,14 @@ from bibliograph.plugin_api import (
     RemoteResult,
     Schema,
     Search,
-    Statement,
     Status,
     WriteResult,
+    arrange_statements,
     new_key,
+    problem_of_statements,
 )
 
 from .copy import Copy, Stored
-from .statements import arranged
 
 BATCH_SIZE = 500
 LISTED_ITEMS = 100
@@ -216,7 +215,7 @@ class Content(LibraryContent):
         if change.folders is not None:
             content.folders = sorted(set(change.folders))
         if change.statements is not None:
-            content.statements = arranged(change.statements, before.statements if before else [])
+            content.statements = arrange_statements(change.statements, before.statements if before else [])
         if change.trashed is not None:
             content.trashed = change.trashed
 
@@ -260,7 +259,9 @@ class Content(LibraryContent):
             if not creator.family and not creator.given:
                 return "A name is empty"
         if content.statements:
-            message = self._problem_of_statements(key, content.statements)
+            if not self._schema.statements:
+                return "Items in this library cannot have relations"
+            message = problem_of_statements(content.statements, self._library_id, key)
             if message:
                 return message
         if content.parent is not None and (content.parent == key or content.parent not in parents):
@@ -269,30 +270,25 @@ class Content(LibraryContent):
             return "There is no such folder"
         return None
 
-    def _problem_of_statements(self, key: str, statements: Sequence[Statement]) -> str | None:
-        if not self._schema.statements:
-            return "Items in this library cannot have relations"
-        ids = [statement.id for statement in statements if statement.id]
-        if len(set(ids)) < len(ids):
-            return "Two relations have the same ID"
-        itself = (key, f"{self._library_id}/{key}")
-        if any(not each.subject and each.kind is ObjectKind.ITEM and each.object in itself for each in statements):
-            return "An item cannot be related to itself"
-        return None
-
     def _send_items(self, remote: RemoteLibrary, writes: Sequence[_Write[Item]]) -> dict[str, RemoteResult]:
         def outside(item: Item) -> ItemContent:
             content = _content(item)
             content.pids = {}
-            content.statements = []
+            if not remote.keeps_statements:
+                content.statements = []
             for creator in content.creators:
                 creator.pids = []
             return content
 
         changed = [
-            RemoteItem(key=write.key, version=write.remote_version, content=outside(write.new))
+            RemoteItem(
+                key=write.key,
+                version=write.remote_version,
+                content=outside(write.new),
+                has_statements=not write.old or write.old.current.statements != write.new.statements,
+            )
             for write in writes
-            # The other system does not know identifiers and statements, so it need not hear about them
+            # The other system does not know identifiers, and often no statements, so it need not hear about them
             if write.new and not (write.old and outside(write.old.current) == outside(write.new))
         ]
         deleted = {write.key: write.remote_version for write in writes if write.new is None}
@@ -418,8 +414,7 @@ class Content(LibraryContent):
                 version = copy.version()
         self._announce(version, items, folders)
 
-    @staticmethod
-    def _apply(copy: Copy, changes: RemoteChanges) -> tuple[list[str], list[str]]:
+    def _apply(self, copy: Copy, changes: RemoteChanges) -> tuple[list[str], list[str]]:
         """Store what has changed in the other system, and return the keys of the items and folders."""
         old_items = copy.items([*[item.key for item in changes.items], *changes.deleted_items])
         old_folders = _read_folders(copy, [])
@@ -447,7 +442,8 @@ class Content(LibraryContent):
         known_folders = _read_folders(copy, []).keys() - set(gone_folders)
         for item in items:
             old = old_items.get(item.key)
-            content = _with_own_parts(item.content, old.current) if old else item.content
+            knows = bool(self._remote and self._remote.keeps_statements and item.has_statements)
+            content = _with_own_parts(item.content, old.current, statements=not knows) if old else item.content
             content = content.model_copy(update={"folders": sorted(known_folders & set(content.folders))})
             created = item.created or (old.current.created if old else _now())
             copy.put_item(item.key, content, version, item.version, created, item.modified or _now())
@@ -478,7 +474,7 @@ class Content(LibraryContent):
                 touched += store(copy, write, version, answer.version if answer else write.remote_version)
             if is_item:
                 self._add_names(copy, copy.pids_of(touched))
-        if failed:
+        if failed or any(answer.changed_others for answer in answers.values()):
             self.refresh()
         with self._reading() as copy:
             current = read(copy, [write.key for write in writes])
@@ -620,8 +616,11 @@ def _stripped(creator: Creator) -> Creator:
     return creator.model_copy(update={"family": creator.family.strip(), "given": given})
 
 
-def _with_own_parts(content: ItemContent, old: Item) -> ItemContent:
-    """The content from another system with what only Bibliograph knows: the statements, and the identifiers of those names that are printed as before."""
+def _with_own_parts(content: ItemContent, old: Item, *, statements: bool) -> ItemContent:
+    """The content from another system with what only Bibliograph knows.
+
+    These are the identifiers of those names that are printed as before, and with `statements` also the statements.
+    """
     pids = {name: own for name, own in old.pids.items() if content.fields.get(name) == old.fields.get(name)}
     known: dict[tuple[str, str, str | None], list[list[str]]] = {}
     for creator in old.creators:
@@ -630,7 +629,8 @@ def _with_own_parts(content: ItemContent, old: Item) -> ItemContent:
     for new in content.creators:
         same = known.get((new.role, new.family, new.given))
         creators.append(new.model_copy(update={"pids": same.pop(0) if same else []}))
-    return content.model_copy(update={"pids": pids, "creators": creators, "statements": old.statements})
+    own: dict[str, object] = {"statements": old.statements} if statements else {}
+    return content.model_copy(update={"pids": pids, "creators": creators, **own})
 
 
 def _by_key(keys: Sequence[str], results: Sequence[RemoteResult]) -> dict[str, RemoteResult]:

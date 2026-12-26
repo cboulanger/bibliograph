@@ -32,6 +32,22 @@ A library with a copy is synchronized when somebody opens or changes it, and eve
 
 If the same field was changed here and in Zotero, an editor decides which version to keep. Everything else goes on.
 
+## Relations
+
+The [relations](../relations/README.md) of an item are stored in Zotero, so that everybody who uses the library has them.
+
+| Relation | In Zotero |
+| --- | --- |
+| "Is related to", with an item of the same library and without details | "Related", at both items |
+| Everything else | A note below the item with the title "Relations (Bibliograph)" and the tag `bibliograph:relations` |
+
+- The note has a list to read, and below it the lines that Bibliograph reads. Please leave these lines and the tag as they are. You can write something before and after them.
+- Bibliograph does not show this note among the notes of the item. When the last relation is removed, the note goes to Zotero's trash.
+- If the lines are missing, the relations cannot be changed until you restore the note in Zotero or delete it there.
+- Zotero notes itself that an item is a copy of one in another library ("is the same as"). This cannot be removed in Bibliograph.
+- Notes and attachments can only be related to other items of the library, because they cannot have notes.
+- Without a copy, "Linked from" stays empty.
+
 ## Files
 
 Attached files of a library with a copy are stored in a directory on the server, with WebDAV or in S3. You choose whether all files are copied, each when somebody opens it, or none.

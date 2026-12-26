@@ -15,6 +15,7 @@ from zotero_replica import (
     Progress,
     Remote,
     Replica,
+    Rules,
     Side,
     Stored,
     Synchronizer,
@@ -32,9 +33,9 @@ def zotero() -> Iterator[FakeZotero]:
 class App:
     """A replica with access to the server, like one installation of Zotero."""
 
-    def __init__(self, zotero: FakeZotero, path: Path):
+    def __init__(self, zotero: FakeZotero, path: Path, rules: Rules | None = None):
         self.zotero = zotero
-        self.replica = Replica(path)
+        self.replica = Replica(path, rules)
         self.remote = Remote(LibraryId("user", 1), zotero.key, endpoint=zotero.endpoint)
         self.reports: list[Progress] = []
         self.cancelled = False
@@ -488,3 +489,45 @@ def test_names_of_libraries(text: str, path: str) -> None:
 def test_wrong_names_of_libraries(text: str) -> None:
     with pytest.raises(ValueError):
         LibraryId.parse(text)
+
+
+def test_notes_that_belong_to_the_application(zotero: FakeZotero, tmp_path: Path) -> None:
+    def is_part(data: Data) -> bool:
+        return data.get("itemType") == "note" and str(data.get("note")).startswith("part")
+
+    def combine(name: str, base: Data, local: Data, remote: Data) -> str | None:
+        return f"{remote['note']}+{local['note']}" if name == "note" and is_part(local) else None
+
+    app = App(zotero, tmp_path / "rules.db", Rules(is_part, combine))
+    library = zotero.library
+    item = library.put("items", book("Title"))
+    keys = {
+        text: library.put("items", {"itemType": "note", "note": text, "parentItem": item, "tags": []})
+        for text in ("part", "other")
+    }
+    app.sync()
+    assert [each.key for each in app.replica.children_of([item, "ABCD2345"], "part")[item]] == [keys["part"]]
+
+    before = app.item(item).sequence
+    library.change(keys["other"], {"note": "changed"})
+    app.sync()
+    assert app.item(item).sequence == before
+    app.change(keys["part"], {"note": "part here"})
+    assert app.item(item).sequence > before, "The item counts as changed too"
+    assert app.item(item).synced, "But there is nothing to upload"
+
+    library.change(keys["part"], {"note": "part there"})
+    app.change(keys["other"], {"note": "here"})
+    library.change(keys["other"], {"note": "there"})
+    app.sync()
+    assert library.objects["items"][keys["part"]]["note"] == "part there+part here"
+    assert [conflict.key for conflict in app.replica.conflicts()] == [keys["other"]]
+
+    before = app.item(item).sequence
+    library.delete("items", keys["part"])
+    app.sync()
+    assert app.item(item).sequence > before
+    before = app.item(item).sequence
+    with app.replica.writing() as writer:
+        writer.touch(Kind.ITEM)
+    assert app.item(item).sequence > before

@@ -6,14 +6,14 @@ It can be read and changed without a connection. `Synchronizer` exchanges the ch
 import json
 import sqlite3
 import threading
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 
 from .errors import NotFound, ObjectChanged
-from .model import Data, Json, Kind, differences, is_key, merge, new_key, now, parent_of
+from .model import Combine, Data, Json, Kind, differences, is_key, merge, new_key, now, parent_of
 
 _SCHEMA_VERSION = 1
 
@@ -146,15 +146,26 @@ class Pending:
     """Why Zotero has refused something, without repetitions"""
 
 
+@dataclass(frozen=True)
+class Rules:
+    """How an application uses objects for something of its own, for example notes that belong to the data of an item."""
+
+    is_part: Callable[[Data], bool] = lambda data: False
+    """Whether an item is a part of the one above it, which then counts as changed together with it"""
+    combine: Combine = lambda name, base, local, remote: None
+
+
 class Replica:
     """The copy of one library. Can be used by several threads."""
 
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, rules: Rules | None = None):
         """
         Args:
             path: The SQLite file. It is created if it does not exist
+            rules: What the application does with some objects. Use the same whenever something is written
         """
         self._path = path
+        self._rules = rules or Rules()
         self._lock = threading.RLock()
         self.syncing = threading.Lock()
         """Held by the `Synchronizer`, so that there is only one at a time"""
@@ -176,7 +187,7 @@ class Replica:
     def get_many(self, kind: Kind, keys: Iterable[str]) -> dict[str, Stored]:
         """Objects by their keys. Those that do not exist are missing."""
         with self._connection() as connection:
-            return Writer(connection).get_many(kind, keys)
+            return Writer(connection, self._rules).get_many(kind, keys)
 
     def all(self, kind: Kind) -> list[Stored]:
         """All objects of a kind."""
@@ -190,6 +201,11 @@ class Replica:
             rows = connection.execute("SELECT * FROM objects WHERE kind = ? AND parent = ?", (kind, key)).fetchall()
         return [_stored(row) for row in rows]
 
+    def children_of(self, keys: Iterable[str], containing: str = "") -> dict[str, list[Stored]]:
+        """See `Writer.children_of`."""
+        with self._connection() as connection:
+            return Writer(connection, self._rules).children_of(keys, containing)
+
     def changes(self, since: int) -> Changes:
         """What has changed after a sequence number, or everything after 0.
 
@@ -197,7 +213,7 @@ class Replica:
         """
         with self._connection() as connection:
             connection.execute("BEGIN")
-            writer = Writer(connection)
+            writer = Writer(connection, self._rules)
             rows = connection.execute(
                 "SELECT * FROM objects WHERE sequence > ? AND (parent IS NULL OR EXISTS (SELECT 1 FROM objects above WHERE above.kind = objects.kind AND above.key = objects.parent)) ORDER BY sequence, key",
                 (since,),
@@ -254,7 +270,7 @@ class Replica:
     def meta(self, name: str, default: str = "") -> str:
         """Something that the application has stored with the replica."""
         with self._connection() as connection:
-            return Writer(connection).meta(name, default)
+            return Writer(connection, self._rules).meta(name, default)
 
     def files(self) -> dict[str, FileRecord]:
         """What is known about files, by the keys of the attachments."""
@@ -275,7 +291,7 @@ class Replica:
         with self._lock, self._connection() as connection:
             connection.execute("BEGIN IMMEDIATE")
             try:
-                yield Writer(connection)
+                yield Writer(connection, self._rules)
             except BaseException:
                 connection.execute("ROLLBACK")
                 raise
@@ -323,8 +339,9 @@ class Replica:
 class Writer:
     """Changes a replica within a transaction, see `Replica.writing`."""
 
-    def __init__(self, connection: sqlite3.Connection):
+    def __init__(self, connection: sqlite3.Connection, rules: Rules):
         self._connection = connection
+        self._rules = rules
         self._sequence: int | None = None
 
     # Versions
@@ -366,6 +383,26 @@ class Writer:
     def get(self, kind: Kind, key: str) -> Stored | None:
         """See `Replica.get`."""
         return self.get_many(kind, [key]).get(key)
+
+    def children_of(self, keys: Iterable[str], containing: str = "") -> dict[str, list[Stored]]:
+        """The notes and attachments of items, by the keys of the items. Items without any are missing.
+
+        Args:
+            keys: The items
+            containing: Only those with this text somewhere, which must need no escaping in JSON
+        """
+        rows = self._connection.execute(
+            "SELECT * FROM objects WHERE kind = 'item' AND parent IN (SELECT value FROM json_each(?)) AND instr(data, ?) ORDER BY key",
+            (json.dumps(list(keys)), containing),
+        )
+        found: dict[str, list[Stored]] = {}
+        for row in rows:
+            found.setdefault(row["parent"], []).append(_stored(row))
+        return found
+
+    def touch(self, kind: Kind) -> None:
+        """Let all objects of a kind count as changed, for example because the application reads more of them now."""
+        self._touch(kind, "key <> ?", "")
 
     def put(self, kind: Kind, data: Mapping[str, Json], expected: int | None = None) -> Stored:
         """Create or replace an object. It is uploaded with the next synchronization.
@@ -460,7 +497,7 @@ class Writer:
                 self._touch_members(self._tree(kind, [key]))
 
     def _combine(self, old: Stored, version: int, remote: Data) -> None:
-        merged = merge(old.base or {}, old.data, remote)
+        merged = merge(old.base or {}, old.data, remote, self._rules.combine)
         # Folders are not worth a question
         if merged.conflicts and old.kind is Kind.ITEM:
             self._connection.execute(
@@ -609,6 +646,9 @@ class Writer:
         synced: bool,
         sequence: int | None = None,
     ) -> None:
+        if sequence is None and data.get("itemType") in ("note", "attachment"):
+            old = self.get(kind, key)
+            self._touch_whole(kind, [each for each in (data, old.data if old else None) if each])
         self._connection.execute(
             "INSERT OR REPLACE INTO objects (kind, key, version, sequence, synced, parent, data, base) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (
@@ -625,6 +665,7 @@ class Writer:
 
     def _delete(self, kind: Kind, keys: Sequence[str], *, pending: bool) -> list[str]:
         gone = self._tree(kind, keys)
+        self._touch_whole(kind, [each.data for each in self.get_many(kind, gone).values()])
         self._connection.executemany(
             "INSERT OR REPLACE INTO deleted SELECT kind, key, version, ?, ? AND version FROM objects WHERE kind = ? AND key = ?",
             [(self._next(), pending, kind, key) for key in gone],
@@ -673,6 +714,13 @@ class Writer:
         """Items count as changed if their collection, or one above it, was put into the trash or taken out of it."""
         for item in self._members(collections):
             self._touch(Kind.ITEM, "key = ?", item.key)
+
+    def _touch_whole(self, kind: Kind, parts: Iterable[Mapping[str, Json]]) -> None:
+        """An item counts as changed together with its parts, see `Rules.is_part`."""
+        if kind is Kind.ITEM:
+            for above in {parent_of(kind, data) for data in parts if self._rules.is_part(dict(data))}:
+                if above:
+                    self._touch(kind, "key = ?", above)
 
     def _touch(self, kind: Kind, condition: str, value: str) -> None:
         found = self._connection.execute(f"SELECT 1 FROM objects WHERE kind = ? AND {condition}", (kind, value))

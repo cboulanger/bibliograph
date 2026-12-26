@@ -6,6 +6,8 @@ import { choose, EDITOR, LIST, login, openLibrary, PASSWORD, row, widget } from 
 const KEY = "key-for-e2e-tests";
 const TITLE = `${EDITOR}/main/field-title`;
 const STATUS = `${LIST}/toolbar/status/zotero`;
+const RELATIONS = `${EDITOR}/relations`;
+const RELATION = "application/workspace/references/relation";
 const ADMIN = "application/toolbar/admin";
 const LIBRARY = "application/toolbar/library";
 
@@ -179,7 +181,10 @@ test("a library with a copy, from its settings to a conflict", async ({ page, br
 });
 
 test("a library that is used directly in Zotero", async ({ page }) => {
-  await writeToZotero("groups/8", [{ key: "BBBB2222", itemType: "book", title: "Only in Zotero" }]);
+  await writeToZotero("groups/8", [
+    { key: "BBBB2222", itemType: "book", title: "Only in Zotero" },
+    { key: "CCCC2222", itemType: "book", title: "Cited in Zotero" }
+  ]);
   await expectSuccess(admin.post("/api/v1/plugins/access_admin/libraries", { data: { id: "direct", name: "Direct", kind: "zotero" } }));
   const settings = { address: "groups/8", api_key: KEY, mode: "direct" };
   await expectSuccess(admin.put("/api/v1/plugins/access_admin/library-settings/direct/zotero", { data: settings }));
@@ -192,6 +197,25 @@ test("a library that is used directly in Zotero", async ({ page }) => {
   await widget(page, TITLE).press("Tab");
   await expect.poll(async () => (await readFromZotero("groups/8/items/BBBB2222")).title).toBe("Changed directly");
   await expect(row(page, "Changed directly")).toBeVisible();
+
+  // Relations are stored in a note of the item, which is not among its notes
+  await widget(page, `${EDITOR}/toolbar/relations`).click();
+  await widget(page, `${RELATIONS}/add`).click();
+  await page.evaluate(name => {
+    const box = window.qx.core.Id.getQxObject(name);
+    box.setSelection([box.getChildren().find(item => item.getModel() === "http://purl.org/spar/cito/citesAsEvidence")]);
+  }, `${RELATION}/predicate`);
+  await widget(page, `${RELATION}/search`).fill("cited");
+  await widget(page, `${RELATION}/find`).click();
+  await widget(page, `${RELATION}/found`).getByText("Cited in Zotero").click();
+  await widget(page, `${RELATION}/save`).click();
+  await expect(widget(page, `${RELATIONS}/relation-0/target`)).toContainText("Cited in Zotero");
+  const children = await admin.get(`${endpoint}/groups/8/items/BBBB2222/children`, { headers: { "Zotero-API-Key": KEY } });
+  const [note] = await children.json();
+  expect(note.data.note).toContain('cites as evidence: <a href="http://zotero.org/groups/8/items/CCCC2222">Cited in Zotero</a>');
+  await widget(page, `${EDITOR}/toolbar/about`).click();
+  await expect(widget(page, `${EDITOR}/about/notes/note-0`)).toHaveCount(0);
+
   // There is nothing to synchronize, so the name of the library has no menu
   await widget(page, LIBRARY).click();
   await expect(widget(page, `${LIBRARY}/zotero`)).toBeHidden();

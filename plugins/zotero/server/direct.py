@@ -25,6 +25,7 @@ from bibliograph.plugin_api import (
     ItemRow,
     LibraryChanged,
     LibraryContent,
+    ObjectKind,
     Schema,
     Search,
     ShownCreator,
@@ -34,7 +35,9 @@ from bibliograph.plugin_api import (
     Words,
     WriteResult,
     Years,
+    arrange_statements,
     new_key,
+    problem_of_statements,
 )
 from bibliograph.plugin_api import NotFound as NoSuchObject
 from zotero_replica import AccessDenied, Data, Json, Kind, Remote, has_file, now, opened_file, patch, safe_name
@@ -42,12 +45,15 @@ from zotero_replica import LibraryChanged as VersionChanged
 from zotero_replica import NotFound as NotInZotero
 from zotero_replica import attachment as new_attachment
 
-from .convert import from_content, is_shown, shown_folders, to_content
+from .convert import from_content, is_shown, shown_folders, title_of, to_content
 from .errors import translated
+from .relations import MARK, Plan, Translator, is_relations_note
 from .service import Connection
 
 BATCH_SIZE = 50
 PAGE_SIZE = 100
+FEW_ITEMS = 3
+"""Up to this number, items are asked one by one for their notes with statements"""
 ATTEMPTS = 3
 SHOWN_CREATORS = 3
 FOLDERS_LIFETIME = 5.0
@@ -85,6 +91,7 @@ class DirectLibrary(LibraryContent):
         connection: Connection,
         state: DirectState,
         schema: Schema,
+        translator: Translator,
         parse: Callable[[str, Schema], Search | None],
         emit: Callable[[LibraryChanged], None],
         report: Callable[[str], None],
@@ -95,6 +102,7 @@ class DirectLibrary(LibraryContent):
             connection: The connection of the library
             state: The same for all objects of this library
             schema: Types and fields
+            translator: Translates statements
             parse: Translates what users enter to search for something
             emit: Announces changes
             report: Tells the clients that the rights to a library have changed
@@ -103,6 +111,7 @@ class DirectLibrary(LibraryContent):
         self._connection = connection
         self._state = state
         self._schema = schema
+        self._translator = translator
         self._parse = parse
         self._emit = emit
         self._report = report
@@ -147,7 +156,8 @@ class DirectLibrary(LibraryContent):
     def get(self, keys: Sequence[str]) -> list[Item]:
         with self._remote() as remote:
             found = self._fetch(remote, Kind.ITEM, keys)
-        return [self._item(found[key]) for key in keys if key in found and is_shown(found[key])]
+            notes = self._notes(remote, list(found))
+        return [self._item(found[key], notes.get(key, ())) for key in keys if key in found and is_shown(found[key])]
 
     def children(self, keys: Sequence[str]) -> list[Item]:
         found: list[Data] = []
@@ -175,15 +185,130 @@ class DirectLibrary(LibraryContent):
         with self._remote() as remote:
             shown = shown_folders(self._all_folders(remote))
             for batch in batched(changes, BATCH_SIZE, strict=False):
-                present = self._fetch(remote, Kind.ITEM, [change.key for change in batch if change.key])
-
-                def build(change: ItemChange, old: Data | None) -> Data:
-                    content = self._changed(change, old)
-                    return from_content(old, content, self._schema, shown)
-
-                results += self._write(remote, Kind.ITEM, batch, present, build, self._item)
+                results += self._save_batch(remote, batch, shown)
         self._announce(items=[each.key for each in results if each.status is Status.SAVED], folders=False)
         return results
+
+    def _save_batch(self, remote: Remote, batch: Sequence[ItemChange], shown: set[str]) -> list[WriteResult[Item]]:
+        present = self._fetch(remote, Kind.ITEM, [change.key for change in batch if change.key])
+        notes = self._notes(remote, list(present))
+        changes = [change if change.key else change.model_copy(update={"key": new_key()}) for change in batch]
+        titles = self._titles(remote, changes)
+        plans: dict[str, Plan] = {}
+
+        def build(change: ItemChange, old: Data | None) -> Data:
+            key = str(change.key)
+            data = {**from_content(old, self._changed(change, old), self._schema, shown), "key": key}
+            if change.statements is not None:
+                own = notes.get(key, [])
+                before = self._translator.read(old, own).statements if old else []
+                statements = arrange_statements(change.statements, before)
+                if problem := problem_of_statements(statements, self._library_id, key):
+                    raise InvalidRequest(problem)
+                plan = self._translator.plan(data, own, statements, titles)
+                if plan.relations is not None:
+                    data["relations"] = plan.relations
+                if plan.notes or plan.added or plan.removed:
+                    plans[key] = plan
+            return data
+
+        def is_current(change: ItemChange, old: Data) -> bool:
+            # Lists do not know the notes. Whoever changes the statements must have seen them
+            seen = [_version(old, notes.get(str(old["key"]), ()))]
+            return change.version in (seen if change.statements is not None else [*seen, old["version"]])
+
+        def show(data: Data) -> Item:
+            return self._item(data, notes.get(str(data["key"]), ()))
+
+        results = self._write(remote, Kind.ITEM, changes, present, build, show, is_current)
+        saved = [result.key for result in results if result.status is Status.SAVED]
+        plans = {key: plan for key, plan in plans.items() if key in saved}
+        if not plans:
+            return results
+        failed = self._write_notes(remote, plans)
+        self._relate_back(remote, plans)
+        # The notes and the relations of others have changed the versions
+        present = self._fetch(remote, Kind.ITEM, saved)
+        notes = self._notes(remote, saved)
+        for result in results:
+            if result.key in present:
+                result.current = show(present[result.key])
+            if result.key in failed:
+                result.status, result.message = failed[result.key]
+        return results
+
+    def _write_notes(self, remote: Remote, plans: Mapping[str, Plan]) -> dict[str, tuple[Status, str]]:
+        """Write the notes with statements, and return what went wrong by the keys of the items."""
+        failed: dict[str, tuple[Status, str]] = {}
+        for batch in batched(
+            [(key, note) for key, plan in plans.items() for note in plan.notes], BATCH_SIZE, strict=False
+        ):
+            # Only the text and the trash can have changed. A new note has no version yet
+            objects: list[Data] = [
+                {
+                    name: value
+                    for name, value in note.items()
+                    if "version" not in note or name in ("key", "version", "itemType", "note", "deleted")
+                }
+                for _, note in batch
+            ]
+            for number, (code, message) in remote.write(Kind.ITEM, objects).failed.items():
+                changed = code in (404, 412)
+                failed[batch[number][0]] = (
+                    Status.CONFLICT if changed else Status.REFUSED,
+                    _CHANGED if changed else message,
+                )
+        return failed
+
+    def _relate_back(self, remote: Remote, plans: Mapping[str, Plan]) -> None:
+        """Let the other items know about relations, as Zotero does. If somebody changes them all the time, one end is missing."""
+        waiting = {
+            (other, key): other in plan.added for key, plan in plans.items() for other in plan.added | plan.removed
+        }
+        for _ in range(ATTEMPTS):
+            keys = list(dict.fromkeys(other for other, _ in waiting))
+            found = self._fetch(remote, Kind.ITEM, keys)
+            changed = []
+            for other, old in found.items():
+                new = old
+                for (each, key), is_related in waiting.items():
+                    if each == other:
+                        new = self._translator.related_back(new, key, is_related=is_related)
+                if new != old:
+                    changed.append({"key": other, "version": old["version"], "relations": new["relations"]})
+            again: set[Json] = set()
+            for batch in batched(changed, BATCH_SIZE, strict=False):
+                failed = remote.write(Kind.ITEM, batch).failed
+                again |= {batch[number]["key"] for number, (code, _) in failed.items() if code == 412}
+            waiting = {pair: is_related for pair, is_related in waiting.items() if pair[0] in again}
+            if not waiting:
+                return
+
+    def _notes(self, remote: Remote, keys: Sequence[str]) -> dict[str, list[Data]]:
+        """The notes with the statements of items, by the keys of the items."""
+        found: list[Data] = []
+        if len(keys) <= FEW_ITEMS:
+            for key in keys:
+                try:
+                    page = remote.query_all(Kind.ITEM, {}, f"items/{_safe(key)}/children")
+                except NotInZotero:
+                    continue
+                found += [_data(each) for each in page.objects]
+        else:
+            # All of them are less than the children of many items
+            found = [_data(each) for each in remote.query_all(Kind.ITEM, {"tag": MARK}).objects]
+        notes: dict[str, list[Data]] = {}
+        for note in found:
+            if is_relations_note(note) and not note.get("deleted"):
+                notes.setdefault(str(note["parentItem"]), []).append(note)
+        return {key: notes[key] for key in keys if key in notes}
+
+    def _titles(self, remote: Remote, changes: Sequence[ItemChange]) -> dict[str, str]:
+        """The titles of the items in this library that new statements mention, by their keys."""
+        statements = [each for change in changes for each in change.statements or ()]
+        entries = [entry for each in statements for entry in (each, *each.qualifiers)]
+        keys = {entry.object for entry in entries if entry.kind is ObjectKind.ITEM}
+        return {key: title_of(each, self._schema) for key, each in self._fetch(remote, Kind.ITEM, sorted(keys)).items()}
 
     def delete(self, versions: Mapping[str, int]) -> list[WriteResult[Item]]:
         results = self._delete(Kind.ITEM, versions, self._item)
@@ -202,7 +327,8 @@ class DirectLibrary(LibraryContent):
         if search:
             parameters |= _conditions(search)
         if query.trashed:
-            return "items/trash", parameters
+            # A note without relations goes to the trash
+            return "items/trash", {**parameters, "tag": f"-{MARK}"}
         if query.folder:
             return f"collections/{_safe(query.folder)}/items/top", parameters
         return "items/top", parameters
@@ -216,8 +342,6 @@ class DirectLibrary(LibraryContent):
             raise InvalidRequest(f"There is no type '{content.type}' in this library")
         if any(change.pids.values()) or any(creator.pids for creator in change.creators or ()):
             raise InvalidRequest(_NO_IDENTIFIERS)
-        if change.statements:
-            raise InvalidRequest("Items in this library cannot have relations")
         fields = {**content.fields, **{name: value.strip() for name, value in change.fields.items()}}
         content.fields = {name: value for name, value in fields.items() if value}
         unknown = content.fields.keys() - set(info.fields)
@@ -243,16 +367,16 @@ class DirectLibrary(LibraryContent):
             content.trashed = change.trashed
         return content
 
-    def _item(self, data: Data) -> Item:
+    def _item(self, data: Data, notes: Sequence[Data] = ()) -> Item:
         content = to_content(data, self._schema)
-        version = data.get("version")
+        content.statements = self._translator.read(data, notes).statements
         return Item(
             **content.model_dump(exclude={"creators"}),
             creators=[
                 ShownCreator(**each.model_dump(), name=_name(each.family, each.given)) for each in content.creators
             ],
             key=str(data["key"]),
-            version=version if isinstance(version, int) else 0,
+            version=_version(data, notes),
             created=str(data.get("dateAdded", "")),
             modified=str(data.get("dateModified", "")),
         )
@@ -418,6 +542,7 @@ class DirectLibrary(LibraryContent):
         present: Mapping[str, Data],
         build: Callable[[C, Data | None], Data],
         show: Callable[[Data], T],
+        is_current: Callable[[C, Data], bool] = lambda change, old: old["version"] == change.version,
     ) -> list[WriteResult[T]]:
         """Send up to 50 changes, and return a result for each."""
         results: dict[int, WriteResult[T]] = {}
@@ -428,7 +553,7 @@ class DirectLibrary(LibraryContent):
             if old is None and change.version:
                 results[place] = WriteResult(key=key, status=Status.MISSING, message=_DELETED)
                 continue
-            if old is not None and old["version"] != change.version:
+            if old is not None and not is_current(change, old):
                 results[place] = WriteResult(key=key, status=Status.CONFLICT, current=show(old), message=_CHANGED)
                 continue
             try:
@@ -441,7 +566,7 @@ class DirectLibrary(LibraryContent):
                 continue
             if kind is Kind.ITEM:
                 new["dateModified"] = now()
-            sent.append((place, key, {**patch(new, old), "version": change.version}))
+            sent.append((place, key, {**patch(new, old), "version": old["version"] if old else 0}))
         if sent:
             written = remote.write(kind, [data for _, _, data in sent])
             refused = self._fetch(remote, kind, [sent[number][1] for number in written.failed])
@@ -478,6 +603,9 @@ class DirectLibrary(LibraryContent):
             objects, version = remote.objects(kind, [_safe(key) for key in versions])
             present = {str(each["key"]): each for each in objects}
             changed = {key for key, each in present.items() if each["version"] != versions[key]}
+            if changed and kind is Kind.ITEM:
+                notes = self._notes(remote, sorted(changed))
+                changed = {key for key in changed if _version(present[key], notes.get(key, ())) != versions[key]}
             gone = [key for key in present if key not in changed]
             try:
                 if gone:
@@ -549,6 +677,12 @@ def _safe(key: str) -> str:
     if not key.isascii() or not key.isalnum():
         raise NoSuchObject(_DELETED)
     return key
+
+
+def _version(data: Data, notes: Sequence[Data] = ()) -> int:
+    """The version of an item, which changes also with its statements. In Zotero, the numbers count for the whole library."""
+    versions = [each.get("version") for each in (data, *notes)]
+    return max(version if isinstance(version, int) else 0 for version in versions)
 
 
 def _folder(data: Data) -> Folder:

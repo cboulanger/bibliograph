@@ -17,6 +17,7 @@ from zotero_replica import (
     Fetch,
     Files,
     KeyAccess,
+    Kind,
     Limit,
     Phase,
     Progress,
@@ -27,6 +28,7 @@ from zotero_replica import (
     Synchronizer,
 )
 
+from .relations import RULES
 from .settings import FileMode, LibraryConfig, Mode
 
 ACCESS_LIFETIME = 600.0
@@ -47,6 +49,9 @@ _META_ADDRESS = "bibliograph_address"
 _META_KEY = "bibliograph_key"
 _META_STORAGE = "bibliograph_storage"
 _META_ACCESS = "bibliograph_can_write"
+_META_CONTENT = "bibliograph_content"
+_CONTENT = "2"
+"""What we read of the objects. Another number lets the store read all of them again. 2: with statements"""
 
 
 class Status(BaseModel):
@@ -105,7 +110,7 @@ class Connection:
             self._open_copy(directory, token)
 
     def _open_copy(self, directory: Path, token: str) -> None:
-        self.replica = Replica(directory / "libraries" / f"{token}.db")
+        self.replica = Replica(directory / "libraries" / f"{token}.db", RULES)
         key = hashlib.sha256(self.config.api_key.encode()).hexdigest()
         with self.replica.writing() as writer:
             if writer.meta(_META_KEY, key) != key:
@@ -114,6 +119,9 @@ class Connection:
                 writer.set_meta(_META_ACCESS, "")
             if writer.meta(_META_STORAGE, self.config.storage_place) != self.config.storage_place:
                 writer.forget_files()
+            if writer.meta(_META_CONTENT) != _CONTENT:
+                writer.touch(Kind.ITEM)
+            writer.set_meta(_META_CONTENT, _CONTENT)
             writer.set_meta(_META_KEY, key)
             writer.set_meta(_META_STORAGE, self.config.storage_place)
             writer.set_meta(_META_ADDRESS, self.config.address.path)
@@ -270,7 +278,7 @@ class Service:
         """The local copy of a library, also if it is not used at the moment."""
         token = self._token(library_id, create=False)
         path = self._context.directory / "libraries" / f"{token}.db"
-        return Replica(path) if token and path.exists() else None
+        return Replica(path, RULES) if token and path.exists() else None
 
     def reconnect(self, library_id: str) -> None:
         """Use other settings from now on."""

@@ -1,13 +1,15 @@
 """Translates between the objects of Zotero's web API and those of Bibliograph.
 
-Bibliograph knows less than Zotero, for example nothing about related items and automatic tags. So a change is always applied to
-the present object of Zotero, and touches only what is different in Bibliograph.
+Bibliograph knows less than Zotero, for example nothing about automatic tags. So a change is always applied to
+the present object of Zotero, and touches only what is different in Bibliograph. For statements, see `relations`.
 """
 
 from collections.abc import Collection, Sequence
 
 from bibliograph.plugin_api import Creator, FieldInfo, ItemContent, Labels, Schema
 from zotero_replica import Data, Json
+
+from .relations import is_relations_note
 
 HIDDEN_TYPES = frozenset({"annotation"})
 """Bibliograph does not show the annotations of PDF files. They stay in Zotero and in the local copy"""
@@ -32,10 +34,7 @@ _GENERAL = frozenset(
 
 
 def zotero_schema(schema: Schema, *, identifiers: bool) -> Schema:
-    """The schema of Zotero libraries: the built-in one, which comes from Zotero, with the names of files.
-
-    Statements are not possible yet, because they would not reach Zotero.
-    """
+    """The schema of Zotero libraries: the built-in one, which comes from Zotero, with the names of files."""
     types = dict(schema.types)
     attachment = types["attachment"]
     types["attachment"] = attachment.model_copy(update={"fields": [*attachment.fields, FILE_NAME]})
@@ -50,13 +49,12 @@ def zotero_schema(schema: Schema, *, identifiers: bool) -> Schema:
         fields={**schema.fields, FILE_NAME: FieldInfo()},
         labels=labels,
         identifiers=identifiers,
-        statements=False,
     )
 
 
 def is_shown(data: Data) -> bool:
-    """Whether Bibliograph shows an item."""
-    return data.get("itemType") not in HIDDEN_TYPES
+    """Whether Bibliograph shows an item as such."""
+    return data.get("itemType") not in HIDDEN_TYPES and not is_relations_note(data)
 
 
 def shown_folders(folders: Sequence[Data]) -> set[str]:
@@ -73,8 +71,14 @@ def shown_folders(folders: Sequence[Data]) -> set[str]:
     return shown
 
 
+def title_of(data: Data, schema: Schema) -> str:
+    """The title of an item, whatever the field is called."""
+    value = data.get(schema.field_for(str(data.get("itemType", "")), "title") or "title")
+    return value if isinstance(value, str) else ""
+
+
 def to_content(data: Data, schema: Schema) -> ItemContent:
-    """An item of Zotero in the form of Bibliograph."""
+    """An item of Zotero in the form of Bibliograph, without its statements."""
     item_type = str(data.get("itemType", ""))
     info = schema.types.get(item_type)
     fields = {}

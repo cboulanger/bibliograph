@@ -5,7 +5,7 @@ Objects are the JSON objects of Zotero's web API (the part `data`), so nothing t
 
 import re
 import secrets
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -136,10 +136,20 @@ class Merged:
     """Properties that both sides have changed in different ways. `data` contains the local value"""
 
 
-def merge(base: Mapping[str, Json], local: Mapping[str, Json], remote: Mapping[str, Json]) -> Merged:
+type Combine = Callable[[str, Data, Data, Data], Json]
+"""Combines a property that both sides have changed, for applications that store something of their own in an object. The arguments
+are the name of the property, and the object before the changes, here and in Zotero. None: it is a conflict"""
+
+
+def merge(
+    base: Mapping[str, Json],
+    local: Mapping[str, Json],
+    remote: Mapping[str, Json],
+    combine: Combine = lambda name, base, local, remote: None,
+) -> Merged:
     """Combine the changes that two sides have made to the same version of an object.
 
-    Tags, collections and relations are combined one by one, all other properties as a whole.
+    Tags, collections and relations are combined one by one, all other properties as a whole, unless `combine` can do more.
     """
     mine, theirs = set(differences(base, local)), set(differences(base, remote))
     data = dict(remote)
@@ -152,6 +162,8 @@ def merge(base: Mapping[str, Json], local: Mapping[str, Json], remote: Mapping[s
                 value = _merge_lists(base.get(name), value, remote.get(name))
             elif name == "relations":
                 value = _merge_relations(base.get(name), value, remote.get(name))
+            elif (combined := combine(name, dict(base), dict(local), dict(remote))) is not None:
+                value = combined
             else:
                 conflicts.append(name)
         _set(data, name, value)

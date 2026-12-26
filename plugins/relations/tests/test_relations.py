@@ -106,6 +106,18 @@ def test_both_ends(ann: TestClient, library: str) -> None:
     assert links(ann, library, "B")["incoming"] == []
 
 
+def test_related_items_are_one_relation(ann: TestClient) -> None:
+    """Zotero writes at both ends that two items are related."""
+    related = "http://purl.org/dc/elements/1.1/relation"
+
+    def to(key: str) -> Json:
+        return {"predicate": related, "kind": "item", "object": key}
+
+    save(ann, "local", item("A", "One", to("B"), to("C")), item("B", "Two", to("A")), item("C", "Three"))
+    assert links(ann, "local", "A")["incoming"] == links(ann, "local", "B")["incoming"] == []
+    assert len(links(ann, "local", "C")["incoming"]) == 1
+
+
 def test_between_libraries(app: RunningApp, ann: TestClient) -> None:
     bob = app.add_user("bob", "secret", Right.EDIT)
     save(bob, "secret", item("S", "Secret", to_item("local/B")))

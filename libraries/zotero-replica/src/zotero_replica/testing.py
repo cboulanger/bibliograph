@@ -262,6 +262,9 @@ class _Handler(BaseHTTPRequestHandler):
                 data["key"] in _entries(item.get("collections")) and not item.get("deleted")
                 for item in library.objects["items"].values()
             )
+        elif kind == "items":
+            children = [each for each in library.objects["items"].values() if each.get("parentItem") == data["key"]]
+            meta["numChildren"] = sum(not each.get("deleted") for each in children)
         return {
             "key": data["key"],
             "version": data["version"],
@@ -300,6 +303,10 @@ class _Handler(BaseHTTPRequestHandler):
         if kind := query.get("itemType"):
             wanted = {each.strip() for each in kind.removeprefix("-").split("||")}
             items = [each for each in items if (each["itemType"] in wanted) != kind.startswith("-")]
+        if searched := query.get("tag"):
+            tags = {str(each["key"]): [_tag(entry) for entry in _entries(each.get("tags"))] for each in items}
+            tag = searched.removeprefix("-")
+            items = [each for each in items if (tag in tags[str(each["key"])]) != searched.startswith("-")]
         for word in query.get("q", "").lower().split():
             items = [each for each in items if word in _searched(each)]
         return items
@@ -440,6 +447,10 @@ def _searched(item: Data) -> str:
     """What the quick search of Zotero looks at: title, names and year."""
     names = [value for each in _entries(item.get("creators")) if isinstance(each, dict) for value in each.values()]
     return " ".join(str(value) for value in [item.get("title", ""), item.get("date", ""), *names]).lower()
+
+
+def _tag(entry: Json) -> Json:
+    return entry.get("tag") if isinstance(entry, dict) else None
 
 
 def _data_key(entry: Json) -> Json:

@@ -38,6 +38,7 @@ from zotero_replica import Data, Kind, LibraryId, Limit, Side
 from .convert import to_content, zotero_schema
 from .direct import DirectLibrary, DirectState
 from .errors import translated
+from .relations import Translator
 from .service import Service, Status, is_synchronized_elsewhere, storage_of
 from .settings import ENDPOINT_FIELD, KIND, LIBRARY_FIELDS, PLUGIN_FIELDS, LibraryConfig, Mode, check_values
 from .synced import SyncedLibrary
@@ -96,17 +97,26 @@ class Provider(LibraryProvider):
     def open(self, library: Library, user: User | None) -> RemoteLibrary | LibraryContent:
         """Open a library in the way that its settings say."""
         connection = self._service.connection(library.id)
+        translator = Translator(library.id, connection.config.address.path, self._prefix_of, self._all_libraries)
         if connection.config.mode is Mode.DIRECT:
             return DirectLibrary(
                 library.id,
                 connection,
                 self._states[f"{library.id} {connection.config.address.path}"],
                 self._schema(identifiers=False),
+                translator,
                 self._parse,
                 self._context.emit,
                 self._service.report,
             )
-        return SyncedLibrary(library.id, self._service, connection, self.schema, in_background=user is None)
+        return SyncedLibrary(library.id, self._service, connection, self.schema, translator, in_background=user is None)
+
+    def _prefix_of(self, library: str) -> str | None:
+        found = (each.prefix(library) for each in self._context.services(ItemAddresses))
+        return next((prefix for prefix in found if prefix), None)
+
+    def _all_libraries(self) -> list[str]:
+        return [library.id for library in self._context.libraries.list()]
 
     def _parse(self, text: str, schema: Schema) -> Search | None:
         if not text.strip():

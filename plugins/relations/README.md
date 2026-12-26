@@ -19,6 +19,7 @@ Select an item, and click "Relations" below the editor.
 | [Dublin Core](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/) | Related items, parts, versions, replacements, subjects and places |
 | [CiTO](https://sparontologies.github.io/cito/current/cito.html) | Reasons for a citation, such as "cites as evidence" or "refutes" |
 | [Schema.org](https://schema.org) | Translations |
+| [OWL](https://www.w3.org/TR/owl2-overview/) | Other entries for the same thing, such as the original of an item that was copied in Zotero |
 
 ### Details
 
@@ -39,5 +40,5 @@ For all other kinds of relations and details, choose "Other …" and enter the a
 - If the other item is deleted, the relation stays until you remove it.
 - Whoever cannot open the library of the other item sees only that there is a relation.
 - If you copy several items to another library, the relations between them then connect the copies.
-- Libraries in [Zotero](../zotero/README.md) have no relations yet.
+- In libraries of [Zotero](../zotero/README.md), other users of the library see the relations there too, see [Relations](../zotero/README.md#relations). "Is related to" is the same as "Related" in Zotero.
 - The authority files come from the plugin [Authorities](../authorities/README.md). Without it, enter addresses instead.
