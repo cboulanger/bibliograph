@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.13.*"
 
 [[package]]
@@ -233,7 +233,7 @@ requires-dist = [
     { name = "httpx2", specifier = ">=2.18.1" },
     { name = "ldap3", specifier = ">=2.9.1" },
     { name = "markdown-it-py", specifier = ">=4.0.0" },
-    { name = "uvicorn", extras = ["standard"], specifier = ">=0.36.0" },
+    { name = "uvicorn", extras = ["standard"], specifier = ">=0.58.0" },
     { name = "zotero-replica", extras = ["s3", "webdav"], editable = "libraries/zotero-replica" },
 ]
 
