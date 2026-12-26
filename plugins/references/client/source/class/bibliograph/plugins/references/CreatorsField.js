@@ -11,7 +11,7 @@
 class CreatorsField extends qx.ui.container.Composite {
   /**
    * @type {Array<{role: qx.ui.form.SelectBox, family: qx.ui.form.TextField, given: qx.ui.form.TextField|null,
-   *   pid: string|null, link: qx.ui.form.Button, choose: qx.ui.form.Button|null}>}
+   *   pid: string|null, link: bibliograph.plugins.references.NameLink, choose: qx.ui.form.Button|null}>}
    */
   #rows = [];
 
@@ -19,6 +19,7 @@ class CreatorsField extends qx.ui.container.Composite {
   #label;
   #choose;
   #list;
+  #editable;
 
   /** Whether the program is filling in the fields */
   #filling = false;
@@ -27,18 +28,21 @@ class CreatorsField extends qx.ui.container.Composite {
    * @param {string[]} roles that the type of the item allows
    * @param {(role: string) => string} label translates a role
    * @param {bibliograph.plugins.references.Editor.Choose|null} choose lets the user choose whom a name stands for
+   * @param {boolean} [editable] otherwise, the user can only open linked entries
    */
-  constructor(roles, label, choose = null) {
+  constructor(roles, label, choose = null, editable = true) {
     super(new qx.ui.layout.VBox(4));
     this.#roles = roles;
     this.#label = label;
     this.#choose = choose;
+    this.#editable = editable;
     this.#list = new qx.ui.container.Composite(new qx.ui.layout.VBox(4));
     this.add(this.#list);
     // In a narrow editor, one is below the other
     const buttons = new qx.ui.container.Composite(new qx.ui.layout.Flow(5, 4));
     buttons.add(this.getQxObject("add-person"));
     buttons.add(this.getQxObject("add-organization"));
+    buttons.getChildren().forEach(button => button.setEnabled(editable));
     this.add(buttons);
   }
 
@@ -126,16 +130,9 @@ class CreatorsField extends qx.ui.container.Composite {
     });
     const givenField = given === null ? null : new qx.ui.form.TextField(given).set({ placeholder: this.tr("Given name") });
     const remove = new qx.ui.form.Button("×").set({ toolTipText: this.tr("Remove"), padding: [0, 6] });
-    const link = new qx.ui.form.Button().set({
-      appearance: "label",
-      cursor: "pointer",
-      textColor: "link",
-      alignX: "left",
-      allowGrowX: false,
-      marginLeft: 114
-    });
+    const link = new bibliograph.plugins.references.NameLink().set({ marginLeft: 114 });
     const row = { role: select, family: familyField, given: givenField, pid, link, choose: null };
-    link.addListener("execute", () => {
+    link.addListener("unlink", () => {
       row.pid = null;
       CreatorsField.#showLink(row, "");
       this.#announce();
@@ -154,6 +151,10 @@ class CreatorsField extends qx.ui.container.Composite {
     line.add(remove);
     box.add(link);
     CreatorsField.#showLink(row, name);
+    // Not the whole field, so that viewers can still open a linked entry
+    for (const widget of [select, familyField, givenField, row.choose, remove, link.getUnlink()]) {
+      widget?.setEnabled(this.#editable);
+    }
 
     this.#rows.push(row);
     this.#list.add(box);
@@ -173,23 +174,17 @@ class CreatorsField extends qx.ui.container.Composite {
   }
 
   /**
-   * Shows to whom a name is linked. A click removes the link
-   *
-   * @param {{pid: string|null, link: qx.ui.form.Button}} row
+   * @param {{pid: string|null, link: bibliograph.plugins.references.NameLink}} row
    * @param {string} name
    */
   static #showLink({ pid, link }, name) {
-    link.set({
-      label: `→ ${name}`,
-      toolTipText: pid ? qx.locale.Manager.tr("Linked with %1. Click to remove the link", pid) : null,
-      visibility: pid ? "visible" : "excluded"
-    });
+    link.show(pid, name);
   }
 
   /**
    * Lets the user choose whom a name stands for
    *
-   * @param {{family: qx.ui.form.TextField, given: qx.ui.form.TextField|null, pid: string|null, link: qx.ui.form.Button}} row
+   * @param {{family: qx.ui.form.TextField, given: qx.ui.form.TextField|null, pid: string|null, link: bibliograph.plugins.references.NameLink}} row
    * @returns {Promise<void>}
    */
   async #link(row) {
@@ -210,12 +205,13 @@ class CreatorsField extends qx.ui.container.Composite {
     this.#announce();
   }
 
-  /** Gives the fields object IDs with their position, such as `family-0`, and the buttons, such as `choose-0` */
+  /** Gives the fields object IDs with their position, such as `family-0`, and the buttons, such as `choose-0`, `link-0` and `unlink-0` */
   #nameRows() {
     this.#rows.forEach((_, index) => this.#release(index));
     this.#rows.forEach(({ family, given, choose, link }, index) => {
       this.addOwnedQxObject(family, `family-${index}`);
-      this.addOwnedQxObject(link, `link-${index}`);
+      this.addOwnedQxObject(link.getLink(), `link-${index}`);
+      this.addOwnedQxObject(link.getUnlink(), `unlink-${index}`);
       if (choose) {
         this.addOwnedQxObject(choose, `choose-${index}`);
       }
@@ -230,7 +226,7 @@ class CreatorsField extends qx.ui.container.Composite {
    */
   #release(index) {
     const { family, given, choose, link } = this.#rows[index];
-    for (const field of [family, given, choose, link]) {
+    for (const field of [family, given, choose, link.getLink(), link.getUnlink()]) {
       if (field?.getQxOwner() === this) {
         this.removeOwnedQxObject(field);
       }
