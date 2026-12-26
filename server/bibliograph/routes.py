@@ -3,15 +3,17 @@
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request, Response
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from bibliograph.access import SESSION_LIFETIME, Access, User
 from bibliograph.core import SESSION_COOKIE, Core, current_user
 from bibliograph.errors import NotFound
 from bibliograph.events import ClientEvent
+from bibliograph.readme import CONTENT_SECURITY_POLICY, readme_page
 from bibliograph.runtime.annotations import Permission
 from bibliograph.runtime.manager import Status
+from bibliograph.runtime.manifest import README, Category
 from bibliograph.secret_store import SecretScope
 
 
@@ -80,6 +82,8 @@ class PluginInfo(BaseModel):
     name: str
     version: str
     description: str
+    category: Category
+    has_readme: bool
     required: bool
     enabled: bool
     status: Status
@@ -224,6 +228,8 @@ def core_router(core: Core) -> APIRouter:
                 name=entry.manifest.name if entry.manifest else entry.id,
                 version=entry.manifest.version if entry.manifest else "",
                 description=entry.manifest.description if entry.manifest else "",
+                category=entry.manifest.category if entry.manifest else Category.OTHER,
+                has_readme=entry.readme is not None,
                 required=bool(entry.manifest and entry.manifest.required),
                 enabled=core.plugins.is_enabled(entry.id),
                 status=entry.status,
@@ -231,6 +237,17 @@ def core_router(core: Core) -> APIRouter:
             )
             for entry in core.plugins.entries.values()
         ]
+
+    # The name of the file is part of the address, so that relative links between the files also work here
+    @router.get(f"/plugins/{{plugin}}/{README}", dependencies=admin, response_class=HTMLResponse)
+    def plugin_readme(plugin: str) -> HTMLResponse:
+        """What a plugin does, as a page for the browser."""
+        entry = core.plugins.get(plugin)
+        if entry.readme is None:
+            raise NotFound(f"The plugin '{plugin}' has no {README}")
+        title = entry.manifest.name if entry.manifest else entry.id
+        page = readme_page(title, entry.readme.read_text(encoding="utf-8"))
+        return HTMLResponse(page, headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY})
 
     @router.put("/plugins/{plugin}", dependencies=admin, status_code=204)
     async def switch_plugin(plugin: str, switch: PluginSwitch) -> None:

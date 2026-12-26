@@ -2,6 +2,7 @@ id = "openalex"
 name = "OpenAlex"
 version = "1.0.0"
 api = 1
+category = "services"
 description = "Search in OpenAlex, an open index of scholarly works of all kinds."
 
 [dependencies]

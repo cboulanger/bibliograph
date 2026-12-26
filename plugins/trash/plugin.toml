@@ -2,6 +2,7 @@ id = "trash"
 name = "Trash"
 version = "1.0.0"
 api = 1
+category = "library"
 description = "Deleted items stay in the trash until it is emptied."
 
 [dependencies]

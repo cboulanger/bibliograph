@@ -2,5 +2,6 @@ id = "sample"
 name = "Sample"
 version = "1.0.0"
 api = 1
+category = "development"
 description = "Notes for each library. Shows plugin authors how the parts fit together, and lets the tests try them."
 enabled = false

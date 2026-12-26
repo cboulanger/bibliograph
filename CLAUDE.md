@@ -48,6 +48,7 @@ If the documentation does not match the code, or you learn something that is mis
 - **Object IDs:** interface parts that others may use have a qooxdoo object ID. Tests find widgets by ID, through `qx.core.Id.getQxObject("application/…")` or the attribute `data-qx-object-id`, never by text or CSS class.
 - **No object rest in client classes:** `const { a, ...rest } = b` compiles to a global variable, and two such files break each other.
 - **JSDoc:** every function has a JSDoc header with specific types, not `Object`.
+- **README of a plugin:** if a change alters what users or administrators see of a plugin, update its `README.md`, see [README](docs/development/plugin-development.md#readme).
 - **Python types:** mypy runs in strict mode. Do not use `Any` when the type is known, or `dict` and `tuple` without parameters.
 - **Python strings:** write long strings as one literal, not as adjacent literals.
 - **Untrusted input:** never compile input from requests or files into a regular expression, and never search such data with a pattern that can match the same characters in several ways, such as `\s+[^>]*`.

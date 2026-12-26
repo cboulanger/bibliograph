@@ -2,6 +2,7 @@ id = "library_catalogs"
 name = "Library catalogues"
 version = "1.0.0"
 api = 1
+category = "services"
 description = "Search in the catalogues of libraries, such as K10plus and the German National Library."
 
 [dependencies]

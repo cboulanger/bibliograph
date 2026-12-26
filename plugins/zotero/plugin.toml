@@ -2,6 +2,7 @@ id = "zotero"
 name = "Zotero"
 version = "1.0.0"
 api = 1
+category = "exchange"
 description = "Libraries in Zotero, either used directly or with a local copy that is synchronized in both directions."
 
 [dependencies]

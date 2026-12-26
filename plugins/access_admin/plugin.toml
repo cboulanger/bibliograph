@@ -2,6 +2,7 @@ id = "access_admin"
 name = "Administration"
 version = "1.0.0"
 api = 1
+category = "administration"
 description = "Users, groups, projects and libraries."
 required = true
 
