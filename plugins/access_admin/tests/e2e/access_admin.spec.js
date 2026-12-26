@@ -194,3 +194,51 @@ test("what the user is entering stays when somebody changes something else", asy
   );
   await expect(widget(page, `${LIBRARIES}/libraries/details/name`)).toHaveValue("Very old books");
 });
+
+test("the plugin manager groups plugins by category and links their README", async ({ page }) => {
+  const plugins = `${ADMIN}/access_admin-plugins/window/plugins`;
+  const list = widget(page, `${plugins}/list`);
+  const header = widget(page, `${plugins}/list/group-administration`);
+  const entry = list.getByText("Administration", { exact: true });
+  const other = list.getByText("Preferences", { exact: true });
+  await login(page, "admin");
+  await choose(page, ADMIN, "access_admin-plugins");
+  await expect(header).toHaveAttribute("aria-expanded", "true");
+  await entry.click();
+  const link = widget(page, `${plugins}/details/readme`).getByRole("link");
+  await expect(link).toBeVisible();
+
+  // The details of the selected plugin stay when its group is closed, also after the list was loaded again
+  await header.click();
+  await expect(entry).toBeHidden();
+  await expect(other).toBeVisible();
+  await expect(link).toBeVisible();
+  await page.evaluate(() => {
+    const manager = window.qx.core.Init.getApplication().getManager();
+    return manager.call(window.bibliograph.plugins.access_admin.api.actions.reload);
+  });
+  await expect(header).toHaveAttribute("aria-expanded", "false");
+  await expect(entry).toBeHidden();
+  await expect(link).toBeVisible();
+
+  // With the keyboard, the header opens the group, and the arrows pass over the headers
+  await header.press("Enter");
+  await expect(entry).toBeVisible();
+  await header.press("Space");
+  await expect(entry).toBeHidden();
+  await header.click();
+  const selected = () =>
+    page.evaluate(id => window.qx.core.Id.getQxObject(id).getSelection()[0].getModel(), `${plugins}/list`);
+  expect(await selected()).toBe("access_admin");
+  const order = await page.evaluate(
+    id => window.qx.core.Id.getQxObject(id).getSelectables().map(item => item.getModel()),
+    `${plugins}/list`
+  );
+  await entry.click();
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(selected).toBe(order[order.indexOf("access_admin") - 1]);
+  await entry.click();
+
+  const [readme] = await Promise.all([page.waitForEvent("popup"), link.click()]);
+  await expect(readme.getByRole("heading", { level: 1 })).toHaveText("Administration");
+});

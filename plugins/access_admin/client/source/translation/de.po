@@ -229,3 +229,35 @@ msgstr "Nicht gespeichert"
 #: bibliograph/plugins/access_admin/Plugin.js
 msgid "Change …"
 msgstr "Ändern …"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Read more"
+msgstr "Mehr erfahren"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Libraries and items"
+msgstr "Bibliotheken und Einträge"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Import, export and citations"
+msgstr "Import, Export und Zitate"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Services on the web"
+msgstr "Dienste im Web"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Settings and appearance"
+msgstr "Einstellungen und Aussehen"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Users and maintenance"
+msgstr "Benutzer und Wartung"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "For developers"
+msgstr "Für Entwickler"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Other plugins"
+msgstr "Weitere Plugins"

@@ -1,24 +1,52 @@
 # Plugins
 
-One directory per feature, see [Plugin development](../docs/development/plugin-development.md). `sample` shows how the parts fit together. It is switched off by default and can be deleted.
+One directory per feature, see [Plugin development](../docs/development/plugin-development.md). Each has a README that explains what it does. `sample` shows how the parts fit together. It is switched off by default and can be deleted.
+
+## Libraries and items
 
 | Plugin | Content |
 | --- | --- |
-| `references` | Required. Storage of items for all kinds of libraries, Zotero's types and fields, table and editor |
-| `folders` | Required. Projects, libraries and folders in the sidebar |
-| `preferences` | Required. Settings of the users, also for other plugins |
-| `color_scheme` | Setting for the light and the dark version of the theme |
-| `access_admin` | Required. Administration of users, groups, projects and libraries |
-| `search` | Query language, search in all libraries, saved searches |
-| `trash` | Trash of a library |
-| `clipboard` | Copies items to folders and other libraries |
-| `import_export` | Import and export of BibTeX, RIS and CSV |
-| `sources` | Search in other services, and import of what was found |
-| `crossref`, `openalex` | Connect Crossref and OpenAlex with `sources` |
-| `library_catalogs` | Connects library catalogues that offer SRU and MARC 21 with `sources` |
-| `authorities` | Links names with ORCID, GND, ROR, GeoNames and ISSN, and supplies their names |
-| `citations` | Bibliographies and references in many citation styles, to copy into a text |
-| `backup` | Snapshots of libraries, made regularly or by hand, and the way back to them |
-| `zotero` | Libraries in Zotero, used directly or with a synchronized copy |
-| `ldap` | Login with the passwords of an LDAP server. Switched off by default |
-| `sample` | Example |
+| [clipboard](clipboard/README.md) | Copies items to other folders and libraries. |
+| [folders](folders/README.md) | Required. The folders of a library, as a tree beside the table. |
+| [references](references/README.md) | Required. Items of libraries with their fields, persons and names: storage, table and editor. |
+| [search](search/README.md) | Search in one library and in all, and saved searches. |
+| [trash](trash/README.md) | Deleted items stay in the trash until it is emptied. |
+
+## Import, export and citations
+
+| Plugin | Content |
+| --- | --- |
+| [citations](citations/README.md) | Bibliographies and references in the text in many styles. |
+| [import_export](import_export/README.md) | Reads and writes files in the formats BibTeX, RIS and CSV. |
+| [zotero](zotero/README.md) | Libraries in Zotero, either used directly or with a local copy that is synchronized in both directions. |
+
+## Services on the web
+
+| Plugin | Content |
+| --- | --- |
+| [authorities](authorities/README.md) | Links names with entries in ORCID, ROR, GND, GeoNames and the list of journals. |
+| [crossref](crossref/README.md) | Search in Crossref, which has the metadata of most publications with a DOI. |
+| [library_catalogs](library_catalogs/README.md) | Search in the catalogues of libraries, such as K10plus and the German National Library. |
+| [openalex](openalex/README.md) | Search in OpenAlex, an open index of scholarly works of all kinds. |
+| [sources](sources/README.md) | Finds items in services such as Crossref and adds them to a library. Other plugins connect the services. |
+
+## Settings and appearance
+
+| Plugin | Content |
+| --- | --- |
+| [color_scheme](color_scheme/README.md) | Lets users choose the light or the dark version of the theme. Without it, the setting of the operating system applies. |
+| [preferences](preferences/README.md) | Required. Settings of each user, also for other plugins. |
+
+## Users and maintenance
+
+| Plugin | Content |
+| --- | --- |
+| [access_admin](access_admin/README.md) | Required. Users, groups, projects and libraries. |
+| [backup](backup/README.md) | Snapshots of libraries, made regularly or by hand, and a way back to them. |
+| [ldap](ldap/README.md) | Login with the passwords of an LDAP server, such as OpenLDAP or Active Directory. Switched off by default. |
+
+## For developers
+
+| Plugin | Content |
+| --- | --- |
+| [sample](sample/README.md) | Notes for each library. Shows plugin authors how the parts fit together, and lets the tests try them. Switched off by default. |

@@ -5,6 +5,7 @@ The core contains only what all plugins need. Every feature is a plugin: a direc
 | Path in `plugins/<id>/` | Content |
 | --- | --- |
 | `plugin.toml` | Manifest. The only file that is necessary |
+| `README.md` | Explains the plugin to administrators, see [README](#readme) |
 | `server/__init__.py` | Class `Plugin` with the server side |
 | `client/` | qooxdoo library with the client side, compiled together with the core |
 | `extensions/*.js` | Client code that is not compiled, loaded when the application starts |
@@ -17,6 +18,7 @@ id = "sample"       # lower-case letters, digits and "_"; same as the directory
 name = "Sample"
 version = "1.0.0"
 api = 1             # version of the plugin API
+category = "development"  # optional: the group in the plugin manager
 enabled = false     # optional: off until an administrator switches it on
 # required = true   # optional: the application does not work without it
 
@@ -27,6 +29,23 @@ optional = []       # start earlier if they are switched on
 ```
 
 The ID is also the Python module `bibliograph_plugins.<id>` and the qooxdoo namespace `bibliograph.plugins.<id>`. If a plugin cannot start, it and those that need it are stopped, and the rest of the application continues.
+
+The categories are listed in [manifest.py](../../server/bibliograph/runtime/manifest.py), and the plugin manager shows them in this order. Plugins without one are in the group "Other plugins", those with an unknown one do not start.
+
+| Category | For plugins that |
+| --- | --- |
+| `library` | work with the content of libraries |
+| `exchange` | bring content in or out: files, citations, synchronization |
+| `services` | get data from services on the web |
+| `interface` | concern the settings of the users and the look |
+| `administration` | concern users, rights and maintenance |
+| `development` | are examples and tools for developers |
+
+If you add a category, add its label in the plugin `access_admin` too.
+
+### README
+
+Every plugin has a `README.md` in English, which the plugin manager links with "Read more". It is written for administrators and users, not for developers: what the plugin does, where to find it in the interface, its settings, and what may surprise. The heading is the name in the manifest. HTML and images are not shown. Links go to the README of another plugin (`../search/README.md`) or to a complete address, because the server has no other files. `server/tests/test_readmes.py` checks the category, the heading and the links.
 
 ## Rules
 
@@ -236,7 +255,7 @@ The editor saves a field when the user leaves it. `Draft` combines this with cha
 
 ### Files
 
-A `File` or `Blob` as `body` of `context.request()` is sent as it is. `context.address(operation, parameters)` returns the address of a route with the method GET, for a link to a file.
+A `File` or `Blob` as `body` of `context.request()` is sent as it is. `context.address(operation, parameters)` returns the address of a route with the method GET, for a link to a file. Both also reach routes of the core, whose names start with `core.`.
 
 ### Extensions
 

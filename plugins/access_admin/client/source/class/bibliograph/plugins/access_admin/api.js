@@ -5,6 +5,8 @@
  * `projects`, `users` and `groups`, `access_admin-plugins/window` with `plugins`, and `access_admin-libraries/window` with
  * `libraries`. For managers of projects, `application/toolbar/user/access_admin` opens the first of these windows. Each section
  * has `list` and `add`, and in `details` the fields of the selected entry.
+ * In the section `plugins`, the headers of the groups are `list/group-<category>`, and `details/readme` is the link to the
+ * README of a plugin.
  * If there are several types of libraries, `libraries` has the menu button `add-menu` instead of `add`, with an entry for each
  * type, such as `add-menu/local`.
  * The settings of a plugin are in `details/settings`, those that a plugin has for a library in `details/settings-<plugin>`, see
@@ -15,7 +17,8 @@ class api {
   /**
    * - `overview`: `{is_admin, users, groups, projects, libraries, kinds}`, what the user may administrate, or null while it
    *   is loaded
-   * - `plugins`: all plugins, with their settings as `{fields, values, can_check}` or null. Empty for other users than
+   * - `plugins`: all plugins, with their settings as `{fields, values, can_check}` or null, and the address of their README as
+   *   `readme` or null. Empty for other users than
    *   administrators
    * - `librarySettings`: `{library, plugin, fields, values, stored, can_check}` for each library and plugin that has settings
    *   for it, see {@link bibliograph.plugins.access_admin.SettingsForm}. Empty for other users than administrators

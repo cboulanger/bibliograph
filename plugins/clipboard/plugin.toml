@@ -2,6 +2,7 @@ id = "clipboard"
 name = "Clipboard"
 version = "1.0.0"
 api = 1
+category = "library"
 description = "Copies items to other folders and libraries."
 
 [dependencies]

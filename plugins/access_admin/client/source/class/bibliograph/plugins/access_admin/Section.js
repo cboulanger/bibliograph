@@ -1,7 +1,7 @@
 /**
  * A page of the window: a list of entries, and the fields of the selected one.
  *
- * @typedef {{id: string, label: string}} Entry
+ * @typedef {{id: string, label: string, group?: string}} Entry `group` is the ID of one of the groups of the section
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.access_admin.Section" })
 class Section extends qx.ui.tabview.Page {
@@ -19,15 +19,20 @@ class Section extends qx.ui.tabview.Page {
   /** @type {boolean} whether the list is being filled, so that its selection means nothing */
   #isFilling = false;
 
+  /** @type {bibliograph.plugins.access_admin.GroupedList.Group[]} */
+  #groups;
+
   /** @type {string|null} an entry to select when it appears */
   #wanted = null;
 
   /**
    * @param {string} label
    * @param {(details: bibliograph.plugins.access_admin.Details, entry: Entry) => void} build creates the fields of an entry
+   * @param {bibliograph.plugins.access_admin.GroupedList.Group[]} [groups] of the entries, in the order of the list
    */
-  constructor(label, build) {
+  constructor(label, build, groups = []) {
     super(label);
+    this.#groups = groups;
     this.#build = build;
     this.setLayout(new qx.ui.layout.HBox(10));
     const left = new qx.ui.container.Composite(new qx.ui.layout.VBox(5));
@@ -39,10 +44,10 @@ class Section extends qx.ui.tabview.Page {
     this.getQxObject("list").addListener("changeSelection", () => this.#show());
   }
 
-  /** @returns {qx.ui.form.List} */
+  /** @returns {bibliograph.plugins.access_admin.GroupedList} */
   @qx.decorator.Object()
   list() {
-    return new qx.ui.form.List().set({ width: 200, selectionMode: "single" });
+    return new bibliograph.plugins.access_admin.GroupedList().set({ width: 200, selectionMode: "single" });
   }
 
   /** @returns {qx.ui.form.Button} the owner of the page adds what it does */
@@ -101,9 +106,11 @@ class Section extends qx.ui.tabview.Page {
     const selected = this.#wanted ?? list.getSelection()[0]?.getModel();
     this.#entries = entries;
     this.#isFilling = true;
-    list.removeAll().forEach(item => item.destroy());
-    entries.forEach(({ id, label }) => list.add(new qx.ui.form.ListItem(label, null, id)));
+    list.showEntries(entries, this.#groups);
     if (entries.some(({ id }) => id === selected)) {
+      if (this.#wanted) {
+        list.reveal(selected);
+      }
       list.setModelSelection([selected]);
       this.#wanted = null;
     }

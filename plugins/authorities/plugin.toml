@@ -2,6 +2,7 @@ id = "authorities"
 name = "Authorities"
 version = "1.0.0"
 api = 1
+category = "services"
 description = "Links names with entries in ORCID, ROR, GND, GeoNames and the list of journals."
 
 [dependencies]

@@ -2,6 +2,7 @@ id = "import_export"
 name = "Import and export"
 version = "1.0.0"
 api = 1
+category = "exchange"
 description = "Reads and writes files in the formats BibTeX, RIS and CSV."
 
 [dependencies]

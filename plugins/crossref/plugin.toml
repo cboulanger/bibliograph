@@ -2,6 +2,7 @@ id = "crossref"
 name = "Crossref"
 version = "1.0.0"
 api = 1
+category = "services"
 description = "Search in Crossref, which has the metadata of most publications with a DOI."
 
 [dependencies]

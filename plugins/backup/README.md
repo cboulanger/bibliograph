@@ -1,0 +1,24 @@
+# Backup
+
+Saves the content of libraries regularly, and restores it.
+
+## What you can do
+
+Open the menu with the name of the library and choose "Backups". The window lists the snapshots of this library. You can create one, go back to an older one, or delete one. This needs the role "Manager".
+
+Restoring replaces the whole content of the library, also for all other users. The present content is saved before, so you can go back.
+
+## Settings
+
+| Setting | Default |
+| --- | --- |
+| Hours between two snapshots. 0 switches the regular snapshots off | 24 |
+| Number of regular snapshots to keep for each library | 14 |
+
+Libraries that have not changed get no new snapshot. Snapshots that somebody has made by hand stay until somebody deletes them.
+
+## Good to know
+
+- **The snapshots are on the same disk as the libraries,** in `plugins/backup` of the data directory. Copy this directory to another place to be safe if the disk fails.
+- Users and rights are saved too, in `plugins/backup/app`, but can only be restored by hand: stop the server, replace `app.db` in the data directory by the copy, and delete `app.db-wal` and `app.db-shm`.
+- Libraries of other systems, such as [Zotero](../zotero/README.md), are not saved.

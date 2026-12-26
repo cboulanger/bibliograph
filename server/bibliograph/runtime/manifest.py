@@ -1,6 +1,7 @@
 """The manifest `plugin.toml` in the directory of a plugin."""
 
 import tomllib
+from enum import StrEnum
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -10,9 +11,30 @@ PLUGIN_API_VERSION = 1
 
 FILE_NAME = "plugin.toml"
 
+README = "README.md"
+"""Explains the plugin to administrators, in the directory of the plugin"""
+
 
 class ManifestError(ValueError):
     """The manifest is missing something or contradicts itself."""
+
+
+class Category(StrEnum):
+    """What a plugin is for. The plugin manager groups plugins by it, in this order."""
+
+    LIBRARY = "library"
+    """Work with the content of libraries"""
+    EXCHANGE = "exchange"
+    """Content that leaves Bibliograph or comes in: files, citations, synchronization"""
+    SERVICES = "services"
+    """Data from services on the web"""
+    INTERFACE = "interface"
+    """Settings of the users and the look"""
+    ADMINISTRATION = "administration"
+    """Users, rights and maintenance"""
+    DEVELOPMENT = "development"
+    """Examples and tools for developers"""
+    OTHER = "other"
 
 
 class Dependencies(BaseModel):
@@ -40,6 +62,7 @@ class Manifest(BaseModel):
     api: int
     """Version of the plugin API that the plugin was written for"""
     description: str = ""
+    category: Category = Category.OTHER
     required: bool = False
     """Whether the application does not work without the plugin. It cannot be switched off"""
     enabled: bool = True

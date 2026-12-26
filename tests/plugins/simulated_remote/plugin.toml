@@ -2,5 +2,6 @@ id = "simulated_remote"
 name = "Simulated remote system"
 version = "1.0.0"
 api = 1
+category = "development"
 description = "Libraries of the kind 'remote', which belong to a system that exists only in memory. For tests."
 enabled = false

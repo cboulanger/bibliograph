@@ -27,7 +27,7 @@ from bibliograph.runtime.annotations import (
     Starter,
     annotations,
 )
-from bibliograph.runtime.manifest import FILE_NAME, Manifest, ManifestError, read_manifest
+from bibliograph.runtime.manifest import FILE_NAME, README, Manifest, ManifestError, read_manifest
 from bibliograph.runtime.plugin import Plugin, PluginContext
 
 if TYPE_CHECKING:
@@ -71,6 +71,12 @@ class Entry:
         if self.manifest is None:
             return []
         return self.manifest.dependencies.required + self.manifest.dependencies.late
+
+    @property
+    def readme(self) -> Path | None:
+        """The file that explains the plugin, if there is one."""
+        file = self.directory / README
+        return file if file.is_file() else None
 
     @property
     def extensions(self) -> list[str]:

@@ -23,8 +23,8 @@ class Context extends bibliograph.runtime.Context {
   }
 
   /**
-   * Calls a route of the plugin on the server, or a route of the core if the name starts with `core.`. If the route needs a secret that is missing, the user is asked for it and
-   * the call is repeated.
+   * Calls a route of the plugin on the server, or a route of the core if the name starts with `core.`. If the route needs a
+   * secret that is missing, the user is asked for it and the call is repeated.
    *
    * @param {string} operation name of the annotated method in the server plugin
    * @param {Record<string, unknown>} [parameters] parameters in the path and the query, and `body`
@@ -33,20 +33,27 @@ class Context extends bibliograph.runtime.Context {
    * @throws {bibliograph.io.ServerError}
    */
   request(operation, parameters = {}, options = {}) {
-    const owner = bibliograph.runtime.Context.owner(this.id);
-    const id = operation.startsWith("core.") ? operation : `${owner}.${operation}`;
-    return this.#application.getServer().call(id, parameters, options);
+    return this.#application.getServer().call(this.#operationId(operation), parameters, options);
   }
 
   /**
-   * The address of a route of the plugin with the method GET, for a link that the browser opens itself.
+   * The address of a route with the method GET, for a link that the browser opens itself. The route belongs to the plugin, or to
+   * the core if the name starts with `core.`.
    *
    * @param {string} operation name of the annotated method in the server plugin
    * @param {Record<string, unknown>} [parameters] parameters in the path and the query
    * @returns {Promise<string>}
    */
   address(operation, parameters = {}) {
-    return this.#application.getServer().address(`${bibliograph.runtime.Context.owner(this.id)}.${operation}`, parameters);
+    return this.#application.getServer().address(this.#operationId(operation), parameters);
+  }
+
+  /**
+   * @param {string} operation see {@link #request}
+   * @returns {string} the ID in the description of the API
+   */
+  #operationId(operation) {
+    return operation.startsWith("core.") ? operation : `${bibliograph.runtime.Context.owner(this.id)}.${operation}`;
   }
 
   /**

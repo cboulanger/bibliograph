@@ -84,15 +84,12 @@ async function toggleNode(page, library) {
  * @returns {Promise<void>}
  */
 async function drag(page, source, target, beforeDrop) {
-  let from = null;
-  let to = null;
-  // The table can be drawing its rows again at this moment
-  await expect(async () => {
-    [from, to] = [await source.boundingBox({ timeout: 1000 }), await target.boundingBox({ timeout: 1000 })];
-    expect(from && to).toBeTruthy();
-  }).toPass();
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  // Other tests add folders to the same tree, which moves the nodes. `hover` waits until the source is in its place, and from
+  // the moment the button is pressed, the tree does not change any more, so the target is measured only then
+  await source.hover();
   await page.mouse.down();
+  const from = await source.boundingBox();
+  const to = await target.boundingBox();
   await page.mouse.move(from.x + from.width / 2 + 20, from.y + from.height / 2 + 5, { steps: 5 });
   await page.mouse.move(to.x + 10, to.y + to.height / 2, { steps: 10 });
   await beforeDrop?.();

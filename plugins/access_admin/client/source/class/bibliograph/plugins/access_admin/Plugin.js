@@ -22,7 +22,16 @@ class Plugin extends bibliograph.Plugin {
     this.users = new Section(this.tr("Users"), (details, user) => this.#buildUser(details, user));
     this.groups = new Section(this.tr("Groups"), (details, group) => this.#buildGroup(details, group));
     this.libraries = new Section(this.tr("Libraries"), (details, library) => this.#buildLibrary(details, library));
-    this.plugins = new Section(this.tr("Plugins"), (details, plugin) => this.#buildPlugin(details, plugin));
+    this.plugins = new Section(this.tr("Plugins"), (details, plugin) => this.#buildPlugin(details, plugin), [
+      { id: "library", label: this.tr("Libraries and items") },
+      { id: "exchange", label: this.tr("Import, export and citations") },
+      { id: "services", label: this.tr("Services on the web") },
+      { id: "interface", label: this.tr("Settings and appearance") },
+      { id: "administration", label: this.tr("Users and maintenance") },
+      { id: "development", label: this.tr("For developers") },
+      { id: "other", label: this.tr("Other plugins") }
+    ]);
+    this.plugins.getQxObject("list").setWidth(260);
     this.libraries.getQxObject("add-menu").setToolTipText(this.tr("The type of a library cannot be changed later."));
     this.plugins.getQxObject("add").exclude();
     this.#onExecute(this.projects.getQxObject("add"), () => this.addProject());
@@ -169,7 +178,7 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{plugins: Array<{id: string, name: string, status: string}>, secrets: Array<{id: string, scope: string}>}} state
+   * @param {{plugins: Array<{id: string, name: string, category: string, status: string}>, secrets: Array<{id: string, scope: string}>}} state
    */
   @bibliograph.annotation.observe(
     bibliograph.plugins.access_admin.api.state.plugins,
@@ -182,6 +191,7 @@ class Plugin extends bibliograph.Plugin {
         .map(plugin => ({
           ...plugin,
           label: `${plugin.name}${marks[plugin.status]}`,
+          group: plugin.category,
           secrets: secrets.filter(({ id, scope }) => scope === "installation" && id.startsWith(`${plugin.id}.`))
         }))
         .sort((a, b) => a.label.localeCompare(b.label))
@@ -211,7 +221,13 @@ class Plugin extends bibliograph.Plugin {
       const requests = ["core.plugins", "plugin_settings", "library_settings"].map(operation => this.context.request(operation));
       const [all, settings, ofLibraries] = await Promise.all(requests);
       librarySettings = ofLibraries;
-      plugins = all.map(plugin => ({ ...plugin, settings: settings.find(each => each.plugin === plugin.id) ?? null }));
+      const readme = ({ id, has_readme: exists }) => (exists ? this.context.address("core.plugin_readme", { plugin: id }) : null);
+      const readmes = await Promise.all(all.map(readme));
+      plugins = all.map((plugin, index) => ({
+        ...plugin,
+        readme: readmes[index],
+        settings: settings.find(each => each.plugin === plugin.id) ?? null
+      }));
     }
     set({ overview, plugins, librarySettings });
   }
@@ -430,13 +446,16 @@ class Plugin extends bibliograph.Plugin {
 
   /**
    * @param {bibliograph.plugins.access_admin.Details} details
-   * @param {{id: string, name: string, description: string, required: boolean, enabled: boolean, status: string,
+   * @param {{id: string, name: string, description: string, readme: string|null, required: boolean, enabled: boolean, status: string,
    *   error: string, secrets: Array<{id: string, label: string, stored: boolean}>,
    *   settings: bibliograph.plugins.access_admin.SettingsForm.Description|null}} plugin
    */
   #buildPlugin(details, plugin) {
-    const { id, description, required, enabled, error, secrets, settings } = plugin;
+    const { id, description, readme, required, enabled, error, secrets, settings } = plugin;
     details.addText(description);
+    if (readme) {
+      details.addLink("readme", this.tr("Read more"), readme);
+    }
     if (required) {
       details.addText(this.tr("This plugin is always switched on."));
     } else {
