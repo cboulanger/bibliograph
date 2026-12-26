@@ -8,7 +8,8 @@
 class api {
   /**
    * `status`: how the open library is connected with Zotero, or null if it does not belong to Zotero. It has the entries
-   * `mode` (`copy` or `direct`), and for a copy `can_edit`, `phase` (`download`, `upload`, `files` or null), `done`, `total`,
+   * `mode` (`copy` or `direct`), `can_edit` and `limit` (why it cannot be changed: `no_key`, `other_user`, `key`, `role` or
+   * null), and for a copy `phase` (`download`, `upload`, `files` or null), `done`, `total`,
    * `pending`, `pending_files`, `conflicts`, `problems`, `error` and `synchronized` (seconds since 1970, or null)
    */
   static state = bibliograph.declare.state("zotero", {

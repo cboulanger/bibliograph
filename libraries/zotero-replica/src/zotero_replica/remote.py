@@ -13,6 +13,7 @@ import time
 import zipfile
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
 from typing import cast
 
@@ -34,6 +35,18 @@ _PATHS = {Kind.COLLECTION: "collections", Kind.SEARCH: "searches", Kind.ITEM: "i
 _KEYS = {Kind.COLLECTION: "collectionKey", Kind.SEARCH: "searchKey", Kind.ITEM: "itemKey"}
 
 
+class Limit(StrEnum):
+    """Why nothing can be written."""
+
+    NO_KEY = "no_key"
+    OTHER_USER = "other_user"
+    """The library belongs to another user than the key"""
+    KEY = "key"
+    """The key has no right to write"""
+    ROLE = "role"
+    """The group does not let the owner of the key edit, for example because only administrators may"""
+
+
 @dataclass(frozen=True)
 class KeyAccess:
     """What the key allows in the library."""
@@ -45,6 +58,8 @@ class KeyAccess:
     can_write: bool
     can_write_files: bool
     can_read_notes: bool
+    limit: Limit | None = None
+    """Null if `can_write`"""
 
 
 @dataclass(frozen=True)
@@ -117,18 +132,23 @@ class Remote:
             AccessDenied: If the key does not exist or the library is not public
         """
         name, may_edit, may_edit_files = "", True, True
+        own: Data
         if self.library.kind == "group":
             group = _object(self._get_json(f"groups/{self.library.number}").get("data"))
             name = str(group.get("name", ""))
         if not self._api_key:
             self.query(Kind.ITEM, {"limit": 1})
-            return KeyAccess("", name, True, False, False, True)
+            return KeyAccess("", name, True, False, False, True, Limit.NO_KEY)
         key = self._get_json("keys/current")
         rights = _object(key.get("access"))
         user_id = key.get("userID")
         if self.library.kind == "group":
             groups = _object(rights.get("groups"))
-            own = _object(groups.get(str(self.library.number)) or groups.get("all"))
+            single, every = (_object(groups.get(name)) for name in (str(self.library.number), "all"))
+            # Either can give a right. If one is assumed wrongly, Zotero still refuses the change
+            own = {
+                right: single.get(right) is True or every.get(right) is True for right in single.keys() | every.keys()
+            }
             staff = [group.get("owner"), *_list(group.get("admins"))]
             members = [*staff, *_list(group.get("members"))]
             may_edit = user_id in (members if group.get("libraryEditing") == "members" else staff)
@@ -137,7 +157,14 @@ class Remote:
             )
         else:
             own = _object(rights.get("user")) if user_id == self.library.number else {}
-        can_write = may_edit and own.get("write") is True
+        limit = None
+        if self.library.kind == "user" and user_id != self.library.number:
+            limit = Limit.OTHER_USER
+        elif own.get("write") is not True:
+            limit = Limit.KEY
+        elif not may_edit:
+            limit = Limit.ROLE
+        can_write = limit is None
         return KeyAccess(
             username=str(key.get("username", "")),
             library_name=name or str(key.get("username", "")),
@@ -145,6 +172,7 @@ class Remote:
             can_write=can_write,
             can_write_files=can_write and may_edit_files and own.get("files", True) is not False,
             can_read_notes=own.get("notes", True) is not False,
+            limit=limit,
         )
 
     def _is_public(self) -> bool:

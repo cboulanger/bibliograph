@@ -1,5 +1,6 @@
 """Libraries in Zotero. The other side is a server in memory that follows the rules of the real one."""
 
+import sys
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
@@ -423,6 +424,20 @@ def test_a_large_library_appears_in_parts(copy: Setup) -> None:
 
 
 # Libraries without a copy
+
+
+def test_a_key_that_gets_more_rights(direct: Setup, monkeypatch: pytest.MonkeyPatch) -> None:
+    direct.zotero.can_write = False
+    direct.configure()  # Asks Zotero again
+    assert direct.status()["limit"] == "key"
+    assert not direct.ann.get(ITEMS).json()["can_edit"]
+    message = direct.admin.post(f"{SETTINGS}/check").json()["message"]
+    assert "only be read: the key does not allow changes" in message
+    direct.zotero.can_write = True
+    monkeypatch.setattr(sys.modules["bibliograph_plugins.zotero.service"], "AFTER_SYNC", 0)
+    assert direct.ann.post(f"{ITEMS}/refresh").status_code == 204
+    assert direct.ann.get(ITEMS).json()["can_edit"]
+    assert direct.save(type="book", fields={"title": "Mine"})["status"] == "saved"
 
 
 def test_nothing_is_stored(direct: Setup) -> None:

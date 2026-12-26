@@ -21,7 +21,7 @@ class Plugin extends bibliograph.Plugin {
   @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.status)
   statusLabel() {
     this.label = new qx.ui.basic.Label().set({ cursor: "pointer" });
-    this.label.addListener("tap", () => this.openWindow());
+    this.label.addListener("tap", () => this.explain());
     return [{ id: "zotero", widget: this.label }];
   }
 
@@ -72,7 +72,8 @@ class Plugin extends bibliograph.Plugin {
     const isCopy = status?.mode === "copy";
     this.button.setVisibility(isCopy ? "visible" : "excluded");
     const attention = isCopy && !status.phase && Boolean(status.error || status.conflicts || status.problems.length);
-    this.label.set({ value: isCopy ? this.#summary(status) : "", textColor: attention ? "invalid" : null });
+    const direct = status?.limit ? this.tr("Zotero: read-only") : "";
+    this.label.set({ value: isCopy ? this.#summary(status) : direct, textColor: attention ? "invalid" : null });
     if (!isCopy) {
       this.#window?.cancel();
     } else if (this.#window) {
@@ -112,8 +113,9 @@ class Plugin extends bibliograph.Plugin {
     await this.context.call(bibliograph.plugins.zotero.api.actions.report, { library, status });
     const { state, actions } = bibliograph.plugins.references.api;
     const info = this.context.get(state.info);
-    // Whether the key allows changes is known only after the first contact with Zotero
-    if (library === this.context.get(bibliograph.api.state.library) && info && status.mode === "copy" && info.can_edit !== status.can_edit) {
+    // The key can be another one, or allow something else than before. Without `info`, the library could not be opened yet
+    const isOutdated = info ? status.mode !== "copy" || info.can_edit !== status.can_edit : !status.phase;
+    if (library === this.context.get(bibliograph.api.state.library) && isOutdated) {
       await this.context.call(actions.reload, { info: true });
     }
   }
@@ -133,6 +135,20 @@ class Plugin extends bibliograph.Plugin {
   }
 
   // Window
+
+  /**
+   * Tells more than the label
+   *
+   * @returns {Promise<void>}
+   */
+  async explain() {
+    const status = this.context.get(bibliograph.plugins.zotero.api.state.status);
+    if (status?.mode === "copy") {
+      await this.openWindow();
+    } else if (status?.limit) {
+      await this.context.dialogs.alert(this.#limit(status.limit));
+    }
+  }
 
   /**
    * Shows the window until the user closes it
@@ -211,7 +227,7 @@ class Plugin extends bibliograph.Plugin {
 
   /**
    * @param {{phase: string|null, done: number, total: number, error: string, conflicts: number, problems: string[],
-   *   pending: number, pending_files: number, synchronized: number|null}} status
+   *   pending: number, pending_files: number, synchronized: number|null, limit: string|null}} status
    * @returns {string} for the line below the table
    */
   #summary(status) {
@@ -228,7 +244,23 @@ class Plugin extends bibliograph.Plugin {
     if (pending || files) {
       return this.tr("Zotero: %1 changes are waiting", pending + files);
     }
-    return synchronized ? this.tr("Zotero: up to date") : "";
+    if (!synchronized) {
+      return "";
+    }
+    return status.limit ? this.tr("Zotero: up to date, read-only") : this.tr("Zotero: up to date");
+  }
+
+  /**
+   * @param {"no_key"|"other_user"|"key"|"role"|null} limit
+   * @returns {string} why the library cannot be changed
+   */
+  #limit(limit) {
+    const texts = {
+      no_key: this.tr("The library is read-only, because no key for Zotero is stored."),
+      other_user: this.tr("The library is read-only, because it belongs to another user of Zotero than the key."),
+      role: this.tr("The library is read-only, because the settings of the group in Zotero do not let the owner of the key change it.")
+    };
+    return texts[limit] ?? this.tr("The library is read-only, because the key for Zotero does not allow changes. Zotero sets the rights to each group separately from those to the user's own library.");
   }
 
   /**
@@ -257,7 +289,7 @@ class Plugin extends bibliograph.Plugin {
       phase ? `${this.#progress(status)}.` : "",
       time ? this.tr("Last synchronized: %1.", time) : this.tr("The library was not synchronized completely yet."),
       pending || files ? this.tr("Waiting for Zotero: %1 changes and %2 files.", pending, files) : "",
-      synchronized && !canEdit ? this.tr("The key for Zotero does not allow changes.") : ""
+      synchronized && !canEdit ? this.#limit(status.limit) : ""
     ]
       .filter(text => String(text))
       .join(" ");
