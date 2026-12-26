@@ -95,6 +95,12 @@ test("a library with a copy, from its settings to a conflict", async ({ page, br
   const form = `${section}/details/settings-zotero`;
   await widget(page, `${form}/setting-address`).fill("https://www.zotero.org/groups/7/some_name");
   await widget(page, `${form}/setting-api_key`).fill(KEY);
+  const keys = widget(page, form).getByRole("link", { name: "https://www.zotero.org/settings/keys", exact: true });
+  await expect(keys).toHaveAttribute("href", "https://www.zotero.org/settings/keys");
+  await page.context().route("https://www.zotero.org/**", route => route.fulfill({ body: "Keys" }));
+  const opened = page.waitForEvent("popup");
+  await keys.click();
+  await (await opened).close();
   // Fields appear with the choice they belong to, and what was entered stays
   await expect(widget(page, `${form}/setting-path`)).toBeVisible();
   await expect(widget(page, `${form}/setting-webdav_url`)).toHaveCount(0);
