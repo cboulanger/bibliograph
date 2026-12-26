@@ -12,8 +12,7 @@
     "build": "qx compile --force --target build --app-name bibliograph",
     "watch": "qx compile --force --watch",
     "lint": "qx lint --warn-as-error && for client in ../themes/* ../plugins/*/client libraries/*; do test ! -d \"$client\" || (cd \"$client\" && qx lint --format stylish --warn-as-error) || exit 1; done",
-    "test": "qx test --force",
-    "test:markup": "node --test libraries/qxl.markup/test/*.test.js"
+    "test": "qx test --force"
   },
   "devDependencies": {
     "@qooxdoo/framework": "file:qooxdoo",

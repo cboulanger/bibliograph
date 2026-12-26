@@ -10,9 +10,8 @@ __pycache__/
 node_modules/
 compiled/
 qx_packages/
-# Generated from XML files with markup. The library qxl.markup has a directory of this name
+# Generated from XML files with markup
 **/class/**/markup/
-!client/libraries/qxl.markup/source/class/qxl/markup/
 
 # Playwright
 test-results/

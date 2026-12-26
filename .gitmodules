@@ -2,3 +2,9 @@
 	path = client/qooxdoo
 	url = https://github.com/cboulanger/qooxdoo
 	shallow = true
+[submodule "themes/bootlace"]
+	path = themes/bootlace
+	url = https://github.com/cboulanger/qxl.theme-bootlace
+[submodule "client/libraries/qxl.markup"]
+	path = client/libraries/qxl.markup
+	url = https://github.com/cboulanger/qxl.markup
