@@ -1,7 +1,7 @@
 /**
  * The client side: a window that shows the selected items in a citation style, to copy them into a text.
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.citations.Plugin" })
+@qx.decorator.Class()
 class Plugin extends bibliograph.Plugin {
   /** The same limit as on the server */
   static MAX_ITEMS = 100;

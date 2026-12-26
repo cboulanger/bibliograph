@@ -4,7 +4,7 @@
  *
  * @typedef {{id: string, widget: qx.ui.menu.AbstractButton, plugin: string, order: number, section?: string}} Entry
  */
-@qx.decorator.Class({ name: "bibliograph.ui.MenuSlot" })
+@qx.decorator.Class()
 class MenuSlot {
   /** @type {Entry[]} */
   #shown = [];

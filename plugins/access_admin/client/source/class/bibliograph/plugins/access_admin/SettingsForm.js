@@ -10,7 +10,7 @@
  * @typedef {{fields: Field[], values: Record<string, unknown>, stored?: string[], can_check: boolean}} Description `stored` has
  *   the IDs of passwords and keys whose value the server has, but does not tell
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.access_admin.SettingsForm" })
+@qx.decorator.Class()
 class SettingsForm extends bibliograph.plugins.access_admin.Details {
   /** @type {Description} */
   #settings;

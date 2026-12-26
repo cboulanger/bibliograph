@@ -1,6 +1,6 @@
 /** Unit tests of {@link bibliograph.plugins.references.Draft} */
-@qx.decorator.Class({ name: "bibliograph.plugins.references.test.Draft" })
-class DraftTest extends qx.dev.unit.TestCase {
+@qx.decorator.Class()
+class Draft extends qx.dev.unit.TestCase {
   /** Creates a server that somebody else uses too */
   setUp() {
     const item = { key: "A", version: 1, type: "book", fields: { title: "Old", date: "1999" }, pids: {}, creators: [], tags: [] };

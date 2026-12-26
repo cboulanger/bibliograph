@@ -18,7 +18,7 @@
  * @typedef {{kind: string, targets: bibliograph.runtime.Declaration[], sources: bibliograph.runtime.Declaration[],
  *   options: Record<string, unknown>}} Annotation
  */
-@qx.decorator.Class({ name: "bibliograph.annotation", type: "static" })
+@qx.decorator.Class({ type: "static" })
 class annotation {
   static {
     // Where the compiled decorators keep the annotations of a class. No browser defines it yet

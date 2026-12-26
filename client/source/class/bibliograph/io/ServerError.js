@@ -1,7 +1,7 @@
 /**
  * The server has refused a request, or cannot be reached.
  */
-@qx.decorator.Class({ name: "bibliograph.io.ServerError" })
+@qx.decorator.Class()
 class ServerError extends qx.type.BaseError {
   /**
    * @param {number} status HTTP status, 0 if there was no answer
