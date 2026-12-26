@@ -3,7 +3,7 @@
  *
  * @ignore(AbortController)
  */
-@qx.decorator.Class({ name: "bibliograph.runtime.Scope" })
+@qx.decorator.Class()
 class Scope {
   /** @type {Array<() => unknown>} */
   #undo = [];

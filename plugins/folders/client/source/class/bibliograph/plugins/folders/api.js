@@ -19,7 +19,7 @@
  * @property {{accepts: () => boolean, execute: (items: string[]) => unknown}} [drop] what happens to items that are dropped
  *   on it. Shows errors itself
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.folders.api", type: "static" })
+@qx.decorator.Class({ type: "static" })
 class api {
   /** Type of a dragged folder. The data is its key */
   static FOLDER = "bibliograph/folder";

@@ -2,7 +2,7 @@
  * The selection of a {@link bibliograph.plugins.access_admin.GroupedList}. Headers cannot be selected, and an entry stays
  * selected when its group is closed.
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.access_admin.GroupSelection" })
+@qx.decorator.Class()
 class GroupSelection extends qx.ui.core.selection.ScrollArea {
   /**
    * @param {qx.ui.core.Widget} item

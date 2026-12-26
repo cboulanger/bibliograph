@@ -6,7 +6,7 @@
  * @ignore(Blob)
  * @ignore(TextDecoder)
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.import_export.Plugin" })
+@qx.decorator.Class()
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.import_export.api.state;
 

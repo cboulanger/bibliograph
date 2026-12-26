@@ -9,7 +9,7 @@
  * @asset(qx/icon/${qx.icontheme}/16/actions/system-run.png)
  * @asset(qx/icon/${qx.icontheme}/16/actions/view-refresh.png)
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.references.ListView", include: [qx.locale.MTranslation] })
+@qx.decorator.Class({ include: [qx.locale.MTranslation] })
 class ListView extends qx.ui.container.Composite {
   /** @type {Map<string, qx.ui.container.Composite>} what contains the labels of other plugins, by the ID of the line */
   #labels = new Map();

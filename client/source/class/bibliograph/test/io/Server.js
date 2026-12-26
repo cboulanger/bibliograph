@@ -4,8 +4,8 @@
  *
  * @ignore(Blob)
  */
-@qx.decorator.Class({ name: "bibliograph.test.io.Server" })
-class ServerTest extends qx.dev.unit.TestCase {
+@qx.decorator.Class()
+class Server extends qx.dev.unit.TestCase {
   /** @type {Array<[number, unknown]>} answers of the simulated server, after the API description */
   #answers = [];
 
@@ -24,11 +24,11 @@ class ServerTest extends qx.dev.unit.TestCase {
     this.server = new bibliograph.io.Server({
       fetch: async (url, { method, headers, body }) => {
         if (url.endsWith("openapi.json")) {
-          return ServerTest.#response(200, { paths });
+          return Server.#response(200, { paths });
         }
         this.sent = { type: headers["Content-Type"], body };
         this.requests.push([method, url, body].filter(Boolean).join(" "));
-        return ServerTest.#response(...this.#answers.shift());
+        return Server.#response(...this.#answers.shift());
       },
       onSecretRequired: async ({ service }) => this.asked.push(service) === 1,
       onSessionEnded: () => this.ended++

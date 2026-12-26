@@ -6,7 +6,7 @@
  *
  * @ignore(AbortController)
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.folders.Plugin" })
+@qx.decorator.Class()
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.folders.api.state;
 

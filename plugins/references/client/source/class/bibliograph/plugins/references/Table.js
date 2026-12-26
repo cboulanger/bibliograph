@@ -2,7 +2,6 @@
  * The table of items. Its selection consists of keys, because the position of an item changes.
  */
 @qx.decorator.Class({
-  name: "bibliograph.plugins.references.Table",
   events: { select: "qx.event.type.Data" }
 })
 class Table extends qx.ui.table.Table {

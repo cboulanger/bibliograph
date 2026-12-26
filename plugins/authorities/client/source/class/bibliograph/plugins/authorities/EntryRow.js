@@ -3,7 +3,7 @@
  *
  * Object IDs: `name`, `badge`, `note`, `address`, and those of the buttons.
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.authorities.EntryRow", include: [qx.locale.MTranslation] })
+@qx.decorator.Class({ include: [qx.locale.MTranslation] })
 class EntryRow extends qx.ui.container.Composite {
   /**
    * @param {{pid: string|null, file: string}} entry the identifier, or null if it does not exist yet, and the name of the

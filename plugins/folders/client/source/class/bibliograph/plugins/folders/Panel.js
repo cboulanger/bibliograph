@@ -12,7 +12,6 @@
  * @asset(qx/icon/${qx.icontheme}/16/actions/view-refresh.png)
  */
 @qx.decorator.Class({
-  name: "bibliograph.plugins.folders.Panel",
   events: { addProject: "qx.event.type.Data" },
   include: [qx.locale.MTranslation]
 })

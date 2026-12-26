@@ -13,7 +13,7 @@
  *
  * **Drag and drop:** rows of the table can be dragged. The data has the type {@link #ITEMS}.
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.references.api", type: "static" })
+@qx.decorator.Class({ type: "static" })
 class api {
   /** Type of dragged items. The data is an array of their keys */
   static ITEMS = "bibliograph/items";

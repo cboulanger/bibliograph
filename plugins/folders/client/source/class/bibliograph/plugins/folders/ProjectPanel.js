@@ -4,7 +4,6 @@
  * Object IDs: `toggle`, `collapse` and `tree`.
  */
 @qx.decorator.Class({
-  name: "bibliograph.plugins.folders.ProjectPanel",
   include: [qx.locale.MTranslation]
 })
 class ProjectPanel extends qx.ui.container.Composite {

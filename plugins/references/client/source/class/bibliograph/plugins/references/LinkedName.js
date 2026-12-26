@@ -5,7 +5,6 @@
  * Object IDs: `name`, `printed`, `file-<number>` for each authority file, and `unlink`.
  */
 @qx.decorator.Class({
-  name: "bibliograph.plugins.references.LinkedName",
   events: { unlink: "qx.event.type.Event" },
   include: [qx.locale.MTranslation]
 })

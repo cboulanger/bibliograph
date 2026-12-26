@@ -7,7 +7,7 @@
  *
  * @typedef {{key: string, version: number, type: string, fields: Record<string, string>}} Child
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.references.Notes", include: [qx.locale.MTranslation] })
+@qx.decorator.Class({ include: [qx.locale.MTranslation] })
 class Notes extends qx.ui.container.Composite {
   /** @type {string|null} key of the item */
   #item = null;

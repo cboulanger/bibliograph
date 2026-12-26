@@ -14,7 +14,7 @@
  *   suggestions: Array<{pid: string, label: string}>}} Description
  * @typedef {{printed: string[], pids: string[], name: string}} Links
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.authorities.LinksWindow" })
+@qx.decorator.Class()
 class LinksWindow extends bibliograph.Window {
   /** How high the list of links gets before it scrolls */
   static #HEIGHT = 240;

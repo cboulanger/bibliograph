@@ -13,7 +13,6 @@
  * @asset(qx/icon/${qx.icontheme}/16/actions/view-refresh.png)
  */
 @qx.decorator.Class({
-  name: "bibliograph.plugins.references.Editor",
   events: { edited: "qx.event.type.Data", convert: "qx.event.type.Data", reload: "qx.event.type.Event" },
   include: [qx.locale.MTranslation]
 })

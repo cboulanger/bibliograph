@@ -9,7 +9,7 @@
  *   creators: Array<Record<string, string|string[]|null>>, tags: string[]}} Item
  * @typedef {{status: "saved"|"conflict"|"missing"|"invalid"|"refused", current: Item|null, message: string}} Result
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.references.Draft" })
+@qx.decorator.Class()
 class Draft {
   /** @type {Item} */
   #item;

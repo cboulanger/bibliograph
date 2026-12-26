@@ -7,7 +7,7 @@
  *
  * @ignore(Blob)
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.citations.Window" })
+@qx.decorator.Class()
 class Window extends bibliograph.Window {
   #options;
 

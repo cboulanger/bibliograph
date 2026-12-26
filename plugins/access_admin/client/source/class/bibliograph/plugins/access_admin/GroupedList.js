@@ -5,7 +5,7 @@
  *
  * @typedef {{id: string, label: string|qx.locale.LocalizedString}} Group
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.access_admin.GroupedList" })
+@qx.decorator.Class()
 class GroupedList extends qx.ui.form.List {
   /** Entries of a group start below the text of its header */
   static INDENT = 27;

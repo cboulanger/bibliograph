@@ -4,7 +4,6 @@
  * @typedef {{role: string, family: string, given: string|null, pids: string[]}} Creator
  */
 @qx.decorator.Class({
-  name: "bibliograph.plugins.references.CreatorsField",
   events: { edited: "qx.event.type.Event" },
   include: [qx.locale.MTranslation]
 })

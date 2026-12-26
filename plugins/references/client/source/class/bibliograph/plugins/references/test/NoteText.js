@@ -1,6 +1,6 @@
 /** Unit tests of {@link bibliograph.plugins.references.NoteText} */
-@qx.decorator.Class({ name: "bibliograph.plugins.references.test.NoteText" })
-class NoteTextTest extends qx.dev.unit.TestCase {
+@qx.decorator.Class()
+class NoteText extends qx.dev.unit.TestCase {
   /** Text comes back as it was */
   "test text becomes paragraphs and text again"() {
     const { NoteText } = bibliograph.plugins.references;

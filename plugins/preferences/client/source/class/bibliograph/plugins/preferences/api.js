@@ -4,7 +4,7 @@
  * **Object IDs** that others may use: `application/toolbar/user/preferences`, and below it `window` with `tabs`. In `tabs`,
  * each setting has its ID, and each section too.
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.preferences.api", type: "static" })
+@qx.decorator.Class({ type: "static" })
 class api {
   /**
    * - `values`: what the user has changed, by the IDs of the settings. Settings that are missing have their default
