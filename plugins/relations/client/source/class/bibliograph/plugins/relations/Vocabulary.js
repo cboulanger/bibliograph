@@ -1,0 +1,59 @@
+/**
+ * The labels of predicates. Knows nothing about widgets.
+ *
+ * @typedef {{iri: string, labels: Record<string, string>, inverse: Record<string, string>, expects: "item"|"iri"|"text"}} Term
+ * @typedef {{prefix: string, namespace: string, label: string, terms: Term[]}} VocabularyData
+ */
+@qx.decorator.Class()
+class Vocabulary {
+  #vocabularies;
+  #language;
+
+  /**
+   * @param {VocabularyData[]} vocabularies
+   * @param {string} language for example `de`
+   */
+  constructor(vocabularies, language) {
+    this.#vocabularies = vocabularies;
+    this.#language = language;
+  }
+
+  /** @returns {Array<{iri: string, label: string, short: string, expects: string}>} all predicates that are offered */
+  terms() {
+    return this.#vocabularies.flatMap(({ terms }) =>
+      terms.map(({ iri, expects }) => ({ iri, expects, label: this.label(iri), short: this.short(iri) }))
+    );
+  }
+
+  /**
+   * @param {string} iri
+   * @param {boolean} [isInverse] whether the relation is read from the object, as in "is cited by"
+   * @returns {string} the short form or the address itself if the predicate is not known
+   */
+  label(iri, isInverse = false) {
+    const term = this.#vocabularies.flatMap(({ terms }) => terms).find(each => each.iri === iri);
+    const labels = isInverse ? term?.inverse : term?.labels;
+    return labels?.[this.#language] ?? labels?.en ?? (isInverse ? `← ${this.short(iri)}` : this.short(iri));
+  }
+
+  /**
+   * @param {string} iri
+   * @returns {string} for example `cito:cites`, or the address itself if no vocabulary has this namespace
+   */
+  short(iri) {
+    const found = this.#vocabularies.find(({ namespace }) => iri.startsWith(namespace) && iri.length > namespace.length);
+    return found ? `${found.prefix}:${iri.slice(found.namespace.length)}` : iri;
+  }
+
+  /**
+   * The full address of a predicate that the user has entered
+   *
+   * @param {string} text an address, or a short form with a known prefix, such as `cito:cites`
+   * @returns {string}
+   */
+  expand(text) {
+    const [prefix, name] = text.trim().split(/:(.*)/s);
+    const found = this.#vocabularies.find(each => each.prefix === prefix);
+    return found && name && !name.startsWith("//") ? found.namespace + name : text.trim();
+  }
+}

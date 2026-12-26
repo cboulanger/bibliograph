@@ -9,6 +9,7 @@ The core does not use this module. It is here because plugins share it, and plug
 - `ItemSources` adds services in which users search for items to import.
 - `Authorities` knows the names of persons, organisations, journals and places from authority files.
 - `AuthoritySources` adds authority files to it.
+- `Vocabularies` adds predicates for the statements of items, such as "cites".
 - `LibraryProvider` connects libraries whose content belongs to another system, such as Zotero. Usually, the store keeps a
   copy of them in the file of the library, so reading, sorting and searching work the same way for all libraries.
 - `RestoreStep` changes older content before it comes back.
@@ -26,9 +27,9 @@ from dataclasses import dataclass
 from enum import StrEnum
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 from bibliograph.access import User
 from bibliograph.errors import InvalidRequest, NotFound
@@ -37,6 +38,9 @@ from bibliograph.libraries import Library
 
 _KEY = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _PID = re.compile(r"[a-z][a-z0-9+.-]{0,30}:[^\s<>\"]{1,400}")
+_IRI = re.compile(r"[A-Za-z][A-Za-z0-9+.-]{0,30}:[^\x00-\x20<>\"{}|\\^`]{1,1000}")
+_ITEM = re.compile(r"([a-z0-9][a-z0-9_-]{0,63}/)?[A-Za-z0-9_-]{1,64}")
+_LANGUAGE = re.compile(r"[A-Za-z]{1,8}(-[A-Za-z0-9]{1,8}){0,8}")
 
 
 KEY_LETTERS = "23456789ABCDEFGHIJKLMNPQRSTUVWXYZ"
@@ -118,6 +122,16 @@ Pid = Annotated[str, AfterValidator(_check_pid)]
 Pids = Annotated[list[Pid], AfterValidator(lambda pids: list(dict.fromkeys(pids))), Field(max_length=20)]
 """Identifiers of the same in several authority files, without repetitions. The first one supplies the name"""
 
+
+def _check_iri(value: str) -> str:
+    if not _IRI.fullmatch(value):
+        raise ValueError("This is not a full address (IRI), such as 'http://purl.org/dc/terms/subject'")
+    return value
+
+
+Iri = Annotated[str, AfterValidator(_check_iri)]
+"""Address of anything in a knowledge graph. It is never abbreviated"""
+
 ShortText = Annotated[str, Field(max_length=1000)]
 LongText = Annotated[str, Field(max_length=500_000)]
 
@@ -171,6 +185,8 @@ class Schema(BaseModel):
     """By language. There is always `en`"""
     identifiers: bool = True
     """Whether names in this library can have persistent identifiers"""
+    statements: bool = True
+    """Whether items in this library can have statements"""
 
     def fields_for(self, base: str) -> list[str]:
         """All fields for something general such as the title, whatever the types call them."""
@@ -207,6 +223,59 @@ class ShownCreator(Creator):
     """For lists and search: the first name that is known for the identifiers, or else the printed name. Citations use the printed name"""
 
 
+class ObjectKind(StrEnum):
+    """What a statement points to."""
+
+    ITEM = "item"
+    IRI = "iri"
+    TEXT = "text"
+
+
+class Qualifier(BaseModel):
+    """A predicate with its object."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    predicate: Iri
+    kind: ObjectKind
+    object: ShortText
+    """The key of an item, or `library/key` if it is in another library; an IRI; or a text"""
+    datatype: Iri | Literal[""] = ""
+    """Type of a text, for example `http://www.w3.org/2001/XMLSchema#date`. Empty: just a text"""
+    language: str = ""
+    """Language of a text, for example `en`"""
+
+    @model_validator(mode="after")
+    def _check_object(self) -> Self:
+        if self.kind is ObjectKind.ITEM and not _ITEM.fullmatch(self.object):
+            raise ValueError("An item is stated as 'key' or 'library/key'")
+        if self.kind is ObjectKind.IRI:
+            _check_iri(self.object)
+        if self.kind is ObjectKind.TEXT and not self.object.strip():
+            raise ValueError("The text is empty")
+        if (self.datatype or self.language) and self.kind is not ObjectKind.TEXT:
+            raise ValueError("Only a text has a type or a language")
+        if self.datatype and self.language:
+            raise ValueError("A text has either a type or a language")
+        if self.language and not _LANGUAGE.fullmatch(self.language):
+            raise ValueError("A language is stated by its code, such as 'en' or 'de-CH'")
+        return self
+
+
+class Statement(Qualifier):
+    """What an item says as a triple of a knowledge graph: subject, predicate and object.
+
+    A plain statement is identified by its content. An item has it only once.
+    """
+
+    id: Iri | Literal[""] = ""
+    """Only for statements with qualifiers, because the same triple can be true in two periods. The store assigns it"""
+    subject: Iri | Literal[""] = ""
+    """Empty: the item. Otherwise, the item is the source of a statement about something else"""
+    qualifiers: Annotated[list[Qualifier], Field(max_length=100)] = []
+    """What is said about the statement, for example when it is true"""
+
+
 class ItemContent(BaseModel):
     """What users and providers write."""
 
@@ -220,6 +289,7 @@ class ItemContent(BaseModel):
     creators: list[Creator] = []
     tags: list[str] = []
     folders: list[str] = []
+    statements: list[Statement] = []
     trashed: bool = False
     """The item is in the trash, together with its notes and attachments. It keeps its folders"""
 
@@ -257,6 +327,8 @@ class ItemChange(BaseModel):
     """All creators in their order"""
     tags: Annotated[list[ShortText], Field(max_length=1000)] | None = None
     folders: Annotated[list[Key], Field(max_length=1000)] | None = None
+    statements: Annotated[list[Statement], Field(max_length=1000)] | None = None
+    """All statements in their order"""
     trashed: bool | None = None
 
 
@@ -517,6 +589,13 @@ class LibraryContent(Files, ABC):
     @abstractmethod
     def children(self, keys: Sequence[str]) -> list[Item]:
         """The notes and attachments of items, which have these keys as `parent`, the oldest first. Those in the trash are left out."""
+
+    def referring(self, objects: Sequence[str]) -> list[Item]:
+        """The items with a statement that has one of these objects, see `Qualifier.object`. Those in the trash are left out.
+
+        A library that cannot find them returns nothing.
+        """
+        return []
 
     @abstractmethod
     def save(self, changes: Sequence[ItemChange]) -> list[WriteResult[Item]]:
@@ -791,8 +870,38 @@ class AuthoritySources(ABC):
         """All files. Called for each request."""
 
 
+class Term(BaseModel):
+    """A predicate that a vocabulary offers."""
+
+    iri: Iri
+    labels: dict[str, str]
+    """By language. There is always `en`. They continue a sentence that begins with the item, such as `cites`"""
+    inverse: dict[str, str]
+    """The same, read from the object, such as `is cited by`"""
+    expects: ObjectKind = ObjectKind.ITEM
+    """What the object usually is. Others are not refused"""
+
+
+class Vocabulary(BaseModel):
+    """Predicates with a common namespace."""
+
+    prefix: str
+    """Short form of the namespace, for example `cito`"""
+    namespace: Iri
+    label: str
+    terms: list[Term]
+
+
+class Vocabularies(ABC):
+    """The vocabularies that a plugin adds. They supply labels and suggestions, and never restrict what can be stated."""
+
+    @abstractmethod
+    def vocabularies(self) -> Sequence[Vocabulary]:
+        """All vocabularies. Called for each request."""
+
+
 class RemoteItem(BaseModel):
-    """An item in another system. Identifiers of names stay in Bibliograph."""
+    """An item in another system. Identifiers of names and statements stay in Bibliograph."""
 
     key: str
     version: int

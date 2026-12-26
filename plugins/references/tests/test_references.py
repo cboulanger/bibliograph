@@ -382,3 +382,112 @@ def test_libraries_without_files(set_up: SetUp, kind: str) -> None:
     assert setup.ann.get(f"{BASE}/items/{item['key']}/file").status_code == 404
     response = setup.ann.post(f"{BASE}/items/{item['key']}/files", params={"name": "a.txt"}, content=b"text")
     assert response.status_code == 400, response.text
+
+
+# Statements
+
+CITES = "http://purl.org/spar/cito/cites"
+YEAR = "http://www.w3.org/2001/XMLSchema#gYear"
+
+
+def to_item(key: str, **more: Any) -> Json:
+    return {"predicate": CITES, "kind": "item", "object": key, **more}
+
+
+def period(start: str, end: str) -> list[Json]:
+    return [
+        {"predicate": f"http://schema.org/{name}", "kind": "text", "object": year, "datatype": YEAR}
+        for name, year in (("startDate", start), ("endDate", end))
+    ]
+
+
+def test_statements(library: Setup) -> None:
+    about = {"predicate": "http://purl.org/dc/terms/subject", "kind": "iri", "object": "http://example.org/x"}
+    remark = {"predicate": "http://example.org/remark", "kind": "text", "object": "Schön", "language": "de"}
+    other = {**to_item("B"), "subject": "urn:uuid:1"}
+    item = library.add(fields={"title": "A"}, statements=[to_item("B"), about, remark, to_item("B"), other])
+    stored = item["statements"]
+    assert [each["object"] for each in stored] == ["B", "http://example.org/x", "Schön", "B"], "No repetitions"
+    assert [each["subject"] for each in stored] == ["", "", "", "urn:uuid:1"]
+    assert stored[2]["language"] == "de"
+    assert {each["id"] for each in stored} == {""}
+    assert library.item(item["key"]) == item
+
+    # Other changes leave them alone, and the same ones are no change
+    [result] = library.save({"key": item["key"], "version": item["version"], "fields": {"title": "New"}})
+    assert result["current"]["statements"] == stored
+    [again] = library.save({"key": item["key"], "version": result["current"]["version"], "statements": stored})
+    assert again["current"]["version"] == result["current"]["version"]
+    [result] = library.save({"key": item["key"], "version": again["current"]["version"], "statements": []})
+    assert result["current"]["statements"] == []
+
+
+def test_the_same_statement_in_two_periods(library: Setup) -> None:
+    first, second = (to_item("B", qualifiers=period(*years)) for years in (("1990", "1995"), ("2001", "2005")))
+    item = library.add(statements=[first, second])
+    ids = [each["id"] for each in item["statements"]]
+    assert len(set(ids)) == 2
+    assert all(each.startswith("urn:uuid:") for each in ids)
+    assert [each["object"] for each in item["statements"][1]["qualifiers"]] == ["2001", "2005"]
+
+    # Somebody who does not know the IDs does not change them
+    [result] = library.save({"key": item["key"], "version": item["version"], "statements": [second, first]})
+    assert [each["id"] for each in result["current"]["statements"]] == ids[::-1]
+    # Without qualifiers, both say the same
+    plain = [{**each, "qualifiers": []} for each in result["current"]["statements"]]
+    [result] = library.save({"key": item["key"], "version": result["current"]["version"], "statements": plain})
+    assert [each["id"] for each in result["current"]["statements"]] == [""]
+
+
+def test_invalid_statements(library: Setup) -> None:
+    iri = {"predicate": CITES, "kind": "iri", "object": "http://example.org/x"}
+    text = {"predicate": CITES, "kind": "text", "object": "x"}
+    for bad in (
+        {**iri, "predicate": "cito:cites x"},
+        {**iri, "predicate": "cites"},
+        {**iri, "object": "no address"},
+        {**iri, "language": "en"},
+        {**text, "object": " "},
+        {**text, "object": "x" * 1001},
+        {**text, "language": "en", "datatype": YEAR},
+        {**text, "language": "no language"},
+        to_item("a/b/c"),
+        to_item("B", qualifiers=[{**text, "kind": "item", "object": "?"}]),
+    ):
+        response = library.ann.post(f"{BASE}/items", json=[{"type": "book", "statements": [bad]}])
+        assert response.status_code == 422, bad
+    many = [to_item(f"B{number}") for number in range(1001)]
+    assert library.ann.post(f"{BASE}/items", json=[{"type": "book", "statements": many}]).status_code == 422
+    itself = [{"key": "A", "type": "book", "statements": [to_item(key)]} for key in ("A", "books/A")]
+    twice = [to_item(key, id="urn:uuid:1", qualifiers=period("1", "2")) for key in ("B", "C")]
+    for change in (*itself, {"type": "book", "statements": twice}):
+        [result] = library.save(change)
+        assert result["status"] == "invalid", change
+
+
+def test_items_that_refer_to_others(library: Setup) -> None:
+    library.save(
+        {"key": "A", "type": "book", "statements": [to_item("B"), to_item("C")]},
+        {"key": "B", "type": "book", "statements": [{"predicate": CITES, "kind": "text", "object": "C"}]},
+        {"key": "C", "type": "book"},
+    )
+    content = library.app.core.services.one(LibraryStore).open("books", None)
+    assert [item.key for item in content.referring(["B", "books/B"])] == ["A"]
+    assert [item.key for item in content.referring(["C"])] == ["A"], "A text is no item"
+    library.ann.post(f"{BASE}/deleted-items", json={"C": library.item("C")["version"]})
+    assert len(library.item("A")["statements"]) == 2, "The statement stays"
+    library.save({"key": "A", "version": library.item("A")["version"], "trashed": True})
+    assert content.referring(["B"]) == []
+    library.ann.post(f"{BASE}/deleted-items", json={"A": library.item("A")["version"]})
+    assert content.referring(["B"]) == []
+
+
+def test_statements_stay_here(remote: Setup) -> None:
+    item = remote.add(fields={"title": "A"}, statements=[to_item("B", qualifiers=period("1990", "1995"))])
+    remote.ann.post(f"{REMOTE}/items/{item['key']}", json={"type": "book", "fields": {"title": "B"}})
+    remote.ann.post(f"{BASE}/refresh")
+    changed = remote.item(item["key"])
+    assert (changed["fields"], changed["statements"]) == ({"title": "B"}, item["statements"])
+    remote.ann.put(f"{REMOTE}/behaviour", json={"offline": True})
+    [result] = remote.save({"key": item["key"], "version": changed["version"], "statements": []})
+    assert result["status"] == "saved"

@@ -32,7 +32,10 @@ _GENERAL = frozenset(
 
 
 def zotero_schema(schema: Schema, *, identifiers: bool) -> Schema:
-    """The schema of Zotero libraries: the built-in one, which comes from Zotero, with the names of files."""
+    """The schema of Zotero libraries: the built-in one, which comes from Zotero, with the names of files.
+
+    Statements are not possible yet, because they would not reach Zotero.
+    """
     types = dict(schema.types)
     attachment = types["attachment"]
     types["attachment"] = attachment.model_copy(update={"fields": [*attachment.fields, FILE_NAME]})
@@ -42,7 +45,13 @@ def zotero_schema(schema: Schema, *, identifiers: bool) -> Schema:
         )
         for language, texts in schema.labels.items()
     }
-    return Schema(types=types, fields={**schema.fields, FILE_NAME: FieldInfo()}, labels=labels, identifiers=identifiers)
+    return Schema(
+        types=types,
+        fields={**schema.fields, FILE_NAME: FieldInfo()},
+        labels=labels,
+        identifiers=identifiers,
+        statements=False,
+    )
 
 
 def is_shown(data: Data) -> bool:

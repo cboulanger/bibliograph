@@ -189,3 +189,7 @@ msgstr "Verknüpfungen entfernen"
 #: bibliograph/plugins/references/Editor.js
 msgid "Links of this name"
 msgstr "Verknüpfungen dieses Namens"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "This item is not open any more, so the change was not saved."
+msgstr "Dieser Eintrag ist nicht mehr geöffnet, die Änderung wurde deshalb nicht gespeichert."

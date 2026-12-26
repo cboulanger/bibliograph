@@ -102,6 +102,8 @@ End-to-end tests reach no service either. The file `tests/web.json` of a plugin 
 
 **More authority files:** provide `AuthoritySources`, and `authorities` offers your files in its window, fetches the names of linked entries and stores them. Neither a route nor client code is necessary. Return the same `note` from `search()` and `fetch()`, and in `equivalents` only identifiers that the file itself names, in the form that the functions `gnd_pid`, `orcid_pid`, `ror_pid`, `geonames_pid`, `issn_pid` and `wikidata_pid` give them. Emit `NamesChanged` when the plugin starts. [wikidata](../../plugins/wikidata/server/__init__.py) is an example.
 
+**More kinds of relations:** provide `Vocabularies` with predicates and their labels, and the plugin `relations` offers them. Vocabularies only help users to choose and to read; statements with other predicates are valid too. Compare the terms with the published ontology.
+
 **Services with items to import:** provide `ItemSources`. The plugin `sources` then offers your services in its search and adds the results to a library. Return items with the general names of Zotero's fields, such as `publicationTitle`: `sources` replaces them by those of the type and keeps the rest in `extra`. Add identifiers of persons and journals only if the service supplies them, never by comparing names. The functions `doi_of`, `isbn_of`, `issn_pid`, `orcid_pid` and `gnd_pid` recognize identifiers and write them in the one way that Bibliograph uses. `crossref` is an example.
 
 ### Content of libraries
@@ -125,6 +127,7 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 - **Events:** the store emits `LibraryChanged` after every change.
 - **Files:** `can_add_files()` tells whether the library stores files. `add_file()` creates an attachment with a file, `open_file()` gives access to one. Libraries of Bibliograph itself have no files yet.
 - **Identifiers:** if `content.schema.identifiers` is false, names cannot have PIDs. Leave them out then.
+- **Statements** are triples of a knowledge graph, such as "this item cites that one", see `Statement`. A change contains all of them, like tags. Predicates and other addresses are full IRIs, never short forms. An object of the kind `item` is a key, or `library/key` for another library, and it can be missing or out of reach of the user. A period or a source is a qualifier of the statement; the store then gives it an ID. `referring()` finds the items that point to others. If `content.schema.statements` is false, items cannot have statements.
 - **Work in the background** opens a library with `None` instead of a user.
 - The methods block, and can take long for libraries of other systems. Routes without `async` run in a thread already.
 
@@ -173,6 +176,7 @@ The window follows version 3: a toolbar, the projects with their libraries and f
 | New items from elsewhere | `bibliograph.plugins.references.api.points.importMenu`, the menu "Import" |
 | Folders, or the whole library as a tree | `bibliograph.plugins.folders.api.points.menu`, and `entries` for nodes below the open library, such as the trash |
 | What the table shows | `bibliograph.plugins.references.api.points.location`, the line above the table |
+| A part of an item with a form of its own | `bibliograph.plugins.references.api.points.editorPages`, pages beside "Main" and "About" in the editor |
 | Progress of work with items | `bibliograph.plugins.references.api.points.status`, beside the number of items |
 | The user | `bibliograph.api.points.userMenu`, the menu with the name of the user |
 | Settings of the user | a setting or a tab in the window "Settings", see [Settings of the user](#settings-of-the-user) |
@@ -256,7 +260,7 @@ A plugin that requires `references` finds everything in `bibliograph.plugins.ref
 - **What a library allows** is in the state `info`, for example `can_add_files`. If this changes on the server, call the action `reload({ info: true })`.
 - **Drag and drop:** dragged rows have the type `api.ITEMS`, the data are keys. Dragged folders have the type `api.FOLDER` of the plugin `folders`.
 
-The editor saves a field when the user leaves it. `Draft` combines this with changes of others and asks the user only if both have changed the same field.
+The editor saves a field when the user leaves it. `Draft` combines this with changes of others and asks the user only if both have changed the same field. Statements of an item are combined one by one, without a question. A page that another plugin adds to the editor saves with the action `edit({ key, parts })`, so that the same happens there. [relations](../../plugins/relations/client/source/class/bibliograph/plugins/relations/Plugin.js) is an example.
 
 ### Files
 

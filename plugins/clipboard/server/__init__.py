@@ -14,8 +14,11 @@ from bibliograph.plugin_api import (
     JobContext,
     LibraryContent,
     LibraryStore,
+    ObjectKind,
     Permission,
+    Qualifier,
     Right,
+    Statement,
     Status,
     job,
     post,
@@ -94,7 +97,7 @@ class Plugin(BasePlugin):
             items = source.get(keys)
             children = [key for item in items for key in source.find_keys(ItemQuery(parent=item.key))]
             everything = [*items, *source.get(children)]
-            changes = _changes(everything, context.job_id, params.folder, source, target, problems)
+            changes = _changes(everything, context.job_id, params, source, target, problems)
             present = {item.key for item in target.get([change.key for change in changes if change.key])}
             _copy_names(everything, source, target)
             results = target.save([change for change in changes if change.key not in present])
@@ -112,12 +115,13 @@ class Plugin(BasePlugin):
 def _changes(
     items: list[Item],
     job_id: str,
-    folder: str | None,
+    params: CopyJob,
     source: LibraryContent,
     target: LibraryContent,
     problems: list[str],
 ) -> list[ItemChange]:
     changes = []
+    copied = {*params.items, *(item.key for item in items)}
     for item in items:
         change, lost = convert(item, source.schema, target.schema)
         title = item.fields.get(source.schema.field_for(item.type, "title") or "", "")
@@ -129,10 +133,31 @@ def _changes(
         change.key = _new_key(job_id, item.key)
         if item.parent:
             change.parent = _new_key(job_id, item.parent)
-        elif folder:
-            change.folders = [folder]
+        elif params.folder:
+            change.folders = [params.folder]
+        if target.schema.statements:
+            change.statements = [_copy_statement(each, job_id, params, copied) for each in item.statements]
+        elif item.statements:
+            problems.append(f"{title or item.type}: the library cannot store relations")
         changes.append(change)
     return changes
+
+
+def _copy_statement(statement: Statement, job_id: str, params: CopyJob, copied: set[str]) -> Statement:
+    """The statement for the copy. It points to the copies of items that are copied together, and to all others as before."""
+
+    def moved(entry: Qualifier) -> dict[str, str]:
+        if entry.kind is not ObjectKind.ITEM:
+            return {}
+        library, _, key = entry.object.rpartition("/")
+        if not library and key in copied:
+            return {"object": _new_key(job_id, key)}
+        library = library or params.library
+        return {"object": key if library == params.target else f"{library}/{key}"}
+
+    qualifiers = [each.model_copy(update=moved(each)) for each in statement.qualifiers]
+    # Another statement gets another ID
+    return statement.model_copy(update={**moved(statement), "id": "", "qualifiers": qualifiers})
 
 
 def _new_key(job_id: str, key: str) -> str:
