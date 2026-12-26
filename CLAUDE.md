@@ -23,10 +23,10 @@ If the documentation does not match the code, or you learn something that is mis
 
 - `client/`: the qooxdoo application, a standard qooxdoo project with its own `package.json`, `Manifest.json` and `compile.json`
 - `client/qooxdoo/`: Git submodule with the [fork of qooxdoo](https://github.com/cboulanger/qooxdoo), pinned to a commit. Change it only in the fork, with one `topic/` branch for each change, see [Branches of the fork](docs/development/contributing.md#branches-of-the-fork)
-- `client/libraries/qxl.markup/`: a library of its own that builds dialogs and forms from XML files. It knows nothing about Bibliograph, see its [README](client/libraries/qxl.markup/README.md)
+- `client/libraries/qxl.markup/`: Git submodule with [qxl.markup](https://github.com/cboulanger/qxl.markup), which builds dialogs and forms from XML files. It knows nothing about Bibliograph, see its [README](client/libraries/qxl.markup/README.md)
 - `libraries/zotero-replica/`: a Python package of its own that keeps a synchronized copy of a Zotero library. It knows nothing about Bibliograph, see its [README](libraries/zotero-replica/README.md)
 - `server/`: the FastAPI application (`server/bibliograph`) and its tests (`server/tests`)
-- `themes/bootlace/`: the theme in a light and a dark version, a qooxdoo library that does not depend on Bibliograph, see its [README](themes/bootlace/README.md)
+- `themes/bootlace/`: Git submodule with [qxl.theme-bootlace](https://github.com/cboulanger/qxl.theme-bootlace), the theme in a light and a dark version, see its [README](themes/bootlace/README.md)
 - `plugins/<id>/`: one directory per feature, with `server/`, `client/` and `extensions/`
 - `tests/e2e/`: end-to-end tests of the core
 - `tests/plugins/`: plugins that exist only for tests, such as `simulated_remote`, a system like Zotero in memory

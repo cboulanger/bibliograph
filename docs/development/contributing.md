@@ -13,7 +13,7 @@ npx playwright install chromium                       # browser for the end-to-e
 
 ### qooxdoo
 
-The client uses the [fork of qooxdoo](https://github.com/cboulanger/qooxdoo), whose compiler supports [ES6 classes with decorators](https://github.com/cboulanger/qooxdoo/blob/integration/docs/core/es6_classes.md). It is a Git submodule in `client/qooxdoo`, so the client is always built with the commit recorded in this repository. When that commit changes, for example after `git pull`, run:
+The client uses the [fork of qooxdoo](https://github.com/cboulanger/qooxdoo), whose compiler supports [ES6 classes with decorators](https://github.com/cboulanger/qooxdoo/blob/integration/docs/core/es6_classes.md). It is a Git submodule in `client/qooxdoo`, so the client is always built with the commit recorded in this repository. Run `git submodule update --init` after cloning, for this and the [libraries](#libraries-of-the-client). When that commit changes, for example after `git pull`, run:
 
 ```bash
 git submodule update --init
@@ -83,7 +83,16 @@ The client is a standard qooxdoo project, except that `client/compile.js` adds t
 
 `libraries/` contains Python packages that are developed here but do not depend on Bibliograph. At present this is [zotero-replica](../../libraries/zotero-replica/README.md), a local copy of a Zotero library with synchronization. `uv sync` installs it from this directory. `zotero_replica.testing.FakeZotero` is a server that behaves like Zotero's web API, for tests of the library and of the plugin.
 
-`client/libraries/` contains libraries that are developed here but do not depend on Bibliograph. At present this is [qxl.markup](../../client/libraries/qxl.markup/README.md), which builds dialogs and forms from XML files. The compiler generates a class from each of these files, in a directory `markup` that Git ignores.
+#### Libraries of the client
+
+Two qooxdoo libraries that do not depend on Bibliograph have repositories of their own and are Git submodules:
+
+| Directory | Repository | Content |
+| --- | --- | --- |
+| `client/libraries/qxl.markup` | [qxl.markup](https://github.com/cboulanger/qxl.markup) | Dialogs and forms from XML files. The compiler generates a class from each of these files, in a directory `markup` that Git ignores |
+| `themes/bootlace` | [qxl.theme-bootlace](https://github.com/cboulanger/qxl.theme-bootlace) | The theme |
+
+Change them in their repository, or in the submodule on a branch of its own. After the change is merged there, commit the new state of the submodule here. After `git pull`, `git submodule update --init` checks out the recorded commits.
 
 ## Checks
 
@@ -91,7 +100,7 @@ The client is a standard qooxdoo project, except that `client/compile.js` adds t
 | --- | --- |
 | `npm run lint` | ruff and mypy for the server, `qx lint` for the client and those of the plugins |
 | `npm run test:server` | pytest, in `server/` and `plugins/` |
-| `npm run test:client` | `qx test`: qooxdoo unit tests in the namespace `bibliograph.test`, run by [qxl.testtapper](https://github.com/qooxdoo/qxl.testtapper) in Chromium. Then the tests of `qxl.markup`, which compile its demo |
+| `npm run test:client` | `qx test`: qooxdoo unit tests in the namespace `bibliograph.test`, run by [qxl.testtapper](https://github.com/qooxdoo/qxl.testtapper) in Chromium. |
 | `npm run build` | The build target of the client. The end-to-end tests need it |
 | `npm run test:e2e` | Playwright tests against the server with the compiled client |
 | `npm test` | All tests; run `npm run build` first |

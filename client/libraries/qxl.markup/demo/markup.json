@@ -1,7 +1,0 @@
-{
-  "namespace": "https://example.org/ns/demo",
-  "prefix": "demo",
-  "elements": {
-    "rating": { "class": "markupdemo.Rating", "content": "none" }
-  }
-}

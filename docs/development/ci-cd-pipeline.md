@@ -18,7 +18,7 @@ Adapted from [PDF-TEI-Editor](https://github.com/mpilhlt/pdf-tei-editor/blob/mai
 
 **Compiler warnings:** the `client` and `isolation` jobs fail if the qooxdoo compiler warns about a class, for example because of an unknown symbol. The compiler's own option `--warn-as-error` cannot be used together with `--force`, see [Development](contributing.md#development).
 
-**Library `qxl.markup`:** the job `client` also runs its tests, with `npm run test:markup`. Every job that compiles the client checks the XML files of dialogs and forms.
+**Libraries `qxl.markup` and Bootlace:** they are submodules, tested and published by the workflows of their own repositories. Every job that compiles the client checks the XML files of dialogs and forms.
 
 ## Not here yet
 

@@ -181,7 +181,12 @@ class Theme extends qx.dev.unit.TestCase {
    * @param {string|undefined} icon
    */
   #checkIcon(problems, where, icon) {
-    if (icon && !qx.util.ResourceManager.getInstance().has(icon.slice(0, icon.lastIndexOf("/")))) {
+    if (!icon) {
+      return;
+    }
+    // A glyph of a font is named with its size, which is not part of the name of the resource; a file is not
+    const name = icon.startsWith("@") ? icon.slice(0, icon.lastIndexOf("/")) : icon;
+    if (!qx.util.ResourceManager.getInstance().has(name)) {
       problems.add(`${where}: ${icon}`);
     }
   }
