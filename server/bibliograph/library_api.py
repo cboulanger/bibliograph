@@ -697,23 +697,29 @@ class FileFormat(ABC):
     extensions: tuple[str, ...]
     """Endings of file names, such as `.bib`. The first one is for new files"""
     media_type: str
+    can_read: bool = True
+    """Whether files in this format can be imported. If not, only `write` is needed"""
 
-    @abstractmethod
     def recognizes(self, text: str) -> bool:
         """Whether a text looks like this format, for files with another ending."""
+        return False
 
-    @abstractmethod
     def read(self, text: str, schema: Schema) -> FileContent:
         """Read a file. Mistakes in one place do not stop the rest."""
+        raise NotImplementedError
 
     @abstractmethod
-    def write(self, items: Sequence[Item], schema: Schema, notes: Mapping[str, Sequence[str]]) -> str:
+    def write(self, items: Sequence[Item], schema: Schema, notes: Mapping[str, Sequence[str]], library: str) -> str:
         """The content of a file with these items. Names are written as printed.
 
         Args:
             items: What to write, without notes and attachments
             schema: Types and fields
             notes: The notes as plain text, by the keys of their items
+            library: ID of the library that the items are in
+
+        Raises:
+            InvalidRequest: If something is missing, for example a setting
         """
 
 
@@ -898,6 +904,17 @@ class Vocabularies(ABC):
     @abstractmethod
     def vocabularies(self) -> Sequence[Vocabulary]:
         """All vocabularies. Called for each request."""
+
+
+class ItemAddresses(ABC):
+    """Knows the addresses that another system gives to its items. Those of our own libraries follow from a setting."""
+
+    @abstractmethod
+    def prefix(self, library: str) -> str | None:
+        """What the addresses of all items in a library begin with. The key follows.
+
+        None if the library does not belong to this system, or if it has no addresses.
+        """
 
 
 class RemoteItem(BaseModel):

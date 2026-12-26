@@ -58,7 +58,7 @@ class Table(FileFormat):
             raise InvalidRequest(f"This is no table: {error}") from error
         return FileContent(items=items, problems=problems)
 
-    def write(self, items: Sequence[Item], schema: Schema, notes: Mapping[str, Sequence[str]]) -> str:
+    def write(self, items: Sequence[Item], schema: Schema, notes: Mapping[str, Sequence[str]], library: str) -> str:
         """Write all items, with a column for everything that at least one of them has."""
         roles = _in_order((role for info in schema.types.values() for role in info.creators), _roles(items))
         fields = _in_order((name for info in schema.types.values() for name in info.fields), _fields(items))

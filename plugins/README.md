@@ -19,6 +19,7 @@ One directory per feature, see [Plugin development](../docs/development/plugin-d
 | --- | --- |
 | [citations](citations/README.md) | Bibliographies and references in the text in many styles. |
 | [import_export](import_export/README.md) | Reads and writes files in the formats BibTeX, RIS and CSV. |
+| [graph](graph/README.md) | Writes items and their relations as RDF, gives each item a permanent address, and lets you edit relations as text. |
 | [zotero](zotero/README.md) | Libraries in Zotero, either used directly or with a local copy that is synchronized in both directions. |
 
 ## Services on the web

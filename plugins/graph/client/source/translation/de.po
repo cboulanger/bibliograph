@@ -1,0 +1,15 @@
+#: bibliograph/plugins/graph/Plugin.js bibliograph/plugins/graph/TextWindow.xml
+msgid "Edit as Turtle"
+msgstr "Als Turtle bearbeiten"
+
+#: bibliograph/plugins/graph/TextWindow.xml
+msgid "&lt;&gt; is this item, &lt;KEY&gt; another item of this library, and &lt;/library/KEY&gt; an item of another library."
+msgstr "&lt;&gt; ist dieser Eintrag, &lt;KEY&gt; ein anderer Eintrag dieser Bibliothek und &lt;/library/KEY&gt; ein Eintrag in einer anderen Bibliothek."
+
+#: bibliograph/plugins/graph/TextWindow.xml
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: bibliograph/plugins/graph/TextWindow.xml
+msgid "Save"
+msgstr "Speichern"

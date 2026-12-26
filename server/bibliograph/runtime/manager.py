@@ -201,6 +201,7 @@ class PluginManager:
         await asyncio.to_thread(self._core.database.migrate)
 
         router = APIRouter(prefix=f"/api/v1/plugins/{entry.id}", tags=[entry.id])
+        root = APIRouter(tags=[entry.id])
         for method, name, annotation in found:
             match annotation:
                 case Listener(event):
@@ -211,8 +212,8 @@ class PluginManager:
                     job_type = f"{entry.id}.{job_name}"
                     self._core.jobs.register(job_type, method, params, max_concurrent, resumable)
                     context.on_stop(partial(self._core.jobs.unregister, job_type))
-                case Route(http_method, path, permission, options):
-                    router.add_api_route(
+                case Route(http_method, path, permission, options, at_root):
+                    (root if at_root else router).add_api_route(
                         path,
                         method,
                         methods=[http_method],
@@ -224,7 +225,9 @@ class PluginManager:
             if isinstance(annotation, Starter):
                 await _call(method)
         # Routes come last, so that no request reaches a plugin that is not ready
-        context.on_stop(self._mount(router))
+        for each in (router, root):
+            if each.routes:
+                context.on_stop(self._mount(each))
 
     async def _stop_all(self, plugin_ids: Iterable[str]) -> None:
         stopping = set(plugin_ids)

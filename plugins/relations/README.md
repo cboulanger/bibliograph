@@ -20,7 +20,7 @@ Select an item, and click "Relations" below the editor.
 | [CiTO](https://sparontologies.github.io/cito/current/cito.html) | Reasons for a citation, such as "cites as evidence" or "refutes" |
 | [Schema.org](https://schema.org) | Translations |
 
-For all others, choose "Other …" and enter the address of the predicate in any ontology.
+For all others, choose "Other …" and enter the address of the predicate in any ontology. With the plugin [Knowledge graph](../graph/README.md), administrators can add vocabularies.
 
 ## Good to know
 

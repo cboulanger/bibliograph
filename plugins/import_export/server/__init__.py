@@ -40,11 +40,13 @@ MAX_FILE_SIZE = 50_000_000
 
 
 class FormatInfo(BaseModel):
-    """A format that can be read and written."""
+    """A format of files."""
 
     id: str
     label: str
     extensions: list[str]
+    can_read: bool
+    """Whether files can be imported"""
 
 
 class File(BaseModel):
@@ -133,7 +135,7 @@ class Plugin(BasePlugin):
     def list_formats(self) -> list[FormatInfo]:
         """All formats."""
         return [
-            FormatInfo(id=each.id, label=each.label, extensions=list(each.extensions))
+            FormatInfo(id=each.id, label=each.label, extensions=list(each.extensions), can_read=each.can_read)
             for each in self._formats().values()
         ]
 
@@ -174,7 +176,7 @@ class Plugin(BasePlugin):
         return ExportedFile(
             name=f"{library}{used.extensions[0]}",
             media_type=used.media_type,
-            text=used.write(items, content.schema, notes),
+            text=used.write(items, content.schema, notes, library),
             total=len(items),
         )
 
@@ -185,7 +187,7 @@ class Plugin(BasePlugin):
         return self._format_of(file).read(file.text, content.schema)
 
     def _format_of(self, file: File) -> FileFormat:
-        formats = self._formats()
+        formats = {key: each for key, each in self._formats().items() if each.can_read}
         if file.format is not None:
             if file.format not in formats:
                 raise InvalidRequest(f"There is no format '{file.format}'")

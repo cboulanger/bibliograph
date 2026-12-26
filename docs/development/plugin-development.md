@@ -72,6 +72,8 @@ Every plugin has a `README.md` in English, which the plugin manager links with "
 
 **Permissions:** a route is for users who are logged in, unless it names another `Permission`. `VIEW`, `EDIT` and `MANAGE` need the path parameter `{library}` and are checked before the method runs. A library that the user may not see is answered with 404.
 
+**Permanent addresses:** a route with `at_root=True` has exactly its path, without `/api/v1/plugins/<id>`. Use this only for addresses that other systems store. Let it lead to a route that checks the rights, as [graph](../../plugins/graph/server/__init__.py) does, and add it to the list in `test_every_route_has_a_permission` if it is public.
+
 **Context:** `self.context` gives access to `libraries`, `database` (`app.db`), `settings`, `library_settings`, `secrets`, `access`, `web()`, `directory`, `emit()`, `services()`, `submit_job()`, `logger` and `on_stop()`. `directory` is for files of the plugin, also for a `Database` of its own.
 
 **Events for the client:** subclasses of `LibraryEvent` reach everybody who can see the library. Subclasses of `ClientEvent` decide themselves who receives them. Other events stay on the server.
@@ -131,7 +133,9 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 - **Work in the background** opens a library with `None` instead of a user.
 - The methods block, and can take long for libraries of other systems. Routes without `async` run in a thread already.
 
-**File formats:** a plugin adds formats to import and export with the interface `FileFormats`. Existing ones are in [import_export](../../plugins/import_export/server).
+**File formats:** a plugin adds formats to import and export with the interface `FileFormats`. Existing ones are in [import_export](../../plugins/import_export/server). A format that can only be written has `can_read = False`, as those of [graph](../../plugins/graph/server/__init__.py).
+
+**Addresses of items:** in a knowledge graph, an item has the address `<base address>/id/<library>/<key>`, which the plugin `graph` answers. If another system gives its items addresses of their own, provide `ItemAddresses`, as `zotero` does.
 
 **Libraries of other systems:** a plugin provides a `LibraryProvider` with a `kind`. Libraries with this kind (`python -m bibliograph add-library --kind …`) belong to it. It delivers changes since a version and accepts writes, the store does the rest. [simulated_remote](../../tests/plugins/simulated_remote/server/__init__.py) is a complete example. A provider can return a `LibraryContent` instead, which answers everything itself, so that the store keeps no copy. The plugin [zotero](../../plugins/zotero/server/__init__.py) does both. `label` is the name of the system for administrators, who find it in the menu "New" of the window "Libraries", and `LibrarySettings` are the place for its address and key.
 
@@ -177,6 +181,7 @@ The window follows version 3: a toolbar, the projects with their libraries and f
 | Folders, or the whole library as a tree | `bibliograph.plugins.folders.api.points.menu`, and `entries` for nodes below the open library, such as the trash |
 | What the table shows | `bibliograph.plugins.references.api.points.location`, the line above the table |
 | A part of an item with a form of its own | `bibliograph.plugins.references.api.points.editorPages`, pages beside "Main" and "About" in the editor |
+| Another way to change relations | `bibliograph.plugins.relations.api.points.buttons`, beside "Add relation" |
 | Progress of work with items | `bibliograph.plugins.references.api.points.status`, beside the number of items |
 | The user | `bibliograph.api.points.userMenu`, the menu with the name of the user |
 | Settings of the user | a setting or a tab in the window "Settings", see [Settings of the user](#settings-of-the-user) |

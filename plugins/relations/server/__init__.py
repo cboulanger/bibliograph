@@ -86,7 +86,13 @@ class Plugin(BasePlugin):
     def list_vocabularies(self) -> list[Vocabulary]:
         """The predicates that are offered."""
         others = [each for plugin in self.context.services(Vocabularies) for each in plugin.vocabularies()]
-        return [*VOCABULARIES, *others]
+        offered: set[str] = set()
+        result = []
+        for vocabulary in [*VOCABULARIES, *others]:
+            terms = [term for term in vocabulary.terms if term.iri not in offered]
+            offered.update(term.iri for term in terms)
+            result.append(vocabulary.model_copy(update={"terms": terms}))
+        return result
 
     @get("/libraries/{library}/items/{key}/links", Permission.VIEW)
     def describe_links(self, library: str, key: str, user: CurrentUser) -> Links:
