@@ -56,6 +56,30 @@ def gnd_pid(text: str) -> str | None:
     return f"https://d-nb.info/gnd/{number}" if is_number else None
 
 
+def ror_pid(text: str) -> str | None:
+    """The identifier of a research organisation, `https://ror.org/…`, or None if the text is no address of ROR."""
+    number = text.strip().rstrip("/").partition("ror.org/")[2].lower()
+    return f"https://ror.org/{number}" if len(number) == 9 and number.isalnum() and number.isascii() else None
+
+
+def geonames_pid(text: str) -> str | None:
+    """The identifier of a place, `https://sws.geonames.org/…/`, or None if the text is no address of GeoNames."""
+    number = text.strip().rstrip("/").partition("geonames.org/")[2].partition("/")[0]
+    return f"https://sws.geonames.org/{number}/" if number.isascii() and number.isdecimal() else None
+
+
+def wikidata_pid(text: str) -> str | None:
+    """The identifier of an item in Wikidata, `http://www.wikidata.org/entity/Q…`, or None if the text is none.
+
+    Wikidata itself writes it with `http`. The address leads to the page of the item.
+    """
+    address, slash, last = text.strip().rstrip("/").rpartition("/")
+    number = last.upper().removeprefix("Q")
+    is_item = number != last.upper() and number.isascii() and number.isdecimal() and not number.startswith("0")
+    is_ours = not slash or "wikidata.org/" in f"{address}/"
+    return f"http://www.wikidata.org/entity/Q{number}" if is_item and is_ours else None
+
+
 def split_name(name: str) -> tuple[str, str | None]:
     """The family and the given name, for services that supply only one text.
 

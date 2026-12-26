@@ -5,11 +5,10 @@ import threading
 import time
 from collections.abc import Callable
 
-from bibliograph.plugin_api import NotFound, ServiceUnavailable
+from bibliograph.plugin_api import AuthorityRecord, NotFound, ServiceUnavailable
 from pydantic import ValidationError
 
 from .records import Records
-from .sources import Record
 
 ANNOUNCE_EVERY = 5.0
 ANNOUNCE_AT = 200
@@ -24,18 +23,21 @@ class Fetcher:
     def __init__(
         self,
         records: Records,
-        fetch: Callable[[str], Record],
+        prefixes: Callable[[], list[str]],
+        fetch: Callable[[str], AuthorityRecord],
         announce: Callable[[tuple[str, ...]], None],
         logger: logging.Logger,
     ):
         """
         Args:
             records: Knows what is wanted, and keeps what was fetched
+            prefixes: How the identifiers begin that can be fetched at the moment
             fetch: Asks the authority file to which an identifier belongs
             announce: Tells for which identifiers there is another name
             logger: For errors
         """
         self._records = records
+        self._prefixes = prefixes
         self._fetch = fetch
         self._announce = announce
         self._logger = logger
@@ -70,7 +72,7 @@ class Fetcher:
         changed: list[str] = []
         announced = time.monotonic()
         try:
-            while not self._stopped.is_set() and (pid := self._records.next()):
+            while not self._stopped.is_set() and (pid := self._records.next(self._prefixes())):
                 if self._fetch_one(pid):
                     changed.append(pid)
                 if changed and (len(changed) >= ANNOUNCE_AT or time.monotonic() - announced > ANNOUNCE_EVERY):

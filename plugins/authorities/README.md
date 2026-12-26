@@ -18,6 +18,8 @@ You can also choose another name that the library shows for an entry, and list a
 | [GeoNames](https://www.geonames.org) | Places |
 | Journals of [Crossref](https://www.crossref.org) | Journals, by ISSN |
 
+Other plugins can add services, such as [Wikidata](../wikidata/README.md).
+
 ## Settings
 
 GeoNames needs the name of a user of GeoNames whose account allows web services. Enter it as a key in the plugin manager. Until then, GeoNames is not offered.

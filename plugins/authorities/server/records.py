@@ -6,9 +6,7 @@ import time
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
-from bibliograph.plugin_api import Database, Entity, sql
-
-from .sources import Record
+from bibliograph.plugin_api import AuthorityRecord, Database, Entity, sql
 
 DAY = 86_400.0
 KEEP = 90 * DAY
@@ -77,15 +75,20 @@ class Records:
         now = time.time()
         return any(known.get(pid, 0) <= now for pid in pids)
 
-    def next(self) -> str | None:
-        """An identifier that has to be fetched now."""
+    def next(self, prefixes: Iterable[str]) -> str | None:
+        """An identifier that has to be fetched now.
+
+        Args:
+            prefixes: How the identifiers of the files begin that can be asked at the moment. The others wait
+        """
         with self._database.read() as connection:
             row = connection.execute(
-                "SELECT pid FROM records WHERE wanted AND due <= ? ORDER BY due, pid LIMIT 1", (time.time(),)
+                f"SELECT pid FROM records WHERE wanted AND due <= ? AND EXISTS (SELECT 1 FROM {_LIST} WHERE substr(pid, 1, length(value)) = value) ORDER BY due, pid LIMIT 1",
+                (time.time(), json.dumps(list(prefixes))),
             ).fetchone()
         return row["pid"] if row else None
 
-    def put(self, record: Record, *, complete: bool) -> bool:
+    def put(self, record: AuthorityRecord, *, complete: bool) -> bool:
         """Store a record and return whether the name is new.
 
         Args:
