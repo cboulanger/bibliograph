@@ -1,7 +1,7 @@
 /**
  * A window with a message, an optional text field, and buttons.
  */
-@qx.decorator.Class({ name: "bibliograph.ui.Dialog", events: { done: "qx.event.type.Data" } })
+@qx.decorator.Class({ events: { done: "qx.event.type.Data" } })
 class Dialog extends qx.ui.window.Window {
   #input;
 

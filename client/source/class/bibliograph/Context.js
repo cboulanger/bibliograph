@@ -1,7 +1,7 @@
 /**
  * The context of plugins and extensions in the qooxdoo application.
  */
-@qx.decorator.Class({ name: "bibliograph.Context" })
+@qx.decorator.Class()
 class Context extends bibliograph.runtime.Context {
   /** @type {bibliograph.Application} */
   #application;

@@ -14,7 +14,7 @@
  * @typedef {{definition: Definition, scope: bibliograph.runtime.Scope, context: bibliograph.runtime.Context,
  *   object: object, annotations: Array<bibliograph.annotation.Annotation & {method: string}>}} Running
  */
-@qx.decorator.Class({ name: "bibliograph.runtime.Manager" })
+@qx.decorator.Class()
 class Manager {
   /** @type {Map<string, Running>} in the order of their start */
   #running = new Map();

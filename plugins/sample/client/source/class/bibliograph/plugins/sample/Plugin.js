@@ -1,7 +1,7 @@
 /**
  * The client side of the sample plugin: a page with the notes of the open library, and a button to add one.
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.sample.Plugin" })
+@qx.decorator.Class()
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.sample.api.state;
 

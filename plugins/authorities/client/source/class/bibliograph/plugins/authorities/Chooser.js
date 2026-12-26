@@ -7,7 +7,7 @@
  *
  * @typedef {{pid: string, name: string, note: string}} Entry
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.authorities.Chooser" })
+@qx.decorator.Class()
 class Chooser extends bibliograph.Window {
   #options;
 

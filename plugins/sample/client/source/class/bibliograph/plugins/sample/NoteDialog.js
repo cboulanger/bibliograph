@@ -2,7 +2,7 @@
 /**
  * Asks for the text of a note. The widgets are in `NoteDialog.xml`.
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.sample.NoteDialog" })
+@qx.decorator.Class()
 class NoteDialog extends qxl.markup.Dialog {
   static markup = bibliograph.plugins.sample.markup.NoteDialog;
 

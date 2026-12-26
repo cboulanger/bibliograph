@@ -1,7 +1,7 @@
 /**
  * The client side: a window in which users find the entry that a name stands for.
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.authorities.Plugin" })
+@qx.decorator.Class()
 class Plugin extends bibliograph.Plugin {
   /** Stands for the entries of the library itself, see `server/__init__.py` */
   static OWN = "library";

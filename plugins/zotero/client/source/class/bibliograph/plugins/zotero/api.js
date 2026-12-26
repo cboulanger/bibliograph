@@ -4,7 +4,7 @@
  * **Object IDs** that others may use: `application/workspace/references/list/toolbar/status/zotero` (a short text) and
  * `application/toolbar/library/zotero` with `window`, see {@link bibliograph.plugins.zotero.SyncWindow}.
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.zotero.api", type: "static" })
+@qx.decorator.Class({ type: "static" })
 class api {
   /**
    * `status`: how the open library is connected with Zotero, or null if it does not belong to Zotero. It has the entries

@@ -7,7 +7,7 @@
  * @typedef {{key: string, type: string, title: string, is_deleted: boolean,
  *   differences: Array<{name: string, mine: string, theirs: string}>}} Conflict
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.zotero.SyncWindow" })
+@qx.decorator.Class()
 class SyncWindow extends qxl.markup.Dialog {
   static markup = bibliograph.plugins.zotero.markup.SyncWindow;
 

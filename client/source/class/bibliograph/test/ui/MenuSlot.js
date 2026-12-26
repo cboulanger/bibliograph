@@ -1,6 +1,6 @@
 /** Unit tests of {@link bibliograph.ui.MenuSlot} */
-@qx.decorator.Class({ name: "bibliograph.test.ui.MenuSlot" })
-class MenuSlotTest extends qx.dev.unit.TestCase {
+@qx.decorator.Class()
+class MenuSlot extends qx.dev.unit.TestCase {
   /** @type {qx.ui.toolbar.MenuButton} */
   #owner;
 

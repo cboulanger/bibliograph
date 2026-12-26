@@ -3,7 +3,7 @@
  *
  * @asset(qx/icon/${qx.icontheme}/16/actions/view-refresh.png)
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.zotero.Plugin" })
+@qx.decorator.Class()
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.zotero.api.state;
 

@@ -8,7 +8,6 @@
  * @asset(qx/icon/${qx.icontheme}/16/places/folder-remote.png)
  */
 @qx.decorator.Class({
-  name: "bibliograph.plugins.search.SearchBox",
   events: { find: "qx.event.type.Data", findInAll: "qx.event.type.Data", clear: "qx.event.type.Event" },
   include: [qx.locale.MTranslation]
 })
