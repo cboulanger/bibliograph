@@ -72,7 +72,7 @@ jobs:
 
       - name: Restore the qooxdoo compiler
         id: compiler
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: client/qooxdoo/lib
           key: qooxdoo-compiler-${{ steps.qooxdoo.outputs.sha }}
@@ -137,7 +137,7 @@ jobs:
 
       - name: Restore the qooxdoo compiler
         id: compiler
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: client/qooxdoo/lib
           key: qooxdoo-compiler-${{ steps.qooxdoo.outputs.sha }}
@@ -207,7 +207,7 @@ jobs:
 
       - name: Restore the qooxdoo compiler
         id: compiler
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: client/qooxdoo/lib
           key: qooxdoo-compiler-${{ steps.qooxdoo.outputs.sha }}
