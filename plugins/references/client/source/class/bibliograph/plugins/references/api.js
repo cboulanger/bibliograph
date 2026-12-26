@@ -8,8 +8,8 @@
  * **Places for other plugins:** actions with items belong to `points.itemMenu`, ways to get new items to
  * `points.importMenu`.
  *
- * **Names:** a plugin can contribute to `points.names` how users find the entry that a name stands for. Then there is a
- * button beside each name.
+ * **Names:** a plugin can contribute to `points.names` how users link a name with entries of authority files. Then there is
+ * a button beside each name.
  *
  * **Drag and drop:** rows of the table can be dragged. The data has the type {@link #ITEMS}.
  */
@@ -50,9 +50,13 @@ class api {
    *   have the entries `id`, `widget` and `order`, as those to the parts of the window
    * - `location`: the same with labels that tell what the table shows, after the name of the library, for example "› Folder"
    * - `status`: the same with labels beside the number of items, for example for progress
-   * - `names`: contributions have the entries `id` and `choose`, a function that receives `{text, kind, pid}`: the printed
-   *   name, what it stands for (see `EntityKind` on the server) and its present identifier or null. It asks the user and
-   *   returns a promise of `{pid, name}`, or of null. Only the first contribution is used
+   * - `names`: contributions have the entries `id`, `edit` and `files`. Only the first contribution is used.
+   *   `edit({printed, kind, pids, editable})` lets the user edit the links of a name. `printed` has the parts of the printed
+   *   name: family and given name of a person, otherwise the whole name. `kind` is what it stands for, see `EntityKind` on
+   *   the server. `pids` are its present identifiers; the first one that has a name gives the name that is shown. If the
+   *   user can only look at them, `editable` is false. It returns a promise of `{printed, pids, name}`, with the name to
+   *   show, or of null if nothing shall change.
+   *   `files()` returns a promise of `{prefix, label}` for each authority file: how its identifiers begin, and its name
    */
   static points = bibliograph.declare.points("references", ["itemMenu", "importMenu", "location", "status", "names"]);
 

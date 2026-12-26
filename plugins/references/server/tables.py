@@ -93,6 +93,24 @@ SEARCH_STATEMENTS = (
 NAMES_STATEMENT = "ALTER TABLE references_entities ADD COLUMN own INTEGER NOT NULL DEFAULT 1"
 
 
+LINKS_STATEMENTS = (
+    # The identifiers of names, in their order. A place is the field, or `:` and the position of the creator
+    """CREATE TABLE references_links (
+        item TEXT NOT NULL REFERENCES references_items ON DELETE CASCADE,
+        place TEXT NOT NULL,
+        number INTEGER NOT NULL,
+        pid TEXT NOT NULL,
+        PRIMARY KEY (item, place, number)
+    ) WITHOUT ROWID""",
+    "CREATE INDEX references_links_pid ON references_links (pid)",
+    "INSERT INTO references_links SELECT item, ':' || position, 0, pid FROM references_creators WHERE pid IS NOT NULL",
+    "INSERT INTO references_links SELECT item, field, 0, pid FROM references_pids",
+    "DROP TABLE references_pids",
+    "DROP INDEX references_creators_pid",
+    "ALTER TABLE references_creators DROP COLUMN pid",
+)
+
+
 def create(connection: sqlite3.Connection) -> None:
     """Create all tables."""
     for statement in STATEMENTS:
@@ -108,3 +126,9 @@ def add_search(connection: sqlite3.Connection) -> None:
 def add_names(connection: sqlite3.Connection) -> None:
     """Distinguish names that the library has given from those of authority files."""
     connection.execute(NAMES_STATEMENT)
+
+
+def add_links(connection: sqlite3.Connection) -> None:
+    """Let names have several identifiers."""
+    for statement in LINKS_STATEMENTS:
+        connection.execute(statement)

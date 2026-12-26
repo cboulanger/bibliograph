@@ -115,7 +115,7 @@ def convert(record: Record, catalog: str) -> ItemChange:
         "language": record.text("041", "a") or record.control("008")[35:38].strip(" |"),
         "libraryCatalog": catalog,
     }
-    pids: dict[str, str | None] = {}
+    pids: dict[str, list[str]] = {}
     if kind in ("journalArticle", "bookSection"):
         pids |= _add_host(record, kind, fields)
     else:
@@ -169,7 +169,7 @@ def _title(record: Record) -> str:
     return ". ".join(filter(None, [main, *parts]))
 
 
-def _add_host(record: Record, kind: str, fields: dict[str, str]) -> dict[str, str | None]:
+def _add_host(record: Record, kind: str, fields: dict[str, str]) -> dict[str, list[str]]:
     """Add the journal or book in which something has appeared."""
     host = next(record.fields("773"), Field("773", " ", " "))
     fields["publicationTitle"] = _trimmed(host.get("t") or host.get("a"))
@@ -191,7 +191,7 @@ def _add_host(record: Record, kind: str, fields: dict[str, str]) -> dict[str, st
                 if colon and target:
                     fields[target] = value.strip()
     journal = issn_pid(fields["ISSN"]) if kind == "journalArticle" else None
-    return {"publicationTitle": journal} if journal else {}
+    return {"publicationTitle": [journal]} if journal else {}
 
 
 def _creators(record: Record) -> list[Creator]:
@@ -204,14 +204,14 @@ def _creators(record: Record) -> list[Creator]:
         role = _role(each)
         if role is None:
             continue
-        pid = _pid(each)
+        pids = _pids(each)
         if each.tag in PERSON:
             family, given = split_name(name) if "," in name else (name, None)
             family = " ".join(filter(None, [family, each.get("b")[:20]]))
-            creators.append(Creator(role=role, family=family, given=given, pid=pid))
+            creators.append(Creator(role=role, family=family, given=given, pids=pids))
         else:
             units = [_trimmed(unit[:MAX_NAME]) for unit in each.all("b")[:1]]
-            creators.append(Creator(role=role, family=". ".join([name, *units]), pid=pid))
+            creators.append(Creator(role=role, family=". ".join([name, *units]), pids=pids))
     return list({(each.role, each.family, each.given): each for each in reversed(creators)}.values())[::-1]
 
 
@@ -231,13 +231,12 @@ def _role(name: Field) -> str | None:
     return "author" if name.tag.startswith("1") else OTHER_ROLE
 
 
-def _pid(name: Field) -> str | None:
-    """The identifier in the GND, which most German records have, or else an ORCID iD."""
+def _pids(name: Field) -> list[str]:
+    """The identifier in the GND, which most German records have, and the ORCID iD."""
     numbers = name.all("0") + name.all("1")
-    for number in numbers:
-        if number.startswith("(DE-588)") or "d-nb.info/gnd/" in number:
-            return gnd_pid(number)
-    return next((pid for number in numbers if (pid := orcid_pid(number.rpartition(")")[2]))), None)
+    in_gnd = (gnd_pid(number) for number in numbers if number.startswith("(DE-588)") or "d-nb.info/gnd/" in number)
+    in_orcid = (orcid_pid(number.rpartition(")")[2]) for number in numbers)
+    return [pid for pid in (next(filter(None, in_gnd), None), next(filter(None, in_orcid), None)) if pid]
 
 
 def _tags(record: Record) -> list[str]:

@@ -4,11 +4,19 @@ Links the names in items with entries in authority files, so that it is clear wh
 
 ## What you can do
 
-In the editor, click the button beside a name to search for it. Choose the right entry, and the name is linked. The library then shows the name from the authority file, and a new name there arrives by itself. If no file knows the name, create an entry of your own for this library.
+In the editor, click `…` beside a name to search for it, and link it with the right entries. A name can have several links, for example with ORCID and the GND. If no file knows the name, create an entry of your own for this library.
 
-Below a linked name, click the name of the entry to open its page in a new tab, and `×` to remove the link. Entries of your own and journals (ISSN) have no page. If you can only view a library, you can open the entries, but not remove the links.
+A linked name replaces the fields of the form. It is the name of the first linked entry, and a new name there arrives by itself. Beside it are the printed name, if it is another one, and the authority files. Click one to open the entry in a new tab. Entries of your own and journals (ISSN) have no page.
 
-You can also choose another name that the library shows for an entry, and list all items with this entry.
+Click `…` again to change the links:
+
+- The linked entries are listed with all that is known about them, such as dates of life, profession or institution.
+- `↑` moves an entry up, the pencil lets this library show another name for it, and `×` removes the link. Without links, the form shows the fields again.
+- If a linked entry names other identifiers for the same person, organization or place, you can add them with one click.
+- The printed name can be changed here too.
+- "Show all items" lists all items with one of these links.
+
+Nothing is stored before you click "Save". If you can only view a library, you can look at the links and open the entries.
 
 | Service | Names of |
 | --- | --- |

@@ -39,7 +39,7 @@ def ann(app: RunningApp) -> TestClient:
 
 
 def add(client: TestClient, library: str, pid: str, family: str = "Printed") -> str:
-    creator = {"role": "author", "family": family, "given": "P.", "pid": pid}
+    creator = {"role": "author", "family": family, "given": "P.", "pids": [pid]}
     item = {"type": "book", "fields": {"title": family}, "creators": [creator]}
     [result] = client.post(f"{REFERENCES}/{library}/items", json=[item]).json()
     assert result["status"] == "saved", result
@@ -89,8 +89,8 @@ def test_equivalent_identifiers(ann: TestClient) -> None:
     # The entry in the GND names the ORCID iD
     wait_for(ann, "local", ["Carberry, Josiah", "Goethe, Johann Wolfgang von"])
     for pid in (ORCID, GND):
-        assert len(rows(ann, "local", pid=pid)) == 2
-    assert rows(ann, "local", pid="https://orcid.org/0000-0002-1694-233X") == []
+        assert len(rows(ann, "local", pids=pid)) == 2
+    assert rows(ann, "local", pids="https://orcid.org/0000-0002-1694-233X") == []
 
 
 def test_own_names_come_first(ann: TestClient) -> None:
@@ -117,6 +117,44 @@ def find(client: TestClient, source: str, kind: str, text: str) -> list[Json]:
     assert response.status_code == 200, response.text
     found: list[Json] = response.json()
     return found
+
+
+def describe(client: TestClient, pid: str, kind: str = "person") -> Json:
+    response = client.get(f"{PLUGIN}/libraries/local/entry", params={"pid": pid, "kind": kind})
+    assert response.status_code == 200, response.text
+    entry: Json = response.json()
+    return entry
+
+
+def test_describe_linked_entries(app: RunningApp, ann: TestClient) -> None:
+    # The same note as in the results of a search, and what the entry itself says about others
+    assert describe(ann, GND) == {
+        "pid": GND,
+        "state": "known",
+        "name": "Goethe, Johann Wolfgang von",
+        "note": "1749–1832, Schriftsteller",
+        "suggestions": [{"pid": ORCID, "label": "ORCID"}],
+    }
+    carberry = describe(ann, ORCID)
+    assert (carberry["name"], carberry["note"]) == ("Carberry, Josiah", "Brown University")
+    assert carberry["suggestions"] == [{"pid": GND, "label": "GND"}]
+    # Persons are no places
+    assert describe(ann, GND, "journal")["suggestions"] == []
+
+    name = {"pid": ORCID, "kind": "person", "name": "Our Josiah"}
+    ann.put(f"{PLUGIN}/libraries/local/names", json=name)
+    carberry = describe(ann, ORCID)
+    assert (carberry["name"], carberry["note"]) == ("Our Josiah", "Brown University")
+
+    own = ann.post(f"{PLUGIN}/libraries/local/entities", json={"kind": "person", "name": "Smith", "note": "x"}).json()
+    entry = describe(ann, own["pid"])
+    assert (entry["state"], entry["name"], entry["note"]) == ("known", "Smith", "x")
+
+    assert describe(ann, "https://d-nb.info/gnd/11")["state"] == "missing"
+    assert describe(ann, "https://example.org/1")["state"] == "no_file"
+    app.core.web.answer_with(lambda request: httpx2.Response(403))
+    assert describe(ann, "https://orcid.org/0000-0002-1694-233X")["state"] == "failed"
+    assert describe(ann, GND)["state"] == "known"
 
 
 def test_search(ann: TestClient) -> None:

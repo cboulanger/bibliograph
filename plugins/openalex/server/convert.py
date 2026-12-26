@@ -104,7 +104,7 @@ def convert(work: Work) -> ItemChange:
     }
     if not work.doi:
         fields["url"] = location.landing_page_url
-    pids: dict[str, str | None] = {}
+    pids: dict[str, list[str]] = {}
     if kind == "preprint":
         fields["repository"] = source.display_name
     elif not is_repository:
@@ -117,7 +117,7 @@ def convert(work: Work) -> ItemChange:
             fields["publisher"] = source.host_organization_name
         journal = issn_pid(source.issn_l)
         if kind == "journalArticle" and journal and source.display_name:
-            pids["publicationTitle"] = journal
+            pids["publicationTitle"] = [journal]
     return ItemChange(
         type=kind,
         fields={name: text for name, text in fields.items() if text},
@@ -131,7 +131,8 @@ def _creator(authorship: Authorship) -> Creator | None:
     if not name.strip():
         return None
     family, given = split_name(name)
-    return Creator(role="author", family=family, given=given, pid=orcid_pid(authorship.author.orcid))
+    pid = orcid_pid(authorship.author.orcid)
+    return Creator(role="author", family=family, given=given, pids=[pid] if pid else [])
 
 
 def _abstract(index: dict[str, list[int]]) -> str:

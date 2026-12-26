@@ -56,7 +56,7 @@ from pydantic import BaseModel, Field
 
 from .content import Content
 from .copy import Copy
-from .tables import add_names, add_search, create
+from .tables import add_links, add_names, add_search, create
 
 MAX_CHANGES = 1000
 """Per request. More are the work of a job"""
@@ -183,12 +183,18 @@ class Plugin(BasePlugin):
     def add_search(self, connection: sqlite3.Connection) -> None:
         """Trash and search index."""
         add_search(connection)
-        Copy(connection, built_in_schema()).index_all()
 
     @migration(File.LIBRARY, 3)
     def add_names(self, connection: sqlite3.Connection) -> None:
         """Names from authority files."""
         add_names(connection)
+
+    @migration(File.LIBRARY, 4)
+    def add_links(self, connection: sqlite3.Connection) -> None:
+        """Several identifiers for a name."""
+        add_links(connection)
+        # Items from before the second migration are not in the search index yet
+        Copy(connection, built_in_schema()).index_missing()
 
     @on(NamesChanged)
     def renew_names(self, event: NamesChanged) -> None:

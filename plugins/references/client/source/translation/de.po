@@ -22,11 +22,7 @@ msgstr "Vorname"
 msgid "Remove"
 msgstr "Entfernen"
 
-#: bibliograph/plugins/references/NameLink.js
-msgid "Remove the link"
-msgstr "Verknüpfung entfernen"
-
-#: bibliograph/plugins/references/NameLink.js
+#: bibliograph/plugins/references/LinkedName.js
 msgid "Open %1"
 msgstr "%1 öffnen"
 
@@ -154,10 +150,6 @@ msgstr "Andere Fassung behalten"
 msgid "Keep my version"
 msgstr "Meine Fassung behalten"
 
-#: bibliograph/plugins/references/CreatorsField.js
-msgid "Link this name"
-msgstr "Diesen Namen verknüpfen"
-
 #: bibliograph/plugins/references/Notes.js
 msgid "Add note"
 msgstr "Notiz hinzufügen"
@@ -185,3 +177,15 @@ msgstr "Diese Notiz löschen? Das lässt sich nicht rückgängig machen."
 #: bibliograph/plugins/references/Notes.js
 msgid "Attach file …"
 msgstr "Datei anhängen …"
+
+#: bibliograph/plugins/references/LinkedName.js
+msgid "printed: %1"
+msgstr "gedruckt: %1"
+
+#: bibliograph/plugins/references/LinkedName.js
+msgid "Remove the links"
+msgstr "Verknüpfungen entfernen"
+
+#: bibliograph/plugins/references/Editor.js
+msgid "Links of this name"
+msgstr "Verknüpfungen dieses Namens"
