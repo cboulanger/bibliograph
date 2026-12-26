@@ -22,9 +22,13 @@ msgstr "Vorname"
 msgid "Remove"
 msgstr "Entfernen"
 
-#: bibliograph/plugins/references/CreatorsField.js
-msgid "Linked with %1. Click to remove the link"
-msgstr "Verknüpft mit %1. Zum Entfernen der Verknüpfung klicken"
+#: bibliograph/plugins/references/NameLink.js
+msgid "Remove the link"
+msgstr "Verknüpfung entfernen"
+
+#: bibliograph/plugins/references/NameLink.js
+msgid "Open %1"
+msgstr "%1 öffnen"
 
 #: bibliograph/plugins/references/Editor.js
 msgid "Type"
