@@ -111,12 +111,12 @@ class Content(LibraryContent):
     def find(self, query: ItemQuery) -> ItemPage:
         search = self._parse(query.search, self._schema)
         with self._reading() as copy:
-            return copy.find(query, search, self._equivalents(query.pid))
+            return copy.find(query, search, self._equivalents(query.pids))
 
     def find_keys(self, query: ItemQuery) -> list[str]:
         search = self._parse(query.search, self._schema)
         with self._reading() as copy:
-            return copy.find_keys(query, search, self._equivalents(query.pid))
+            return copy.find_keys(query, search, self._equivalents(query.pids))
 
     def get(self, keys: Sequence[str]) -> list[Item]:
         with self._reading() as copy:
@@ -197,7 +197,9 @@ class Content(LibraryContent):
             content.parent = change.parent
         content.fields = _merged(content.fields, {name: value.strip() for name, value in change.fields.items()})
         # An identifier belongs to a printed name, and goes with it
-        content.pids = {name: pid for name, pid in _merged(content.pids, change.pids).items() if name in content.fields}
+        content.pids = {
+            name: pids for name, pids in _merged(content.pids, change.pids).items() if name in content.fields
+        }
         if change.creators is not None:
             content.creators = [_stripped(creator) for creator in change.creators]
         if change.tags is not None:
@@ -257,7 +259,7 @@ class Content(LibraryContent):
             content = _content(item)
             content.pids = {}
             for creator in content.creators:
-                creator.pid = None
+                creator.pids = []
             return content
 
         changed = [
@@ -367,8 +369,11 @@ class Content(LibraryContent):
         changed = [entity.pid for entity in names.values() if copy.put_name(entity)]
         return bool(changed)
 
-    def _equivalents(self, pid: str | None) -> list[str]:
-        return self._authorities.equivalents(pid) if self._authorities and pid else []
+    def _equivalents(self, pids: Sequence[str]) -> list[str]:
+        """The identifiers and those that authority files connect with them."""
+        if not self._authorities:
+            return list(pids)
+        return list(dict.fromkeys(other for pid in pids for other in (pid, *self._authorities.equivalents(pid))))
 
     # The other system
 
@@ -590,14 +595,14 @@ def _stripped(creator: Creator) -> Creator:
 
 def _with_known_pids(content: ItemContent, old: Item) -> ItemContent:
     """The content from another system, with the identifiers of those names that are printed as before."""
-    pids = {name: pid for name, pid in old.pids.items() if content.fields.get(name) == old.fields.get(name)}
-    known: dict[tuple[str, str, str | None], list[str | None]] = {}
+    pids = {name: own for name, own in old.pids.items() if content.fields.get(name) == old.fields.get(name)}
+    known: dict[tuple[str, str, str | None], list[list[str]]] = {}
     for creator in old.creators:
-        known.setdefault((creator.role, creator.family, creator.given), []).append(creator.pid)
+        known.setdefault((creator.role, creator.family, creator.given), []).append(creator.pids)
     creators = []
     for new in content.creators:
         same = known.get((new.role, new.family, new.given))
-        creators.append(new.model_copy(update={"pid": same.pop(0) if same else None}))
+        creators.append(new.model_copy(update={"pids": same.pop(0) if same else []}))
     return content.model_copy(update={"pids": pids, "creators": creators})
 
 

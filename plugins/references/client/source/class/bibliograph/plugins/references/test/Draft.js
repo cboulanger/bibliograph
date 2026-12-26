@@ -87,14 +87,14 @@ class Draft extends qx.dev.unit.TestCase {
   }
 
   "test the difference of two states"() {
-    const before = { ...this.stored, pids: { publisher: "urn:x:1" } };
+    const before = { ...this.stored, pids: { publisher: ["urn:x:1"] } };
     const after = { ...this.stored, type: "map", fields: { title: "Old", edition: "2" }, pids: {} };
     this.assertJsonEquals(
       {
         type: { from: "book", to: "map" },
         "field:date": { from: "1999", to: "" },
         "field:edition": { from: "", to: "2" },
-        "pid:publisher": { from: "urn:x:1", to: null }
+        "pid:publisher": { from: ["urn:x:1"], to: [] }
       },
       bibliograph.plugins.references.Draft.difference(before, after)
     );

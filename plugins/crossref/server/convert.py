@@ -145,10 +145,10 @@ def convert(work: Work) -> ItemChange:
         fields["series"], fields["seriesNumber"] = container, work.volume
         fields["publicationTitle"] = fields["volume"] = ""
 
-    pids: dict[str, str | None] = {}
+    pids: dict[str, list[str]] = {}
     journal = issn_pid(issns[0]) if issns else None
     if journal and container and kind == "journalArticle":
-        pids["publicationTitle"] = journal
+        pids["publicationTitle"] = [journal]
     creators = [
         creator
         for role in ROLES
@@ -166,9 +166,10 @@ def _creator(role: str, person: Person) -> Creator | None:
         given = f"{given}, {_plain(person.suffix)}"
     name = _plain(person.name)
     pid = orcid_pid(person.ORCID)
+    pids = [pid] if pid else []
     if family:
-        return Creator(role=role, family=family, given=given or None, pid=pid)
-    return Creator(role=role, family=name or given, pid=pid) if name or given else None
+        return Creator(role=role, family=family, given=given or None, pids=pids)
+    return Creator(role=role, family=name or given, pids=pids) if name or given else None
 
 
 def _title(work: Work) -> str:

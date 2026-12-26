@@ -14,7 +14,6 @@ AUTHORITIES = "/api/v1/plugins/authorities"
 SETTINGS = "/api/v1/plugins/access_admin/plugin-settings/wikidata"
 ITEMS = "/api/v1/plugins/references/libraries/books/items"
 ENTITY = "http://www.wikidata.org/entity/"
-ORCID = "https://orcid.org/0000-0002-1825-0097"
 
 Json = dict[str, Any]
 
@@ -152,7 +151,7 @@ def shown(client: TestClient, expected: str, **query: str) -> None:
 
 
 def add(client: TestClient, number: str) -> None:
-    creator = {"role": "author", "family": "Printed", "pid": ENTITY + number}
+    creator = {"role": "author", "family": "Printed", "pids": [ENTITY + number]}
     [result] = client.post(ITEMS, json=[{"type": "book", "creators": [creator]}]).json()
     assert result["status"] == "saved", result
 
@@ -211,14 +210,14 @@ def test_names_and_equivalents_of_linked_items(ann: TestClient) -> None:
     add(ann, "Q1")
     shown(ann, "Goethe, Johann Wolfgang von")
     # The item in Wikidata names the entry in the GND
-    shown(ann, "Goethe, Johann Wolfgang von", pid="https://d-nb.info/gnd/118540238")
+    shown(ann, "Goethe, Johann Wolfgang von", pids="https://d-nb.info/gnd/118540238")
 
 
 def test_items_that_were_merged(ann: TestClient) -> None:
     add(ann, "Q11")
     shown(ann, "Munich")
-    shown(ann, "Munich", pid=f"{ENTITY}Q6")
-    shown(ann, "Munich", pid="https://sws.geonames.org/2867714/")
+    shown(ann, "Munich", pids=f"{ENTITY}Q6")
+    shown(ann, "Munich", pids="https://sws.geonames.org/2867714/")
 
 
 def test_names_come_when_the_plugin_is_switched_on(app: RunningApp, ann: TestClient, service: Service) -> None:

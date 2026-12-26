@@ -143,8 +143,8 @@ def _new_key(job_id: str, key: str) -> str:
 
 def _copy_names(items: list[Item], source: LibraryContent, target: LibraryContent) -> None:
     """Copy the names that the source knows for identifiers, unless the target has its own."""
-    used = {pid for item in items for pid in item.pids.values()}
-    used |= {creator.pid for item in items for creator in item.creators if creator.pid}
+    used = {pid for item in items for pids in item.pids.values() for pid in pids}
+    used |= {pid for item in items for creator in item.creators for pid in creator.pids}
     if used and target.schema.identifiers:
         known = {entity.pid for entity in target.entities()}
         for entity in source.entities():

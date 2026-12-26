@@ -100,7 +100,9 @@ class Orcid(Source):
         return orcid_pid(text)
 
     def search(self, words: Sequence[str], kind: EntityKind, limit: int) -> list[AuthorityRecord]:
-        query = " AND ".join(f"given-and-family-names:{word}" for word in words)
+        return self._search(" AND ".join(f"given-and-family-names:{word}" for word in words), limit)
+
+    def _search(self, query: str, limit: int) -> list[AuthorityRecord]:
         found = self._web.get(_FoundPersons, "/expanded-search/", {"q": query, "rows": limit}, _JSON).result
         records = []
         for person in found:
@@ -111,6 +113,10 @@ class Orcid(Source):
         return records
 
     def fetch(self, pid: str) -> AuthorityRecord:
+        # Only the search has the institutions, but it does not know new entries yet
+        found = self._search(f"orcid:{pid.removeprefix(ORCID)}", 1)
+        if found and found[0].pid == pid:
+            return found[0]
         name = self._web.get(_Person, f"/{pid.removeprefix(ORCID)}/person", headers=_JSON).name
         text = _inverted(name.family.value, name.given.value) or name.credit.value if name else ""
         if not text:

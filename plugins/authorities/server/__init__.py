@@ -2,6 +2,7 @@
 
 import uuid
 from collections.abc import Iterable
+from enum import StrEnum
 
 from bibliograph.plugin_api import (
     Authorities,
@@ -19,6 +20,7 @@ from bibliograph.plugin_api import (
     Pid,
     SecretScope,
     SecretService,
+    ServiceUnavailable,
     ShortText,
     get,
     on_start,
@@ -28,7 +30,7 @@ from bibliograph.plugin_api import (
     sort_text,
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from .fetcher import Fetcher
 from .records import Records
@@ -38,6 +40,8 @@ FOUND = 20
 USERNAME = "geonames"
 OWN = "library"
 """Stands for the entries of the library itself, as a source"""
+OWN_PREFIX = "urn:uuid:"
+"""How their identifiers begin"""
 
 
 class SourceInfo(BaseModel):
@@ -46,6 +50,39 @@ class SourceInfo(BaseModel):
     id: str
     label: str
     kinds: list[EntityKind]
+    prefix: str
+    """How its identifiers begin"""
+
+
+class EntryState(StrEnum):
+    """What is known about an entry."""
+
+    KNOWN = "known"
+    MISSING = "missing"
+    """The authority file does not have it"""
+    FAILED = "failed"
+    """The authority file does not answer"""
+    NO_FILE = "no_file"
+    """No authority file that can be asked has such identifiers"""
+
+
+class Suggestion(BaseModel):
+    """Another identifier for the same, according to an authority file."""
+
+    pid: str
+    label: str
+    """The authority file to which it belongs"""
+
+
+class Entry(BaseModel):
+    """What a linked name stands for."""
+
+    pid: str
+    state: EntryState
+    name: str
+    """Empty if it is not known"""
+    note: str
+    suggestions: list[Suggestion]
 
 
 class NewEntity(BaseModel):
@@ -125,7 +162,10 @@ class Plugin(BasePlugin, Authorities):
     @get("/sources")
     def list_sources(self) -> list[SourceInfo]:
         """The authority files that can be asked."""
-        return [SourceInfo(id=source.id, label=source.label, kinds=sorted(source.kinds)) for source in self._sources()]
+        return [
+            SourceInfo(id=source.id, label=source.label, kinds=sorted(source.kinds), prefix=source.prefix)
+            for source in self._sources()
+        ]
 
     @get("/libraries/{library}/found", Permission.VIEW)
     def search(self, library: str, source: str, kind: EntityKind, text: str, user: CurrentUser) -> list[Entity]:
@@ -144,12 +184,35 @@ class Plugin(BasePlugin, Authorities):
             self._records.put(record, complete=False)
         return [Entity(**record.model_dump(include=set(Entity.model_fields))) for record in found]
 
+    @get("/libraries/{library}/entry", Permission.VIEW)
+    def describe_entry(self, library: str, pid: Pid, kind: EntityKind, user: CurrentUser) -> Entry:
+        """What a linked name stands for. The authority file is asked if this is not known yet."""
+        own = next(
+            (each for each in self.context.service(LibraryStore).open(library, user).entities() if each.pid == pid),
+            None,
+        )
+        state = EntryState.KNOWN if pid.startswith(OWN_PREFIX) and own else self._look_up(pid)
+        record = self._records.names([pid]).get(pid)
+        if record and state is EntryState.MISSING:
+            state = EntryState.KNOWN  # It has disappeared from the file, but we still know it
+        return Entry(
+            pid=pid,
+            state=state,
+            name=own.name if own else record.name if record else "",
+            note=own.note if own and own.note else record.note if record else "",
+            suggestions=[
+                Suggestion(pid=other, label=source.label)
+                for other in self._records.equivalents(pid)
+                if other != pid and (source := self._source_of(other)) and kind in source.kinds
+            ],
+        )
+
     @post("/libraries/{library}/entities", Permission.EDIT)
     def add_entity(self, library: str, entity: NewEntity, user: CurrentUser) -> Entity:
         """Add an entry to a library, for a name that no authority file has."""
         if not entity.name.strip():
             raise InvalidRequest("Please enter a name")
-        added = Entity(pid=f"urn:uuid:{uuid.uuid4()}", kind=entity.kind, name=entity.name.strip(), note=entity.note)
+        added = Entity(pid=f"{OWN_PREFIX}{uuid.uuid4()}", kind=entity.kind, name=entity.name.strip(), note=entity.note)
         self.context.service(LibraryStore).open(library, user).save_entity(added)
         return added
 
@@ -159,7 +222,7 @@ class Plugin(BasePlugin, Authorities):
         content = self.context.service(LibraryStore).open(library, user)
         if name.name.strip():
             content.save_entity(Entity(pid=name.pid, kind=name.kind, name=name.name.strip()))
-        elif name.pid.startswith("urn:uuid:"):
+        elif name.pid.startswith(OWN_PREFIX):
             raise InvalidRequest("Only this library knows the entry, so it needs a name")
         else:
             content.delete_entity(name.pid)
@@ -188,8 +251,26 @@ class Plugin(BasePlugin, Authorities):
         except NotFound:
             return []
 
+    def _look_up(self, pid: str) -> EntryState:
+        """Fetch a record unless it was fetched already."""
+        if self._source_of(pid) is None:
+            return EntryState.NO_FILE
+        if not self._records.is_current(pid):
+            try:
+                if self._records.put(self._fetch(pid), complete=True):
+                    self.context.emit(NamesChanged(pids=(pid,)))
+            except ServiceUnavailable:
+                return EntryState.FAILED
+            except (NotFound, ValidationError):
+                return EntryState.MISSING
+        return EntryState.KNOWN if self._records.names([pid]) else EntryState.MISSING
+
+    def _source_of(self, pid: str) -> AuthoritySource | None:
+        """The authority file that can be asked for an identifier."""
+        return next((each for each in self._sources() if pid.startswith(each.prefix)), None)
+
     def _fetch(self, pid: str) -> AuthorityRecord:
-        source = next((each for each in self._sources() if pid.startswith(each.prefix)), None)
+        source = self._source_of(pid)
         if source is None:
             raise NotFound("No authority file has such identifiers")
         return source.fetch(pid)

@@ -34,6 +34,9 @@ CREATE TABLE equivalents (
 CREATE INDEX equivalents_other ON equivalents (other)
 """
 
+_RENEW_NOTES = "UPDATE records SET due = 0 WHERE pid LIKE 'https://orcid.org/%' AND note = ''"
+"""Entries of ORCID were fetched without their institutions before"""
+
 _LIST = "(SELECT value FROM json_each(?))"
 
 
@@ -41,7 +44,7 @@ class Records:
     """The file."""
 
     def __init__(self, path: Path):
-        self._database = Database(path, lambda: [sql("authorities", 1, _TABLES)])
+        self._database = Database(path, lambda: [sql("authorities", 1, _TABLES), sql("authorities", 2, _RENEW_NOTES)])
 
     def close(self) -> None:
         """Close all connections."""
@@ -55,6 +58,12 @@ class Records:
                 (json.dumps(list(pids)),),
             ).fetchall()
         return {row["pid"]: Entity(**row) for row in rows}
+
+    def is_current(self, pid: str) -> bool:
+        """Whether the authority file was asked for the identifier, and need not be asked again yet."""
+        with self._database.read() as connection:
+            row = connection.execute("SELECT due, attempts FROM records WHERE pid = ?", (pid,)).fetchone()
+        return bool(row and row["due"] > time.time() and not row["attempts"])
 
     def want(self, pids: Sequence[str]) -> bool:
         """Remember that items contain these, and return whether any of them has to be fetched."""

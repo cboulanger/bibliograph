@@ -115,6 +115,9 @@ Key = Annotated[str, AfterValidator(_check_key)]
 Pid = Annotated[str, AfterValidator(_check_pid)]
 """Persistent identifier of a person, organisation, journal, publisher or place, as a URI"""
 
+Pids = Annotated[list[Pid], AfterValidator(lambda pids: list(dict.fromkeys(pids))), Field(max_length=20)]
+"""Identifiers of the same in several authority files, without repetitions. The first one supplies the name"""
+
 ShortText = Annotated[str, Field(max_length=1000)]
 LongText = Annotated[str, Field(max_length=500_000)]
 
@@ -193,14 +196,15 @@ class Creator(BaseModel):
     """Family name as printed, or the whole name if `given` is null"""
     given: ShortText | None = None
     """Given name as printed. Null if the name has only one part, as for organisations"""
-    pid: Pid | None = None
+    pids: Pids = []
+    """The name stands for these entries, which are all the same person or organisation"""
 
 
 class ShownCreator(Creator):
     """A creator together with the name that belongs to the identifier."""
 
     name: str
-    """For lists and search: the name of the entity, or else the printed name. Citations use the printed name"""
+    """For lists and search: the first name that is known for the identifiers, or else the printed name. Citations use the printed name"""
 
 
 class ItemContent(BaseModel):
@@ -211,7 +215,7 @@ class ItemContent(BaseModel):
     """Item that a note or an attachment belongs to"""
     fields: dict[str, str] = {}
     """Values as printed; empty fields are missing"""
-    pids: dict[str, str] = {}
+    pids: dict[str, list[str]] = {}
     """Persistent identifiers of fields that contain a name"""
     creators: list[Creator] = []
     tags: list[str] = []
@@ -247,8 +251,8 @@ class ItemChange(BaseModel):
     parent: Key | None = None
     fields: dict[str, LongText] = {}
     """Fields to change. An empty value removes the field"""
-    pids: dict[str, Pid | None] = {}
-    """Identifiers to change. Null removes the identifier"""
+    pids: dict[str, Pids] = {}
+    """Identifiers to change, all of a field at once. An empty list removes them"""
     creators: Annotated[list[Creator], Field(max_length=5000)] | None = None
     """All creators in their order"""
     tags: Annotated[list[ShortText], Field(max_length=1000)] | None = None
@@ -289,8 +293,8 @@ class ItemQuery(BaseModel):
     """Only items in this folder"""
     parent: Key | None = None
     """Only the notes and attachments of this item. Otherwise, these are left out"""
-    pid: Pid | None = None
-    """Only items that contain this identifier or an equivalent one, see `Authorities`"""
+    pids: Pids = []
+    """Only items that contain one of these identifiers or an equivalent one, see `Authorities`"""
     trashed: bool = False
     """Only items in the trash. Otherwise, these are left out"""
     search: Annotated[str, Field(max_length=1000)] = ""
@@ -772,7 +776,7 @@ class AuthoritySource(ABC):
 
     @abstractmethod
     def fetch(self, pid: str) -> AuthorityRecord:
-        """One entry.
+        """One entry, with the same note as in the results of a search.
 
         Raises:
             NotFound: If the file does not have it

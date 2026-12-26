@@ -13,7 +13,7 @@ def convert(item: Item, source: Schema, target: Schema) -> tuple[ItemChange | No
     if info is None:
         return None, []
     fields: dict[str, str] = {}
-    pids: dict[str, str | None] = {}
+    pids: dict[str, list[str]] = {}
     lost = []
 
     def general(schema: Schema, name: str) -> str:
@@ -38,7 +38,7 @@ def convert(item: Item, source: Schema, target: Schema) -> tuple[ItemChange | No
                     role=role,
                     family=creator.family,
                     given=creator.given,
-                    pid=creator.pid if target.identifiers else None,
+                    pids=creator.pids if target.identifiers else [],
                 )
             )
     elif item.creators:

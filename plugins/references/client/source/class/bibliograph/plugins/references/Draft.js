@@ -5,8 +5,8 @@
  * value, and the value that the user has seen before. If somebody else has changed other parts in the meantime, both
  * changes are kept. Only if it was the same part, the user has to choose.
  *
- * @typedef {{key: string, version: number, type: string, fields: Record<string, string>, pids: Record<string, string>,
- *   creators: Array<Record<string, string|null>>, tags: string[]}} Item
+ * @typedef {{key: string, version: number, type: string, fields: Record<string, string>, pids: Record<string, string[]>,
+ *   creators: Array<Record<string, string|string[]|null>>, tags: string[]}} Item
  * @typedef {{status: "saved"|"conflict"|"missing"|"invalid"|"refused", current: Item|null, message: string}} Result
  */
 @qx.decorator.Class()
@@ -78,9 +78,9 @@ class Draft {
       case "field":
         return item.fields[name] ?? "";
       case "pid":
-        return item.pids[name] ?? null;
+        return item.pids[name] ?? [];
       case "creators":
-        return item.creators.map(({ role, family, given, pid }) => ({ role, family, given: given ?? null, pid: pid ?? null }));
+        return item.creators.map(({ role, family, given, pids }) => ({ role, family, given: given ?? null, pids: pids ?? [] }));
       default:
         return item[kind];
     }

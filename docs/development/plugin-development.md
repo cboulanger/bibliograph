@@ -98,7 +98,7 @@ End-to-end tests reach no service either. The file `tests/web.json` of a plugin 
 
 **Restoring a library:** a plugin with tables in the file of a library gets older content when somebody restores a snapshot. All migrations run on it first. If something may not go back in time, provide a `RestoreStep`, as `references` does for versions. The event `LibraryRestored` tells that the content has changed; emit your own events for the clients then, because nobody else does.
 
-**Names from authority files:** the interface `Authorities` is provided by the plugin `authorities`, and `references` shows its names. Other plugins get names from the items that `LibraryStore` returns and need not ask it. On the client, plugins that offer another way to find an entry contribute to `points.names` of `references`.
+**Names from authority files:** the interface `Authorities` is provided by the plugin `authorities`, and `references` shows its names. Other plugins get names from the items that `LibraryStore` returns and need not ask it. On the client, the editor of `references` lets users edit links through the contribution to `points.names`, which `authorities` makes. It is described in the class `api` of `references`.
 
 **More authority files:** provide `AuthoritySources`, and `authorities` offers your files in its window, fetches the names of linked entries and stores them. Neither a route nor client code is necessary. Return the same `note` from `search()` and `fetch()`, and in `equivalents` only identifiers that the file itself names, in the form that the functions `gnd_pid`, `orcid_pid`, `ror_pid`, `geonames_pid`, `issn_pid` and `wikidata_pid` give them. Emit `NamesChanged` when the plugin starts. [wikidata](../../plugins/wikidata/server/__init__.py) is an example.
 
@@ -118,6 +118,7 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 - **Parts:** what an `ItemChange` does not mention stays as it is. An empty text removes a field, null removes an identifier.
 - **Notes and attachments** are items with a `parent`. `children()` returns them for many items at once. The field `note` is HTML, as in Zotero: use `note_text()` and `note_from_text()`, and never show it as HTML without cleaning it.
 - **Names:** `fields` and `creators` contain names as printed. Use these for citations and exports. `ShownCreator.name` and `Item.names` contain the names that belong to the PIDs, for lists.
+- **PIDs:** a name can have several, as an ordered list. The first one that has a name gives the name that is shown.
 - **Fields** differ between types. Find the title, date and so on with `content.schema.field_for(type, "title")`.
 - **Search:** `ItemQuery(search="author:smith year:1990-")` uses the language of the plugin `search`, see [language.py](../../plugins/search/server/language.py). `find_keys` returns the keys of everything that was found, without pages.
 - **Trash:** items with `trashed` are left out, unless the query asks for them. To delete something at the wish of a user, change `trashed`; `delete` is final.

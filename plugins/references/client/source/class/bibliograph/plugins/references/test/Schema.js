@@ -20,13 +20,13 @@ class Schema extends qx.dev.unit.TestCase {
     const item = {
       type: "chapter",
       fields: { title: "A", bookTitle: "B", pages: "1" },
-      pids: { bookTitle: "urn:x:1" },
+      pids: { bookTitle: ["urn:x:1"] },
       creators: [{ role: "editor", family: "E" }]
     };
     const { Schema } = bibliograph.plugins.references;
     const article = Schema.convert(schema, item, "article");
     this.assertJsonEquals({ title: "A", publicationTitle: "B" }, article.item.fields);
-    this.assertJsonEquals({ publicationTitle: "urn:x:1" }, article.item.pids);
+    this.assertJsonEquals({ publicationTitle: ["urn:x:1"] }, article.item.pids);
     this.assertJsonEquals([{ role: "author", family: "E" }], article.item.creators);
     this.assertArrayEquals(["pages"], article.lost);
     this.assertArrayEquals(["title", "bookTitle", "pages", "creators"], Schema.convert(schema, item, "note").lost);
@@ -38,10 +38,10 @@ class Schema extends qx.dev.unit.TestCase {
     const creators = [
       { role: "author", family: "Smith", given: "Jane" },
       { role: "editor", family: "Not shown", given: "" },
-      { role: "author", family: "Court", given: "" }
+      { role: "author", family: "Court", given: "", name: "Supreme Court" }
     ];
     const item = { fields: { caseName: "A v. B", dateDecided: "May 1999" }, creators };
-    this.assertEquals("Smith, Jane/Court (1999): A v. B", Schema.describe(schema, item));
+    this.assertEquals("Smith, Jane/Supreme Court (1999): A v. B", Schema.describe(schema, item));
     this.assertEquals("Only a title", Schema.describe(schema, { fields: { title: "Only a title" }, creators: [] }));
     this.assertEquals("", Schema.describe(schema, { fields: {}, creators: [] }));
   }

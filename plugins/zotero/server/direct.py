@@ -192,7 +192,7 @@ class DirectLibrary(LibraryContent):
 
     def _address(self, query: ItemQuery) -> tuple[str, dict[str, str | int]]:
         """Where Zotero lists the items that a query asks for."""
-        if query.pid:
+        if query.pids:
             raise InvalidRequest(_NO_IDENTIFIERS)
         parameters: dict[str, str | int] = {
             "sort": _SORT[query.sort],
@@ -214,7 +214,7 @@ class DirectLibrary(LibraryContent):
         info = self._schema.types.get(content.type)
         if info is None:
             raise InvalidRequest(f"There is no type '{content.type}' in this library")
-        if any(change.pids.values()) or any(creator.pid for creator in change.creators or ()):
+        if any(change.pids.values()) or any(creator.pids for creator in change.creators or ()):
             raise InvalidRequest(_NO_IDENTIFIERS)
         fields = {**content.fields, **{name: value.strip() for name, value in change.fields.items()}}
         content.fields = {name: value for name, value in fields.items() if value}

@@ -10,10 +10,10 @@ class Plugin extends bibliograph.Plugin {
   /** @type {bibliograph.plugins.references.Draft|null} the item in the editor */
   #draft = null;
 
-  /** @type {{choose: Function}|null} what another plugin contributes to find the entry that a name stands for */
-  #chooser = null;
+  /** @type {{edit: Function, files: Function}|null} what another plugin contributes to link names */
+  #linker = null;
 
-  /** @type {{choose: Function}|null} the same, if the open library can store the links */
+  /** @type {{edit: Function, files: Function}|null} the same, if the open library can store the links */
   #offered = null;
 
   // Interface
@@ -281,8 +281,8 @@ class Plugin extends bibliograph.Plugin {
     this.context.fill(points.status, status, { container: this.list.getLabels("status") });
     this.context.fill(points.itemMenu, menu, { container: menu.getMenu(), frame: menu });
     this.context.fill(points.importMenu, this.importButton, { container: this.importButton.getMenu(), frame: this.importButton });
-    this.context.watch(points.names, ([chooser]) => {
-      this.#chooser = chooser ?? null;
+    this.context.watch(points.names, ([linker]) => {
+      this.#linker = linker ?? null;
       this.offerNames({ info: this.context.get(bibliograph.plugins.references.api.state.info) });
     });
   }
@@ -294,10 +294,22 @@ class Plugin extends bibliograph.Plugin {
    */
   @bibliograph.annotation.observe(bibliograph.plugins.references.api.state.info)
   offerNames({ info }) {
-    const chooser = info?.schema.identifiers ? this.#chooser : null;
-    if (info && chooser !== this.#offered) {
-      this.#offered = chooser;
-      this.editor.setChooser(chooser ? options => this.#attempt(() => chooser.choose(options)) : null);
+    const linker = info?.schema.identifiers ? this.#linker : null;
+    if (info && linker !== this.#offered) {
+      this.#offered = linker;
+      this.#setLinker(linker);
+    }
+  }
+
+  /**
+   * @param {{edit: bibliograph.plugins.references.Editor.EditLinks, files: () => Promise<Array<{prefix: string, label: string}>>}|null} linker
+   * @returns {Promise<void>}
+   */
+  async #setLinker(linker) {
+    // Without them, the form shows where the identifiers come from
+    const files = linker ? await linker.files().catch(() => []) : [];
+    if (linker === this.#offered && !this.context.signal.aborted) {
+      this.editor.setLinker(linker ? options => this.#attempt(() => linker.edit(options)) : null, files);
       this.#showDraft(this.#draft);
     }
   }

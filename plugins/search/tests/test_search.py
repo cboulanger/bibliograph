@@ -28,7 +28,7 @@ BOOKS: list[Json] = [
         "fields": {"title": "Letters", "date": "March 1950", "publisher": "Straßen-Verlag"},
         "creators": [
             {"role": "editor", "family": "Goethe-Gesellschaft"},
-            {"role": "author", "family": "Smith", "given": "J.", "pid": ORCID},
+            {"role": "author", "family": "Smith", "given": "J.", "pids": [ORCID]},
         ],
     },
     {"key": "EMPTY", "fields": {"title": "Nothing at all"}},
@@ -124,14 +124,26 @@ def test_index_follows_changes(ann: TestClient) -> None:
 
 def test_old_libraries_get_an_index(app: RunningApp, ann: TestClient) -> None:
     database = app.core.libraries.open("books")
+    before = ann.get(f"{REFERENCES}/books/items", params={"pids": ORCID}).json()
+    assert before["total"]
     with database.write() as connection:
-        for table in ("references_search", "references_texts"):
+        connection.execute("ALTER TABLE references_creators ADD COLUMN pid TEXT")
+        connection.execute("CREATE INDEX references_creators_pid ON references_creators (pid) WHERE pid IS NOT NULL")
+        connection.execute("CREATE TABLE references_pids (item TEXT, field TEXT, pid TEXT)")
+        connection.execute(
+            "UPDATE references_creators SET pid = (SELECT pid FROM references_links WHERE references_links.item = references_creators.item AND place = ':' || position)"
+        )
+        connection.execute(
+            "INSERT INTO references_pids SELECT item, place, pid FROM references_links WHERE place NOT LIKE ':%'"
+        )
+        for table in ("references_search", "references_texts", "references_links"):
             connection.execute(f"DROP TABLE {table}")
         connection.execute("ALTER TABLE references_items DROP COLUMN trashed")
         connection.execute("ALTER TABLE references_entities DROP COLUMN own")
         connection.execute("UPDATE schema_versions SET version = 1 WHERE component = 'references'")
     database._applied = None
     assert find(ann, "faust") == ["FAUST"]
+    assert ann.get(f"{REFERENCES}/books/items", params={"pids": ORCID}).json() == before
 
 
 def test_all_libraries(app: RunningApp, ann: TestClient) -> None:
