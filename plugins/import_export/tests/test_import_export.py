@@ -287,7 +287,7 @@ def test_files_that_cannot_be_read(app: RunningApp, ann: TestClient) -> None:
 
 def test_formats(ann: TestClient) -> None:
     formats = ann.get("/api/v1/plugins/import_export/formats").json()
-    assert [each["id"] for each in formats] == ["bibtex", "ris", "csv"]
+    assert [each["id"] for each in formats if each["can_read"]] == ["bibtex", "ris", "csv"]
 
 
 def test_mistakes_take_no_long_time(ann: TestClient) -> None:

@@ -43,18 +43,6 @@ msgid "Language"
 msgstr "Sprache"
 
 #: bibliograph/plugins/relations/RelationWindow.js
-msgid "From"
-msgstr "Von"
-
-#: bibliograph/plugins/relations/RelationWindow.js
-msgid "until"
-msgstr "bis"
-
-#: bibliograph/plugins/relations/RelationWindow.js
-msgid "Optional. For example 1990, 1990-05 or 1990-05-03; 1990? if uncertain, 1990~ if approximate"
-msgstr "Optional. Zum Beispiel 1990, 1990-05 oder 1990-05-03; 1990?, wenn unsicher, 1990~, wenn ungefähr"
-
-#: bibliograph/plugins/relations/RelationWindow.js
 msgid "Address of the predicate, or a short form such as cito:cites"
 msgstr "Adresse des Prädikats oder eine Kurzform wie cito:cites"
 
@@ -118,10 +106,6 @@ msgstr "Bitte auswählen, womit dieser Eintrag verknüpft ist."
 msgid "Please enter a full address, such as https://example.org/page."
 msgstr "Bitte eine vollständige Adresse eingeben, zum Beispiel https://example.org/seite."
 
-#: bibliograph/plugins/relations/RelationWindow.js
-msgid "Please enter dates as 1990, 1990-05 or 1990-05-03."
-msgstr "Bitte Daten in der Form 1990, 1990-05 oder 1990-05-03 eingeben."
-
 #: bibliograph/plugins/relations/RelationsPage.js
 msgid "No relations yet. You can also drag items from the table to this page."
 msgstr "Noch keine Beziehungen. Einträge lassen sich auch aus der Tabelle auf diese Seite ziehen."
@@ -173,3 +157,35 @@ msgstr "bis %1"
 #: bibliograph/plugins/relations/RelationsPage.js
 msgid "in the trash"
 msgstr "im Papierkorb"
+
+#: bibliograph/plugins/relations/RelationWindow.js
+msgid "Please enter dates as 1990, 1990-05 or 1990-05-03. Add ? if a date is uncertain, or ~ if it is approximate."
+msgstr "Bitte Daten in der Form 1990, 1990-05 oder 1990-05-03 eingeben. Ein ? steht für unsichere, ein ~ für ungefähre Daten."
+
+#: bibliograph/plugins/relations/RelationWindow.js
+msgid "Please enter the full address of the predicate for each detail."
+msgstr "Bitte für jede Angabe die vollständige Adresse des Prädikats eingeben."
+
+#: bibliograph/plugins/relations/QualifierList.js
+msgid "Add detail"
+msgstr "Angabe hinzufügen"
+
+#: bibliograph/plugins/relations/QualifierList.js
+msgid "Remove detail"
+msgstr "Angabe entfernen"
+
+#: bibliograph/plugins/relations/QualifierList.js
+msgid "For example a page, a period or a source"
+msgstr "Zum Beispiel eine Seite, ein Zeitraum oder eine Quelle"
+
+#: bibliograph/plugins/relations/QualifierList.js
+msgid "Address of the predicate"
+msgstr "Adresse des Prädikats"
+
+#: bibliograph/plugins/relations/QualifierList.js
+msgid "e.g. 1990, 1990-05 or 1990?"
+msgstr "z. B. 1990, 1990-05 oder 1990?"
+
+#: bibliograph/plugins/relations/QualifierList.js
+msgid "Text or address"
+msgstr "Text oder Adresse"

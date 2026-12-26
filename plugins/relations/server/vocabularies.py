@@ -10,6 +10,8 @@ DC = "http://purl.org/dc/elements/1.1/"
 DCTERMS = "http://purl.org/dc/terms/"
 CITO = "http://purl.org/spar/cito/"
 SCHEMA = "http://schema.org/"
+BIBO = "http://purl.org/ontology/bibo/"
+RDFS = "http://www.w3.org/2000/01/rdf-schema#"
 
 _Labels = tuple[str, str, str, str]
 """The label in English and German, then read from the object in English and German"""
@@ -125,6 +127,21 @@ def _terms(namespace: str, labels: dict[str, _Labels], expects: ObjectKind = Obj
     ]
 
 
+def _qualifiers(namespace: str, labels: dict[str, tuple[str, str]], *, is_date: bool = False) -> list[Term]:
+    """Terms for what is said about a relation. Nobody reads them from the other end."""
+    return [
+        Term(
+            iri=namespace + name,
+            labels={"en": english, "de": german},
+            inverse={},
+            expects=ObjectKind.TEXT,
+            qualifies=True,
+            is_date=is_date,
+        )
+        for name, (english, german) in labels.items()
+    ]
+
+
 VOCABULARIES = (
     Vocabulary(
         prefix="dc",
@@ -139,6 +156,43 @@ VOCABULARIES = (
         label="Dublin Core Terms",
         terms=[*_terms(DCTERMS, _DCTERMS), *_terms(DCTERMS, _DCTERMS_ABOUT, ObjectKind.IRI)],
     ),
-    Vocabulary(prefix="schema", namespace=SCHEMA, label="Schema.org", terms=_terms(SCHEMA, _SCHEMA)),
+    Vocabulary(
+        prefix="schema",
+        namespace=SCHEMA,
+        label="Schema.org",
+        terms=[
+            *_terms(SCHEMA, _SCHEMA),
+            *_qualifiers(SCHEMA, {"startDate": ("from", "von"), "endDate": ("until", "bis")}, is_date=True),
+        ],
+    ),
     Vocabulary(prefix="cito", namespace=CITO, label="CiTO", terms=_terms(CITO, _CITO)),
+    # Places in the object of the relation, as in the citations of citation styles
+    Vocabulary(
+        prefix="bibo",
+        namespace=BIBO,
+        label="Bibliographic Ontology",
+        terms=_qualifiers(
+            BIBO,
+            {
+                "pages": ("page", "Seite"),
+                "chapter": ("chapter", "Kapitel"),
+                "section": ("section", "Abschnitt"),
+                "volume": ("volume", "Band"),
+                "locator": ("other place", "andere Stelle"),
+            },
+        ),
+    ),
+    # Again, because users see the terms in this order
+    Vocabulary(
+        prefix="dc",
+        namespace=DC,
+        label="Dublin Core",
+        terms=_qualifiers(DC, {"source": ("source", "Quelle")}),
+    ),
+    Vocabulary(
+        prefix="rdfs",
+        namespace=RDFS,
+        label="RDF Schema",
+        terms=_qualifiers(RDFS, {"comment": ("note", "Anmerkung")}),
+    ),
 )

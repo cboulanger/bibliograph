@@ -8,7 +8,7 @@
 @qx.decorator.Class({ type: "static" })
 class api {
   /**
-   * - `formats`: formats for import and export, as `{id, label, extensions}`
+   * - `formats`: formats for import and export, as `{id, label, extensions, can_read}`. Those without `can_read` are only for export
    * - `progress`: text about the import that is under way, or an empty string
    */
   static state = bibliograph.declare.state("import_export", {

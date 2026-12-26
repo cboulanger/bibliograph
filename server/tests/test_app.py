@@ -66,4 +66,7 @@ def test_every_route_has_a_permission(start_app: StartApp) -> None:
             url = path.replace("{", "").replace("}", "")
             if app.client.request(method, url, json={}).status_code != 401:
                 public.add(f"{method} {path}")
-    assert public == {"get /api/v1/health", "get /api/v1/session", "post /api/v1/session", "delete /api/v1/session"}
+    # The permanent address of an item, from the plugin `graph`, only leads to other addresses, which check the rights
+    public.discard("get /id/{library_id}/{key}")
+    session = {f"{method} /api/v1/session" for method in ("get", "post", "delete")}
+    assert public == {"get /api/v1/health", *session}

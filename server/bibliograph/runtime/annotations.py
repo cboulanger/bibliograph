@@ -58,6 +58,8 @@ class Route:
     path: str
     permission: Permission
     options: dict[str, Any]
+    at_root: bool = False
+    """The path is that of the whole address"""
 
 
 @dataclass(frozen=True)
@@ -122,27 +124,33 @@ def annotations(cls: type) -> Iterator[tuple[str, Annotation]]:
 
 
 def _route[F: Callable[..., Any]](
-    method: str, path: str, permission: Permission, options: dict[str, Any]
+    method: str, path: str, permission: Permission, options: dict[str, Any], *, at_root: bool = False
 ) -> Callable[[F], F]:
     if not path.startswith("/"):
         raise TypeError(f"The path '{path}' has to start with '/'")
+    if at_root and (path.startswith(("/api/", "/{")) or path.count("/") < 2):
+        raise TypeError(f"The path '{path}' could hide the client or the API")
     for_library = "{library}" in path
     if permission.library_right and not for_library:
         raise TypeError(f"'{path}' needs the path parameter '{{library}}' for the permission '{permission}'")
     if for_library and not permission.library_right and permission is not Permission.ADMIN:
         raise TypeError(f"'{path}' is about a library and needs the permission VIEW, EDIT, MANAGE or ADMIN")
-    return lambda function: _annotate(function, Route(method, path, permission, options))
+    return lambda function: _annotate(function, Route(method, path, permission, options, at_root))
 
 
-def get[F: Callable[..., Any]](path: str, permission: Permission = Permission.USER, **options: Any) -> Callable[[F], F]:
+def get[F: Callable[..., Any]](
+    path: str, permission: Permission = Permission.USER, *, at_root: bool = False, **options: Any
+) -> Callable[[F], F]:
     """The method answers GET requests.
 
     Args:
         path: Path below the plugin, for example `/libraries/{library}/notes`
         permission: Who may call it
+        at_root: Whether the path is the whole path of the address, without `/api/v1/plugins/<id>`. Only for addresses
+            that other systems store, so that they do not change with the version of the API
         options: Further options of FastAPI's `add_api_route`, for example `status_code`
     """
-    return _route("GET", path, permission, options)
+    return _route("GET", path, permission, options, at_root=at_root)
 
 
 def post[F: Callable[..., Any]](

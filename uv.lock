@@ -209,6 +209,7 @@ dependencies = [
     { name = "httpx2" },
     { name = "ldap3" },
     { name = "markdown-it-py" },
+    { name = "pyoxigraph" },
     { name = "uvicorn", extra = ["standard"] },
     { name = "zotero-replica", extra = ["s3", "webdav"] },
 ]
@@ -233,6 +234,7 @@ requires-dist = [
     { name = "httpx2", specifier = ">=2.18.1" },
     { name = "ldap3", specifier = ">=2.9.1" },
     { name = "markdown-it-py", specifier = ">=4.0.0" },
+    { name = "pyoxigraph", specifier = ">=0.5.14" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.36.0" },
     { name = "zotero-replica", extras = ["s3", "webdav"], editable = "libraries/zotero-replica" },
 ]
@@ -1368,6 +1370,32 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/52/45/ddb0fb04acf95fe9cf9c369814dbdd08651bd2c9ee455f142651e06f4488/pylatexenc-2.11.tar.gz", hash = "sha256:305a072a99ce736246049c9da05841b9d718c0f7ea8888f5f596cf15cb621053", size = 165743, upload-time = "2026-07-25T17:26:31.534Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/e7/06/3d67bd912ef337aa4856b466121d03f304aa1bb4d804f9298b6227cd227e/pylatexenc-2.11-py2.py3-none-any.whl", hash = "sha256:e78e7391d6c104f1ed150e21cfaa58016cdb50aa54406a2eecb793649ffdfdd0", size = 137533, upload-time = "2026-07-25T17:26:30.141Z" },
+]
+
+[[package]]
+name = "pyoxigraph"
+version = "0.5.14"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/eb/69/c04316d79d9da8fcd1825e3847411a2939fcb529895edee6e4417ade6707/pyoxigraph-0.5.14.tar.gz", hash = "sha256:2c7e9ae1c8112965897791af10f2d1e8492498d1c0f954307e109824e26240de", size = 5314319, upload-time = "2026-12-09T21:58:51.235Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ce/dd/7b221a2f59ccf069e3acf8d35d050ae46e0350547048bcea75bd7385f5c0/pyoxigraph-0.5.14-cp313-cp313-manylinux_2_28_aarch64.whl", hash = "sha256:dd181fa5b1dca55c83302c68afd1a2453020119d3c71bf1b98153b767ddc0644", size = 7744216, upload-time = "2026-12-09T21:57:59.953Z" },
+    { url = "https://files.pythonhosted.org/packages/82/f7/9d7c98bcf2c2846d71e55d1028654b0bd79541d30c1a008e8d4da989e26c/pyoxigraph-0.5.14-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:28055a09ebdbb0b65af8c52dbf89d472cfae15336d6254004f1c4f839bb27bdb", size = 8257261, upload-time = "2026-12-09T21:58:02.504Z" },
+    { url = "https://files.pythonhosted.org/packages/8b/eb/5a3313204ab7dc3286c5f0c6651806bf8c7dec194ab5b4f5d81c3bcf1752/pyoxigraph-0.5.14-cp315-abi3.abi3t-macosx_10_14_x86_64.whl", hash = "sha256:706bcb7e589c564d3d523cdc99cee4852ac79d0bac3626177cdede7a10800b2c", size = 6393945, upload-time = "2026-12-09T21:58:11.59Z" },
+    { url = "https://files.pythonhosted.org/packages/f0/42/00727606a6bcd7a9ce23e17a7e00b9b79c087da075aa4ac4ca18625befb3/pyoxigraph-0.5.14-cp315-abi3.abi3t-macosx_11_0_arm64.whl", hash = "sha256:808ce48539953e5be6cd136d011e1a60e9269ffabc3f77878b0a120638f860e9", size = 5904959, upload-time = "2026-12-09T21:58:13.443Z" },
+    { url = "https://files.pythonhosted.org/packages/f6/4c/07992dfc6db2fa1edc61f7ab1e0ab234bdd257f0f8f1b0f65cb782c09285/pyoxigraph-0.5.14-cp315-abi3.abi3t-manylinux_2_28_aarch64.whl", hash = "sha256:d89ad2b219369a030cff16b2195238e182c8021b2255090f54c8af499e159298", size = 7777116, upload-time = "2026-12-09T21:58:15.088Z" },
+    { url = "https://files.pythonhosted.org/packages/e3/22/b45c73e04343ae901e0a2b7d2d715db44c98f371ef99e8043e50a7b11929/pyoxigraph-0.5.14-cp315-abi3.abi3t-manylinux_2_28_x86_64.whl", hash = "sha256:3424e1f1f1ccff90df4ad5cf8ad845c0bf3a486d073ad538deb8a7a33eb03f6f", size = 8291002, upload-time = "2026-12-09T21:58:16.735Z" },
+    { url = "https://files.pythonhosted.org/packages/80/3a/68a5db31349bc3cf0bbd861a8e91aa83ed9aa128ee4d3c7b6fc5707992bc/pyoxigraph-0.5.14-cp315-abi3.abi3t-musllinux_1_2_aarch64.whl", hash = "sha256:cc218780aa6b741a6687395a5fac165d2e8f6b990a2dab94c154be0f7456c28e", size = 8972339, upload-time = "2026-12-09T21:58:18.426Z" },
+    { url = "https://files.pythonhosted.org/packages/b6/8a/9f852f739c511f0a9ee0796cb64dc740508750c8ebdf573d6bd6002a83db/pyoxigraph-0.5.14-cp315-abi3.abi3t-musllinux_1_2_x86_64.whl", hash = "sha256:6c428b1f89ff72d75655f19ed263123a9831e4eae0493ddcbf18a743d6da946f", size = 9512615, upload-time = "2026-12-09T21:58:20.445Z" },
+    { url = "https://files.pythonhosted.org/packages/5c/00/3f7e1fe9898337495e8fd99a64cce5f1ddeb93c7ed709239a67cf910295e/pyoxigraph-0.5.14-cp315-abi3.abi3t-win_amd64.whl", hash = "sha256:85c0794a5fac22ec3a802e5b75b173a83fa622820d2fe90d80e36971bc4c2871", size = 5492699, upload-time = "2026-12-09T21:58:22.431Z" },
+    { url = "https://files.pythonhosted.org/packages/40/72/e56104472c9270e13411c174a1f26bdf082bf48e7df69eeaaa929f3420a8/pyoxigraph-0.5.14-cp315-abi3.abi3t-win_arm64.whl", hash = "sha256:5d3e039fb95a20976e15cf7891681add011a92b717e8498ea98a1e8dcc84ed2b", size = 5160875, upload-time = "2026-12-09T21:58:24.019Z" },
+    { url = "https://files.pythonhosted.org/packages/dd/5e/478185b502947f5add11740a49225a0ab7b1650c631e77e964f3aa0999b2/pyoxigraph-0.5.14-cp39-abi3-macosx_10_14_x86_64.whl", hash = "sha256:2d1b05161eaf583246ef2bc59584b2c56ef1961528a6d14995d1bc1b70549160", size = 6359383, upload-time = "2026-12-09T21:58:32.336Z" },
+    { url = "https://files.pythonhosted.org/packages/a8/4c/ede86fca7207dc53846e2f85c2c1191f7db747df39250bd1ada1e4500918/pyoxigraph-0.5.14-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:e266376d7423261cf486f4553d582bcfcbc10389bae75fb336b7b0a727289fa3", size = 5876972, upload-time = "2026-12-09T21:58:33.967Z" },
+    { url = "https://files.pythonhosted.org/packages/43/bf/b3997b0bdc679b150f2bcf3e7f4a6fa0a503be531c22861518ceddc7b690/pyoxigraph-0.5.14-cp39-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:01d43d740a0513d949420afba7b0834239ef19a391727dc42fca2e3e7a955d2d", size = 7745842, upload-time = "2026-12-09T21:58:35.657Z" },
+    { url = "https://files.pythonhosted.org/packages/6c/3f/fd44968f6db09afc81e6a904d9996f7a32ba821bc3aee05d0478b7efec5e/pyoxigraph-0.5.14-cp39-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:c10563d6d6ce373ba28ef44c7449eef3f64ddb7a8cfb8fba4186002ff8e6bf24", size = 8260819, upload-time = "2026-12-09T21:58:37.749Z" },
+    { url = "https://files.pythonhosted.org/packages/76/23/987749a3bd11a11843094db7afcc9436cb92fdbf8414c9761a640989ca4e/pyoxigraph-0.5.14-cp39-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:8348240ecc55545fecfb7002ad3b0b00ba72c60133090c045e3695c340132e55", size = 8939839, upload-time = "2026-12-09T21:58:39.709Z" },
+    { url = "https://files.pythonhosted.org/packages/a0/00/3e00a705739119a3ae14169818ec84cc457018467829ba316ae753d61b73/pyoxigraph-0.5.14-cp39-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:c03c2436183464a6159ad589d6e95a282c362120fe8579fc09dfcf755e485ba4", size = 9481073, upload-time = "2026-12-09T21:58:41.704Z" },
+    { url = "https://files.pythonhosted.org/packages/e8/96/bafed7b381ca63e23dfbccdd25cd0db9b91eae4c16a3e67b09c1b4209090/pyoxigraph-0.5.14-cp39-abi3-win_amd64.whl", hash = "sha256:5a4b0eb4b44f125557ee4d946efe0900c4949d5ed672e6a149cdc960b50df776", size = 5469023, upload-time = "2026-12-09T21:58:43.963Z" },
+    { url = "https://files.pythonhosted.org/packages/48/ca/55411f700b956218b5128d295ab555e8415d50d83fb734abf5f49beb3816/pyoxigraph-0.5.14-cp39-abi3-win_arm64.whl", hash = "sha256:15b5f0080707a4c8dc1dcac43af43c64bd1d5b086d76ffb8cc9e484acc5ff2b4", size = 5135492, upload-time = "2026-12-09T21:58:45.677Z" },
 ]
 
 [[package]]

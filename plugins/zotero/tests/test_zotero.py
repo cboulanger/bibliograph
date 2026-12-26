@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 from bibliograph.access import Right
+from bibliograph.plugin_api import ItemAddresses
 from bibliograph.testing import RunningApp
 from fastapi.testclient import TestClient
 from zotero_replica.testing import FakeLibrary, FakeZotero
@@ -187,6 +188,16 @@ def test_write(setup: Setup) -> None:
     assert result["status"] == "saved", result
     setup.sync()
     assert not setup.library.objects["items"]
+
+
+def test_addresses_in_a_knowledge_graph(setup: Setup) -> None:
+    key = setup.library.put("items", book("Title"))
+    setup.sync()
+    [(_, addresses)] = setup.app.core.services.all(ItemAddresses)
+    assert f"{addresses.prefix('books')}{key}" == f"http://zotero.org/groups/7/items/{key}"
+    setup.app.core.libraries.add("own", "Own")
+    setup.app.core.libraries.add("unfinished", "Unfinished", "zotero")
+    assert [addresses.prefix(library) for library in ("own", "unfinished", "missing")] == [None] * 3
 
 
 def test_what_bibliograph_does_not_know_stays(setup: Setup) -> None:

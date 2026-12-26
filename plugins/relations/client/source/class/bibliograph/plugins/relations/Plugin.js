@@ -42,6 +42,12 @@ class Plugin extends bibliograph.Plugin {
     ];
   }
 
+  /** Shows the buttons of other plugins */
+  @bibliograph.annotation.phase(bibliograph.api.phases.ready)
+  watchButtons() {
+    this.context.fill(bibliograph.plugins.relations.api.points.buttons, this.page, { container: this.page.getButtons() });
+  }
+
   /** Notices whether a plugin lets users link names */
   @bibliograph.annotation.phase(bibliograph.api.phases.ready)
   watchLinker() {

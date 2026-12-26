@@ -77,15 +77,21 @@ for (const library of ["books", "remote"]) {
     await widget(page, `${WINDOW}/search`).fill(second);
     await widget(page, `${WINDOW}/find`).click();
     await widget(page, `${WINDOW}/found`).getByText(second).click();
-    await widget(page, `${WINDOW}/from`).fill("1990");
-    await widget(page, `${WINDOW}/until`).fill("some day");
+    await widget(page, `${WINDOW}/qualifiers/add`).click();
+    await widget(page, `${WINDOW}/qualifiers/row-0-value`).fill("4");
+    await widget(page, `${WINDOW}/qualifiers/add`).click();
+    await select(page, "qualifiers/row-1-predicate", "http://schema.org/startDate");
+    await widget(page, `${WINDOW}/qualifiers/row-1-value`).fill("1990");
+    await widget(page, `${WINDOW}/qualifiers/add`).click();
+    await select(page, "qualifiers/row-2-predicate", "http://schema.org/endDate");
+    await widget(page, `${WINDOW}/qualifiers/row-2-value`).fill("some day");
     await widget(page, `${WINDOW}/save`).click();
     await expect(widget(page, `${WINDOW}/message`)).toContainText("Please enter dates");
-    await widget(page, `${WINDOW}/until`).fill("1995?");
+    await widget(page, `${WINDOW}/qualifiers/row-2-value`).fill("1995?");
     await widget(page, `${WINDOW}/save`).click();
     await expect(widget(page, `${PAGE}/heading-0`)).toHaveText("cites as evidence");
     await expect(widget(page, `${PAGE}/relation-0/target`)).toHaveText(`(1888): ${second}`);
-    await expect(widget(page, `${PAGE}/relation-0/note`)).toHaveText("from 1990 until 1995?");
+    await expect(widget(page, `${PAGE}/relation-0/note`)).toHaveText("from 1990 until 1995? · page: 4");
 
     // The other item shows it too, and leads back
     await widget(page, `${PAGE}/relation-0/target`).click();
@@ -95,12 +101,16 @@ for (const library of ["books", "remote"]) {
 
     await widget(page, `${PAGE}/relation-0/edit`).click();
     await expect(widget(page, `${WINDOW}/found`)).toContainText(second);
-    await expect(widget(page, `${WINDOW}/until`)).toHaveValue("1995?");
+    await expect(widget(page, `${WINDOW}/qualifiers/row-2-value`)).toHaveValue("1995?");
     await select(page, "predicate", "http://purl.org/spar/cito/refutes");
-    await widget(page, `${WINDOW}/until`).fill("");
+    await widget(page, `${WINDOW}/qualifiers/row-2-remove`).click();
+    await widget(page, `${WINDOW}/qualifiers/row-1-value`).fill("");
+    await select(page, "qualifiers/row-1-predicate", "");
+    await widget(page, `${WINDOW}/qualifiers/row-1-address`).fill("dcterms:creator");
+    await widget(page, `${WINDOW}/qualifiers/row-1-value`).fill("https://orcid.org/0000-0002-1825-0097");
     await widget(page, `${WINDOW}/save`).click();
     await expect(widget(page, `${PAGE}/heading-0`)).toHaveText("refutes");
-    await expect(widget(page, `${PAGE}/relation-0/note`)).toHaveText("from 1990");
+    await expect(widget(page, `${PAGE}/relation-0/note`)).toContainText("page: 4 · dcterms:creator: ");
     await widget(page, `${PAGE}/relation-0/remove`).click();
     await expect(widget(page, `${PAGE}/empty`)).toBeVisible();
   });

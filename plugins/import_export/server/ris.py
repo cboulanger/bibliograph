@@ -156,7 +156,7 @@ class RIS(FileFormat):
                 problems.append(f"Line {number}: {error.errors()[0]['msg']}")
         return FileContent(items=items, problems=problems)
 
-    def write(self, items: Sequence[Item], schema: Schema, notes: Mapping[str, Sequence[str]]) -> str:
+    def write(self, items: Sequence[Item], schema: Schema, notes: Mapping[str, Sequence[str]], library: str) -> str:
         """Write all items."""
         return "".join(
             "".join(

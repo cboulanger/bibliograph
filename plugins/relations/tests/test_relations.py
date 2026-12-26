@@ -70,7 +70,15 @@ def test_vocabularies(ann: TestClient) -> None:
     terms = [term for vocabulary in vocabularies for term in vocabulary["terms"]]
     assert vocabularies[0]["terms"][0]["iri"] == "http://purl.org/dc/elements/1.1/relation", "As in Zotero"
     assert len({term["iri"] for term in terms}) == len(terms)
-    assert all(term[kind][language] for term in terms for kind in ("labels", "inverse") for language in ("en", "de"))
+    assert all(
+        term[kind][language]
+        for term in terms
+        for kind in ("labels", "inverse")
+        for language in ("en", "de")
+        if not (term["qualifies"] and kind == "inverse")
+    )
+    dates = {term["iri"] for term in terms if term["qualifies"] and term["is_date"]}
+    assert dates == {"http://schema.org/startDate", "http://schema.org/endDate"}
     for vocabulary in vocabularies:
         assert all(term["iri"].startswith(vocabulary["namespace"]) for term in vocabulary["terms"])
 

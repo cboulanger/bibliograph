@@ -256,13 +256,12 @@ Each step is useful without the next one. Step 5 needs only steps 1 and 2, so it
 ## Later
 
 - **Links of names in Zotero:** the links to ORCID, GND and so on exist only in Bibliograph today. The same note could carry them.
-- **Form fields for more qualifiers:** page, note, certainty, author of the claim. They can be stored from the start.
 - **A picture of the graph** around an item.
 - **Search** for items by relation in the search field.
 
 ## Limits of this check
 
-The terms of Dublin Core, CiTO and schema.org were compared with the published ontologies when step 2 was built. BIBO was not, which has to happen before step 3. Before step 5, a group made for tests must show that Zotero’s note editor and server leave the block in the note unchanged, and where the size limit is.
+The terms of Dublin Core, CiTO and schema.org were compared with the published ontologies when step 2 was built, those of BIBO when step 3 was built. FOAF, the types of DCMI and the relator code `pup` (place of publication) of the Library of Congress were not looked up. Before step 5, a group made for tests must show that Zotero’s note editor and server leave the block in the note unchanged, and where the size limit is.
 
 ## What was built
 
@@ -283,4 +282,33 @@ Steps 1 and 2: the storage in `references`, the interfaces in `library_api`, and
 - **CiTO:** 28 of its terms are offered. The others can be entered in the short form, such as `cito:likes`.
 - **Dates:** the form accepts a year, a month or a day, and from EDTF the marks `?`, `~` and `%` and `X` for unknown digits. The data can contain everything else. The address of the data type EDTF is `http://id.loc.gov/datatypes/edtf/EDTF`; its own page could not be opened, but a copy of the scheme of the Library of Congress lists it.
 
-Functions that write and read N-Triples, and the translation between keys and IRIs, come with steps 3 and 5, which need them first.
+### Any qualifier in the form
+
+Christian asked for qualifiers that are not only about time, for example "A cites B on page 4". The storage and the text form could do this from the start, but the form had only "from" and "until".
+
+- **One list of details** replaces the two fields. The period is now an entry like all others, and any predicate can be entered.
+- **Offered** are page, chapter, section, volume and other place (BIBO), from and until (schema.org), source (`dc:source`) and note (`rdfs:comment`). Plugins add more with `Term.qualifies`.
+- **The page is that of the other item,** as in citation styles. There is no common term for the page of the citing item. It can be stated with "other place" or a predicate of one's own.
+- **Text or address:** what begins with `https://`, `http://` or `urn:` is stored as an address, everything else as text.
+- **A new line proposes** a page for citations and the time for all other relations.
+- **What the form cannot show,** such as the language of a qualifier, stays as long as the line is not changed.
+
+### Step 3
+
+The plugin `graph`: export, addresses, relations as text, and further vocabularies. These decisions were made on the way:
+
+- **pyoxigraph** reads Turtle and writes JSON-LD. Step 4 needs it anyway. Turtle is written by our own code, because Oxigraph keeps neither the order nor the short form of qualifiers.
+- **Two forms of qualifiers:** Turtle uses RDF 1.2 by default. A setting changes this to `rdf:Statement`, because many programs cannot read RDF 1.2 yet. JSON-LD always has `rdf:Statement`, as there is no JSON-LD for RDF 1.2 yet.
+- **Formats of `import_export`:** RDF appears in the same menu as BibTeX, through `FileFormats`. Formats can now be only for export (`can_read`), and `write` receives the ID of the library.
+- **The base address** is a setting. The export refuses to work without it, instead of writing addresses that would change later.
+- **Items in Zotero** have the address that Zotero uses. The new interface `ItemAddresses` supplies it, and does not depend on who exports.
+- **`/id/<library>/<key>`** answers with 303 and leads to the page or to the triples, depending on the header `Accept`. It is public and tells nothing: the rights are checked at the target. For it, `@get` has the option `at_root`. The page is `#item=<library>/<key>`, which the client opens after the login.
+- **Authors** have the first of their identifiers as address, the others follow with `owl:sameAs`. Names without identifiers become nodes without an address, a new one for each item. `bibo:authorList` keeps the order.
+- **Left out,** because there is no suitable term or because it is not meant for others: notes, attachments, call numbers, archive, "Extra", and the number in a series. Hearings and interviews are a `bibo:Document`, because they are events in BIBO.
+- **`bibo:issue` and `bibo:numVolumes`** stand at the item, although BIBO expects them at an issue or a collection. This is simpler to query.
+- **Relations as text** use relative addresses: `<>`, `<KEY>` and `</library/KEY>`. The text therefore works without a base address. The known short forms need not be declared.
+- **A plain triple beside the same one with qualifiers** is lost when the text is saved, because both look the same in Turtle. It says nothing that the other one does not say.
+- **Relations of other items** cannot be entered as text in this item, but those of anything else with an address can.
+- **Further vocabularies** are Turtle in a setting: a whole ontology or only a line with a prefix. A setting has at most 100,000 letters, and nothing is fetched from the web.
+
+Functions that write and read N-Triples come with step 5, which needs them first.

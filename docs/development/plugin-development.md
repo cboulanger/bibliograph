@@ -72,6 +72,8 @@ Every plugin has a `README.md` in English, which the plugin manager links with "
 
 **Permissions:** a route is for users who are logged in, unless it names another `Permission`. `VIEW`, `EDIT` and `MANAGE` need the path parameter `{library}` and are checked before the method runs. A library that the user may not see is answered with 404.
 
+**Permanent addresses:** a route with `at_root=True` has exactly its path, without `/api/v1/plugins/<id>`. Use this only for addresses that other systems store. Let it lead to a route that checks the rights, as [graph](../../plugins/graph/server/__init__.py) does, and add it to the list in `test_every_route_has_a_permission` if it is public.
+
 **Context:** `self.context` gives access to `libraries`, `database` (`app.db`), `settings`, `library_settings`, `secrets`, `access`, `web()`, `directory`, `emit()`, `services()`, `submit_job()`, `logger` and `on_stop()`. `directory` is for files of the plugin, also for a `Database` of its own.
 
 **Events for the client:** subclasses of `LibraryEvent` reach everybody who can see the library. Subclasses of `ClientEvent` decide themselves who receives them. Other events stay on the server.
@@ -102,7 +104,7 @@ End-to-end tests reach no service either. The file `tests/web.json` of a plugin 
 
 **More authority files:** provide `AuthoritySources`, and `authorities` offers your files in its window, fetches the names of linked entries and stores them. Neither a route nor client code is necessary. Return the same `note` from `search()` and `fetch()`, and in `equivalents` only identifiers that the file itself names, in the form that the functions `gnd_pid`, `orcid_pid`, `ror_pid`, `geonames_pid`, `issn_pid` and `wikidata_pid` give them. Emit `NamesChanged` when the plugin starts. [wikidata](../../plugins/wikidata/server/__init__.py) is an example.
 
-**More kinds of relations:** provide `Vocabularies` with predicates and their labels, and the plugin `relations` offers them. Vocabularies only help users to choose and to read; statements with other predicates are valid too. Compare the terms with the published ontology.
+**More kinds of relations:** provide `Vocabularies` with predicates and their labels, and the plugin `relations` offers them. Vocabularies only help users to choose and to read; statements with other predicates are valid too. Compare the terms with the published ontology. A term with `qualifies=True` says something about a relation, such as a page or a source, and appears under "Add detail"; with `is_date=True`, the client accepts only dates.
 
 **Services with items to import:** provide `ItemSources`. The plugin `sources` then offers your services in its search and adds the results to a library. Return items with the general names of Zotero's fields, such as `publicationTitle`: `sources` replaces them by those of the type and keeps the rest in `extra`. Add identifiers of persons and journals only if the service supplies them, never by comparing names. The functions `doi_of`, `isbn_of`, `issn_pid`, `orcid_pid` and `gnd_pid` recognize identifiers and write them in the one way that Bibliograph uses. `crossref` is an example.
 
@@ -127,11 +129,13 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 - **Events:** the store emits `LibraryChanged` after every change.
 - **Files:** `can_add_files()` tells whether the library stores files. `add_file()` creates an attachment with a file, `open_file()` gives access to one. Libraries of Bibliograph itself have no files yet.
 - **Identifiers:** if `content.schema.identifiers` is false, names cannot have PIDs. Leave them out then.
-- **Statements** are triples of a knowledge graph, such as "this item cites that one", see `Statement`. A change contains all of them, like tags. Predicates and other addresses are full IRIs, never short forms. An object of the kind `item` is a key, or `library/key` for another library, and it can be missing or out of reach of the user. A period or a source is a qualifier of the statement; the store then gives it an ID. `referring()` finds the items that point to others. If `content.schema.statements` is false, items cannot have statements.
+- **Statements** are triples of a knowledge graph, such as "this item cites that one", see `Statement`. A change contains all of them, like tags. Predicates and other addresses are full IRIs, never short forms. An object of the kind `item` is a key, or `library/key` for another library, and it can be missing or out of reach of the user. A page, a period or a source is a qualifier of the statement; the store then gives it an ID. `referring()` finds the items that point to others. If `content.schema.statements` is false, items cannot have statements.
 - **Work in the background** opens a library with `None` instead of a user.
 - The methods block, and can take long for libraries of other systems. Routes without `async` run in a thread already.
 
-**File formats:** a plugin adds formats to import and export with the interface `FileFormats`. Existing ones are in [import_export](../../plugins/import_export/server).
+**File formats:** a plugin adds formats to import and export with the interface `FileFormats`. Existing ones are in [import_export](../../plugins/import_export/server). A format that can only be written has `can_read = False`, as those of [graph](../../plugins/graph/server/__init__.py).
+
+**Addresses of items:** in a knowledge graph, an item has the address `<base address>/id/<library>/<key>`, which the plugin `graph` answers. If another system gives its items addresses of their own, provide `ItemAddresses`, as `zotero` does.
 
 **Libraries of other systems:** a plugin provides a `LibraryProvider` with a `kind`. Libraries with this kind (`python -m bibliograph add-library --kind …`) belong to it. It delivers changes since a version and accepts writes, the store does the rest. [simulated_remote](../../tests/plugins/simulated_remote/server/__init__.py) is a complete example. A provider can return a `LibraryContent` instead, which answers everything itself, so that the store keeps no copy. The plugin [zotero](../../plugins/zotero/server/__init__.py) does both. `label` is the name of the system for administrators, who find it in the menu "New" of the window "Libraries", and `LibrarySettings` are the place for its address and key.
 
@@ -177,6 +181,7 @@ The window follows version 3: a toolbar, the projects with their libraries and f
 | Folders, or the whole library as a tree | `bibliograph.plugins.folders.api.points.menu`, and `entries` for nodes below the open library, such as the trash |
 | What the table shows | `bibliograph.plugins.references.api.points.location`, the line above the table |
 | A part of an item with a form of its own | `bibliograph.plugins.references.api.points.editorPages`, pages beside "Main" and "About" in the editor |
+| Another way to change relations | `bibliograph.plugins.relations.api.points.buttons`, beside "Add relation" |
 | Progress of work with items | `bibliograph.plugins.references.api.points.status`, beside the number of items |
 | The user | `bibliograph.api.points.userMenu`, the menu with the name of the user |
 | Settings of the user | a setting or a tab in the window "Settings", see [Settings of the user](#settings-of-the-user) |

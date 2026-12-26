@@ -50,7 +50,7 @@ class Plugin extends bibliograph.Plugin {
   /**
    * @param {{user: Record<string, unknown>|null}} state
    * @param {{signal: AbortSignal}} helpers
-   * @returns {Promise<Array<{id: string, label: string, extensions: string[]}>>|Array<never>}
+   * @returns {Promise<Array<{id: string, label: string, extensions: string[], can_read: boolean}>>|Array<never>}
    */
   @bibliograph.annotation.loaded(bibliograph.plugins.import_export.api.state.formats, [bibliograph.api.state.user])
   loadFormats({ user }, { signal }) {
@@ -127,7 +127,7 @@ class Plugin extends bibliograph.Plugin {
     this.fileInput = document.createElement("input");
     this.fileInput.type = "file";
     const formats = this.context.get(bibliograph.plugins.import_export.api.state.formats);
-    this.fileInput.accept = formats.flatMap(({ extensions }) => extensions).join(",");
+    this.fileInput.accept = formats.filter(format => format.can_read).flatMap(({ extensions }) => extensions).join(",");
     this.fileInput.addEventListener("change", () => {
       const [file] = this.fileInput.files;
       if (file) {

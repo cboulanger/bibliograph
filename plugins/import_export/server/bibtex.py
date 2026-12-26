@@ -130,7 +130,7 @@ class BibTeX(FileFormat):
                 problems.append(f"{entry.key or entry.type}: {error.errors()[0]['msg']}")
         return FileContent(items=items, problems=problems)
 
-    def write(self, items: Sequence[Item], schema: Schema, notes: Mapping[str, Sequence[str]]) -> str:
+    def write(self, items: Sequence[Item], schema: Schema, notes: Mapping[str, Sequence[str]], library: str) -> str:
         """Write all items, each with a key of its own."""
         used: set[str] = set()
         entries = [_Writer(item, schema, notes.get(item.key, ())).entry(used) for item in items]

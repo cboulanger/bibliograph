@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qx:window xmlns:qx="https://qooxdoo.org/ns/markup" id="window" caption="Edit as Turtle" width="720">
+  <qx:label rich="true" wrap="true" textColor="text-muted">&amp;lt;&amp;gt; is this item, &amp;lt;KEY&amp;gt; another item of this library, and &amp;lt;/library/KEY&amp;gt; an item of another library.</qx:label>
+  <qx:textarea id="text" name="text" height="360" wrap="false" font="monospace"/>
+  <qx:label id="message" rich="true" wrap="true" selectable="true" textColor="invalid" visibility="excluded"/>
+  <qx:buttons>
+    <qx:button id="cancel" on.execute="cancel">Cancel</qx:button>
+    <qx:button id="save" on.execute="submit">Save</qx:button>
+  </qx:buttons>
+</qx:window>

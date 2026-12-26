@@ -1,7 +1,8 @@
 /**
  * The labels of predicates. Knows nothing about widgets.
  *
- * @typedef {{iri: string, labels: Record<string, string>, inverse: Record<string, string>, expects: "item"|"iri"|"text"}} Term
+ * @typedef {{iri: string, labels: Record<string, string>, inverse: Record<string, string>, expects: "item"|"iri"|"text",
+ *   qualifies?: boolean, is_date?: boolean}} Term
  * @typedef {{prefix: string, namespace: string, label: string, terms: Term[]}} VocabularyData
  */
 @qx.decorator.Class()
@@ -20,9 +21,37 @@ class Vocabulary {
 
   /** @returns {Array<{iri: string, label: string, short: string, expects: string}>} all predicates that are offered */
   terms() {
-    return this.#vocabularies.flatMap(({ terms }) =>
-      terms.map(({ iri, expects }) => ({ iri, expects, label: this.label(iri), short: this.short(iri) }))
-    );
+    return this.#all()
+      .filter(term => !term.qualifies)
+      .map(({ iri, expects }) => ({ iri, expects, label: this.label(iri), short: this.short(iri) }));
+  }
+
+  /** @returns {Array<{iri: string, label: string, short: string, isDate: boolean}>} predicates that say something about a relation */
+  qualifiers() {
+    return this.#all()
+      .filter(term => term.qualifies)
+      .map(({ iri }) => ({ iri, isDate: this.isDate(iri), label: this.label(iri), short: this.short(iri) }));
+  }
+
+  /**
+   * @param {string} iri
+   * @returns {boolean} whether the object of the predicate is a date
+   */
+  isDate(iri) {
+    return Boolean(this.#all().find(term => term.iri === iri)?.is_date);
+  }
+
+  /**
+   * @param {string} text
+   * @returns {boolean} whether this is a full address. The same rule as on the server, see `Iri` in library_api.py
+   */
+  static isIri(text) {
+    return /^[A-Za-z][A-Za-z0-9+.-]{0,30}:[^\s<>"{}|\\^`]{1,1000}$/.test(text);
+  }
+
+  /** @returns {Term[]} */
+  #all() {
+    return this.#vocabularies.flatMap(({ terms }) => terms);
   }
 
   /**
@@ -31,7 +60,7 @@ class Vocabulary {
    * @returns {string} the short form or the address itself if the predicate is not known
    */
   label(iri, isInverse = false) {
-    const term = this.#vocabularies.flatMap(({ terms }) => terms).find(each => each.iri === iri);
+    const term = this.#all().find(each => each.iri === iri);
     const labels = isInverse ? term?.inverse : term?.labels;
     return labels?.[this.#language] ?? labels?.en ?? (isInverse ? `← ${this.short(iri)}` : this.short(iri));
   }

@@ -2,7 +2,7 @@
  * A window in which users add a relation or edit one.
  *
  * Object IDs below `application/workspace/references/relation`: `predicate`, `address` (another predicate), `kind` (what the
- * item is related to), `from`, `until`, `message`, `cancel` and `save`. For items: `library`, `search`, `find` and `found`, the
+ * item is related to), `qualifiers` (see {@link bibliograph.plugins.relations.QualifierList}), `message`, `cancel` and `save`. For items: `library`, `search`, `find` and `found`, the
  * list. For authority files: `entry-kind`, `entries` and `entry`. Otherwise: `iri`, or `text` and `language`.
  *
  * @typedef {bibliograph.plugins.references.Statements.Statement} Statement
@@ -40,10 +40,10 @@ class RelationWindow extends bibliograph.Window {
   constructor(options) {
     super(options.statement ? qx.locale.Manager.tr("Edit relation") : qx.locale.Manager.tr("Add relation"));
     this.#options = options;
-    this.set({ layout: new qx.ui.layout.VBox(10), modal: true, showMinimize: false, width: 560, height: 520, contentPadding: 12 });
+    this.set({ layout: new qx.ui.layout.VBox(10), modal: true, showMinimize: false, width: 560, height: 560, contentPadding: 12 });
     this.#addPredicate();
     this.#addObject();
-    this.#addPeriod();
+    this.#addQualifiers();
     this.add(this.getQxObject("message"));
     const buttons = new qx.ui.container.Composite(new qx.ui.layout.HBox(5, "right"));
     buttons.add(this.getQxObject("cancel"));
@@ -141,14 +141,9 @@ class RelationWindow extends bibliograph.Window {
     show();
   }
 
-  /** Adds the fields for the time in which the relation exists */
-  #addPeriod() {
-    const row = this.#addRow(this.tr("From"), []);
-    row.add(this.getQxObject("from"));
-    row.add(new qx.ui.basic.Label(this.tr("until")).set({ alignY: "middle" }));
-    row.add(this.getQxObject("until"));
-    const hint = new qx.ui.basic.Label(this.tr("Optional. For example 1990, 1990-05 or 1990-05-03; 1990? if uncertain, 1990~ if approximate"));
-    this.add(hint.set({ rich: true, font: "small", textColor: "text-muted" }));
+  /** Adds the lines for what is said about the relation, such as a page or a period */
+  #addQualifiers() {
+    this.add(this.getQxObject("qualifiers"));
   }
 
   /** Shows the present relation, or the items that are already chosen */
@@ -182,9 +177,7 @@ class RelationWindow extends bibliograph.Window {
       this.getQxObject(kind).setValue(object);
       this.getQxObject("language").setValue(language);
     }
-    const { Period } = bibliograph.plugins.relations;
-    this.getQxObject("from").setValue(Period.text(qualifiers, Period.START));
-    this.getQxObject("until").setValue(Period.text(qualifiers, Period.END));
+    this.getQxObject("qualifiers").setQualifiers(qualifiers);
   }
 
   /** @returns {qx.ui.form.SelectBox} */
@@ -292,16 +285,10 @@ class RelationWindow extends bibliograph.Window {
     return new qx.ui.form.TextField().set({ width: 80, placeholder: this.tr("e.g. en") });
   }
 
-  /** @returns {qx.ui.form.TextField} */
+  /** @returns {bibliograph.plugins.relations.QualifierList} */
   @qx.decorator.Object()
-  from() {
-    return new qx.ui.form.TextField().set({ width: 110 });
-  }
-
-  /** @returns {qx.ui.form.TextField} */
-  @qx.decorator.Object()
-  until() {
-    return new qx.ui.form.TextField().set({ width: 110 });
+  qualifiers() {
+    return new bibliograph.plugins.relations.QualifierList(this.#options.vocabulary, () => this.#modelOf("predicate") || "");
   }
 
   /** @returns {qx.ui.basic.Label} what is missing, or why something has failed */
@@ -445,8 +432,7 @@ class RelationWindow extends bibliograph.Window {
   #save() {
     const { statement, vocabulary } = this.#options;
     const predicate = this.#modelOf("predicate") || vocabulary.expand(this.getQxObject("address").getValue() ?? "");
-    // The same rule as on the server, see `Iri` in library_api.py
-    const isIri = text => /^[A-Za-z][A-Za-z0-9+.-]{0,30}:[^\s<>"{}|\\^`]{1,1000}$/.test(text);
+    const { isIri } = bibliograph.plugins.relations.Vocabulary;
     if (!isIri(predicate)) {
       throw new Error(this.tr("Please enter the full address of the predicate.").toString());
     }
@@ -457,10 +443,13 @@ class RelationWindow extends bibliograph.Window {
     if (objects.some(({ kind, object }) => kind === "iri" && !isIri(object))) {
       throw new Error(this.tr("Please enter a full address, such as https://example.org/page.").toString());
     }
-    const [from, until] = ["from", "until"].map(id => this.getQxObject(id).getValue() ?? "");
-    const qualifiers = bibliograph.plugins.relations.Period.change(statement?.qualifiers ?? [], from, until);
-    if (!qualifiers) {
-      throw new Error(this.tr("Please enter dates as 1990, 1990-05 or 1990-05-03.").toString());
+    const entries = this.getQxObject("qualifiers").getEntries();
+    const { qualifiers, problem } = bibliograph.plugins.relations.Qualifiers.read(entries, iri => vocabulary.isDate(iri));
+    if (problem === "date") {
+      throw new Error(this.tr("Please enter dates as 1990, 1990-05 or 1990-05-03. Add ? if a date is uncertain, or ~ if it is approximate.").toString());
+    }
+    if (problem) {
+      throw new Error(this.tr("Please enter the full address of the predicate for each detail.").toString());
     }
     const { id = "", subject = "" } = statement ?? {};
     this.#answer.resolve(objects.map(object => ({ predicate, ...object, id, subject, qualifiers })));

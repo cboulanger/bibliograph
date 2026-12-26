@@ -6,12 +6,14 @@ from collections.abc import Mapping
 from bibliograph.plugin_api import (
     CurrentUser,
     InvalidRequest,
+    ItemAddresses,
     Library,
     LibraryContent,
     LibraryDeleted,
     LibraryProvider,
     LibrarySettings,
     LibraryStore,
+    LibraryUnavailable,
     LibraryValues,
     NotFound,
     Permission,
@@ -115,6 +117,23 @@ class Provider(LibraryProvider):
         return languages[0].parse(text, schema)
 
 
+class Addresses(ItemAddresses):
+    """The addresses that Zotero itself uses for items, for example in its field for relations."""
+
+    def __init__(self, context: PluginContext, settings: LibrarySettings):
+        self._context = context
+        self._settings = settings
+
+    def prefix(self, library: str) -> str | None:
+        """For example `http://zotero.org/groups/7/items/`."""
+        try:
+            if self._context.libraries.get(library).kind != KIND:
+                return None
+            return f"http://zotero.org/{LibraryConfig.read(self._settings.of(library)).address.path}/items/"
+        except (NotFound, LibraryUnavailable):
+            return None
+
+
 class Plugin(BasePlugin):
     """The server side of the plugin."""
 
@@ -151,6 +170,11 @@ class Plugin(BasePlugin):
     def library_settings(self) -> LibrarySettings:
         """Which library in Zotero it is, and how it is used."""
         return self._library_settings
+
+    @provides(ItemAddresses)
+    def item_addresses(self) -> ItemAddresses:
+        """Items of Zotero keep their address in a knowledge graph."""
+        return Addresses(self.context, self._library_settings)
 
     @on_start
     def start(self) -> None:
