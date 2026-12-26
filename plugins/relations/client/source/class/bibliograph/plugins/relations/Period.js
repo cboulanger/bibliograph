@@ -1,5 +1,5 @@
 /**
- * The time in which a statement is true: turns what users enter into qualifiers, and back. Knows nothing about widgets.
+ * The time in which a statement is true: reads the dates that users enter, and shows them. Knows nothing about widgets.
  *
  * @typedef {bibliograph.plugins.references.Statements.Qualifier} Qualifier
  */
@@ -49,29 +49,5 @@ class Period {
    */
   static text(qualifiers, predicate) {
     return qualifiers.filter(each => each.predicate === predicate).map(({ object }) => object).join(" / ");
-  }
-
-  /**
-   * The qualifiers with another period
-   *
-   * @param {Qualifier[]} qualifiers
-   * @param {string} start as entered, may be empty
-   * @param {string} end
-   * @returns {Qualifier[]|null} null if one of them is no date
-   */
-  static change(qualifiers, start, end) {
-    const result = qualifiers.filter(({ predicate }) => predicate !== Period.START && predicate !== Period.END);
-    for (const [predicate, text] of [[Period.START, start], [Period.END, end]]) {
-      if (text.trim() === Period.text(qualifiers, predicate)) {
-        result.push(...qualifiers.filter(each => each.predicate === predicate));
-      } else if (text.trim()) {
-        const date = Period.parse(text);
-        if (!date) {
-          return null;
-        }
-        result.push({ predicate, kind: "text", object: date.object, datatype: date.datatype, language: "" });
-      }
-    }
-    return result;
   }
 }

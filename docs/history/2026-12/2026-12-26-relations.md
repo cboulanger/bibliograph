@@ -256,7 +256,6 @@ Each step is useful without the next one. Step 5 needs only steps 1 and 2, so it
 ## Later
 
 - **Links of names in Zotero:** the links to ORCID, GND and so on exist only in Bibliograph today. The same note could carry them.
-- **Form fields for more qualifiers:** page, note, certainty, author of the claim. They can be stored from the start.
 - **A picture of the graph** around an item.
 - **Search** for items by relation in the search field.
 
@@ -282,6 +281,17 @@ Steps 1 and 2: the storage in `references`, the interfaces in `library_api`, and
 - **"Related to"** is `http://purl.org/dc/elements/1.1/relation`, the predicate of Zotero. The others come from `http://purl.org/dc/terms/`.
 - **CiTO:** 28 of its terms are offered. The others can be entered in the short form, such as `cito:likes`.
 - **Dates:** the form accepts a year, a month or a day, and from EDTF the marks `?`, `~` and `%` and `X` for unknown digits. The data can contain everything else. The address of the data type EDTF is `http://id.loc.gov/datatypes/edtf/EDTF`; its own page could not be opened, but a copy of the scheme of the Library of Congress lists it.
+
+### Any qualifier in the form
+
+Christian asked for qualifiers that are not only about time, for example "A cites B on page 4". The storage and the text form could do this from the start, but the form had only "from" and "until".
+
+- **One list of details** replaces the two fields. The period is now an entry like all others, and any predicate can be entered.
+- **Offered** are page, chapter, section, volume and other place (BIBO), from and until (schema.org), source (`dc:source`) and note (`rdfs:comment`). Plugins add more with `Term.qualifies`.
+- **The page is that of the other item,** as in citation styles. There is no common term for the page of the citing item. It can be stated with "other place" or a predicate of one's own.
+- **Text or address:** what begins with `https://`, `http://` or `urn:` is stored as an address, everything else as text.
+- **A new line proposes** a page for citations and the time for all other relations.
+- **What the form cannot show,** such as the language of a qualifier, stays as long as the line is not changed.
 
 ### Step 3
 

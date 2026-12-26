@@ -22,21 +22,10 @@ class Period extends qx.dev.unit.TestCase {
     this.assertEquals("1990-05", Period.parse(" 1990-05 ").object);
   }
 
-  "test only what the user changes gets another value"() {
+  "test both dates are shown if two users have entered different ones"() {
     const { Period } = bibliograph.plugins.relations;
-    const page = { predicate: "x:page", kind: "text", object: "12", datatype: "", language: "" };
-    const [start, ...ends] = ["1990", "1995", "1996"].map((object, index) => ({
-      predicate: index ? Period.END : Period.START,
-      kind: "text",
-      object,
-      datatype: "x:year",
-      language: ""
-    }));
-    const before = [page, start, ...ends];
-    this.assertEquals("1995 / 1996", Period.text(before, Period.END));
-    this.assertJsonEquals(before, Period.change(before, "1990", "1995 / 1996"));
-    this.assertJsonEquals([page, start], Period.change(before, "1990", ""));
-    this.assertEquals("1997", Period.text(Period.change(before, "1990", "1997"), Period.END));
-    this.assertNull(Period.change(before, "1990", "some day"));
+    const ends = ["1995", "1996"].map(object => ({ predicate: Period.END, kind: "text", object, datatype: "", language: "" }));
+    this.assertEquals("1995 / 1996", Period.text(ends, Period.END));
+    this.assertEquals("", Period.text(ends, Period.START));
   }
 }

@@ -18,6 +18,7 @@ class RelationsPage extends qx.ui.container.Scroll {
   #own = new qx.ui.container.Composite(new qx.ui.layout.VBox());
   #others = new qx.ui.container.Composite(new qx.ui.layout.VBox());
   #buttons = new qx.ui.container.Composite(new qx.ui.layout.HBox(5));
+  #otherButtons = new qx.ui.container.Composite(new qx.ui.layout.HBox(5));
 
   /** @type {qx.ui.core.Widget[]} widgets with an object ID that are created again for each item */
   #shown = [];
@@ -33,6 +34,7 @@ class RelationsPage extends qx.ui.container.Scroll {
     const left = new qx.ui.container.Composite(new qx.ui.layout.VBox(8)).set({ width: 300 });
     left.add(this.#own);
     this.#buttons.add(this.getQxObject("add"));
+    this.#buttons.add(this.#otherButtons);
     left.add(this.#buttons);
     columns.add(left, { flex: 3 });
     columns.add(this.#others.set({ width: 200 }), { flex: 2 });
@@ -55,7 +57,7 @@ class RelationsPage extends qx.ui.container.Scroll {
 
   /** @returns {qx.ui.container.Composite} for buttons of other plugins */
   getButtons() {
-    return this.#buttons;
+    return this.#otherButtons;
   }
 
   /** @returns {qx.ui.form.Button} */

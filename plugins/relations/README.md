@@ -8,7 +8,7 @@ Select an item, and click "Relations" below the editor.
 
 - **Add a relation:** click "Add relation", choose its kind, and search for the other item. You can also drag items from the table to the page.
 - **Relate an item to something else:** choose an entry in an authority file, such as a person in the GND, or enter an address or a text.
-- **State the time** in which a relation is true with "from" and "until". A year or month is enough. Write `1990?` if a date is uncertain and `1990~` if it is approximate.
+- **Say more about a relation** with "Add detail", for example on which page of the other item a citation points to, when a relation is true, or where you know it from. A relation can have any number of details.
 - **Follow a relation:** a click on the other item opens it, also in another library.
 - **See what refers to an item:** "Linked from" lists the relations that others have with it. Edit them in the other item.
 
@@ -20,7 +20,18 @@ Select an item, and click "Relations" below the editor.
 | [CiTO](https://sparontologies.github.io/cito/current/cito.html) | Reasons for a citation, such as "cites as evidence" or "refutes" |
 | [Schema.org](https://schema.org) | Translations |
 
-For all others, choose "Other …" and enter the address of the predicate in any ontology. With the plugin [Knowledge graph](../graph/README.md), administrators can add vocabularies.
+### Details
+
+| Detail | Meaning |
+| --- | --- |
+| Page, chapter, section, volume, other place | The place in the other item, as in a citation: "A cites B, page 4" |
+| From, until | The time in which the relation is true. A year or month is enough. Write `1990?` if a date is uncertain and `1990~` if it is approximate |
+| Source | Where the information comes from, as text or address |
+| Note | Anything else |
+
+### Others
+
+For all other kinds of relations and details, choose "Other …" and enter the address of the predicate in any ontology. With the plugin [Knowledge graph](../graph/README.md), administrators can add vocabularies.
 
 ## Good to know
 

@@ -273,7 +273,7 @@ class Statement(Qualifier):
     subject: Iri | Literal[""] = ""
     """Empty: the item. Otherwise, the item is the source of a statement about something else"""
     qualifiers: Annotated[list[Qualifier], Field(max_length=100)] = []
-    """What is said about the statement, for example when it is true"""
+    """What is said about the statement, for example when it is true, or a page"""
 
 
 class ItemContent(BaseModel):
@@ -886,6 +886,10 @@ class Term(BaseModel):
     """The same, read from the object, such as `is cited by`"""
     expects: ObjectKind = ObjectKind.ITEM
     """What the object usually is. Others are not refused"""
+    qualifies: bool = False
+    """Whether the predicate says something about a statement, such as a page or a source, and not about an item"""
+    is_date: bool = False
+    """Whether the object is a date. The client checks it then"""
 
 
 class Vocabulary(BaseModel):
