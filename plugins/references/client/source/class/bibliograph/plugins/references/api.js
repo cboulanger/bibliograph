@@ -57,13 +57,27 @@ class api {
    *   user can only look at them, `editable` is false. It returns a promise of `{printed, pids, name}`, with the name to
    *   show, or of null if nothing shall change.
    *   `files()` returns a promise of `{prefix, label}` for each authority file: how its identifiers begin, and its name
+   * - `editorPages`: pages of the editor beside "Main" and "About", for a part of the item or what belongs to it.
+   *   Contributions have the entries `id`, `widget` and `order`, as those to the parts of the window, and also `label`,
+   *   `show(item, editable)`, which is called whenever the editor shows an item or a new version of it, and with null when
+   *   it shows none, and `isOffered(schema)`, which tells whether libraries with this schema have the page
    */
-  static points = bibliograph.declare.points("references", ["itemMenu", "importMenu", "location", "status", "names"]);
+  static points = bibliograph.declare.points("references", [
+    "itemMenu",
+    "importMenu",
+    "location",
+    "status",
+    "names",
+    "editorPages"
+  ]);
 
   /**
    * - `show(query)`: shows other items in the table, see the state `query`
    * - `select(keys)`: selects items
    * - `add(type)`: creates an item in the folder that is shown, and selects it
+   * - `edit({key, parts})`: saves a change of the item in the editor. `parts` has the parts of the item with the value that
+   *   the user has seen before and the new one, for example `{statements: {from, to}}`. Changes of others are kept, see
+   *   {@link bibliograph.plugins.references.Draft}. The editor shows the result or the problem
    * - `discard(keys)`: the user wants to delete items. A plugin that has a trash handles it and returns true. If it returns
    *   something else, or if there is no such plugin, the items are deleted for good after a question
    * - `remove(versions)`: deletes items for good; the argument has the versions by the keys
@@ -75,6 +89,7 @@ class api {
     show: {},
     select: {},
     add: {},
+    edit: {},
     discard: { optional: true },
     remove: {},
     reload: {},

@@ -1,12 +1,13 @@
 /**
  * Saves the changes of one item, and combines them with those of other users. Knows nothing about widgets.
  *
- * An item consists of parts: `type`, `creators`, `tags`, `field:<name>` and `pid:<name>`. A change names the part, its new
- * value, and the value that the user has seen before. If somebody else has changed other parts in the meantime, both
- * changes are kept. Only if it was the same part, the user has to choose.
+ * An item consists of parts: `type`, `creators`, `tags`, `statements`, `field:<name>` and `pid:<name>`. A change names the
+ * part, its new value, and the value that the user has seen before. If somebody else has changed other parts in the meantime, both
+ * changes are kept. Only if it was the same part, the user has to choose. Statements are always combined one by one.
  *
  * @typedef {{key: string, version: number, type: string, fields: Record<string, string>, pids: Record<string, string[]>,
- *   creators: Array<Record<string, string|string[]|null>>, tags: string[]}} Item
+ *   creators: Array<Record<string, string|string[]|null>>, tags: string[],
+ *   statements?: bibliograph.plugins.references.Statements.Statement[]}} Item
  * @typedef {{status: "saved"|"conflict"|"missing"|"invalid"|"refused", current: Item|null, message: string}} Result
  */
 @qx.decorator.Class()
@@ -81,6 +82,8 @@ class Draft {
         return item.pids[name] ?? [];
       case "creators":
         return item.creators.map(({ role, family, given, pids }) => ({ role, family, given: given ?? null, pids: pids ?? [] }));
+      case "statements":
+        return item.statements ?? [];
       default:
         return item[kind];
     }
@@ -120,6 +123,12 @@ class Draft {
     const wanted = new Map(Object.entries(parts).map(([part, { to }]) => [part, to]));
     for (;;) {
       for (const [part, mine] of [...wanted]) {
+        if (part === "statements") {
+          const present = Draft.part(this.#item, part);
+          wanted.set(part, bibliograph.plugins.references.Statements.merge(seen.get(part), mine, present));
+          seen.set(part, present);
+          continue;
+        }
         // The state can change again while the user is thinking
         let theirs = Draft.part(this.#item, part);
         while (!Draft.equal(theirs, seen.get(part)) && !Draft.equal(theirs, mine)) {

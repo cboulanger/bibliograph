@@ -116,3 +116,22 @@ def test_rights(app: RunningApp, ann: TestClient) -> None:
     body = {"library": "other", "items": ["A"]}
     assert ann.post(f"{COPIES}/local/copies", json=body).status_code == 404
     assert ann.post(f"{COPIES}/local/copies", json={**body, "library": "local"}).status_code == 400
+
+
+def test_relations(app: RunningApp, ann: TestClient) -> None:
+    def to_item(target: str) -> Json:
+        return {"predicate": "http://purl.org/spar/cito/cites", "kind": "item", "object": target}
+
+    since = {"predicate": "http://schema.org/startDate", "kind": "text", "object": "1990"}
+    statements = [to_item("B"), {**to_item("C"), "qualifiers": [since]}, to_item("second/D"), to_item("other/E")]
+    changes = [
+        {"key": key, "type": "book", "fields": {"title": key}, "statements": statements if key == "A" else []}
+        for key in ("A", "B", "C")
+    ]
+    ann.post(f"{REFERENCES}/local/items", json=changes)
+    assert copy(app, ann, "local", "second", items=["A", "B"])["problems"] == []
+    [first, second] = items(ann, "second")
+    assert [each["object"] for each in first["statements"]] == [second["key"], "local/C", "D", "other/E"]
+    [original] = [item for item in items(ann, "local") if item["key"] == "A"]
+    ids = [item["statements"][1]["id"] for item in (first, original)]
+    assert all(ids) and ids[0] != ids[1], "It is another statement"

@@ -9,6 +9,7 @@
  *   linked name, see {@link bibliograph.plugins.references.LinkedName}, and `links-field-<name>` is the button to edit links
  * - `about`: the page with long texts, also `field-<name>`, `tags`, and `notes`, see {@link bibliograph.plugins.references.Notes}
  * - `toolbar`: below the form, with `reload`, and `main` and `about`, which show the pages
+ * - the pages of other plugins have the ID of the contribution, and so have their buttons below `toolbar`
  *
  * @asset(qx/icon/${qx.icontheme}/16/actions/view-refresh.png)
  */
@@ -46,6 +47,12 @@ class Editor extends qx.ui.container.Composite {
 
   /** @type {qx.ui.container.Stack} */
   #pages = new qx.ui.container.Stack();
+
+  /** @type {qx.ui.form.RadioGroup} the buttons that show the pages */
+  #buttons = new qx.ui.form.RadioGroup();
+
+  /** @type {Page[]} what other plugins contribute */
+  #others = [];
 
   /** @type {qx.ui.core.Widget[]} the widgets of the form that have an object ID */
   #fields = [];
@@ -124,16 +131,80 @@ class Editor extends qx.ui.container.Composite {
     toolbar.add(reload);
     toolbar.addOwnedQxObject(reload, "reload");
     toolbar.add(new qx.ui.toolbar.Separator());
-    const group = new qx.ui.form.RadioGroup();
-    for (const [id, label] of [["main", this.tr("Main")], ["about", this.tr("About")]]) {
-      const button = new qx.ui.toolbar.RadioButton(label);
-      button.setModel(id);
-      group.add(button);
-      toolbar.add(button);
-      toolbar.addOwnedQxObject(button, id);
-    }
-    group.addListener("changeSelection", event => this.#pages.setSelection([this.getQxObject(event.getData()[0].getModel())]));
+    this.#addPageButton(toolbar, "main", this.tr("Main"));
+    this.#addPageButton(toolbar, "about", this.tr("About"));
+    this.#buttons.addListener("changeSelection", event =>
+      this.#pages.setSelection([this.getQxObject(event.getData()[0].getModel())])
+    );
     return toolbar;
+  }
+
+  /**
+   * @param {qx.ui.toolbar.ToolBar} toolbar
+   * @param {string} id of the page
+   * @param {string} label
+   */
+  #addPageButton(toolbar, id, label) {
+    const button = new qx.ui.toolbar.RadioButton(label);
+    button.setModel(id);
+    this.#buttons.add(button);
+    toolbar.add(button);
+    toolbar.addOwnedQxObject(button, id);
+  }
+
+  /** @returns {qx.ui.container.Stack} the container of the pages */
+  getPages() {
+    return this.#pages;
+  }
+
+  /**
+   * Offers the pages of other plugins. Their widgets are in the container already.
+   *
+   * @typedef {{id: string, label: string, show: (item: object|null, editable: boolean) => void,
+   *   isOffered: (schema: bibliograph.plugins.references.Schema.SchemaData) => boolean}} Page
+   * @param {Page[]} pages
+   */
+  setOtherPages(pages) {
+    const toolbar = this.getQxObject("toolbar");
+    for (const { id } of this.#others.filter(page => !pages.includes(page))) {
+      const button = toolbar.getQxObject(id);
+      this.#showMain(button);
+      this.#buttons.remove(button);
+      toolbar.removeOwnedQxObject(button);
+      button.destroy();
+    }
+    pages.filter(page => !this.#others.includes(page)).forEach(({ id, label }) => this.#addPageButton(toolbar, id, label));
+    this.#others = [...pages];
+  }
+
+  /**
+   * Shows the first page if the present one goes away
+   *
+   * @param {qx.ui.toolbar.RadioButton} button of the page that goes away
+   */
+  #showMain(button) {
+    if (this.#buttons.isSelected(button)) {
+      this.#buttons.setSelection([this.getQxObject("toolbar").getQxObject("main")]);
+    }
+  }
+
+  /**
+   * Shows the item on the pages of other plugins, as far as the library has them
+   *
+   * @param {bibliograph.plugins.references.Draft.Item} item
+   * @param {bibliograph.plugins.references.Schema.SchemaData} schema
+   * @param {boolean} editable
+   */
+  #showOthers(item, schema, editable) {
+    for (const { id, isOffered, show } of this.#others) {
+      const offered = isOffered(schema);
+      const button = this.getQxObject("toolbar").getQxObject(id);
+      button.setVisibility(offered ? "visible" : "excluded");
+      if (!offered) {
+        this.#showMain(button);
+      }
+      show(offered ? item : null, editable);
+    }
   }
 
   /** @returns {qx.ui.basic.Label} what is selected, and whether saving was successful */
@@ -186,6 +257,7 @@ class Editor extends qx.ui.container.Composite {
     this.#item = null;
     this.getQxObject("title").setValue("");
     this.#notes.clear();
+    this.#others.forEach(({ show }) => show(null, false));
     this.#pages.exclude();
     this.getQxObject("toolbar").exclude();
   }
@@ -219,13 +291,14 @@ class Editor extends qx.ui.container.Composite {
     }
     this.#filling = false;
     this.#showLinks(item, editable);
+    this.#showOthers(item, schema, editable);
     this.getQxObject("title").setValue(bibliograph.plugins.references.Schema.describe(schema, item));
     this.#pages.show();
     this.getQxObject("toolbar").show();
     if (other) {
       // They are loaded separately
       this.#notes.clear();
-      this.#pages.getChildren().forEach(page => page.scrollToY(0));
+      this.#pages.getChildren().forEach(page => page.scrollToY?.(0));
     }
   }
 

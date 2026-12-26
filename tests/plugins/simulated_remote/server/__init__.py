@@ -124,6 +124,7 @@ class Connection(RemoteLibrary):
         """Create or replace items."""
         for item in items:
             assert not item.content.pids, "Identifiers must not leave Bibliograph"
+            assert not item.content.statements, "Statements must not leave Bibliograph"
         return self._write(self._state.items, items)
 
     def write_folders(self, folders: Sequence[RemoteFolder]) -> list[RemoteResult]:

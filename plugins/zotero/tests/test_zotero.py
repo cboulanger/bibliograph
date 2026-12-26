@@ -455,6 +455,15 @@ def test_what_zotero_cannot_do(direct: Setup) -> None:
     assert direct.save(type="book", creators=creators)["status"] == "invalid"
 
 
+@pytest.mark.parametrize("mode", ["direct", "copy"])
+def test_statements_are_not_possible_yet(request: pytest.FixtureRequest, mode: str) -> None:
+    setup: Setup = request.getfixturevalue(mode)
+    assert not setup.ann.get(ITEMS).json()["schema"]["statements"]
+    statement = {"predicate": "http://purl.org/dc/terms/subject", "kind": "iri", "object": "http://example.org/x"}
+    result = setup.save(type="book", statements=[statement])
+    assert (result["status"], result["message"]) == ("invalid", "Items in this library cannot have relations")
+
+
 def test_refused_and_missing_items(direct: Setup) -> None:
     refused = direct.save(type="book", fields={"title": "refuse this"})
     assert (refused["status"], refused["message"]) == ("refused", "Not this title")

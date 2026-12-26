@@ -1,0 +1,197 @@
+import { expect, test } from "@playwright/test";
+import { addItems, EDITOR, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
+
+const PAGE = `${EDITOR}/relations`;
+const WINDOW = "application/workspace/references/relation";
+
+/** @type {() => Promise<void>} */
+let cleanUp = async () => {};
+
+/**
+ * Selects an item and shows its relations
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} title
+ * @returns {Promise<void>}
+ */
+async function openRelations(page, title) {
+  await row(page, title).click();
+  await expect(widget(page, `${EDITOR}/title`)).toContainText(title);
+  await widget(page, `${EDITOR}/toolbar/relations`).click();
+  await expect(widget(page, `${PAGE}/add`)).toBeVisible();
+}
+
+/**
+ * Adds items, and deletes them when the test ends: the table of other tests shows only as many rows as fit
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} library
+ * @param {Array<{key: string} & Record<string, unknown>>} items
+ * @returns {Promise<void>}
+ */
+async function addForNow(page, library, items) {
+  await addItems(page, library, items);
+  cleanUp = async () => {
+    const url = `/api/v1/plugins/references/libraries/${library}`;
+    const versions = {};
+    for (const { key } of items) {
+      versions[key] = (await (await page.request.get(`${url}/items/${key}`)).json()).version;
+    }
+    await page.request.post(`${url}/deleted-items`, { data: versions });
+  };
+}
+
+test.afterEach(() => cleanUp());
+
+/**
+ * Chooses an entry of a select box in the window
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} id
+ * @param {string} model
+ * @returns {Promise<void>}
+ */
+async function select(page, id, model) {
+  await page.evaluate(
+    ([name, value]) => {
+      const box = window.qx.core.Id.getQxObject(name);
+      box.setSelection([box.getChildren().find(item => item.getModel() === value)]);
+    },
+    [`${WINDOW}/${id}`, model]
+  );
+}
+
+for (const library of ["books", "remote"]) {
+  test(`relate two items in the library “${library}”`, async ({ page }) => {
+    const [first, second] = ["Relating", "Related"].map(title => `${title} ${library}`);
+    await login(page, "ann");
+    await openLibrary(page, library);
+    await addForNow(page, library, [first, second].map((title, number) => ({ key: `REL${number}`, type: "book", fields: { title, date: "1888" } })));
+    await openRelations(page, first);
+    await expect(widget(page, `${PAGE}/empty`)).toBeVisible();
+
+    await widget(page, `${PAGE}/add`).click();
+    await select(page, "predicate", "http://purl.org/spar/cito/citesAsEvidence");
+    await widget(page, `${WINDOW}/save`).click();
+    await expect(widget(page, `${WINDOW}/message`)).toContainText("Please choose");
+    await widget(page, `${WINDOW}/search`).fill(second);
+    await widget(page, `${WINDOW}/find`).click();
+    await widget(page, `${WINDOW}/found`).getByText(second).click();
+    await widget(page, `${WINDOW}/from`).fill("1990");
+    await widget(page, `${WINDOW}/until`).fill("some day");
+    await widget(page, `${WINDOW}/save`).click();
+    await expect(widget(page, `${WINDOW}/message`)).toContainText("Please enter dates");
+    await widget(page, `${WINDOW}/until`).fill("1995?");
+    await widget(page, `${WINDOW}/save`).click();
+    await expect(widget(page, `${PAGE}/heading-0`)).toHaveText("cites as evidence");
+    await expect(widget(page, `${PAGE}/relation-0/target`)).toHaveText(`(1888): ${second}`);
+    await expect(widget(page, `${PAGE}/relation-0/note`)).toHaveText("from 1990 until 1995?");
+
+    // The other item shows it too, and leads back
+    await widget(page, `${PAGE}/relation-0/target`).click();
+    await expect(widget(page, `${PAGE}/incoming-0/target`)).toHaveText(`is cited as evidence by: (1888): ${first}`);
+    await widget(page, `${PAGE}/incoming-0/target`).click();
+    await expect(widget(page, `${EDITOR}/title`)).toContainText(first);
+
+    await widget(page, `${PAGE}/relation-0/edit`).click();
+    await expect(widget(page, `${WINDOW}/found`)).toContainText(second);
+    await expect(widget(page, `${WINDOW}/until`)).toHaveValue("1995?");
+    await select(page, "predicate", "http://purl.org/spar/cito/refutes");
+    await widget(page, `${WINDOW}/until`).fill("");
+    await widget(page, `${WINDOW}/save`).click();
+    await expect(widget(page, `${PAGE}/heading-0`)).toHaveText("refutes");
+    await expect(widget(page, `${PAGE}/relation-0/note`)).toHaveText("from 1990");
+    await widget(page, `${PAGE}/relation-0/remove`).click();
+    await expect(widget(page, `${PAGE}/empty`)).toBeVisible();
+  });
+}
+
+test("relate an item to addresses, texts and entries of authority files", async ({ page }) => {
+  await login(page, "ann");
+  await openLibrary(page, "books");
+  await addForNow(page, "books", [{ key: "RELADDRESS", type: "book", fields: { title: "With addresses" } }]);
+  await openRelations(page, "With addresses");
+
+  await widget(page, `${PAGE}/add`).click();
+  await select(page, "predicate", "");
+  await select(page, "kind", "iri");
+  await widget(page, `${WINDOW}/address`).fill("cito:likes");
+  await widget(page, `${WINDOW}/iri`).fill("no address");
+  await widget(page, `${WINDOW}/save`).click();
+  await expect(widget(page, `${WINDOW}/message`)).toContainText("Please enter a full address");
+  await widget(page, `${WINDOW}/iri`).fill("https://example.org/page");
+  await widget(page, `${WINDOW}/save`).click();
+  await expect(widget(page, `${PAGE}/heading-0`)).toHaveText("cito:likes");
+  await expect(widget(page, `${PAGE}/relation-0/target`)).toHaveText("https://example.org/page");
+
+  // The answers of the authority files are in `web.json` of the plugin `authorities`
+  await widget(page, `${PAGE}/add`).click();
+  await select(page, "predicate", "http://purl.org/dc/terms/subject");
+  await widget(page, `${WINDOW}/entries`).click();
+  const links = "application/workspace/references/authorities";
+  await widget(page, `${links}/text`).fill("Carberry");
+  await widget(page, `${links}/search`).click();
+  await widget(page, `${links}/found-0/add`).click();
+  await expect(widget(page, `${links}/linked-0/name`)).toHaveText("Carberry, Josiah");
+  await widget(page, `${links}/save`).click();
+  await expect(widget(page, `${WINDOW}/entry`)).toContainText("Carberry, Josiah");
+  await widget(page, `${WINDOW}/save`).click();
+  await expect(widget(page, `${PAGE}/heading-1`)).toHaveText("has the subject");
+  await expect(widget(page, `${PAGE}/relation-1/target`)).toHaveText("Carberry, Josiah");
+});
+
+test("changes of two users are both kept", async ({ page, browser }) => {
+  await login(page, "ann");
+  await openLibrary(page, "books");
+  const text = { predicate: "http://example.org/note", kind: "text" };
+  await addForNow(page, "books", [
+    { key: "RELTWO", type: "book", fields: { title: "Of two users" }, statements: [{ ...text, object: "old" }] }
+  ]);
+  await openRelations(page, "Of two users");
+  await widget(page, `${PAGE}/relation-0/edit`).click();
+  await widget(page, `${WINDOW}/text`).fill("new");
+
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  await login(other, "carl");
+  const url = "/api/v1/plugins/references/libraries/books/items";
+  const { version, statements } = await (await other.request.get(`${url}/RELTWO`)).json();
+  await addItems(other, "books", [{ key: "RELTWO", version, statements: [...statements, { ...text, object: "of Carl" }] }]);
+  await expect(widget(page, `${PAGE}/relation-1/target`)).toHaveText("of Carl");
+
+  await widget(page, `${WINDOW}/save`).click();
+  await expect(widget(page, `${PAGE}/relation-1/target`)).toHaveText("new");
+  await expect(widget(page, `${PAGE}/relation-0/target`)).toHaveText("of Carl");
+  await context.close();
+});
+
+test("drag an item to the page, and look at it without the right to edit", async ({ page, browser }) => {
+  await login(page, "ann");
+  await openLibrary(page, "books");
+  const items = ["Drop here", "Dragged"].map(title => ({ key: `REL${title.length}`, type: "book", fields: { title: `${title} on relations` } }));
+  await addForNow(page, "books", items);
+  await openRelations(page, "Drop here on relations");
+  const source = await row(page, "Dragged on relations").boundingBox();
+  const target = await widget(page, PAGE).boundingBox();
+  await page.mouse.move(source.x + 20, source.y + source.height / 2);
+  await page.mouse.down();
+  // The row under the pointer at the start of the drag counts
+  await page.mouse.move(source.x + 40, source.y + source.height / 2, { steps: 4 });
+  await page.mouse.move(target.x + 100, target.y + 60, { steps: 10 });
+  await page.mouse.up();
+  await expect(widget(page, `${WINDOW}/found`)).toContainText("Dragged on relations");
+  await widget(page, `${WINDOW}/save`).click();
+  await expect(widget(page, `${PAGE}/heading-0`)).toHaveText("is related to");
+  await expect(widget(page, `${PAGE}/relation-0/target`)).toHaveText("Dragged on relations");
+
+  const context = await browser.newContext();
+  const viewer = await context.newPage();
+  await login(viewer, "bob");
+  await openLibrary(viewer, "books");
+  await row(viewer, "Drop here on relations").click();
+  await widget(viewer, `${EDITOR}/toolbar/relations`).click();
+  await expect(widget(viewer, `${PAGE}/relation-0/target`)).toHaveText("Dragged on relations");
+  await expect(widget(viewer, `${PAGE}/add`)).toBeHidden();
+  await expect(widget(viewer, `${PAGE}/relation-0/remove`)).toHaveCount(0);
+  await context.close();
+});

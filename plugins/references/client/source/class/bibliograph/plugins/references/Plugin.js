@@ -281,6 +281,11 @@ class Plugin extends bibliograph.Plugin {
     this.context.fill(points.status, status, { container: this.list.getLabels("status") });
     this.context.fill(points.itemMenu, menu, { container: menu.getMenu(), frame: menu });
     this.context.fill(points.importMenu, this.importButton, { container: this.importButton.getMenu(), frame: this.importButton });
+    this.context.fill(points.editorPages, this.editor, { container: this.editor.getPages() });
+    this.context.watch(points.editorPages, pages => {
+      this.editor.setOtherPages(pages);
+      this.#showDraft(this.#draft);
+    });
     this.context.watch(points.names, ([linker]) => {
       this.#linker = linker ?? null;
       this.offerNames({ info: this.context.get(bibliograph.plugins.references.api.state.info) });
@@ -354,6 +359,18 @@ class Plugin extends bibliograph.Plugin {
       const same = JSON.stringify(query) === JSON.stringify(this.context.get(state.query));
       set({ query: same ? this.context.get(state.query) : query, selection: [result.key] });
     }
+  }
+
+  /**
+   * @param {{key: string, parts: Record<string, {from: unknown, to: unknown}>}} change
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.references.api.actions.edit)
+  async edit({ key, parts }) {
+    if (this.#draft?.item.key !== key) {
+      throw new Error(this.tr("This item is not open any more, so the change was not saved.").toString());
+    }
+    await this.#save(this.#draft, parts);
   }
 
   /**

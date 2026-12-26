@@ -1,0 +1,242 @@
+/**
+ * The client side: the page "Relations" in the editor of `references`.
+ */
+@qx.decorator.Class()
+class Plugin extends bibliograph.Plugin {
+  /** @type {bibliograph.plugins.references.Draft.Item|null} the item in the editor */
+  #item = null;
+
+  #editable = false;
+
+  /** @type {bibliograph.plugins.relations.RelationsPage.Links|null} what is at the other ends */
+  #links = null;
+
+  /** Counts the requests, because an older one can end later */
+  #requests = 0;
+
+  /** @type {Promise<bibliograph.plugins.relations.Vocabulary>|null} */
+  #vocabulary = null;
+
+  /** @type {{edit: Function}|null} lets users choose entries of authority files */
+  #linker = null;
+
+  /**
+   * @returns {Array<{id: string, label: string, widget: qx.ui.core.Widget, isOffered: Function, show: Function}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.editorPages)
+  pages() {
+    this.page = new bibliograph.plugins.relations.RelationsPage();
+    this.page.addListener("appear", () => this.#load());
+    this.page.addListener("add", event => this.#attempt(() => this.#add(event.getData())));
+    this.page.addListener("edit", event => this.#attempt(() => this.#edit(event.getData())));
+    this.page.addListener("remove", event => this.#attempt(() => this.#replace(event.getData(), [])));
+    this.page.addListener("open", event => this.#attempt(() => this.#open(event.getData())));
+    return [
+      {
+        id: "relations",
+        label: this.tr("Relations"),
+        widget: this.page,
+        isOffered: schema => schema.statements,
+        show: (item, editable) => this.#show(item, editable)
+      }
+    ];
+  }
+
+  /** Notices whether a plugin lets users link names */
+  @bibliograph.annotation.phase(bibliograph.api.phases.ready)
+  watchLinker() {
+    this.context.watch(bibliograph.plugins.references.api.points.names, ([linker]) => (this.#linker = linker ?? null));
+  }
+
+  /**
+   * Other items can get relations with this one, another title, or be deleted
+   *
+   * @param {{items: string[], many: boolean, names: boolean}} event
+   */
+  @bibliograph.annotation.on(bibliograph.plugins.references.api.events.changed)
+  noticeChange({ items, many, names }) {
+    if (items.length || many || names) {
+      this.#load();
+    }
+  }
+
+  // Showing
+
+  /**
+   * @param {bibliograph.plugins.references.Draft.Item|null} item
+   * @param {boolean} editable
+   */
+  #show(item, editable) {
+    if (item?.key !== this.#item?.key) {
+      this.#links = null;
+    }
+    this.#item = item;
+    this.#editable = editable;
+    if (item) {
+      this.#load();
+    } else {
+      this.#requests++;
+      this.page.clear();
+    }
+  }
+
+  /**
+   * Shows the item, and loads what is at the other ends of its relations. Nothing happens while the page is hidden
+   *
+   * @returns {Promise<void>}
+   */
+  async #load() {
+    if (!this.#item || !this.page.isSeeable()) {
+      return;
+    }
+    const number = ++this.#requests;
+    const { key } = this.#item;
+    const library = this.context.get(bibliograph.api.state.library);
+    const vocabulary = await this.#getVocabulary();
+    const refresh = () => {
+      if (number === this.#requests && !this.context.signal.aborted) {
+        this.page.showItem(key, this.#item.statements, this.#links, vocabulary, this.#editable);
+      }
+    };
+    refresh();
+    try {
+      const links = await this.context.request("describe_links", { library, key }, { signal: this.context.signal });
+      if (number === this.#requests) {
+        this.#links = links;
+      }
+    } catch (error) {
+      // The item can have been deleted in the meantime, and the editor tells so
+      if (error.code !== "not_found" && number === this.#requests && !this.context.signal.aborted) {
+        await this.context.dialogs.alert(error.message);
+      }
+      return;
+    }
+    refresh();
+  }
+
+  /** @returns {Promise<bibliograph.plugins.relations.Vocabulary>} */
+  #getVocabulary() {
+    const load = async () => {
+      const vocabularies = await this.context.request("list_vocabularies");
+      return new bibliograph.plugins.relations.Vocabulary(vocabularies, qx.locale.Manager.getInstance().getLanguage());
+    };
+    this.#vocabulary ??= load().catch(error => {
+      this.#vocabulary = null;
+      throw error;
+    });
+    return this.#vocabulary;
+  }
+
+  // Changes
+
+  /**
+   * @param {string[]} keys items of the open library that the user has dropped here
+   * @returns {Promise<void>}
+   */
+  async #add(keys) {
+    const item = this.#item;
+    const library = this.context.get(bibliograph.api.state.library);
+    const items = keys.length ? await this.context.request("find_items", { library, keys: keys.slice(0, 100) }) : [];
+    const added = await this.#ask(null, items);
+    if (added) {
+      await this.#save(item, [...item.statements, ...added]);
+    }
+  }
+
+  /**
+   * @param {bibliograph.plugins.references.Statements.Statement} statement
+   * @returns {Promise<void>}
+   */
+  async #edit(statement) {
+    const item = this.#item; // A newer version can arrive while the window is open
+    const changed = await this.#ask(statement, []);
+    if (changed) {
+      await this.#replace(statement, changed, item);
+    }
+  }
+
+  /**
+   * @param {bibliograph.plugins.references.Statements.Statement} statement one of those that the page shows
+   * @param {bibliograph.plugins.references.Statements.Statement[]} others what takes its place
+   * @param {bibliograph.plugins.references.Draft.Item} [item] the version that contains the statement
+   * @returns {Promise<void>}
+   */
+  async #replace(statement, others, item = this.#item) {
+    await this.#save(item, item.statements.flatMap(each => (each === statement ? others : [each])));
+  }
+
+  /**
+   * @param {bibliograph.plugins.references.Draft.Item} item as the user has seen it
+   * @param {bibliograph.plugins.references.Statements.Statement[]} statements
+   * @returns {Promise<void>}
+   */
+  async #save({ key, statements: from }, statements) {
+    const { actions } = bibliograph.plugins.references.api;
+    await this.context.call(actions.edit, { key, parts: { statements: { from, to: statements } } });
+  }
+
+  /**
+   * Opens the window for a relation
+   *
+   * @param {bibliograph.plugins.references.Statements.Statement|null} statement
+   * @param {bibliograph.plugins.relations.RelationWindow.Choice[]} items
+   * @returns {Promise<bibliograph.plugins.references.Statements.Statement[]|null>}
+   */
+  async #ask(statement, items) {
+    const { state } = bibliograph.api;
+    const { info } = bibliograph.plugins.references.api.state;
+    const linker = this.context.get(info)?.schema.identifiers ? this.#linker : null;
+    const relation = new bibliograph.plugins.relations.RelationWindow({
+      statement,
+      items,
+      name: (statement && this.#links?.items[statement.object]?.label) ?? "",
+      item: this.#item.key,
+      library: this.context.get(state.library),
+      libraries: this.context.get(state.libraries),
+      vocabulary: await this.#getVocabulary(),
+      find: (library, text) => this.context.request("find_items", { library, text }),
+      findEntry: linker && (kind => linker.edit({ printed: [""], kind, pids: [], editable: true }))
+    });
+    const page = qx.core.Id.getQxObject("application/workspace/references");
+    page.addOwnedQxObject(relation, "relation");
+    const stop = () => relation.close();
+    this.context.signal.addEventListener("abort", stop);
+    try {
+      return await relation.ask();
+    } finally {
+      this.context.signal.removeEventListener("abort", stop);
+      page.removeOwnedQxObject(relation);
+      relation.destroy();
+    }
+  }
+
+  /**
+   * Shows the item at the other end in the editor
+   *
+   * @param {bibliograph.plugins.relations.RelationsPage.Target} target
+   * @returns {Promise<void>}
+   */
+  async #open({ library, key }) {
+    const { state, actions } = bibliograph.api;
+    if (library !== this.context.get(state.library)) {
+      await this.context.call(actions.openLibrary, library);
+    }
+    await this.context.call(bibliograph.plugins.references.api.actions.select, [key]);
+  }
+
+  /**
+   * Runs something that the user has started, and shows errors
+   *
+   * @param {() => Promise<unknown>} run
+   * @returns {Promise<void>}
+   */
+  async #attempt(run) {
+    try {
+      await run();
+    } catch (error) {
+      if (!this.context.signal.aborted) {
+        await this.context.dialogs.alert(error.message);
+      }
+    }
+  }
+}

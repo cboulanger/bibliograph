@@ -18,10 +18,12 @@ from bibliograph.plugin_api import (
     ItemPage,
     ItemQuery,
     ItemRow,
+    Qualifier,
     Schema,
     Search,
     ShownCreator,
     SortKey,
+    Statement,
     note_text,
     sort_text,
 )
@@ -50,6 +52,9 @@ _ORDER = {
 }
 
 _LIST = "(SELECT value FROM json_each(?))"
+
+_PIDS = "(SELECT item, pid FROM references_links UNION ALL SELECT item, object FROM references_statements WHERE kind = 'iri')"
+"""Everything that can have a name in an authority file"""
 
 
 @dataclass(frozen=True)
@@ -196,6 +201,7 @@ class Copy:
         ):
             folders.setdefault(row["item"], []).append(row["folder"])
         links = self._links(keys)
+        statements = self._statements(keys)
         result = {}
         for row in rows:
             key = row["key"]
@@ -212,6 +218,7 @@ class Copy:
                 creators=creators.get(key, []),
                 tags=json.loads(row["tags"]),
                 folders=folders.get(key, []),
+                statements=statements.get(key, []),
                 trashed=bool(row["trashed"]),
                 created=row["created"],
                 modified=row["modified"],
@@ -252,7 +259,7 @@ class Copy:
             f"INSERT INTO references_items ({columns}) VALUES ({', '.join(f':{name}' for name in values)}) ON CONFLICT (key) DO UPDATE SET {updates}",
             values,
         )
-        for table in ("creators", "links", "folder_items"):
+        for table in ("creators", "links", "folder_items", "statements"):
             self._connection.execute(f"DELETE FROM references_{table} WHERE item = ?", (key,))
         self._connection.executemany(
             "INSERT INTO references_creators VALUES (?, ?, ?, ?, ?, ?)",
@@ -268,6 +275,7 @@ class Copy:
         self._connection.executemany(
             "INSERT INTO references_folder_items VALUES (?, ?)", [(folder, key) for folder in content.folders]
         )
+        self._put_statements(key, content.statements)
         self._connection.execute("DELETE FROM references_deleted WHERE kind = 'item' AND key = ?", (key,))
         self._index({key: content})
 
@@ -278,6 +286,16 @@ class Copy:
             for row in self._connection.execute(
                 f"SELECT key FROM references_items WHERE parent IN {_LIST} AND NOT trashed ORDER BY created, rowid",
                 (json.dumps(list(keys)),),
+            )
+        ]
+
+    def referring(self, objects: Sequence[str]) -> list[str]:
+        """The keys of the items with a statement that has one of these objects, the oldest first."""
+        return [
+            row["key"]
+            for row in self._connection.execute(
+                f"SELECT key FROM references_items WHERE key IN (SELECT item FROM references_statements WHERE object IN {_LIST} AND kind != 'text') AND NOT trashed ORDER BY created, rowid",
+                (json.dumps(list(objects)),),
             )
         ]
 
@@ -364,13 +382,13 @@ class Copy:
         """
         condition = f"pid IN {_LIST}" if among else "pid NOT IN (SELECT pid FROM references_entities)"
         wanted = (json.dumps(list(among)),) if among else ()
-        rows = self._connection.execute(f"SELECT DISTINCT pid FROM references_links WHERE {condition}", wanted)
+        rows = self._connection.execute(f"SELECT DISTINCT pid FROM {_PIDS} WHERE {condition}", wanted)
         return [row["pid"] for row in rows]
 
     def pids_of(self, keys: Sequence[str]) -> list[str]:
         """Identifiers in these items for which there is no name."""
         rows = self._connection.execute(
-            f"SELECT DISTINCT pid FROM references_links WHERE item IN {_LIST} AND pid NOT IN (SELECT pid FROM references_entities)",
+            f"SELECT DISTINCT pid FROM {_PIDS} WHERE item IN {_LIST} AND pid NOT IN (SELECT pid FROM references_entities)",
             (json.dumps(list(keys)),),
         )
         return [row["pid"] for row in rows]
@@ -460,6 +478,42 @@ class Copy:
             link.name = link.name or row["name"]
         return links
 
+    def _statements(self, keys: Sequence[str]) -> dict[str, list[Statement]]:
+        wanted = (json.dumps(list(keys)),)
+        qualifiers: dict[tuple[str, int], list[Qualifier]] = {}
+        for row in self._connection.execute(
+            f"SELECT * FROM references_qualifiers WHERE item IN {_LIST} ORDER BY item, number, position", wanted
+        ):
+            qualifiers.setdefault((row["item"], row["number"]), []).append(
+                Qualifier.model_validate(_values(row, Qualifier))
+            )
+        statements: dict[str, list[Statement]] = {}
+        for row in self._connection.execute(
+            f"SELECT * FROM references_statements WHERE item IN {_LIST} ORDER BY item, number", wanted
+        ):
+            own = qualifiers.get((row["item"], row["number"]), [])
+            statements.setdefault(row["item"], []).append(
+                Statement.model_validate({**_values(row, Statement), "qualifiers": own})
+            )
+        return statements
+
+    def _put_statements(self, key: str, statements: Sequence[Statement]) -> None:
+        def values(entry: Qualifier) -> tuple[str, ...]:
+            return (entry.predicate, entry.kind, entry.object, entry.datatype, entry.language)
+
+        self._connection.executemany(
+            "INSERT INTO references_statements VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [(key, number, each.id, each.subject, *values(each)) for number, each in enumerate(statements)],
+        )
+        self._connection.executemany(
+            "INSERT INTO references_qualifiers VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            [
+                (key, number, position, *values(qualifier))
+                for number, each in enumerate(statements)
+                for position, qualifier in enumerate(each.qualifiers)
+            ],
+        )
+
     def _delete(self, kind: str, key: str, version: int) -> list[str]:
         table = f"references_{kind}s"
         rows = self._connection.execute(
@@ -474,6 +528,11 @@ class Copy:
             "INSERT OR REPLACE INTO references_deleted VALUES (?, ?, ?)", [(kind, gone, version) for gone in keys]
         )
         return keys
+
+
+def _values(row: sqlite3.Row, model: type[Qualifier]) -> dict[str, str]:
+    """What a row has for a model."""
+    return {name: row[name] for name in model.model_fields if name != "qualifiers"}
 
 
 def _places(content: ItemContent) -> Iterator[tuple[str, list[str]]]:

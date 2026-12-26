@@ -1,0 +1,9 @@
+id = "relations"
+name = "Relations"
+version = "1.0.0"
+api = 1
+category = "library"
+description = "Connects items with each other, with entries of authority files and with anything else that has an address."
+
+[dependencies]
+required = ["references"]

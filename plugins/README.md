@@ -9,6 +9,7 @@ One directory per feature, see [Plugin development](../docs/development/plugin-d
 | [clipboard](clipboard/README.md) | Copies items to other folders and libraries. |
 | [folders](folders/README.md) | Required. The folders of a library, as a tree beside the table. |
 | [references](references/README.md) | Required. Items of libraries with their fields, persons and names: storage, table and editor. |
+| [relations](relations/README.md) | Connects items with each other, with entries of authority files and with other addresses. |
 | [search](search/README.md) | Search in one library and in all, and saved searches. |
 | [trash](trash/README.md) | Deleted items stay in the trash until it is emptied. |
 

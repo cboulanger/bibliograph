@@ -111,6 +111,38 @@ LINKS_STATEMENTS = (
 )
 
 
+RELATIONS_STATEMENTS = (
+    """CREATE TABLE references_statements (
+        item TEXT NOT NULL REFERENCES references_items ON DELETE CASCADE,
+        number INTEGER NOT NULL,
+        id TEXT NOT NULL,       -- empty if there are no qualifiers
+        subject TEXT NOT NULL,  -- empty: the item itself
+        predicate TEXT NOT NULL,
+        kind TEXT NOT NULL,     -- 'item', 'iri' or 'text'
+        object TEXT NOT NULL,
+        datatype TEXT NOT NULL,
+        language TEXT NOT NULL,
+        PRIMARY KEY (item, number),
+        UNIQUE (item, subject, predicate, kind, object, datatype, language, id)
+    ) WITHOUT ROWID""",
+    "CREATE INDEX references_statements_object ON references_statements (object, predicate)",
+    "CREATE INDEX references_statements_predicate ON references_statements (predicate)",
+    # What is said about a statement, such as the time in which it is true
+    """CREATE TABLE references_qualifiers (
+        item TEXT NOT NULL,
+        number INTEGER NOT NULL,
+        position INTEGER NOT NULL,
+        predicate TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        object TEXT NOT NULL,
+        datatype TEXT NOT NULL,
+        language TEXT NOT NULL,
+        PRIMARY KEY (item, number, position),
+        FOREIGN KEY (item, number) REFERENCES references_statements ON DELETE CASCADE
+    ) WITHOUT ROWID""",
+)
+
+
 def create(connection: sqlite3.Connection) -> None:
     """Create all tables."""
     for statement in STATEMENTS:
@@ -131,4 +163,10 @@ def add_names(connection: sqlite3.Connection) -> None:
 def add_links(connection: sqlite3.Connection) -> None:
     """Let names have several identifiers."""
     for statement in LINKS_STATEMENTS:
+        connection.execute(statement)
+
+
+def add_statements(connection: sqlite3.Connection) -> None:
+    """Let items have statements."""
+    for statement in RELATIONS_STATEMENTS:
         connection.execute(statement)

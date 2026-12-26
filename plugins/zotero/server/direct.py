@@ -216,6 +216,8 @@ class DirectLibrary(LibraryContent):
             raise InvalidRequest(f"There is no type '{content.type}' in this library")
         if any(change.pids.values()) or any(creator.pids for creator in change.creators or ()):
             raise InvalidRequest(_NO_IDENTIFIERS)
+        if change.statements:
+            raise InvalidRequest("Items in this library cannot have relations")
         fields = {**content.fields, **{name: value.strip() for name, value in change.fields.items()}}
         content.fields = {name: value for name, value in fields.items() if value}
         unknown = content.fields.keys() - set(info.fields)
