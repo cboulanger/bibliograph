@@ -3,7 +3,7 @@
  *
  * @asset(qx/icon/${qx.icontheme}/16/categories/system.png)
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.preferences.Plugin" })
+@qx.decorator.Class()
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.preferences.api.state;
 

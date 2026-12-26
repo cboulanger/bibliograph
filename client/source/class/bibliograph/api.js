@@ -9,7 +9,7 @@
  * `adminMenu`, `libraryMenu`, `toolbarEnd`, `sidebar`, `workspace` and `statusbar`. The entry to log out is
  * `application/toolbar/user/logout`.
  */
-@qx.decorator.Class({ name: "bibliograph.api", type: "static" })
+@qx.decorator.Class({ type: "static" })
 class api {
   /**
    * Steps of the start.

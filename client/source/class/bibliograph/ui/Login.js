@@ -1,7 +1,7 @@
 /**
  * The login form.
  */
-@qx.decorator.Class({ name: "bibliograph.ui.Login", events: { login: "qx.event.type.Data" } })
+@qx.decorator.Class({ events: { login: "qx.event.type.Data" } })
 class Login extends qx.ui.container.Composite {
   constructor() {
     super(new qx.ui.layout.VBox(10));

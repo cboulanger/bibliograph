@@ -6,7 +6,7 @@
  *
  * @ignore(Intl.DateTimeFormat)
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.backup.Window" })
+@qx.decorator.Class()
 class Window extends bibliograph.Window {
   #options;
 

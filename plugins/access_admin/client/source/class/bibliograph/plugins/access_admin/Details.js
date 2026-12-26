@@ -1,7 +1,7 @@
 /**
  * The fields of an entry, in two columns. Each widget has an object ID below this one.
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.access_admin.Details" })
+@qx.decorator.Class()
 class Details extends qx.ui.container.Composite {
   /** Longer labels are wrapped */
   static LABEL_WIDTH = 180;

@@ -1,7 +1,7 @@
 /**
  * Mistakes in a theme show only when a widget with the right state appears, so these tests look at all of it.
  */
-@qx.decorator.Class({ name: "bibliograph.test.ui.Theme" })
+@qx.decorator.Class()
 class Theme extends qx.dev.unit.TestCase {
   /** Combinations matter less than the states themselves */
   static STATES = [

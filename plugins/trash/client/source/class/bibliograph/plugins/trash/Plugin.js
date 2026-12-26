@@ -3,7 +3,7 @@
  *
  * @asset(qx/icon/${qx.icontheme}/16/places/user-trash.png)
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.trash.Plugin" })
+@qx.decorator.Class()
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.trash.api.state;
 

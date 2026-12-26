@@ -4,7 +4,7 @@
  *
  * @ignore(DOMParser)
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.references.NoteText", type: "static" })
+@qx.decorator.Class({ type: "static" })
 class NoteText {
   /** Elements that plain text can stand for */
   static #PLAIN = ["P", "DIV", "BR"];

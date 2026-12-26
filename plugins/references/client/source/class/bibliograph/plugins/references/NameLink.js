@@ -3,7 +3,6 @@
  * removes the link. Only identifiers that are web addresses have an entry to open.
  */
 @qx.decorator.Class({
-  name: "bibliograph.plugins.references.NameLink",
   events: { unlink: "qx.event.type.Event" },
   include: [qx.locale.MTranslation]
 })

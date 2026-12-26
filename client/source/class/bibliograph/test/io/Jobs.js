@@ -1,6 +1,6 @@
 /** Unit tests of {@link bibliograph.io.Jobs} */
-@qx.decorator.Class({ name: "bibliograph.test.io.Jobs" })
-class JobsTest extends qx.dev.unit.TestCase {
+@qx.decorator.Class()
+class Jobs extends qx.dev.unit.TestCase {
   /** Creates jobs whose present state is in `this.job` */
   setUp() {
     this.job = { seq: 1, status: "active", progress: { value: 0 } };

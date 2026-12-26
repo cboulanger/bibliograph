@@ -1,7 +1,7 @@
 /**
  * Shows the contributions to an extension point in a container, and gives them object IDs.
  */
-@qx.decorator.Class({ name: "bibliograph.ui.Slot" })
+@qx.decorator.Class()
 class Slot {
   /** @type {Array<{id: string, widget: qx.ui.core.Widget, plugin: string}>} */
   #shown = [];

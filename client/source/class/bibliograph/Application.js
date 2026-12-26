@@ -6,7 +6,7 @@
  *
  * @asset(bibliograph/*)
  */
-@qx.decorator.Class({ name: "bibliograph.Application" })
+@qx.decorator.Class()
 class Application extends qx.application.Standalone {
   /** The only URL besides the API description in {@link bibliograph.io.Server}; EventSource needs one */
   static EVENTS_URL = "/api/v1/events";

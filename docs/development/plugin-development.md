@@ -136,6 +136,8 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 - `bibliograph.plugins.<id>.Plugin` extends `bibliograph.Plugin` and is started after login.
 - `bibliograph.plugins.<id>.api` declares what others can use: `state`, `points`, `actions` and `events`, see `bibliograph.declare`.
 
+**Names of classes:** write `@qx.decorator.Class()` without a `name`. The class has the name of its file, and the compiler takes the full name from the path: `class Plugin` in `source/class/bibliograph/plugins/sample/Plugin.js` is `bibliograph.plugins.sample.Plugin`. This also applies to unit tests. A field must not have the name of a property of the class or its superclasses, for example `label` in a subclass of a button. In the source version, creating such an object fails.
+
 | Annotation | The method |
 | --- | --- |
 | `@phase(phase)` | runs in the phase `setup` or `ready` of the start |
@@ -209,7 +211,7 @@ Write dialogs and forms that are built by hand as XML files, with the library [q
 
 ```javascript
 /* global qxl */
-@qx.decorator.Class({ name: "bibliograph.plugins.sample.NoteDialog" })
+@qx.decorator.Class()
 class NoteDialog extends qxl.markup.Dialog {
   static markup = bibliograph.plugins.sample.markup.NoteDialog; // generated from NoteDialog.xml
 }

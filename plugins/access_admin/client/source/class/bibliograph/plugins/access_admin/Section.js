@@ -3,7 +3,7 @@
  *
  * @typedef {{id: string, label: string, group?: string}} Entry `group` is the ID of one of the groups of the section
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.access_admin.Section" })
+@qx.decorator.Class()
 class Section extends qx.ui.tabview.Page {
   #build;
 

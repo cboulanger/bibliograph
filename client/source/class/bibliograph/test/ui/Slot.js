@@ -1,6 +1,6 @@
 /** Unit tests of {@link bibliograph.ui.Slot} */
-@qx.decorator.Class({ name: "bibliograph.test.ui.Slot" })
-class SlotTest extends qx.dev.unit.TestCase {
+@qx.decorator.Class()
+class Slot extends qx.dev.unit.TestCase {
   "test shows contributions in order and gives them IDs"() {
     const owner = new qx.ui.container.Composite(new qx.ui.layout.HBox());
     const slot = new bibliograph.ui.Slot(owner);

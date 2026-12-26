@@ -4,7 +4,7 @@
  *
  * @asset(qx/icon/${qx.icontheme}/16/actions/edit-find.png)
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.search.Plugin" })
+@qx.decorator.Class()
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.search.api.state;
 

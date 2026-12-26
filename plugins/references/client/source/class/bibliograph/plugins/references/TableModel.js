@@ -4,7 +4,7 @@
  *
  * @ignore(AbortController)
  */
-@qx.decorator.Class({ name: "bibliograph.plugins.references.TableModel" })
+@qx.decorator.Class()
 class TableModel extends qx.ui.table.model.Remote {
   /** @type {AbortController|null} of the request for rows */
   #rows = null;

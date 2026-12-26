@@ -7,7 +7,7 @@
  *
  * @asset(qx/icon/${qx.icontheme}/16/apps/preferences-security.png)
  */
-@qx.decorator.Class({ name: "bibliograph.ui.Toolbar" })
+@qx.decorator.Class()
 class Toolbar extends qx.ui.toolbar.ToolBar {
   /** @type {qx.ui.toolbar.Part} */
   #buttons = new qx.ui.toolbar.Part();

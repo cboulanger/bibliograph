@@ -4,7 +4,6 @@
  * Object IDs: `summary` and `table`.
  */
 @qx.decorator.Class({
-  name: "bibliograph.plugins.search.ResultsWindow",
   events: { openResult: "qx.event.type.Data" },
   include: [qx.locale.MTranslation]
 })
