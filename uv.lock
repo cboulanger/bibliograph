@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.13.*"
 
 [[package]]
@@ -240,7 +240,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "cheroot", specifier = ">=10.0" },
-    { name = "moto", extras = ["s3", "server"], specifier = ">=5.1.0" },
+    { name = "moto", extras = ["s3", "server"], specifier = ">=5.2.7" },
     { name = "mypy", specifier = ">=2.3.1" },
     { name = "pytest", specifier = ">=8.4.0" },
     { name = "ruff", specifier = ">=0.14.0" },
