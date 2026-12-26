@@ -21,7 +21,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "cheroot>=10.0",
-    "moto[s3,server]>=5.1.0",
+    "moto[s3,server]>=5.2.7",
     "mypy>=2.3.1",
     "pytest>=8.4.0",
     "ruff>=0.14.0",
