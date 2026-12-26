@@ -1,0 +1,17 @@
+# Wikidata
+
+Links names with items in [Wikidata](https://www.wikidata.org), the free knowledge base of Wikipedia. It has persons, organizations, publishers, places and journals, also many that no other authority file knows.
+
+The plugin adds Wikidata to the services of [Authorities](../authorities/README.md). In the editor, click `…` beside a name, choose `Wikidata`, and add the right item. You can also enter the number or the address of an item, such as `Q60025`.
+
+## Settings
+
+**Language of names**: Wikidata has names in many languages, for example `Munich` and `München`. If an item has no name in this language, another one is shown. A new choice applies to names that are fetched afterwards. Names that are already known follow when they are fetched again, after 90 days.
+
+## Good to know
+
+- Wikidata needs no key.
+- Persons are shown as `Arendt, Hannah` if Wikidata knows which part is the family name, and otherwise as Wikidata writes them, for example `Thomas Aquinas`.
+- Many items name the same person or organization in ORCID, GND, ROR, GeoNames or by ISSN. A search for all items with one of these identifiers then also finds the items that are linked with Wikidata, and the window offers these identifiers as further links.
+- Everybody can edit Wikidata, so check whether the item is the right one.
+- Wikidata limits the number of requests. If it has received too many, wait a moment and search again.

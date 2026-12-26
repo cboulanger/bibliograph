@@ -100,6 +100,8 @@ End-to-end tests reach no service either. The file `tests/web.json` of a plugin 
 
 **Names from authority files:** the interface `Authorities` is provided by the plugin `authorities`, and `references` shows its names. Other plugins get names from the items that `LibraryStore` returns and need not ask it. On the client, the editor of `references` lets users edit links through the contribution to `points.names`, which `authorities` makes. It is described in the class `api` of `references`.
 
+**More authority files:** provide `AuthoritySources`, and `authorities` offers your files in its window, fetches the names of linked entries and stores them. Neither a route nor client code is necessary. Return the same `note` from `search()` and `fetch()`, and in `equivalents` only identifiers that the file itself names, in the form that the functions `gnd_pid`, `orcid_pid`, `ror_pid`, `geonames_pid`, `issn_pid` and `wikidata_pid` give them. Emit `NamesChanged` when the plugin starts. [wikidata](../../plugins/wikidata/server/__init__.py) is an example.
+
 **Services with items to import:** provide `ItemSources`. The plugin `sources` then offers your services in its search and adds the results to a library. Return items with the general names of Zotero's fields, such as `publicationTitle`: `sources` replaces them by those of the type and keeps the rest in `extra`. Add identifiers of persons and journals only if the service supplies them, never by comparing names. The functions `doi_of`, `isbn_of`, `issn_pid`, `orcid_pid` and `gnd_pid` recognize identifiers and write them in the one way that Bibliograph uses. `crossref` is an example.
 
 ### Content of libraries

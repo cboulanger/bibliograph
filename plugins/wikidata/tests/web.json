@@ -1,0 +1,84 @@
+{
+  "https://www.wikidata.org/w/api.php": {
+    "batchcomplete": "",
+    "query": {
+      "search": [
+        {
+          "ns": 0,
+          "title": "Q900001"
+        }
+      ]
+    },
+    "entities": {
+      "Q900001": {
+        "id": "Q900001",
+        "labels": {
+          "mul": {
+            "language": "mul",
+            "value": "Josiah Stinkney Carberry"
+          }
+        },
+        "descriptions": {
+          "en": {
+            "language": "en",
+            "value": "professor of psychoceramics"
+          }
+        },
+        "claims": {
+          "P31": [
+            {
+              "rank": "normal",
+              "mainsnak": {
+                "snaktype": "value",
+                "datavalue": {
+                  "value": {
+                    "entity-type": "item",
+                    "id": "Q5"
+                  }
+                }
+              }
+            }
+          ],
+          "P734": [
+            {
+              "rank": "normal",
+              "mainsnak": {
+                "snaktype": "value",
+                "datavalue": {
+                  "value": {
+                    "entity-type": "item",
+                    "id": "Q900002"
+                  }
+                }
+              }
+            }
+          ],
+          "P569": [
+            {
+              "rank": "normal",
+              "mainsnak": {
+                "snaktype": "value",
+                "datavalue": {
+                  "value": {
+                    "time": "+1929-00-00T00:00:00Z",
+                    "precision": 9
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "Q900002": {
+        "id": "Q900002",
+        "labels": {
+          "mul": {
+            "language": "mul",
+            "value": "Carberry"
+          }
+        }
+      }
+    },
+    "success": 1
+  }
+}

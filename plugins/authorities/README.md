@@ -26,6 +26,8 @@ Nothing is stored before you click "Save". If you can only view a library, you c
 | [GeoNames](https://www.geonames.org) | Places |
 | Journals of [Crossref](https://www.crossref.org) | Journals, by ISSN |
 
+Other plugins can add services, such as [Wikidata](../wikidata/README.md).
+
 ## Settings
 
 GeoNames needs the name of a user of GeoNames whose account allows web services. Enter it as a key in the plugin manager. Until then, GeoNames is not offered.

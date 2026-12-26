@@ -8,6 +8,7 @@ The core does not use this module. It is here because plugins share it, and plug
 - `FileFormats` adds formats for import and export.
 - `ItemSources` adds services in which users search for items to import.
 - `Authorities` knows the names of persons, organisations, journals and places from authority files.
+- `AuthoritySources` adds authority files to it.
 - `LibraryProvider` connects libraries whose content belongs to another system, such as Zotero. Usually, the store keeps a
   copy of them in the file of the library, so reading, sorting and searching work the same way for all libraries.
 - `RestoreStep` changes older content before it comes back.
@@ -734,6 +735,60 @@ class Authorities(ABC):
     @abstractmethod
     def equivalents(self, pid: str) -> list[str]:
         """This identifier and all others that stand for the same, for example an ORCID iD and a number of the GND."""
+
+
+class AuthorityRecord(Entity):
+    """An entry in an authority file."""
+
+    equivalents: list[str] = []
+    """Identifiers in other files, or other numbers of the same journal"""
+
+
+class AuthoritySource(ABC):
+    """An authority file. The methods block, and raise `ServiceUnavailable` if the service does not answer."""
+
+    id: str
+    """Unique among all sources. In a plugin with one source, the ID of the plugin"""
+    label: str
+    """Name of the file"""
+    kinds: frozenset[EntityKind]
+    """What it has entries for"""
+    prefix: str
+    """How its identifiers begin. No other source has the same"""
+
+    def is_ready(self) -> bool:
+        """Whether it can be asked."""
+        return True
+
+    @abstractmethod
+    def pid(self, text: str) -> str | None:
+        """The identifier in our form if the text is one of this file, or None."""
+
+    @abstractmethod
+    def search(self, words: Sequence[str], kind: EntityKind, limit: int) -> list[AuthorityRecord]:
+        """Entries with a name, best first.
+
+        Args:
+            words: At least one, in lower case and without any other characters, so that they cannot change the query
+            kind: One of `kinds`
+            limit: At most so many
+        """
+
+    @abstractmethod
+    def fetch(self, pid: str) -> AuthorityRecord:
+        """One entry, with the same note as in the results of a search.
+
+        Raises:
+            NotFound: If the file does not have it
+        """
+
+
+class AuthoritySources(ABC):
+    """The authority files that a plugin adds. Emit `NamesChanged` when the plugin starts, so that names are fetched."""
+
+    @abstractmethod
+    def authority_sources(self) -> Sequence[AuthoritySource]:
+        """All files. Called for each request."""
 
 
 class RemoteItem(BaseModel):

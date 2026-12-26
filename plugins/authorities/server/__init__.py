@@ -6,6 +6,9 @@ from enum import StrEnum
 
 from bibliograph.plugin_api import (
     Authorities,
+    AuthorityRecord,
+    AuthoritySource,
+    AuthoritySources,
     CurrentUser,
     Entity,
     EntityKind,
@@ -31,7 +34,7 @@ from pydantic import BaseModel, ValidationError
 
 from .fetcher import Fetcher
 from .records import Records
-from .sources import GeoNames, Gnd, Journals, Orcid, Record, Ror, Source, words_of
+from .sources import GeoNames, Gnd, Journals, Orcid, Ror, Source, words_of
 
 FOUND = 20
 USERNAME = "geonames"
@@ -107,7 +110,7 @@ class Plugin(BasePlugin, Authorities):
         """The plugin that stores items asks for names."""
         self._records = Records(self.context.directory / "authorities.db")
         web = self.context.web
-        self._sources: tuple[Source, ...] = (
+        self._own_sources: tuple[Source, ...] = (
             Orcid(web("ORCID", "https://pub.orcid.org/v3.0")),
             Gnd(web("GND", "https://lobid.org")),
             Ror(web("ROR", "https://api.ror.org/v2")),
@@ -115,7 +118,11 @@ class Plugin(BasePlugin, Authorities):
             Journals(web("Crossref", "https://api.crossref.org")),
         )
         self._fetcher = Fetcher(
-            self._records, self._fetch, lambda pids: self.context.emit(NamesChanged(pids=pids)), self.context.logger
+            self._records,
+            self._prefixes,
+            self._fetch,
+            lambda pids: self.context.emit(NamesChanged(pids=pids)),
+            self.context.logger,
         )
         return self
 
@@ -140,8 +147,8 @@ class Plugin(BasePlugin, Authorities):
 
     def names(self, pids: Iterable[str]) -> dict[str, Entity]:
         """Names that are known. The others are fetched."""
-        ready = [source.prefix for source in self._sources if source.is_ready()]
-        wanted = [pid for pid in pids if any(pid.startswith(prefix) for prefix in ready)]
+        ready = tuple(self._prefixes())
+        wanted = [pid for pid in pids if pid.startswith(ready)]
         if wanted and self._records.want(wanted):
             self._fetcher.wake()
         return self._records.names(wanted)
@@ -157,8 +164,7 @@ class Plugin(BasePlugin, Authorities):
         """The authority files that can be asked."""
         return [
             SourceInfo(id=source.id, label=source.label, kinds=sorted(source.kinds), prefix=source.prefix)
-            for source in self._sources
-            if source.is_ready()
+            for source in self._sources()
         ]
 
     @get("/libraries/{library}/found", Permission.VIEW)
@@ -170,7 +176,7 @@ class Plugin(BasePlugin, Authorities):
             words = [sort_text(word) for word in words_of(text)]
             own = self.context.service(LibraryStore).open(library, user).entities(kind)
             return [entity for entity in own if all(word in sort_text(entity.name) for word in words)][:FOUND]
-        used = next((each for each in self._sources if each.id == source and each.is_ready()), None)
+        used = next((each for each in self._sources() if each.id == source), None)
         if used is None or kind not in used.kinds:
             raise InvalidRequest("This authority file cannot be asked")
         found = self._search(used, text, kind)
@@ -223,13 +229,23 @@ class Plugin(BasePlugin, Authorities):
 
     # Helpers
 
+    def _sources(self) -> list[AuthoritySource]:
+        """Our files and those of other plugins, if they can be asked."""
+        others = [source for plugin in self.context.services(AuthoritySources) for source in plugin.authority_sources()]
+        return [source for source in (*self._own_sources, *others) if source.is_ready()]
+
+    def _prefixes(self) -> list[str]:
+        return [source.prefix for source in self._sources()]
+
     @staticmethod
-    def _search(source: Source, text: str, kind: EntityKind) -> list[Record]:
+    def _search(source: AuthoritySource, text: str, kind: EntityKind) -> list[AuthorityRecord]:
         pid = source.pid(text)
         if pid is None:
             wanted = _sorted_words(text)
             # Crossref has "Nature" after "Naturen" and others. The rest stays in the order of the service
-            return sorted(source.search(text, kind, FOUND), key=lambda record: _sorted_words(record.name) != wanted)
+            return sorted(
+                source.search(words_of(text), kind, FOUND), key=lambda record: _sorted_words(record.name) != wanted
+            )
         try:
             return [source.fetch(pid)]
         except NotFound:
@@ -249,11 +265,11 @@ class Plugin(BasePlugin, Authorities):
                 return EntryState.MISSING
         return EntryState.KNOWN if self._records.names([pid]) else EntryState.MISSING
 
-    def _source_of(self, pid: str) -> Source | None:
+    def _source_of(self, pid: str) -> AuthoritySource | None:
         """The authority file that can be asked for an identifier."""
-        return next((each for each in self._sources if each.is_ready() and pid.startswith(each.prefix)), None)
+        return next((each for each in self._sources() if pid.startswith(each.prefix)), None)
 
-    def _fetch(self, pid: str) -> Record:
+    def _fetch(self, pid: str) -> AuthorityRecord:
         source = self._source_of(pid)
         if source is None:
             raise NotFound("No authority file has such identifiers")

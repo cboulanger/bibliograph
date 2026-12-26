@@ -1,5 +1,15 @@
 import pytest
-from bibliograph.identifiers import doi_of, gnd_pid, isbn_of, issn_pid, orcid_pid, split_name
+from bibliograph.identifiers import (
+    doi_of,
+    geonames_pid,
+    gnd_pid,
+    isbn_of,
+    issn_pid,
+    orcid_pid,
+    ror_pid,
+    split_name,
+    wikidata_pid,
+)
 
 
 def test_identifiers_are_recognized_and_written_in_one_way() -> None:
@@ -14,6 +24,15 @@ def test_identifiers_are_recognized_and_written_in_one_way() -> None:
     assert (
         gnd_pid("(DE-588)118540238") == gnd_pid("http://d-nb.info/gnd/118540238") == "https://d-nb.info/gnd/118540238"
     )
+    assert ror_pid("http://ror.org/05GQ02987/") == "https://ror.org/05gq02987"
+    assert geonames_pid("https://www.geonames.org/2867714/munich.html") == "https://sws.geonames.org/2867714/"
+    for text in (
+        " q42 ",
+        "https://www.wikidata.org/wiki/Q42",
+        "https://m.wikidata.org/entity/Q42/",
+        "wikidata.org/wiki/Q42",
+    ):
+        assert wikidata_pid(text) == "http://www.wikidata.org/entity/Q42"
 
 
 def test_other_texts_are_no_identifiers() -> None:
@@ -27,6 +46,21 @@ def test_other_texts_are_no_identifiers() -> None:
         assert orcid_pid(text) is None
     for text in ("", "Goethe", "1"):
         assert gnd_pid(text) is None
+    for text in ("", "05gq02987", "https://ror.org/05gq", "https://example.org/05gq02987"):
+        assert ror_pid(text) is None
+    for text in ("", "2867714", "https://www.geonames.org/", "https://www.geonames.org/export/"):
+        assert geonames_pid(text) is None
+    for text in (
+        "",
+        "42",
+        "Q",
+        "Q0",
+        "Q4x",
+        "Quine",
+        "https://example.org/wiki/Q42",
+        "https://www.wikidata.org/wiki/P31",
+    ):
+        assert wikidata_pid(text) is None
 
 
 @pytest.mark.parametrize(

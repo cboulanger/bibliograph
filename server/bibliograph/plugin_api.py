@@ -35,13 +35,26 @@ from bibliograph.errors import (
     ServiceUnavailable,
 )
 from bibliograph.events import ClientEvent, Event, LibraryEvent
-from bibliograph.identifiers import doi_of, gnd_pid, isbn_of, issn_pid, orcid_pid, split_name
+from bibliograph.identifiers import (
+    doi_of,
+    geonames_pid,
+    gnd_pid,
+    isbn_of,
+    issn_pid,
+    orcid_pid,
+    ror_pid,
+    split_name,
+    wikidata_pid,
+)
 from bibliograph.libraries import LOCAL, Library, LibraryDeleted
 from bibliograph.library_api import (
     KEY_LETTERS,
     AllOf,
     AnyOf,
     Authorities,
+    AuthorityRecord,
+    AuthoritySource,
+    AuthoritySources,
     Changes,
     Creator,
     Entity,
@@ -129,6 +142,9 @@ __all__ = [
     "Answer",
     "AnyOf",
     "Authorities",
+    "AuthorityRecord",
+    "AuthoritySource",
+    "AuthoritySources",
     "BibliographError",
     "Changes",
     "ClientEvent",
@@ -218,6 +234,7 @@ __all__ = [
     "Years",
     "delete",
     "doi_of",
+    "geonames_pid",
     "get",
     "gnd_pid",
     "isbn_of",
@@ -234,7 +251,9 @@ __all__ = [
     "post",
     "provides",
     "put",
+    "ror_pid",
     "sort_text",
     "split_name",
     "sql",
+    "wikidata_pid",
 ]
