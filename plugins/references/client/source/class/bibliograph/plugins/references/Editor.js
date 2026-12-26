@@ -6,7 +6,7 @@
  * - `title`: persons, year and title of the item, above the form
  * - `message`: what is selected, and whether saving was successful
  * - `main`: the page with the fields `type`, `creators` and `field-<name>`. `link-field-<name>` is below a field with a linked
- *   name, and `choose-field-<name>` is the button to link one
+ *   name, `unlink-field-<name>` removes the link, and `choose-field-<name>` is the button to link one
  * - `about`: the page with long texts, also `field-<name>`, `tags`, and `notes`, see {@link bibliograph.plugins.references.Notes}
  * - `toolbar`: below the form, with `reload`, and `main` and `about`, which show the pages
  *
@@ -50,6 +50,9 @@ class Editor extends qx.ui.container.Composite {
 
   /** @type {qx.ui.core.Widget[]} the widgets of the form that have an object ID */
   #fields = [];
+
+  /** @type {Map<string, bibliograph.plugins.references.NameLink>} below the fields with names, by field */
+  #links = new Map();
 
   /** @type {bibliograph.plugins.references.Editor.Choose|null} */
   #choose = null;
@@ -260,6 +263,7 @@ class Editor extends qx.ui.container.Composite {
     const { Schema, CreatorsField } = bibliograph.plugins.references;
     this.#fields.forEach(widget => widget.getQxOwner().removeOwnedQxObject(widget));
     this.#fields = [];
+    this.#links.clear();
     [this.#form, this.#texts, this.#tags].forEach(part => part.removeAll().forEach(widget => widget.destroy()));
     this.#parts.clear();
     const info = schema.types[item.type] ?? { fields: [], creators: [] };
@@ -268,7 +272,7 @@ class Editor extends qx.ui.container.Composite {
     const [main, about] = [this.getQxObject("main"), this.getQxObject("about")];
     let row = 0;
     let column = 0;
-    const add = (label, widget, id, { isWide = false, link, choose } = {}) => {
+    const add = (label, widget, id, { isWide = false, isEnabled = editable, link, choose } = {}) => {
       if (isWide && column) {
         row++;
         column = 0;
@@ -285,10 +289,12 @@ class Editor extends qx.ui.container.Composite {
       } else {
         cell.add(widget);
       }
-      this.#own(main, widget, id, editable);
+      this.#own(main, widget, id, isEnabled);
       if (link) {
         cell.add(link);
-        this.#own(main, link, `link-${id}`, editable);
+        // Viewers can open the entry too
+        this.#own(main, link.getLink(), `link-${id}`, true);
+        this.#own(main, link.getUnlink(), `unlink-${id}`, editable);
       }
       this.#form.add(cell, { row, column: column + 1, colSpan: isWide ? 3 : 1 });
       if (isWide || column) {
@@ -330,9 +336,9 @@ class Editor extends qx.ui.container.Composite {
     names.forEach((name, index) => {
       this.#addField(name, schema, add, (...field) => addText(this.#texts, ...field));
       if (index === 0 && info.creators.length) {
-        const creators = new CreatorsField(info.creators, role => Schema.label(schema, "creators", role), this.#choose);
+        const creators = new CreatorsField(info.creators, role => Schema.label(schema, "creators", role), this.#choose, editable);
         creators.addListener("edited", () => this.#edited("creators"));
-        add(this.tr("Persons"), creators, "creators", { isWide: true });
+        add(this.tr("Persons"), creators, "creators", { isWide: true, isEnabled: true });
         this.#parts.set("creators", {
           widget: creators,
           shown: null,
@@ -367,7 +373,7 @@ class Editor extends qx.ui.container.Composite {
   /**
    * @param {string} name
    * @param {bibliograph.plugins.references.Schema.SchemaData} schema
-   * @param {(label: string, widget: qx.ui.core.Widget, id: string, options: {isWide: boolean, link?: qx.ui.core.Widget,
+   * @param {(label: string, widget: qx.ui.core.Widget, id: string, options: {isWide: boolean, isEnabled?: boolean, link?: qx.ui.core.Widget,
    *   choose?: qx.ui.core.Widget}) => void} add
    * @param {(label: string, widget: qx.ui.core.Widget, id: string) => void} addText
    */
@@ -385,8 +391,9 @@ class Editor extends qx.ui.container.Composite {
       choose.addListener("execute", () => this.#link(name, kind, field, link));
     }
     if (kind) {
-      link = new qx.ui.form.Button().set({ appearance: "label", textColor: "link", alignX: "left", allowGrowX: false, visibility: "excluded" });
-      link.addListener("execute", () => this.fireDataEvent("edited", { [`pid:${name}`]: { from: link.getUserData("pid"), to: null } }));
+      link = new bibliograph.plugins.references.NameLink();
+      link.addListener("unlink", () => this.fireDataEvent("edited", { [`pid:${name}`]: { from: link.getPid(), to: null } }));
+      this.#links.set(name, link);
     }
     const label = Schema.label(schema, "fields", name);
     if (long) {
@@ -409,12 +416,12 @@ class Editor extends qx.ui.container.Composite {
    * @param {string} name of the field
    * @param {string} kind
    * @param {qx.ui.form.AbstractField} field
-   * @param {qx.ui.form.Button} link shows the present link
+   * @param {bibliograph.plugins.references.NameLink} link shows the present link
    * @returns {Promise<void>}
    */
   async #link(name, kind, field, link) {
     const { key } = this.#item;
-    const from = link.getUserData("pid");
+    const from = link.getPid();
     const found = await this.#choose({ text: (field.getValue() ?? "").trim(), kind, pid: from });
     if (!found || this.#item?.key !== key || field.isDisposed()) {
       return;
@@ -447,21 +454,8 @@ class Editor extends qx.ui.container.Composite {
    * @param {{pids: Record<string, string>, names: Record<string, string>}} item
    */
   #showLinks(item) {
-    const page = this.getQxObject("main");
-    for (const part of this.#parts.keys()) {
-      const [kind, name] = part.split(":");
-      const id = `link-field-${name}`;
-      if (kind === "field" && page.hasOwnedQxObject(id)) {
-        const link = page.getQxObject(id);
-        const pid = item.pids[name];
-        link.setUserData("pid", pid ?? null);
-        link.set({
-          label: pid ? `→ ${item.names[name]}` : "",
-          toolTipText: pid ? this.tr("Linked with %1. Click to remove the link", pid) : null,
-          cursor: "pointer",
-          visibility: pid ? "visible" : "excluded"
-        });
-      }
+    for (const [name, link] of this.#links) {
+      link.show(item.pids[name], item.names[name]);
     }
   }
 

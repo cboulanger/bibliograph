@@ -26,8 +26,16 @@ for (const library of ["books", "remote"]) {
     await widget(page, "application/dialog/ok").click();
     await expect(row(page, "Our Josiah")).toBeVisible();
 
+    // A click on the name opens the entry, and keeps the link
+    await page.context().route("https://orcid.org/**", route => route.fulfill({ body: "entry" }));
+    const popup = page.waitForEvent("popup");
     await widget(page, `${EDITOR}/main/creators/link-0`).click();
+    await expect(await popup).toHaveURL("https://orcid.org/0000-0002-1825-0097");
+    await expect(widget(page, `${EDITOR}/main/creators/link-0`)).toBeVisible();
+
+    await widget(page, `${EDITOR}/main/creators/unlink-0`).click();
     await expect(row(page, "Carberry, J. S.")).toBeVisible();
+    await expect(widget(page, `${EDITOR}/main/creators/link-0`)).toBeHidden();
   });
 }
 
@@ -42,4 +50,30 @@ test("link a journal", async ({ page }) => {
   await widget(page, `${CHOOSER}/list`).getByText("Journal of Findings").dblclick();
   await expect(widget(page, `${EDITOR}/main/field-publicationTitle`)).toHaveValue("Journal of Findings");
   await expect(widget(page, `${EDITOR}/main/link-field-publicationTitle`)).toContainText("Journal of Findings");
+  // An ISSN has no page that could be opened
+  await widget(page, `${EDITOR}/main/unlink-field-publicationTitle`).click();
+  await expect(widget(page, `${EDITOR}/main/link-field-publicationTitle`)).toBeHidden();
+});
+
+test("viewers can open linked entries, but not remove the links", async ({ page }) => {
+  const address = "https://d-nb.info/gnd/118540238";
+  await login(page, "ann");
+  const creators = [{ role: "author", family: "Viewed", given: "Only", pid: address }];
+  const fields = { title: "Linked for viewers", publicationTitle: "Some journal" };
+  await addItems(page, "books", [{ type: "journalArticle", fields, creators, pids: { publicationTitle: address } }]);
+  await page.context().clearCookies();
+  await login(page, "bob");
+  await openLibrary(page, "books");
+  await row(page, "Linked for viewers").click();
+  await page.context().route("https://d-nb.info/**", route => route.fulfill({ body: "entry" }));
+  for (const link of ["creators/link-0", "link-field-publicationTitle"]) {
+    const popup = page.waitForEvent("popup");
+    await widget(page, `${EDITOR}/main/${link}`).click();
+    await expect(await popup).toHaveURL(address);
+  }
+  const enabled = await page.evaluate(
+    ids => ids.map(id => window.qx.core.Id.getQxObject(id).getEnabled()),
+    ["creators/unlink-0", "creators/family-0", "unlink-field-publicationTitle"].map(id => `${EDITOR}/main/${id}`)
+  );
+  expect(enabled).toEqual([false, false, false]);
 });
