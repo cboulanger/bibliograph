@@ -73,13 +73,13 @@ def test_convert(start_app: StartApp) -> None:
         "series": "Reihe",
         "seriesNumber": "7",
     }
-    assert [(name["role"], name["family"], name["pid"]) for name in book["creators"]] == [
-        ("author", "Goethe", "https://d-nb.info/gnd/118540238"),
-        ("editor", "Muster", None),
+    assert [(name["role"], name["family"], name["pids"]) for name in book["creators"]] == [
+        ("author", "Goethe", ["https://d-nb.info/gnd/118540238"]),
+        ("editor", "Muster", []),
     ]
     assert book["tags"] == ["Liebe"]
     assert article["type"] == "journalArticle"
-    assert article["pids"] == {"publicationTitle": "urn:issn:0378-5955"}
+    assert article["pids"] == {"publicationTitle": ["urn:issn:0378-5955"]}
     parts = ("publicationTitle", "volume", "issue", "pages", "date")
     assert [article["fields"][name] for name in parts] == ["Zeitschrift", "7", "2", "1-9", "2001"]
     assert (thesis["type"], thesis["fields"]["university"], thesis["fields"]["date"]) == (

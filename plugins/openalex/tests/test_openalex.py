@@ -60,10 +60,10 @@ def test_search(start_app: StartApp) -> None:
         "publicationTitle": "Journal",
         "ISSN": "0378-5955",
     }
-    assert item["pids"] == {"publicationTitle": "urn:issn:0378-5955"}
-    assert [(name["family"], name["given"], name["pid"]) for name in item["creators"]] == [
-        ("van Beethoven", "Ludwig", "https://orcid.org/0000-0002-1825-0097"),
-        ("Plato", None, None),
+    assert item["pids"] == {"publicationTitle": ["urn:issn:0378-5955"]}
+    assert [(name["family"], name["given"], name["pids"]) for name in item["creators"]] == [
+        ("van Beethoven", "Ludwig", ["https://orcid.org/0000-0002-1825-0097"]),
+        ("Plato", None, []),
     ]
 
     client.get(ITEMS, params={"text": "10.1000/x"})

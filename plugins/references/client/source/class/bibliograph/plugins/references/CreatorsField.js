@@ -1,7 +1,7 @@
 /**
  * The persons and organisations of an item, one row for each. Changes are announced when the user leaves a field.
  *
- * @typedef {{role: string, family: string, given: string|null, pid: string|null}} Creator
+ * @typedef {{role: string, family: string, given: string|null, pids: string[]}} Creator
  */
 @qx.decorator.Class({
   name: "bibliograph.plugins.references.CreatorsField",
@@ -11,13 +11,13 @@
 class CreatorsField extends qx.ui.container.Composite {
   /**
    * @type {Array<{role: qx.ui.form.SelectBox, family: qx.ui.form.TextField, given: qx.ui.form.TextField|null,
-   *   pid: string|null, link: bibliograph.plugins.references.NameLink, choose: qx.ui.form.Button|null}>}
+   *   pids: string[], linked: bibliograph.plugins.references.LinkedName, edit: qx.ui.form.Button|null}>}
    */
   #rows = [];
 
   #roles;
   #label;
-  #choose;
+  #linker;
   #list;
   #editable;
 
@@ -27,14 +27,14 @@ class CreatorsField extends qx.ui.container.Composite {
   /**
    * @param {string[]} roles that the type of the item allows
    * @param {(role: string) => string} label translates a role
-   * @param {bibliograph.plugins.references.Editor.Choose|null} choose lets the user choose whom a name stands for
-   * @param {boolean} [editable] otherwise, the user can only open linked entries
+   * @param {bibliograph.plugins.references.Editor.Linker} linker links names with authority files
+   * @param {boolean} [editable] otherwise, the user can only look at linked entries
    */
-  constructor(roles, label, choose = null, editable = true) {
+  constructor(roles, label, linker, editable = true) {
     super(new qx.ui.layout.VBox(4));
     this.#roles = roles;
     this.#label = label;
-    this.#choose = choose;
+    this.#linker = linker;
     this.#editable = editable;
     this.#list = new qx.ui.container.Composite(new qx.ui.layout.VBox(4));
     this.add(this.#list);
@@ -66,11 +66,11 @@ class CreatorsField extends qx.ui.container.Composite {
   getCreators() {
     const text = field => (field ? (field.getValue() ?? "").trim() : null);
     return this.#rows
-      .map(({ role, family, given, pid }) => ({
+      .map(({ role, family, given, pids }) => ({
         role: role.getSelection()[0]?.getModel() ?? this.#roles[0],
         family: text(family),
         given: text(given),
-        pid
+        pids
       }))
       .filter(({ family, given }) => family || given);
   }
@@ -96,7 +96,7 @@ class CreatorsField extends qx.ui.container.Composite {
    */
   showNames(creators) {
     const filled = this.#rows.filter(({ family, given }) => family.getValue()?.trim() || given?.getValue()?.trim());
-    filled.forEach((row, index) => CreatorsField.#showLink(row, creators[index].name));
+    filled.forEach((row, index) => CreatorsField.#showLinks(row, creators[index].name));
   }
 
   /**
@@ -108,7 +108,7 @@ class CreatorsField extends qx.ui.container.Composite {
     const button = new qx.ui.form.Button(label);
     button.addListener("execute", () => {
       const role = this.getCreators().at(-1)?.role ?? this.#roles[0];
-      this.#addRow({ role, family: "", given, pid: null, name: "" }).focus();
+      this.#addRow({ role, family: "", given, pids: [], name: "" }).focus();
     });
     return button;
   }
@@ -117,10 +117,8 @@ class CreatorsField extends qx.ui.container.Composite {
    * @param {Creator & {name: string}} creator
    * @returns {qx.ui.form.TextField} the first field for the name
    */
-  #addRow({ role, family, given, pid, name }) {
-    const box = new qx.ui.container.Composite(new qx.ui.layout.VBox(2));
+  #addRow({ role, family, given, pids, name }) {
     const line = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
-    box.add(line);
     const roles = this.#roles.includes(role) ? this.#roles : [role, ...this.#roles];
     const select = new qx.ui.form.SelectBox().set({ width: 110 });
     roles.forEach(each => select.add(new qx.ui.form.ListItem(this.#label(each), null, each)));
@@ -130,11 +128,11 @@ class CreatorsField extends qx.ui.container.Composite {
     });
     const givenField = given === null ? null : new qx.ui.form.TextField(given).set({ placeholder: this.tr("Given name") });
     const remove = new qx.ui.form.Button("×").set({ toolTipText: this.tr("Remove"), padding: [0, 6] });
-    const link = new bibliograph.plugins.references.NameLink().set({ marginLeft: 114 });
-    const row = { role: select, family: familyField, given: givenField, pid, link, choose: null };
-    link.addListener("unlink", () => {
-      row.pid = null;
-      CreatorsField.#showLink(row, "");
+    const linked = new bibliograph.plugins.references.LinkedName(this.#linker.label);
+    const row = { role: select, family: familyField, given: givenField, pids, linked, edit: null };
+    linked.addListener("unlink", () => {
+      row.pids = [];
+      CreatorsField.#showLinks(row, "");
       this.#announce();
     });
 
@@ -143,21 +141,23 @@ class CreatorsField extends qx.ui.container.Composite {
     if (givenField) {
       line.add(givenField, { flex: 1 });
     }
-    if (this.#choose) {
-      row.choose = new qx.ui.form.Button("…").set({ toolTipText: this.tr("Link this name"), padding: [0, 6] });
-      row.choose.addListener("execute", () => this.#link(row));
-      line.add(row.choose);
+    line.add(linked, { flex: 1 });
+    if (this.#linker.edit) {
+      row.edit = new qx.ui.form.Button("…").set({ toolTipText: this.tr("Links of this name"), padding: [0, 6] });
+      row.edit.addListener("execute", () => this.#editLinks(row));
+      line.add(row.edit);
     }
     line.add(remove);
-    box.add(link);
-    CreatorsField.#showLink(row, name);
+    CreatorsField.#showLinks(row, name);
     // Not the whole field, so that viewers can still open a linked entry
-    for (const widget of [select, familyField, givenField, row.choose, remove, link.getUnlink()]) {
+    for (const widget of [select, familyField, givenField, remove]) {
       widget?.setEnabled(this.#editable);
     }
+    row.edit?.setEnabled(this.#editable || pids.length > 0);
+    linked.getQxObject("unlink").setVisibility(this.#editable && !row.edit ? "visible" : "excluded");
 
     this.#rows.push(row);
-    this.#list.add(box);
+    this.#list.add(line);
     this.#nameRows();
     select.addListener("changeSelection", () => this.#announce());
     familyField.addListener("changeValue", () => this.#announce());
@@ -166,54 +166,62 @@ class CreatorsField extends qx.ui.container.Composite {
       this.#release(this.#rows.indexOf(row));
       this.#rows = this.#rows.filter(other => other !== row);
       this.#nameRows();
-      this.#list.remove(box);
-      box.destroy();
+      this.#list.remove(line);
+      line.destroy();
       this.#announce();
     });
     return familyField;
   }
 
   /**
-   * @param {{pid: string|null, link: bibliograph.plugins.references.NameLink}} row
+   * Shows the linked name in place of the fields, or the fields if there are no links
+   *
+   * @param {{family: qx.ui.form.TextField, given: qx.ui.form.TextField|null, pids: string[], linked: bibliograph.plugins.references.LinkedName}} row
    * @param {string} name
    */
-  static #showLink({ pid, link }, name) {
-    link.show(pid, name);
+  static #showLinks({ family, given, pids, linked }, name) {
+    const printed = CreatorsField.#printed({ family, given }).filter(Boolean).join(", ");
+    linked.show(pids, name || printed, printed);
+    [family, given].forEach(field => field?.setVisibility(pids.length ? "excluded" : "visible"));
   }
 
   /**
-   * Lets the user choose whom a name stands for
+   * @param {{family: qx.ui.form.TextField, given: qx.ui.form.TextField|null}} row
+   * @returns {string[]} the parts of the printed name
+   */
+  static #printed({ family, given }) {
+    return (given ? [family, given] : [family]).map(field => (field.getValue() ?? "").trim());
+  }
+
+  /**
+   * Lets the user edit the links and the printed name
    *
-   * @param {{family: qx.ui.form.TextField, given: qx.ui.form.TextField|null, pid: string|null, link: bibliograph.plugins.references.NameLink}} row
+   * @param {{family: qx.ui.form.TextField, given: qx.ui.form.TextField|null, pids: string[], linked: bibliograph.plugins.references.LinkedName}} row
    * @returns {Promise<void>}
    */
-  async #link(row) {
-    const text = [row.family, row.given].map(field => field?.getValue()?.trim()).filter(Boolean).join(", ");
-    const found = await this.#choose({ text, kind: row.given ? "person" : "organization", pid: row.pid });
-    if (!found || !this.#rows.includes(row)) {
+  async #editLinks(row) {
+    const kind = row.given ? "person" : "organization";
+    const result = await this.#linker.edit({ printed: CreatorsField.#printed(row), kind, pids: row.pids, editable: this.#editable });
+    if (!result || !this.#rows.includes(row)) {
       return;
     }
-    row.pid = found.pid;
-    if (!text) {
-      this.#filling = true;
-      const [family, given] = row.given ? found.name.split(/, (.*)/) : [found.name];
-      row.family.setValue(family);
-      row.given?.setValue(given ?? "");
-      this.#filling = false;
-    }
-    CreatorsField.#showLink(row, found.name);
+    this.#filling = true;
+    row.pids = result.pids;
+    row.family.setValue(result.printed[0]);
+    row.given?.setValue(result.printed[1]);
+    this.#filling = false;
+    CreatorsField.#showLinks(row, result.name);
     this.#announce();
   }
 
-  /** Gives the fields object IDs with their position, such as `family-0`, and the buttons, such as `choose-0`, `link-0` and `unlink-0` */
+  /** Gives the parts of the rows object IDs with their position, such as `family-0`, `given-0`, `linked-0` and `links-0` */
   #nameRows() {
     this.#rows.forEach((_, index) => this.#release(index));
-    this.#rows.forEach(({ family, given, choose, link }, index) => {
+    this.#rows.forEach(({ family, given, linked, edit }, index) => {
       this.addOwnedQxObject(family, `family-${index}`);
-      this.addOwnedQxObject(link.getLink(), `link-${index}`);
-      this.addOwnedQxObject(link.getUnlink(), `unlink-${index}`);
-      if (choose) {
-        this.addOwnedQxObject(choose, `choose-${index}`);
+      this.addOwnedQxObject(linked, `linked-${index}`);
+      if (edit) {
+        this.addOwnedQxObject(edit, `links-${index}`);
       }
       if (given) {
         this.addOwnedQxObject(given, `given-${index}`);
@@ -225,10 +233,10 @@ class CreatorsField extends qx.ui.container.Composite {
    * @param {number} index
    */
   #release(index) {
-    const { family, given, choose, link } = this.#rows[index];
-    for (const field of [family, given, choose, link.getLink(), link.getUnlink()]) {
-      if (field?.getQxOwner() === this) {
-        this.removeOwnedQxObject(field);
+    const { family, given, linked, edit } = this.#rows[index];
+    for (const part of [family, given, linked, edit]) {
+      if (part?.getQxOwner() === this) {
+        this.removeOwnedQxObject(part);
       }
     }
   }

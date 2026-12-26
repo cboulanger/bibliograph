@@ -1,55 +1,65 @@
 /**
- * The client side: a window in which users find the entry that a name stands for.
+ * The client side: a window in which users link a name with the entries that it stands for.
  */
 @qx.decorator.Class({ name: "bibliograph.plugins.authorities.Plugin" })
 class Plugin extends bibliograph.Plugin {
   /** Stands for the entries of the library itself, see `server/__init__.py` */
-  static OWN = "library";
+  static OWN = { id: "library", prefix: "urn:uuid:" };
 
   /**
    * The editor of `references` shows a button beside each name because of this
    *
-   * @returns {Array<{id: string, choose: Function}>}
+   * @returns {Array<{id: string, edit: Function, files: Function}>}
    */
   @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.names)
   names() {
-    return [{ id: "authorities", choose: options => this.choose(options) }];
+    return [{ id: "authorities", edit: options => this.edit(options), files: () => this.files() }];
   }
 
   /**
-   * Lets the user choose an entry
+   * The authority files that can be asked, and the entries of the library itself
    *
-   * @param {{text: string, kind: string, pid: string|null}} options
-   * @returns {Promise<{pid: string, name: string}|null>}
+   * @returns {Promise<Array<{id: string, label: string, prefix: string, kinds?: string[]}>>}
    */
-  async choose({ text, kind, pid }) {
+  async files() {
+    const files = await this.context.request("list_sources", {}, { signal: this.context.signal });
+    const { id, prefix } = Plugin.OWN;
+    return [...files, { id, prefix, label: this.tr("This library") }];
+  }
+
+  /**
+   * Lets the user edit the links of a name
+   *
+   * @param {{printed: string[], kind: string, pids: string[], editable: boolean}} options
+   * @returns {Promise<{printed: string[], pids: string[], name: string}|null>}
+   */
+  async edit({ printed, kind, pids, editable }) {
     const { actions } = bibliograph.plugins.references.api;
     const library = this.context.get(bibliograph.api.state.library);
-    const files = await this.context.request("list_sources", {}, { signal: this.context.signal });
-    const sources = [
-      ...files.filter(({ kinds }) => kinds.includes(kind)),
-      { id: Plugin.OWN, label: this.tr("This library") }
-    ];
-    const chooser = new bibliograph.plugins.authorities.Chooser({
-      text,
-      pid,
-      sources,
+    const files = await this.files();
+    const links = new bibliograph.plugins.authorities.LinksWindow({
+      printed,
+      pids,
+      editable,
+      sources: files.filter(({ kinds }) => !kinds || kinds.includes(kind)),
+      fileOf: pid => files.find(({ prefix }) => (pid ?? Plugin.OWN.prefix).startsWith(prefix))?.label ?? "",
       dialogs: this.context.dialogs,
-      find: (source, wanted) => this.context.request("search", { library, source, kind, text: wanted }),
+      find: (source, text) => this.context.request("search", { library, source, kind, text }),
+      describe: pid => this.context.request("describe_entry", { library, pid, kind }),
       create: name => this.context.request("add_entity", { library, body: { kind, name } }),
-      rename: (entry, name) => this.context.request("rename", { library, body: { pid: entry, kind, name } }),
-      showItems: entry => this.context.call(actions.show, { pid: entry })
+      rename: (pid, name) => this.context.request("rename", { library, body: { pid, kind, name } }),
+      showItems: linked => this.context.call(actions.show, { pids: linked })
     });
     const page = qx.core.Id.getQxObject("application/workspace/references");
-    page.addOwnedQxObject(chooser, "authorities");
-    const stop = () => chooser.close();
+    page.addOwnedQxObject(links, "authorities");
+    const stop = () => links.close();
     this.context.signal.addEventListener("abort", stop);
     try {
-      return await chooser.ask();
+      return await links.ask();
     } finally {
       this.context.signal.removeEventListener("abort", stop);
-      page.removeOwnedQxObject(chooser);
-      chooser.destroy();
+      page.removeOwnedQxObject(links);
+      links.destroy();
     }
   }
 }

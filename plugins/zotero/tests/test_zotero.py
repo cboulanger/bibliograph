@@ -144,9 +144,7 @@ def test_read(setup: Setup) -> None:
 
     item = setup.item(key)
     assert item["fields"] == {"title": "Second", "date": "May 1999"}
-    assert item["creators"] == [
-        {"role": "author", "family": "Smith", "given": "Ann", "pid": None, "name": "Smith, Ann"}
-    ]
+    assert item["creators"] == [{"role": "author", "family": "Smith", "given": "Ann", "pids": [], "name": "Smith, Ann"}]
     assert item["folders"] == [folder]
     assert setup.titles() == ["First", "Second"]
     assert setup.titles(sort="title", descending=True) == ["Second", "First"]
@@ -329,12 +327,12 @@ def test_identifiers_stay_here(copy: Setup) -> None:
     key = copy.library.put("items", book("Title", creators=[author]))
     copy.sync()
     pid = "https://orcid.org/0000-0002-1694-233X"
-    creators = [{"role": "author", "family": "Smith", "given": "Ann", "pid": pid}]
+    creators = [{"role": "author", "family": "Smith", "given": "Ann", "pids": [pid]}]
     assert copy.save(key=key, version=copy.item(key)["version"], creators=creators)["status"] == "saved"
     copy.library.change(key, {"title": "Changed"})
     copy.sync()
     item = copy.item(key)
-    assert (item["fields"]["title"], item["creators"][0]["pid"]) == ("Changed", pid)
+    assert (item["fields"]["title"], item["creators"][0]["pids"]) == ("Changed", [pid])
     assert "orcid" not in str(copy.library.objects)
 
 
@@ -453,7 +451,7 @@ def test_what_zotero_cannot_do(direct: Setup) -> None:
         response = direct.ann.get(f"{ITEMS}/items", params={"search": search})
         assert response.status_code == 400 and "local copy" in response.json()["message"], search
     assert not direct.ann.get(ITEMS).json()["schema"]["identifiers"]
-    creators = [{"role": "author", "family": "Smith", "pid": "https://orcid.org/0000-0002-1694-233X"}]
+    creators = [{"role": "author", "family": "Smith", "pids": ["https://orcid.org/0000-0002-1694-233X"]}]
     assert direct.save(type="book", creators=creators)["status"] == "invalid"
 
 

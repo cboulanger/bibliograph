@@ -98,7 +98,7 @@ End-to-end tests reach no service either. The file `tests/web.json` of a plugin 
 
 **Restoring a library:** a plugin with tables in the file of a library gets older content when somebody restores a snapshot. All migrations run on it first. If something may not go back in time, provide a `RestoreStep`, as `references` does for versions. The event `LibraryRestored` tells that the content has changed; emit your own events for the clients then, because nobody else does.
 
-**Names from authority files:** the interface `Authorities` is provided by the plugin `authorities`, and `references` shows its names. Other plugins get names from the items that `LibraryStore` returns and need not ask it. On the client, plugins that offer another way to find an entry contribute to `points.names` of `references`.
+**Names from authority files:** the interface `Authorities` is provided by the plugin `authorities`, and `references` shows its names. Other plugins get names from the items that `LibraryStore` returns and need not ask it. On the client, the editor of `references` lets users edit links through the contribution to `points.names`, which `authorities` makes. It is described in the class `api` of `references`.
 
 **Services with items to import:** provide `ItemSources`. The plugin `sources` then offers your services in its search and adds the results to a library. Return items with the general names of Zotero's fields, such as `publicationTitle`: `sources` replaces them by those of the type and keeps the rest in `extra`. Add identifiers of persons and journals only if the service supplies them, never by comparing names. The functions `doi_of`, `isbn_of`, `issn_pid`, `orcid_pid` and `gnd_pid` recognize identifiers and write them in the one way that Bibliograph uses. `crossref` is an example.
 
@@ -116,6 +116,7 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 - **Parts:** what an `ItemChange` does not mention stays as it is. An empty text removes a field, null removes an identifier.
 - **Notes and attachments** are items with a `parent`. `children()` returns them for many items at once. The field `note` is HTML, as in Zotero: use `note_text()` and `note_from_text()`, and never show it as HTML without cleaning it.
 - **Names:** `fields` and `creators` contain names as printed. Use these for citations and exports. `ShownCreator.name` and `Item.names` contain the names that belong to the PIDs, for lists.
+- **PIDs:** a name can have several, as an ordered list. The first one that has a name gives the name that is shown.
 - **Fields** differ between types. Find the title, date and so on with `content.schema.field_for(type, "title")`.
 - **Search:** `ItemQuery(search="author:smith year:1990-")` uses the language of the plugin `search`, see [language.py](../../plugins/search/server/language.py). `find_keys` returns the keys of everything that was found, without pages.
 - **Trash:** items with `trashed` are left out, unless the query asks for them. To delete something at the wish of a user, change `trashed`; `delete` is final.

@@ -2,54 +2,142 @@
 msgid "This library"
 msgstr "Diese Bibliothek"
 
-#: bibliograph/plugins/authorities/Chooser.js
+#: bibliograph/plugins/authorities/LinksWindow.js
 msgid "Whom or what does “%1” stand for?"
 msgstr "Für wen oder was steht „%1“?"
 
-#: bibliograph/plugins/authorities/Chooser.js
+#: bibliograph/plugins/authorities/LinksWindow.js
 msgid "Name or identifier"
 msgstr "Name oder Kennung"
 
-#: bibliograph/plugins/authorities/Chooser.js
+#: bibliograph/plugins/authorities/LinksWindow.js
 msgid "Search"
 msgstr "Suchen"
 
-#: bibliograph/plugins/authorities/Chooser.js
+#: bibliograph/plugins/authorities/LinksWindow.js
 msgid "Link"
 msgstr "Verknüpfen"
 
-#: bibliograph/plugins/authorities/Chooser.js
+#: bibliograph/plugins/authorities/LinksWindow.js
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: bibliograph/plugins/authorities/Chooser.js
-msgid "New entry"
-msgstr "Neuer Eintrag"
-
-#: bibliograph/plugins/authorities/Chooser.js
+#: bibliograph/plugins/authorities/LinksWindow.js
 msgid "Name of the new entry in this library"
 msgstr "Name des neuen Eintrags in dieser Bibliothek"
 
-#: bibliograph/plugins/authorities/Chooser.js
-msgid "Rename"
-msgstr "Umbenennen"
-
-#: bibliograph/plugins/authorities/Chooser.js
+#: bibliograph/plugins/authorities/LinksWindow.js
 msgid "Which name shall this library show? If you leave it empty, it is the one of the authority file."
 msgstr "Welchen Namen soll diese Bibliothek zeigen? Wenn Sie nichts eingeben, ist es der aus der Normdatei."
 
-#: bibliograph/plugins/authorities/Chooser.js
+#: bibliograph/plugins/authorities/LinksWindow.js
 msgid "Show all items"
 msgstr "Alle Einträge zeigen"
 
-#: bibliograph/plugins/authorities/Chooser.js
+#: bibliograph/plugins/authorities/LinksWindow.js
 msgid "Searching …"
 msgstr "Suche läuft …"
 
-#: bibliograph/plugins/authorities/Chooser.js
-msgid "Which one is right?"
-msgstr "Welcher ist der richtige?"
-
-#: bibliograph/plugins/authorities/Chooser.js
+#: bibliograph/plugins/authorities/LinksWindow.js
 msgid "Nothing was found."
 msgstr "Es wurde nichts gefunden."
+
+#: bibliograph/plugins/authorities/EntryRow.js
+msgid "Open %1"
+msgstr "%1 öffnen"
+
+#: bibliograph/plugins/authorities/EntryRow.js
+msgid "Name shown"
+msgstr "Angezeigter Name"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "Linked entries"
+msgstr "Verknüpfte Einträge"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "Find an entry"
+msgstr "Eintrag suchen"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "Printed name"
+msgstr "Gedruckter Name"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "Family name"
+msgstr "Nachname"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "Given name"
+msgstr "Vorname"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "Name"
+msgstr "Name"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "As in the publication, for citations and exports"
+msgstr "Wie in der Veröffentlichung, für Zitate und Exporte"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "New entry in this library"
+msgstr "Neuer Eintrag in dieser Bibliothek"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "For a name that no authority file has"
+msgstr "Für einen Namen, der in keiner Normdatei steht"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "Closes this window without saving, and shows the items with these links"
+msgstr "Schließt dieses Fenster, ohne zu speichern, und zeigt die Einträge mit diesen Verknüpfungen"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "Close"
+msgstr "Schließen"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "Save"
+msgstr "Speichern"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "Name of the authority file"
+msgstr "Name der Normdatei"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "Move up. The library shows the name of the first entry"
+msgstr "Nach oben. Die Bibliothek zeigt den Namen des ersten Eintrags"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "Show another name in this library"
+msgstr "In dieser Bibliothek einen anderen Namen zeigen"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "Remove the link"
+msgstr "Verknüpfung entfernen"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "Also in %1, according to %2"
+msgstr "Auch in %1, laut %2"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "Add this link"
+msgstr "Hinzufügen"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "Linked"
+msgstr "Verknüpft"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "Loading …"
+msgstr "Wird geladen …"
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "The authority file does not answer. The link stays."
+msgstr "Die Normdatei antwortet nicht. Die Verknüpfung bleibt."
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "The authority file does not have this entry."
+msgstr "Die Normdatei hat diesen Eintrag nicht."
+
+#: bibliograph/plugins/authorities/LinksWindow.js
+msgid "None of the authority files here has such identifiers."
+msgstr "Keine der Normdateien hier hat solche Kennungen."

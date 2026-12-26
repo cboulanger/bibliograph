@@ -58,7 +58,10 @@ def items(client: TestClient, library: str) -> list[Json]:
 
 @pytest.mark.parametrize(("source", "target"), [("local", "second"), ("local", "remote"), ("remote", "local")])
 def test_copy_to_another_library(app: RunningApp, ann: TestClient, source: str, target: str) -> None:
-    creators = [{"role": "author", "family": "Smith", "given": "J.", "pid": PID}, {"role": "editor", "family": "Bank"}]
+    creators = [
+        {"role": "author", "family": "Smith", "given": "J.", "pids": [PID]},
+        {"role": "editor", "family": "Bank"},
+    ]
     book = {"key": "BOOK", "type": "book", "fields": {"title": "A", "publisher": "Reclam"}, "creators": creators}
     note = {"type": "note", "parent": "BOOK", "fields": {"note": "Text"}}
     ann.post(f"{REFERENCES}/{source}/items", json=[{**book, "tags": ["x"]}, note])

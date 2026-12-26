@@ -22,8 +22,8 @@ def test_convert_an_article(start_app: StartApp) -> None:
     item = article["item"]
     assert item["type"] == "journalArticle"
     assert item["fields"]["date"] == "2008-08-14"
-    assert item["pids"] == {"publicationTitle": "urn:issn:0378-5955"}
-    assert item["creators"][0]["pid"] == "https://orcid.org/0000-0002-1825-0097"
+    assert item["pids"] == {"publicationTitle": ["urn:issn:0378-5955"]}
+    assert item["creators"][0]["pids"] == ["https://orcid.org/0000-0002-1825-0097"]
     chapter = page["items"][1]["item"]
     assert (chapter["type"], chapter["creators"][0]["family"]) == ("bookSection", "Institute of Findings")
     assert chapter["fields"]["publisher"] == "Findings Press"

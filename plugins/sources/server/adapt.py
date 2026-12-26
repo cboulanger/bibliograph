@@ -19,7 +19,7 @@ def adapt(item: ItemChange, schema: Schema) -> ItemChange | None:
     if info is None:
         return None
     fields: dict[str, str] = {}
-    pids: dict[str, str | None] = {}
+    pids: dict[str, list[str]] = {}
     rest: list[str] = []
     # Exact names first, because two names can stand for the same field
     for name, text in sorted(item.fields.items(), key=lambda entry: entry[0] not in info.fields):
@@ -41,7 +41,7 @@ def adapt(item: ItemChange, schema: Schema) -> ItemChange | None:
             role=creator.role if creator.role in info.creators else info.creators[0],
             family=creator.family,
             given=creator.given,
-            pid=creator.pid,
+            pids=creator.pids,
         )
         for creator in item.creators or []
         if info.creators

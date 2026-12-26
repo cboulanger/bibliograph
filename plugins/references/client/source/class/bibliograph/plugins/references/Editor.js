@@ -5,8 +5,8 @@
  *
  * - `title`: persons, year and title of the item, above the form
  * - `message`: what is selected, and whether saving was successful
- * - `main`: the page with the fields `type`, `creators` and `field-<name>`. `link-field-<name>` is below a field with a linked
- *   name, `unlink-field-<name>` removes the link, and `choose-field-<name>` is the button to link one
+ * - `main`: the page with the fields `type`, `creators` and `field-<name>`. `linked-field-<name>` replaces a field with a
+ *   linked name, see {@link bibliograph.plugins.references.LinkedName}, and `links-field-<name>` is the button to edit links
  * - `about`: the page with long texts, also `field-<name>`, `tags`, and `notes`, see {@link bibliograph.plugins.references.Notes}
  * - `toolbar`: below the form, with `reload`, and `main` and `about`, which show the pages
  *
@@ -51,11 +51,15 @@ class Editor extends qx.ui.container.Composite {
   /** @type {qx.ui.core.Widget[]} the widgets of the form that have an object ID */
   #fields = [];
 
-  /** @type {Map<string, bibliograph.plugins.references.NameLink>} below the fields with names, by field */
-  #links = new Map();
+  /**
+   * The fields with names that can be linked
+   *
+   * @type {Map<string, {field: qx.ui.form.AbstractField, linked: bibliograph.plugins.references.LinkedName}>}
+   */
+  #names = new Map();
 
-  /** @type {bibliograph.plugins.references.Editor.Choose|null} */
-  #choose = null;
+  /** @type {bibliograph.plugins.references.Editor.Linker} */
+  #linker = Editor.#linkerOf(null, []);
 
   /** Whether the program is filling in the fields */
   #filling = false;
@@ -154,15 +158,28 @@ class Editor extends qx.ui.container.Composite {
   }
 
   /**
-   * Sets how users find the entry that a name stands for. The form is built again when the next item is shown.
+   * Sets how users link names. The form is built again when the next item is shown.
    *
-   * @typedef {(options: {text: string, kind: string, pid: string|null}) => Promise<{pid: string, name: string}|null>} Choose
-   * @param {Choose|null} choose null removes the buttons
+   * @typedef {{printed: string[], kind: string, pids: string[], editable: boolean}} LinksOptions
+   * @typedef {{printed: string[], pids: string[], name: string}} Links
+   * @typedef {(options: LinksOptions) => Promise<Links|null>} EditLinks
+   * @typedef {{edit: EditLinks|null, label: (pid: string) => string}} Linker
+   * @param {EditLinks|null} edit null removes the buttons
+   * @param {Array<{prefix: string, label: string}>} files authority files, by the beginning of their identifiers
    */
-  setChooser(choose) {
-    this.#choose = choose;
+  setLinker(edit, files) {
+    this.#linker = Editor.#linkerOf(edit, files);
     this.#built = "";
     this.#item = null;
+  }
+
+  /**
+   * @param {EditLinks|null} edit
+   * @param {Array<{prefix: string, label: string}>} files
+   * @returns {Linker}
+   */
+  static #linkerOf(edit, files) {
+    return { edit, label: pid => bibliograph.plugins.references.LinkedName.fileOf(pid, files) };
   }
 
   /** Removes the form */
@@ -202,7 +219,7 @@ class Editor extends qx.ui.container.Composite {
       }
     }
     this.#filling = false;
-    this.#showLinks(item);
+    this.#showLinks(item, editable);
     this.getQxObject("title").setValue(bibliograph.plugins.references.Schema.describe(schema, item));
     this.#pages.show();
     this.getQxObject("toolbar").show();
@@ -263,7 +280,7 @@ class Editor extends qx.ui.container.Composite {
     const { Schema, CreatorsField } = bibliograph.plugins.references;
     this.#fields.forEach(widget => widget.getQxOwner().removeOwnedQxObject(widget));
     this.#fields = [];
-    this.#links.clear();
+    this.#names.clear();
     [this.#form, this.#texts, this.#tags].forEach(part => part.removeAll().forEach(widget => widget.destroy()));
     this.#parts.clear();
     const info = schema.types[item.type] ?? { fields: [], creators: [] };
@@ -272,30 +289,26 @@ class Editor extends qx.ui.container.Composite {
     const [main, about] = [this.getQxObject("main"), this.getQxObject("about")];
     let row = 0;
     let column = 0;
-    const add = (label, widget, id, { isWide = false, isEnabled = editable, link, choose } = {}) => {
+    const add = (label, widget, id, { isWide = false, isEnabled = editable, linked, edit } = {}) => {
       if (isWide && column) {
         row++;
         column = 0;
       }
       const text = new qx.ui.basic.Label(label).set({ rich: true, textAlign: "right", paddingTop: 4, buddy: widget });
       this.#form.add(text, { row, column });
-      const cell = new qx.ui.container.Composite(new qx.ui.layout.VBox(2));
-      if (choose) {
-        const line = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
-        line.add(widget, { flex: 1 });
-        line.add(choose);
-        cell.add(line);
-        this.#own(main, choose, `choose-${id}`, editable);
-      } else {
-        cell.add(widget);
+      let cell = widget;
+      if (linked) {
+        cell = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
+        cell.add(widget, { flex: 1 });
+        cell.add(linked, { flex: 1 });
+        // Viewers can open the entries too
+        this.#own(main, linked, `linked-${id}`, true);
+      }
+      if (edit) {
+        cell.add(edit);
+        this.#own(main, edit, `links-${id}`, editable);
       }
       this.#own(main, widget, id, isEnabled);
-      if (link) {
-        cell.add(link);
-        // Viewers can open the entry too
-        this.#own(main, link.getLink(), `link-${id}`, true);
-        this.#own(main, link.getUnlink(), `unlink-${id}`, editable);
-      }
       this.#form.add(cell, { row, column: column + 1, colSpan: isWide ? 3 : 1 });
       if (isWide || column) {
         row++;
@@ -334,9 +347,9 @@ class Editor extends qx.ui.container.Composite {
     });
 
     names.forEach((name, index) => {
-      this.#addField(name, schema, add, (...field) => addText(this.#texts, ...field));
+      this.#addField(name, schema, editable, add, (...field) => addText(this.#texts, ...field));
       if (index === 0 && info.creators.length) {
-        const creators = new CreatorsField(info.creators, role => Schema.label(schema, "creators", role), this.#choose, editable);
+        const creators = new CreatorsField(info.creators, role => Schema.label(schema, "creators", role), this.#linker, editable);
         creators.addListener("edited", () => this.#edited("creators"));
         add(this.tr("Persons"), creators, "creators", { isWide: true, isEnabled: true });
         this.#parts.set("creators", {
@@ -373,33 +386,35 @@ class Editor extends qx.ui.container.Composite {
   /**
    * @param {string} name
    * @param {bibliograph.plugins.references.Schema.SchemaData} schema
-   * @param {(label: string, widget: qx.ui.core.Widget, id: string, options: {isWide: boolean, isEnabled?: boolean, link?: qx.ui.core.Widget,
-   *   choose?: qx.ui.core.Widget}) => void} add
+   * @param {boolean} editable
+   * @param {(label: string, widget: qx.ui.core.Widget, id: string, options: {isWide: boolean, isEnabled?: boolean,
+   *   linked?: qx.ui.core.Widget, edit?: qx.ui.core.Widget}) => void} add
    * @param {(label: string, widget: qx.ui.core.Widget, id: string) => void} addText
    */
-  #addField(name, schema, add, addText) {
+  #addField(name, schema, editable, add, addText) {
     const { Schema } = bibliograph.plugins.references;
     const long = schema.fields[name]?.kind === "long";
     const field = long ? new qx.ui.form.TextArea() : new qx.ui.form.TextField();
     const part = `field:${name}`;
     field.addListener("changeValue", () => this.#edited(part));
-    let link;
-    let choose;
+    let linked;
+    let edit;
     const kind = schema.fields[name]?.names;
-    if (kind && this.#choose) {
-      choose = new qx.ui.form.Button("…").set({ toolTipText: this.tr("Link this name"), padding: [0, 6] });
-      choose.addListener("execute", () => this.#link(name, kind, field, link));
-    }
-    if (kind) {
-      link = new bibliograph.plugins.references.NameLink();
-      link.addListener("unlink", () => this.fireDataEvent("edited", { [`pid:${name}`]: { from: link.getPid(), to: null } }));
-      this.#links.set(name, link);
+    if (kind && !long) {
+      linked = new bibliograph.plugins.references.LinkedName(this.#linker.label);
+      linked.addListener("unlink", () => this.#changeLinks(name, { printed: [this.#parts.get(part).get()], pids: [] }));
+      linked.getQxObject("unlink").setVisibility(editable && !this.#linker.edit ? "visible" : "excluded");
+      this.#names.set(name, { field, linked });
+      if (this.#linker.edit) {
+        edit = new qx.ui.form.Button("…").set({ toolTipText: this.tr("Links of this name"), padding: [0, 6] });
+        edit.addListener("execute", () => this.#editLinks(name, kind, editable));
+      }
     }
     const label = Schema.label(schema, "fields", name);
     if (long) {
       addText(label, field, `field-${name}`);
     } else {
-      add(label, field, `field-${name}`, { isWide: Schema.isWide(schema, name), link, choose });
+      add(label, field, `field-${name}`, { isWide: Schema.isWide(schema, name), linked, edit });
     }
     this.#parts.set(part, {
       widget: field,
@@ -411,26 +426,47 @@ class Editor extends qx.ui.container.Composite {
   }
 
   /**
-   * Lets the user choose the entry that the content of a field stands for
+   * Lets the user edit the links and the printed name of a field
    *
    * @param {string} name of the field
    * @param {string} kind
-   * @param {qx.ui.form.AbstractField} field
-   * @param {bibliograph.plugins.references.NameLink} link shows the present link
+   * @param {boolean} editable
    * @returns {Promise<void>}
    */
-  async #link(name, kind, field, link) {
+  async #editLinks(name, kind, editable) {
     const { key } = this.#item;
-    const from = link.getPid();
-    const found = await this.#choose({ text: (field.getValue() ?? "").trim(), kind, pid: from });
-    if (!found || this.#item?.key !== key || field.isDisposed()) {
-      return;
+    const { field } = this.#names.get(name);
+    const printed = [this.#parts.get(`field:${name}`).get()];
+    const result = await this.#linker.edit({ printed, kind, pids: this.#item.pids[name] ?? [], editable });
+    if (result && this.#item?.key === key && !field.isDisposed()) {
+      this.#changeLinks(name, result);
     }
-    if (!field.getValue()?.trim()) {
-      field.setValue(found.name);
+  }
+
+  /**
+   * Announces other links and another printed name as one change, so that no version in between is saved
+   *
+   * @param {string} name of the field
+   * @param {{printed: string[], pids: string[]}} links
+   */
+  #changeLinks(name, { printed: [text], pids }) {
+    const { Draft } = bibliograph.plugins.references;
+    const entry = this.#parts.get(`field:${name}`);
+    const changes = {};
+    if (text !== entry.get()) {
+      this.#filling = true;
+      this.#names.get(name).field.setValue(text);
+      this.#filling = false;
+      changes[`field:${name}`] = { from: entry.shown, to: text };
+      entry.shown = text;
+      entry.saving++;
     }
-    if (found.pid !== from) {
-      this.fireDataEvent("edited", { [`pid:${name}`]: { from, to: found.pid } });
+    const from = Draft.part(this.#item, `pid:${name}`);
+    if (!Draft.equal(from, pids)) {
+      changes[`pid:${name}`] = { from, to: pids };
+    }
+    if (Object.keys(changes).length) {
+      this.fireDataEvent("edited", changes);
     }
   }
 
@@ -449,13 +485,18 @@ class Editor extends qx.ui.container.Composite {
   }
 
   /**
-   * Shows the names that belong to identifiers
+   * Shows the linked names in place of the fields
    *
-   * @param {{pids: Record<string, string>, names: Record<string, string>}} item
+   * @param {bibliograph.plugins.references.Draft.Item & {names: Record<string, string>}} item
+   * @param {boolean} editable
    */
-  #showLinks(item) {
-    for (const [name, link] of this.#links) {
-      link.show(item.pids[name], item.names[name]);
+  #showLinks(item, editable) {
+    for (const [name, { field, linked }] of this.#names) {
+      const pids = item.pids[name] ?? [];
+      const printed = (field.getValue() ?? "").trim();
+      linked.show(pids, item.names[name] || printed, printed);
+      field.setVisibility(pids.length ? "excluded" : "visible");
+      this.getQxObject("main").getQxObject(`links-field-${name}`)?.setEnabled(editable || pids.length > 0);
     }
   }
 

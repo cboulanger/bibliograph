@@ -149,12 +149,12 @@ def test_invalid_changes(library: Setup) -> None:
         {"type": "book", "creators": [{"role": "author", "family": " "}]},
         {"type": "book", "folders": ["UNKNOWN"]},
         {"type": "note", "parent": "UNKNOWN"},
-        {"type": "book", "pids": {"title": ORCID}, "fields": {"title": "x"}},
+        {"type": "book", "pids": {"title": [ORCID]}, "fields": {"title": "x"}},
     ]
     results = library.save(*changes)
     assert [result["status"] for result in results] == ["invalid"] * len(changes)
     assert all(result["message"] for result in results)
-    for bad in ({"type": "book", "pids": {"publisher": "no uri"}}, {"type": "book", "key": "a/b"}, {"typo": 1}):
+    for bad in ({"type": "book", "pids": {"publisher": ["no uri"]}}, {"type": "book", "key": "a/b"}, {"typo": 1}):
         assert library.ann.post(f"{BASE}/items", json=[bad]).status_code == 422
     twice = library.ann.post(f"{BASE}/items", json=[{"key": "A", "type": "book"}, {"key": "A", "type": "book"}])
     assert twice.status_code == 400
@@ -181,8 +181,8 @@ def test_identifiers_are_replaced_by_names(library: Setup) -> None:
     printed = {"role": "author", "family": "Smith", "given": "J."}
     linked = library.add(
         fields={"title": "Linked", "publisher": "Reclam"},
-        creators=[{**printed, "pid": ORCID}],
-        pids={"publisher": "urn:uuid:1"},
+        creators=[{**printed, "pids": [ORCID]}],
+        pids={"publisher": ["urn:uuid:1"]},
     )
     library.add(fields={"title": "Plain"}, creators=[printed])
     assert linked["creators"][0]["name"] == "Smith, J.", "The printed name, as long as nothing else is known"
@@ -197,14 +197,14 @@ def test_identifiers_are_replaced_by_names(library: Setup) -> None:
     assert (item["creators"][0]["name"], item["creators"][0]["given"]) == ("Smith, Zoe", "J.")
     assert (item["names"], item["fields"]["publisher"]) == ({"publisher": "Philipp Reclam jun."}, "Reclam")
     assert [row["creators"] for row in library.find(sort="creators")] == ["Smith, J.", "Smith, Zoe"]
-    assert library.titles(pid=ORCID) == ["Linked"]
-    assert library.titles(pid="urn:uuid:1") == ["Linked"]
+    assert library.titles(pids=ORCID) == ["Linked"]
+    assert library.titles(pids="urn:uuid:1") == ["Linked"]
 
     assert library.ann.delete(f"{BASE}/entities", params={"pid": ORCID}).status_code == 204
     assert library.ann.delete(f"{BASE}/entities", params={"pid": ORCID}).status_code == 404
     [entity] = library.ann.get(f"{BASE}/entities").json()
     assert entity["pid"] == "urn:uuid:1"
-    assert library.item(linked["key"])["creators"][0] == {**printed, "pid": ORCID, "name": "Smith, J."}
+    assert library.item(linked["key"])["creators"][0] == {**printed, "pids": [ORCID], "name": "Smith, J."}
 
     # An identifier belongs to a printed name
     change = {"key": linked["key"], "version": linked["version"], "fields": {"publisher": ""}}
@@ -300,12 +300,41 @@ def test_conflict_with_the_other_system(remote: Setup) -> None:
     assert result["status"] == "missing"
 
 
+def test_several_identifiers(library: Setup) -> None:
+    first, second, publisher = "urn:uuid:8", "urn:uuid:9", "urn:uuid:1"
+    creator = {"role": "author", "family": "Smith", "given": "J."}
+    content = {"fields": {"title": "A", "publisher": "Reclam"}, "pids": {"publisher": [publisher, "urn:uuid:2"]}}
+    item = library.add(**content, creators=[{**creator, "pids": [first, second, first]}])
+    item = library.item(item["key"])
+    assert (item["creators"][0]["pids"], item["creators"][0]["name"]) == ([first, second], "Smith, J.")
+    assert item["pids"] == {"publisher": [publisher, "urn:uuid:2"]}
+    for pids in (second, [publisher, "urn:uuid:3"]):
+        assert library.titles(pids=pids) == ["A"]
+
+    # The first name that is known is shown, and all are found
+    library.ann.put(f"{BASE}/entities", json={"pid": second, "kind": "person", "name": "Smith, Jane"})
+    assert library.item(item["key"])["creators"][0]["name"] == "Smith, Jane"
+    library.ann.put(f"{BASE}/entities", json={"pid": first, "kind": "person", "name": "Jones, Jane"})
+    assert library.item(item["key"])["creators"][0]["name"] == "Jones, Jane"
+    library.add(fields={"title": "B"}, creators=[{**creator, "family": "Kent"}])
+    assert library.titles(sort="creators") == ["A", "B"]
+    [result] = library.save(
+        {"key": item["key"], "version": item["version"], "creators": [{**creator, "pids": [second, first]}]}
+    )
+    assert result["current"]["creators"][0]["name"] == "Smith, Jane"
+    assert library.titles(sort="creators") == ["B", "A"]
+
+    [result] = library.save({"key": item["key"], "version": result["current"]["version"], "pids": {"publisher": []}})
+    assert result["current"]["pids"] == {}
+    assert library.titles(pids=publisher) == []
+
+
 def test_identifiers_stay_here(remote: Setup) -> None:
     printed = {"role": "author", "family": "Smith", "given": "J."}
     item = remote.add(
         fields={"title": "A", "publisher": "Reclam"},
-        creators=[{**printed, "pid": ORCID}, {"role": "author", "family": "Doe", "pid": "urn:uuid:2"}],
-        pids={"publisher": "urn:uuid:1"},
+        creators=[{**printed, "pids": [ORCID]}, {"role": "author", "family": "Doe", "pids": ["urn:uuid:2"]}],
+        pids={"publisher": ["urn:uuid:1"]},
     )
     # Another title, another first author, and Smith is second now
     creators = [{"role": "author", "family": "Roe"}, printed]
@@ -313,12 +342,12 @@ def test_identifiers_stay_here(remote: Setup) -> None:
     remote.ann.post(f"{REMOTE}/items/{item['key']}", json=content)
     remote.ann.post(f"{BASE}/refresh")
     item = remote.item(item["key"])
-    assert [creator["pid"] for creator in item["creators"]] == [None, ORCID]
-    assert item["pids"] == {"publisher": "urn:uuid:1"}
+    assert [creator["pids"] for creator in item["creators"]] == [[], [ORCID]]
+    assert item["pids"] == {"publisher": ["urn:uuid:1"]}
 
     # A change of identifiers only is not sent, so it works even without a connection
     remote.ann.put(f"{REMOTE}/behaviour", json={"offline": True})
-    [result] = remote.save({"key": item["key"], "version": item["version"], "pids": {"publisher": None}})
+    [result] = remote.save({"key": item["key"], "version": item["version"], "pids": {"publisher": []}})
     assert result["status"] == "saved"
 
 

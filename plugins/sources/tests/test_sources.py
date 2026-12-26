@@ -39,7 +39,7 @@ def test_find_and_import(app: RunningApp, library: str) -> None:
     result = response.json()
     item = ann.get(f"{REFERENCES}/{library}/items/{result['keys'][0]}").json()
     assert item["fields"]["publicationTitle"] == "Journal of Findings"
-    assert item["creators"][0]["pid"] == "https://orcid.org/0000-0002-1825-0097"
+    assert item["creators"][0]["pids"] == ["https://orcid.org/0000-0002-1825-0097"]
     if library == "remote":
         # It has no chapters
         assert result["problems"] == ["The second finding: this library has no items of the type 'bookSection'"]

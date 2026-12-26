@@ -34,10 +34,10 @@ class Schema {
   }
 
   /**
-   * An item in one line, for example "Smith, Jane/Doe, John (1990): Title"
+   * An item in one line, for example "Smith, Jane/Doe, John (1990): Title". Linked persons have the name of their entry
    *
    * @param {SchemaData} schema
-   * @param {{type: string, fields: Record<string, string>, creators: Array<{role: string, family: string, given: string}>}} item
+   * @param {{type: string, fields: Record<string, string>, creators: Array<{role: string, family: string, given: string, name?: string}>}} item
    * @returns {string}
    */
   static describe(schema, item) {
@@ -49,7 +49,7 @@ class Schema {
     const [first] = item.creators;
     const persons = item.creators
       .filter(({ role }) => role === first.role)
-      .map(({ family, given }) => [family, given].filter(Boolean).join(", "))
+      .map(({ family, given, name }) => name || [family, given].filter(Boolean).join(", "))
       .filter(Boolean)
       .join("/");
     const [year] = value("date").match(/[0-9]{4}/) ?? [];
@@ -73,7 +73,7 @@ class Schema {
    * What has to change so that an item gets another type. Fields with the same general meaning keep their values.
    *
    * @param {SchemaData} schema
-   * @param {{type: string, fields: Record<string, string>, pids: Record<string, string>, creators: Array<{role: string}>}} item
+   * @param {{type: string, fields: Record<string, string>, pids: Record<string, string[]>, creators: Array<{role: string}>}} item
    * @param {string} type
    * @returns {{item: Record<string, unknown>, lost: string[]}} the new content, and the fields that the type does not have
    */
@@ -92,7 +92,7 @@ class Schema {
         continue;
       }
       fields[target] = item.fields[name];
-      if (item.pids[name] && schema.fields[target].names) {
+      if (item.pids[name]?.length && schema.fields[target].names) {
         pids[target] = item.pids[name];
       }
     }
