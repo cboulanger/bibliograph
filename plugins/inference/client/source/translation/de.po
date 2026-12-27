@@ -35,8 +35,8 @@ msgid "No model is chosen, so functions that need one do not work."
 msgstr "Es ist kein Modell gewählt. Funktionen, die eines brauchen, stehen daher nicht zur Verfügung."
 
 #: bibliograph/plugins/inference/Models.js
-msgid "%1: store your key on the page “Passwords and keys”."
-msgstr "%1: Speichern Sie Ihren Schlüssel auf der Seite „Passwörter und Schlüssel“."
+msgid "%1: store your key under “API keys” in your menu."
+msgstr "%1: Speichern Sie Ihren Schlüssel unter „API-Schlüssel“ in Ihrem Menü."
 
 #: bibliograph/plugins/inference/Models.js
 msgid "Your usage in the last 30 days: requests %1, tokens %2."

@@ -78,7 +78,7 @@ Every plugin has a `README.md` in English, which the plugin manager links with "
 
 **Events for the client:** subclasses of `LibraryEvent` reach everybody who can see the library. Subclasses of `ClientEvent` decide themselves who receives them. Other events stay on the server.
 
-**Secrets:** register a service with `context.secrets.register()`, then call `context.secrets.get()`. If the secret is missing, the client asks the user for it and repeats the request. If the service also works without a secret, use `find()`, which returns None. If a service disappears for good, `forget()` also deletes the secrets of all users for it. Secrets with the scope `INSTALLATION` appear in the menu "Admin", "Plugins", those of the users in "Settings".
+**Secrets:** register a service with `context.secrets.register()`, then call `context.secrets.get()`. If the secret is missing, the client asks the user for it and repeats the request. If the service also works without a secret, use `find()`, which returns None. If a service disappears for good, `forget()` also deletes the secrets of all users for it. `labels` and `description` are by language, with at least `en`, and `help_url` is the page where one gets a key. No client code is necessary: secrets with the scope `INSTALLATION` appear in the menu "Admin", "Plugins", and those of the users in the window "API keys" of the menu with their name.
 
 **Settings for the installation:** return a `PluginSettings` from a method with `@provides(PluginSettings)`. It lists the fields with their labels in all languages, and administrators get a form for them in the menu "Admin", "Plugins". No client code is necessary. With `check`, the form has a button that tries the settings. `changed` is called after a change.
 
@@ -259,7 +259,7 @@ A plugin that requires `preferences` adds settings to the window with a contribu
 
 Settings for the whole installation are described on the server, see [Server](#server).
 
-The state `secrets` lists the services that need a password or key, and the action `changeSecret(service)` lets the user enter one.
+The state `secrets` lists the services that need a password or key, and the action `changeSecret(service)` lets the user enter one. Texts that the server sends by language, such as the `labels` of a service, are shown with `bibliograph.api.localize(texts)`.
 
 ### Waiting for jobs
 

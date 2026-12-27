@@ -132,9 +132,12 @@ class Plugin(BasePlugin, Authorities):
         self.context.secrets.register(
             SecretService(
                 USERNAME,
-                "GeoNames",
+                {"en": "GeoNames"},
                 SecretScope.INSTALLATION,
-                description="Optional. The name of a user of GeoNames, to link places. Web services must be enabled in the account.",
+                description={
+                    "en": "Optional. The name of a user of GeoNames, to link places. Web services must be enabled in the account.",
+                    "de": "Optional. Der Name eines Benutzers von GeoNames, um Orte zu verknüpfen. Im Konto müssen Webdienste freigeschaltet sein.",
+                },
                 help_url="https://www.geonames.org/login",
             )
         )

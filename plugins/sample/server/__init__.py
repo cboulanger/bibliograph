@@ -70,7 +70,14 @@ class Plugin(BasePlugin):
         """Announce the service that needs a secret."""
         self.added = 0
         self.context.secrets.register(
-            SecretService("signature", "Signature key", description="Signs notes. Any text will do.")
+            SecretService(
+                "signature",
+                {"en": "Signature key", "de": "Schlüssel für Unterschriften"},
+                description={
+                    "en": "Signs notes. Any text will do.",
+                    "de": "Unterschreibt Notizen. Jeder Text ist möglich.",
+                },
+            )
         )
 
     @provides(PluginSettings)

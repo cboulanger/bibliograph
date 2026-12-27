@@ -3,7 +3,7 @@
 import logging
 import os
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 
@@ -29,13 +29,13 @@ class SecretScope(StrEnum):
 
 @dataclass(frozen=True)
 class SecretService:
-    """A service that needs a secret."""
+    """A service that needs a secret. Texts are by language; there is always `en`."""
 
     id: str
-    label: str
+    labels: dict[str, str]
     """Name of the service, shown to the user"""
     scope: SecretScope = SecretScope.USER
-    description: str = ""
+    description: dict[str, str] = field(default_factory=dict)
     """What the secret is used for"""
     help_url: str = ""
     """Where the user can get one"""
@@ -76,7 +76,7 @@ class SecretStore:
 
     def services(self) -> list[SecretService]:
         """All services, sorted by label."""
-        return sorted(self._services.values(), key=lambda service: service.label.casefold())
+        return sorted(self._services.values(), key=lambda service: service.labels["en"].casefold())
 
     def has(self, service_id: str, user: User) -> bool:
         """Whether there is a secret that applies to the user."""
@@ -97,14 +97,14 @@ class SecretStore:
         token = self._token(service, self._owner(service, user)) if user or self._is_shared(service) else None
         if token is None:
             raise SecretRequired(
-                f"'{service.label}' needs a password or key that is not stored yet",
+                f"'{service.labels['en']}' needs a password or key that is not stored yet",
                 service=service.id,
-                label=service.label,
+                labels=service.labels,
                 description=service.description,
                 help_url=service.help_url,
                 can_store=bool(user and (user.is_admin or not self._is_shared(service))),
             )
-        return self._decrypt(token, service.label)
+        return self._decrypt(token, service.labels["en"])
 
     def set(self, service_id: str, user: User, value: str) -> None:
         """Store or replace a secret."""
@@ -118,6 +118,15 @@ class SecretStore:
             connection.execute(
                 "DELETE FROM secrets WHERE service = ? AND owner = ?", (service.id, self._owner(service, user))
             )
+
+    def delete_all(self, user: User) -> int:
+        """Delete all secrets of a user, also those for services of plugins that do not run any more.
+
+        Returns:
+            How many there were. Secrets for everybody and those of libraries stay
+        """
+        with self._database.write() as connection:
+            return connection.execute("DELETE FROM secrets WHERE owner = ?", (user.id,)).rowcount
 
     # Secrets that belong to a library, such as the key for a library in another system. Those who may use the library
     # use them without seeing them

@@ -88,8 +88,8 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
     for (const field of this.#settings.fields) {
       const { labels, help, only_if: conditions } = field;
       if (Object.entries(conditions).every(([other, values]) => values.includes(this.#entered[other]))) {
-        this.#addSetting(field, SettingsForm.#translate(labels));
-        this.addText(SettingsForm.#translate(help), 1);
+        this.#addSetting(field, bibliograph.api.localize(labels));
+        this.addText(bibliograph.api.localize(help), 1);
       }
     }
     this.addRow([{ widget: buttons }]);
@@ -120,7 +120,7 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
       this.addRow([{ id: name, widget }, ...(isStored ? [{ id: `remove-${id}`, widget: remove }] : [])], label);
     } else if (kind === "choice") {
       const box = new qx.ui.form.SelectBox();
-      field.options.forEach(({ value, labels }) => box.add(new qx.ui.form.ListItem(SettingsForm.#translate(labels), null, value)));
+      field.options.forEach(({ value, labels }) => box.add(new qx.ui.form.ListItem(bibliograph.api.localize(labels), null, value)));
       box.setModelSelection([this.#entered[id]]);
       box.addListener("changeSelection", event => {
         this.#entered[id] = event.getData()[0].getModel();
@@ -156,13 +156,5 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
   /** Creates the fields again, after the event that has caused it, because its widget is destroyed */
   #rebuild() {
     qx.event.Timer.once(() => this.isDisposed() || this.#build(), this, 0);
-  }
-
-  /**
-   * @param {Record<string, string>} texts by language
-   * @returns {string} an empty string if there is none
-   */
-  static #translate(texts) {
-    return texts[qx.locale.Manager.getInstance().getLanguage()] ?? texts.en ?? "";
   }
 }
