@@ -1,8 +1,14 @@
 /**
  * The table of items. Its selection consists of keys, because the position of an item changes.
+ *
+ * Events:
+ *
+ * - `select`: keys of the items that the user has selected
+ * - `menu`: `{left, top}`, the user wants the context menu of the selection, at this place in the document. If the item under
+ *   the pointer was not selected, `select` comes first
  */
 @qx.decorator.Class({
-  events: { select: "qx.event.type.Data" }
+  events: { select: "qx.event.type.Data", menu: "qx.event.type.Data" }
 })
 class Table extends qx.ui.table.Table {
   /** Original widths of the columns */
@@ -23,7 +29,9 @@ class Table extends qx.ui.table.Table {
       showCellFocusIndicator: false,
       statusBarVisible: false,
       decorator: null,
-      draggable: true
+      draggable: true,
+      // An empty folder needs the menu too, for example to paste something
+      contextMenuFromDataCellsOnly: false
     });
     this.getSelectionModel().setSelectionMode(qx.ui.table.selection.Model.MULTIPLE_INTERVAL_SELECTION);
     const behavior = this.getTableColumnModel().getBehavior();
@@ -32,6 +40,7 @@ class Table extends qx.ui.table.Table {
 
     this.getSelectionModel().addListener("changeSelection", () => this.#notice());
     model.addListener("dataChanged", () => this.#adapt());
+    this.addListener("cellContextmenu", event => this.#askForMenu(event));
     this.addListener("dragstart", event => this.#startDrag(event));
     this.addListener("droprequest", event => {
       const { ITEMS } = bibliograph.plugins.references.api;
@@ -90,6 +99,21 @@ class Table extends qx.ui.table.Table {
       this.#selected = keys;
       this.fireDataEvent("select", keys);
     }
+  }
+
+  /**
+   * The menu is for the selection. An item outside of it becomes the selection
+   *
+   * @param {qx.ui.table.pane.CellEvent} event
+   */
+  #askForMenu(event) {
+    const row = event.getRow();
+    const model = this.getSelectionModel();
+    // qooxdoo does the same, but not while a key such as Ctrl is pressed, which is a right click on a Mac
+    if (row !== null && !model.isSelectedIndex(row)) {
+      model.setSelectionInterval(row, row);
+    }
+    this.fireDataEvent("menu", { left: event.getDocumentLeft(), top: event.getDocumentTop() });
   }
 
   /**

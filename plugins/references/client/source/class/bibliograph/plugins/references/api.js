@@ -46,8 +46,9 @@ class api {
   });
 
   /**
-   * - `itemMenu`, `importMenu`: entries of the menu below the table and of the menu "Import" in the toolbar. Contributions
-   *   have the entries `id`, `widget` and `order`, as those to the parts of the window
+   * - `itemMenu`, `importMenu`: entries of the menu below the table, which is also the context menu of the items, and of the
+   *   menu "Import" in the toolbar. Contributions have the entries `id`, `widget` and `order`, as those to the parts of the
+   *   window. Entries of `itemMenu` concern the state `selection`: a right click on another item selects it first
    * - `location`: the same with labels that tell what the table shows, after the name of the library, for example "› Folder"
    * - `status`: the same with labels beside the number of items, for example for progress
    * - `names`: contributions have the entries `id`, `edit` and `files`. Only the first contribution is used.

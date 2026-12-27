@@ -37,7 +37,9 @@ class api {
   });
 
   /**
-   * - `menu`: entries of the menu below the tree, with `id`, `widget` and `order`, as those to the parts of the window
+   * - `menu`: entries of the menu below the tree, which is also the context menu of the folders and entries in the tree, with
+   *   `id`, `widget` and `order`, as those to the parts of the window. They concern the open folder, see the state `query` of
+   *   `references`: a right click opens the folder first
    * - `entries`: entries of the tree after the folders of the open library, for example its trash. A contribution has `order` and `entries`, a
    *   `qx.data.Array` of `Entry`. The tree follows its changes
    * - `copying`: what happens to items that are dropped on a library that is not open, or on a folder in it. Only the first
