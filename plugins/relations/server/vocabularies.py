@@ -150,18 +150,21 @@ VOCABULARIES = (
         prefix="dc",
         namespace=DC,
         label="Dublin Core",
+        acronym="DC",
         terms=_terms(DC, {"relation": ("is related to", "ist verwandt mit", "is related to", "ist verwandt mit")}),
     ),
     Vocabulary(
         prefix="dcterms",
         namespace=DCTERMS,
         label="Dublin Core Terms",
+        acronym="DCTERMS",
         terms=[*_terms(DCTERMS, _DCTERMS), *_terms(DCTERMS, _DCTERMS_ABOUT, ObjectKind.IRI)],
     ),
     Vocabulary(
         prefix="schema",
         namespace=SCHEMA,
         label="Schema.org",
+        acronym="Schema.org",
         terms=[
             *_terms(SCHEMA, _SCHEMA),
             *_qualifiers(SCHEMA, {"startDate": ("from", "von"), "endDate": ("until", "bis")}, is_date=True),
@@ -171,6 +174,7 @@ VOCABULARIES = (
         prefix="owl",
         namespace=OWL,
         label="OWL",
+        acronym="OWL",
         # Zotero writes it when somebody copies an item into another library
         terms=_terms(
             OWL,
@@ -178,12 +182,13 @@ VOCABULARIES = (
             ObjectKind.IRI,
         ),
     ),
-    Vocabulary(prefix="cito", namespace=CITO, label="CiTO", terms=_terms(CITO, _CITO)),
+    Vocabulary(prefix="cito", namespace=CITO, label="CiTO", acronym="CiTO", terms=_terms(CITO, _CITO)),
     # Places in the object of the relation, as in the citations of citation styles
     Vocabulary(
         prefix="bibo",
         namespace=BIBO,
         label="Bibliographic Ontology",
+        acronym="BIBO",
         terms=_qualifiers(
             BIBO,
             {
@@ -200,12 +205,14 @@ VOCABULARIES = (
         prefix="dc",
         namespace=DC,
         label="Dublin Core",
+        acronym="DC",
         terms=_qualifiers(DC, {"source": ("source", "Quelle")}),
     ),
     Vocabulary(
         prefix="rdfs",
         namespace=RDFS,
         label="RDF Schema",
+        acronym="RDFS",
         terms=_qualifiers(RDFS, {"comment": ("note", "Anmerkung")}),
     ),
 )

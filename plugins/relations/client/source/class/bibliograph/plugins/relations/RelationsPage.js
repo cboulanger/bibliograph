@@ -88,7 +88,10 @@ class RelationsPage extends qx.ui.container.Scroll {
     predicates.forEach((predicate, index) => {
       const heading = RelationsPage.#heading(vocabulary.label(predicate));
       heading.setToolTipText(predicate);
-      this.#show(this.#own, heading, `heading-${index}`);
+      const line = new qx.ui.container.Composite(new qx.ui.layout.HBox(6)).set({ paddingRight: 8 });
+      line.add(heading.set({ allowGrowX: true }), { flex: 1 });
+      line.add(new bibliograph.plugins.relations.Badge(vocabulary.acronym(predicate)).set({ marginTop: 6 }));
+      this.#show(this.#own, line, `heading-${index}`, heading);
       for (const statement of statements.filter(each => each.predicate === predicate)) {
         this.#show(this.#own, this.#row(statement, links, vocabulary), `relation-${number++}`);
       }
@@ -187,10 +190,11 @@ class RelationsPage extends qx.ui.container.Scroll {
    * @param {qx.ui.container.Composite} part
    * @param {qx.ui.core.Widget} widget
    * @param {string} id
+   * @param {qx.ui.core.Widget} [named] the part of the widget that has the ID
    */
-  #show(part, widget, id) {
-    this.addOwnedQxObject(widget, id);
-    this.#shown.push(widget);
+  #show(part, widget, id, named = widget) {
+    this.addOwnedQxObject(named, id);
+    this.#shown.push(named);
     part.add(widget);
   }
 

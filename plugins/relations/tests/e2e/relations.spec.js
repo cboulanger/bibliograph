@@ -44,6 +44,20 @@ async function addForNow(page, library, items) {
 test.afterEach(() => cleanUp());
 
 /**
+ * Types into a field for a predicate, and chooses the first one that was found
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} id
+ * @param {string} text
+ * @returns {Promise<void>}
+ */
+async function find(page, id, text) {
+  const input = widget(page, `${WINDOW}/${id}`).locator("input");
+  await input.fill(text);
+  await input.press("Enter");
+}
+
+/**
  * Chooses an entry of a select box in the window
  *
  * @param {import("@playwright/test").Page} page
@@ -71,7 +85,7 @@ for (const library of ["books", "remote"]) {
     await expect(widget(page, `${PAGE}/empty`)).toBeVisible();
 
     await widget(page, `${PAGE}/add`).click();
-    await select(page, "predicate", "http://purl.org/spar/cito/citesAsEvidence");
+    await find(page, "predicate", "evidence");
     await widget(page, `${WINDOW}/save`).click();
     await expect(widget(page, `${WINDOW}/message`)).toContainText("Please choose");
     await widget(page, `${WINDOW}/search`).fill(second);
@@ -80,10 +94,10 @@ for (const library of ["books", "remote"]) {
     await widget(page, `${WINDOW}/qualifiers/add`).click();
     await widget(page, `${WINDOW}/qualifiers/row-0-value`).fill("4");
     await widget(page, `${WINDOW}/qualifiers/add`).click();
-    await select(page, "qualifiers/row-1-predicate", "http://schema.org/startDate");
+    await find(page, "qualifiers/row-1-predicate", "from");
     await widget(page, `${WINDOW}/qualifiers/row-1-value`).fill("1990");
     await widget(page, `${WINDOW}/qualifiers/add`).click();
-    await select(page, "qualifiers/row-2-predicate", "http://schema.org/endDate");
+    await find(page, "qualifiers/row-2-predicate", "until");
     await widget(page, `${WINDOW}/qualifiers/row-2-value`).fill("some day");
     await widget(page, `${WINDOW}/save`).click();
     await expect(widget(page, `${WINDOW}/message`)).toContainText("Please enter dates");
@@ -102,11 +116,10 @@ for (const library of ["books", "remote"]) {
     await widget(page, `${PAGE}/relation-0/edit`).click();
     await expect(widget(page, `${WINDOW}/found`)).toContainText(second);
     await expect(widget(page, `${WINDOW}/qualifiers/row-2-value`)).toHaveValue("1995?");
-    await select(page, "predicate", "http://purl.org/spar/cito/refutes");
+    await find(page, "predicate", "cito refutes");
     await widget(page, `${WINDOW}/qualifiers/row-2-remove`).click();
     await widget(page, `${WINDOW}/qualifiers/row-1-value`).fill("");
-    await select(page, "qualifiers/row-1-predicate", "");
-    await widget(page, `${WINDOW}/qualifiers/row-1-address`).fill("dcterms:creator");
+    await widget(page, `${WINDOW}/qualifiers/row-1-predicate`).locator("input").fill("dcterms:creator");
     await widget(page, `${WINDOW}/qualifiers/row-1-value`).fill("https://orcid.org/0000-0002-1825-0097");
     await widget(page, `${WINDOW}/save`).click();
     await expect(widget(page, `${PAGE}/heading-0`)).toHaveText("refutes");
@@ -123,9 +136,8 @@ test("relate an item to addresses, texts and entries of authority files", async 
   await openRelations(page, "With addresses");
 
   await widget(page, `${PAGE}/add`).click();
-  await select(page, "predicate", "");
   await select(page, "kind", "iri");
-  await widget(page, `${WINDOW}/address`).fill("cito:likes");
+  await widget(page, `${WINDOW}/predicate`).locator("input").fill("cito:likes");
   await widget(page, `${WINDOW}/iri`).fill("no address");
   await widget(page, `${WINDOW}/save`).click();
   await expect(widget(page, `${WINDOW}/message`)).toContainText("Please enter a full address");
@@ -136,7 +148,7 @@ test("relate an item to addresses, texts and entries of authority files", async 
 
   // The answers of the authority files are in `web.json` of the plugin `authorities`
   await widget(page, `${PAGE}/add`).click();
-  await select(page, "predicate", "http://purl.org/dc/terms/subject");
+  await find(page, "predicate", "dcterms:subject");
   await widget(page, `${WINDOW}/entries`).click();
   const links = "application/workspace/references/authorities";
   await widget(page, `${links}/text`).fill("Carberry");
@@ -205,4 +217,41 @@ test("drag an item to the page, and look at it without the right to edit", async
   await expect(widget(viewer, `${PAGE}/add`)).toBeHidden();
   await expect(widget(viewer, `${PAGE}/relation-0/remove`)).toHaveCount(0);
   await context.close();
+});
+
+test("find a kind of relation", async ({ page }) => {
+  await login(page, "ann");
+  await openLibrary(page, "books");
+  await addForNow(page, "books", [{ key: "RELFIND", type: "book", fields: { title: "Finds a kind" } }]);
+  await openRelations(page, "Finds a kind");
+  await widget(page, `${PAGE}/add`).click();
+  const field = widget(page, `${WINDOW}/predicate`);
+  const input = field.locator("input");
+  const entry = text => page.locator('[role="option"]:visible').filter({ hasText: text });
+  await expect(input).toHaveValue("is related to");
+  await expect(field).toContainText("DC");
+
+  // The first text is selected, so typing replaces it
+  await page.keyboard.type("translat");
+  await expect(entry("Schema.org")).toHaveCount(2);
+  await expect(entry("cites")).toHaveCount(0);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(input).toHaveValue("is translated as");
+  await expect(field).toContainText("Schema.org");
+
+  await input.fill("refut");
+  await page.keyboard.press("Escape");
+  await expect(input).toHaveValue("is translated as");
+  await expect(field).toBeVisible();
+
+  await input.fill("cito");
+  await entry("cites as evidence").click();
+  await expect(input).toHaveValue("cites as evidence");
+  await expect(field).toContainText("CiTO");
+
+  await input.fill("something else");
+  await expect(page.locator('[role="option"]:visible')).toHaveCount(0);
+  await widget(page, `${WINDOW}/save`).click();
+  await expect(widget(page, `${WINDOW}/message`)).toContainText("Please choose a kind of relation");
 });
