@@ -90,21 +90,30 @@ class PluginSettings:
         """All values."""
         return {field.id: self._value(field.id) for field in self.fields}
 
+    def stored(self) -> list[str]:
+        """The IDs of the settings that an administrator has changed. The others have their default."""
+        return [field.id for field in self.fields if self._store.get(field.id) is not None]
+
     def change(self, values: Mapping[str, JsonValue]) -> None:
-        """Store new values. Settings that are missing keep theirs.
+        """Store new values. Settings that are missing keep theirs, and None returns to the default.
 
         Raises:
             InvalidRequest: If a value is wrong. Then nothing is stored
         """
+        effective: dict[str, JsonValue] = {}
         for field_id, value in values.items():
             field = field_of(self.fields, field_id)
-            if not fits(field, value):
+            if value is not None and not fits(field, value):
                 label = field.labels["en"]
                 raise InvalidRequest(f"This is not a valid value for '{label}'")
+            effective[field_id] = field.default if value is None else value
         if self._validate:
-            self._validate({**self.values(), **values})
+            self._validate({**self.values(), **effective})
         for field_id, value in values.items():
-            self._store.set(field_id, value)
+            if value is None:
+                self._store.delete(field_id)
+            else:
+                self._store.set(field_id, value)
         if self._changed:
             self._changed()
 

@@ -31,5 +31,10 @@ class SettingsStore:
                 (self._key(key), json.dumps(value)),
             )
 
+    def delete(self, key: str) -> None:
+        """Remove a setting, so that the default applies again."""
+        with self._database.write() as connection:
+            connection.execute("DELETE FROM settings WHERE key = ?", (self._key(key),))
+
     def _key(self, key: str) -> str:
         return f"{self._owner}.{key}"

@@ -23,14 +23,13 @@ class Plugin extends bibliograph.Plugin {
   /**
    * Until the settings are loaded, what the browser remembers stays as it is. Otherwise the colors would change twice
    *
-   * @param {{values: Record<string, unknown>}} state
+   * @param {{values: Record<string, unknown>, loaded: boolean}} state
    * @returns {Promise<void>}
    */
-  @bibliograph.annotation.observe(bibliograph.plugins.preferences.api.state.values)
-  async apply({ values }) {
-    const choice = values[Plugin.SETTING];
-    if (choice) {
-      await this.context.call(bibliograph.api.actions.setColorScheme, choice);
+  @bibliograph.annotation.observe(bibliograph.plugins.preferences.api.state.values, bibliograph.plugins.preferences.api.state.loaded)
+  async apply({ values, loaded }) {
+    if (loaded) {
+      await this.context.call(bibliograph.api.actions.setColorScheme, values[Plugin.SETTING] ?? "system");
     }
   }
 }

@@ -5,6 +5,7 @@ The windows "Settings" and "API keys", in the menu with the name of the user. Th
 ## Settings
 
 - **General:** choose the language of the interface. Other plugins add their settings here, for example [Light and dark](../color_scheme/README.md).
+- To return to the default of a setting, press "Reset" beside it. The button appears once you have chosen something.
 - **Password:** change your password for Bibliograph.
 
 Bibliograph also remembers how you have arranged the window, without a setting: the width of the sidebar, the heights of table and editor, and the order, widths and visibility of the columns in tables. To return to the original widths, choose "Reset column widths" in the menu at the right end of the table's header.

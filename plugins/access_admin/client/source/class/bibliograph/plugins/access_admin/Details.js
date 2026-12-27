@@ -79,13 +79,13 @@ class Details extends qx.ui.container.Composite {
   /**
    * Adds widgets side by side.
    *
-   * @param {Array<{id?: string, widget: qx.ui.core.Widget}>} widgets those with an ID get it as object ID
+   * @param {Array<{id?: string, widget: qx.ui.core.Widget, flex?: number}>} widgets those with an ID get it as object ID
    * @param {string} [label]
    */
   addRow(widgets, label) {
     const row = new qx.ui.container.Composite(new qx.ui.layout.HBox(6));
-    widgets.forEach(({ id, widget }) => {
-      row.add(widget.set({ alignY: "middle" }));
+    widgets.forEach(({ id, widget, flex = 0 }) => {
+      row.add(widget.set({ alignY: "middle" }), { flex });
       if (id) {
         this.#name(id, widget);
       }
