@@ -1,5 +1,6 @@
 """Libraries in Zotero. The other side is a server in memory that follows the rules of the real one."""
 
+import re
 import sys
 import time
 from collections.abc import Callable, Iterator
@@ -658,6 +659,39 @@ def test_changes_in_zotero(setup: Setup) -> None:
     setup.library.delete("items", note["key"])
     setup.sync()
     assert stated(setup, one) == []
+
+
+def edited(note: str, phrase: str) -> str:
+    """A note after somebody has added a phrase below the list in the Zotero app, which was seen on 2026-12-27."""
+    note = note.replace("<ul><li>", "<ul>\n<li>\n").replace("</li><li>", "\n</li>\n<li>\n")
+    note = note.replace("</li></ul>", f"\n</li>\n</ul>\n<p>{phrase}</p>").replace("  ", " &nbsp;")
+    note = re.sub(r'(<a href="[^"]*")', r'\1 rel="noopener noreferrer nofollow"', note)
+    return f'<div data-schema-version="9">{note}\n</div>'
+
+
+def test_the_note_editor_of_zotero(setup: Setup) -> None:
+    one, two_ = two(setup)
+    text = "two  spaces,   three, one\u00a0that does not break, \\u0020 \\\\"
+    subject = {"predicate": "http://purl.org/dc/terms/subject", "kind": "text", "object": text}
+    before = state(setup, one, to_item(two_, qualifiers=[{**PAGE, "object": "4  f."}]), subject)["statements"]
+    [note] = notes(setup, one)
+    lines = note["note"].partition("<pre>")[2]
+    assert "  " not in lines and "\u00a0" not in lines
+    setup.library.change(note["key"], {"note": edited(note["note"], "A phrase")})
+    setup.sync()
+    assert setup.item(one)["statements"] == before
+    assert setup.item(one)["statements"][1]["object"] == text
+
+    state(setup, one, *before, to_iri("urn:x:1"))
+    [note] = notes(setup, one)
+    assert note["note"].count("<ul>") == note["note"].count("<pre>") == note["note"].count("A phrase") == 1
+    assert "Two &amp; &lt;more&gt;</a> (pages: 4" in note["note"], "The title comes from the list"
+    # A list that somebody has added next to the lines is not ours
+    setup.library.change(note["key"], {"note": note["note"].replace("<pre>", "<ul><li>Mine</li></ul><pre>")})
+    setup.sync()
+    state(setup, one, to_iri("urn:x:1"))
+    [note] = notes(setup, one)
+    assert "<li>Mine</li>" in note["note"] and note["note"].count("<ul>") == 2 and "pages" not in note["note"]
 
 
 def test_a_damaged_note(setup: Setup) -> None:
