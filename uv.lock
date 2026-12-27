@@ -238,13 +238,13 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.119.0" },
     { name = "fastapi-jobqueue", git = "https://github.com/cboulanger/fastapi-jobqueue?rev=v0.4.1" },
     { name = "httpx2", specifier = ">=2.18.1" },
-    { name = "inference-kit", git = "https://github.com/mpilhlt/pte-plugins?subdirectory=packages%2Finference-kit&rev=c36154f0189ef2706c578e24bb8e6d69a2be2bae" },
+    { name = "inference-kit", git = "https://github.com/mpilhlt/pte-plugins?subdirectory=packages%2Finference-kit&rev=506667d94669e463b75befbb8bd233d0f739b243" },
     { name = "ldap3", specifier = ">=2.9.1" },
     { name = "markdown-it-py", specifier = ">=4.0.0" },
-    { name = "pte-plugin-anthropic-llm", git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Fanthropic-llm&rev=c36154f0189ef2706c578e24bb8e6d69a2be2bae" },
-    { name = "pte-plugin-google-llm", git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Fgoogle-llm&rev=c36154f0189ef2706c578e24bb8e6d69a2be2bae" },
-    { name = "pte-plugin-inference-endpoints", git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Finference-endpoints&rev=c36154f0189ef2706c578e24bb8e6d69a2be2bae" },
-    { name = "pte-plugin-kisski", git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Fkisski&rev=c36154f0189ef2706c578e24bb8e6d69a2be2bae" },
+    { name = "pte-plugin-anthropic-llm", git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Fanthropic-llm&rev=506667d94669e463b75befbb8bd233d0f739b243" },
+    { name = "pte-plugin-google-llm", git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Fgoogle-llm&rev=506667d94669e463b75befbb8bd233d0f739b243" },
+    { name = "pte-plugin-inference-endpoints", git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Finference-endpoints&rev=506667d94669e463b75befbb8bd233d0f739b243" },
+    { name = "pte-plugin-kisski", git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Fkisski&rev=506667d94669e463b75befbb8bd233d0f739b243" },
     { name = "pyoxigraph", specifier = ">=0.5.14" },
     { name = "pypdf", specifier = ">=6.0.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.36.0" },
@@ -819,7 +819,7 @@ wheels = [
 [[package]]
 name = "inference-kit"
 version = "0.1.0"
-source = { git = "https://github.com/mpilhlt/pte-plugins?subdirectory=packages%2Finference-kit&rev=c36154f0189ef2706c578e24bb8e6d69a2be2bae#c36154f0189ef2706c578e24bb8e6d69a2be2bae" }
+source = { git = "https://github.com/mpilhlt/pte-plugins?subdirectory=packages%2Finference-kit&rev=506667d94669e463b75befbb8bd233d0f739b243#506667d94669e463b75befbb8bd233d0f739b243" }
 dependencies = [
     { name = "requests" },
 ]
@@ -1371,7 +1371,7 @@ wheels = [
 [[package]]
 name = "pte-plugin-anthropic-llm"
 version = "1.4.0"
-source = { git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Fanthropic-llm&rev=c36154f0189ef2706c578e24bb8e6d69a2be2bae#c36154f0189ef2706c578e24bb8e6d69a2be2bae" }
+source = { git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Fanthropic-llm&rev=506667d94669e463b75befbb8bd233d0f739b243#506667d94669e463b75befbb8bd233d0f739b243" }
 dependencies = [
     { name = "inference-kit" },
 ]
@@ -1379,7 +1379,7 @@ dependencies = [
 [[package]]
 name = "pte-plugin-google-llm"
 version = "1.6.0"
-source = { git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Fgoogle-llm&rev=c36154f0189ef2706c578e24bb8e6d69a2be2bae#c36154f0189ef2706c578e24bb8e6d69a2be2bae" }
+source = { git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Fgoogle-llm&rev=506667d94669e463b75befbb8bd233d0f739b243#506667d94669e463b75befbb8bd233d0f739b243" }
 dependencies = [
     { name = "google-genai" },
     { name = "httpx" },
@@ -1389,7 +1389,7 @@ dependencies = [
 [[package]]
 name = "pte-plugin-inference-endpoints"
 version = "1.5.0"
-source = { git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Finference-endpoints&rev=c36154f0189ef2706c578e24bb8e6d69a2be2bae#c36154f0189ef2706c578e24bb8e6d69a2be2bae" }
+source = { git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Finference-endpoints&rev=506667d94669e463b75befbb8bd233d0f739b243#506667d94669e463b75befbb8bd233d0f739b243" }
 dependencies = [
     { name = "inference-kit" },
 ]
@@ -1397,7 +1397,7 @@ dependencies = [
 [[package]]
 name = "pte-plugin-kisski"
 version = "2.4.0"
-source = { git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Fkisski&rev=c36154f0189ef2706c578e24bb8e6d69a2be2bae#c36154f0189ef2706c578e24bb8e6d69a2be2bae" }
+source = { git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Fkisski&rev=506667d94669e463b75befbb8bd233d0f739b243#506667d94669e463b75befbb8bd233d0f739b243" }
 dependencies = [
     { name = "inference-kit" },
     { name = "jsonschema" },

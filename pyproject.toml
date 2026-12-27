@@ -42,11 +42,11 @@ package = false
 [tool.uv.sources]
 fastapi-jobqueue = { git = "https://github.com/cboulanger/fastapi-jobqueue", rev = "v0.4.1" }
 # The library and the connectors for language models are shared with PDF-TEI-Editor. All have the same commit
-inference-kit = { git = "https://github.com/mpilhlt/pte-plugins", rev = "c36154f0189ef2706c578e24bb8e6d69a2be2bae", subdirectory = "packages/inference-kit" }
-pte-plugin-anthropic-llm = { git = "https://github.com/mpilhlt/pte-plugins", rev = "c36154f0189ef2706c578e24bb8e6d69a2be2bae", subdirectory = "plugins/anthropic-llm" }
-pte-plugin-google-llm = { git = "https://github.com/mpilhlt/pte-plugins", rev = "c36154f0189ef2706c578e24bb8e6d69a2be2bae", subdirectory = "plugins/google-llm" }
-pte-plugin-inference-endpoints = { git = "https://github.com/mpilhlt/pte-plugins", rev = "c36154f0189ef2706c578e24bb8e6d69a2be2bae", subdirectory = "plugins/inference-endpoints" }
-pte-plugin-kisski = { git = "https://github.com/mpilhlt/pte-plugins", rev = "c36154f0189ef2706c578e24bb8e6d69a2be2bae", subdirectory = "plugins/kisski" }
+inference-kit = { git = "https://github.com/mpilhlt/pte-plugins", rev = "506667d94669e463b75befbb8bd233d0f739b243", subdirectory = "packages/inference-kit" }
+pte-plugin-anthropic-llm = { git = "https://github.com/mpilhlt/pte-plugins", rev = "506667d94669e463b75befbb8bd233d0f739b243", subdirectory = "plugins/anthropic-llm" }
+pte-plugin-google-llm = { git = "https://github.com/mpilhlt/pte-plugins", rev = "506667d94669e463b75befbb8bd233d0f739b243", subdirectory = "plugins/google-llm" }
+pte-plugin-inference-endpoints = { git = "https://github.com/mpilhlt/pte-plugins", rev = "506667d94669e463b75befbb8bd233d0f739b243", subdirectory = "plugins/inference-endpoints" }
+pte-plugin-kisski = { git = "https://github.com/mpilhlt/pte-plugins", rev = "506667d94669e463b75befbb8bd233d0f739b243", subdirectory = "plugins/kisski" }
 zotero-replica = { path = "libraries/zotero-replica", editable = true }
 
 [tool.pytest.ini_options]
