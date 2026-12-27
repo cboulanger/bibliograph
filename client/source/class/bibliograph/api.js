@@ -26,6 +26,7 @@ class api {
    * - `libraries`: the libraries the user can reach, as `{id, name, right}`
    * - `projects`: the projects of the user, as `{id, name, libraries}` with the IDs of the libraries. A library can be in
    *   several projects, and a project can have none
+   * - `loginMessage`: what administrators want to tell everybody on the login page, as plain text
    * - `library`: ID of the open library, or null
    * - `right`: what the user may do with the open library: "view", "edit", "manage" or null
    */
@@ -33,6 +34,7 @@ class api {
     user: { check: "Object", nullable: true },
     libraries: { check: "Array", init: [] },
     projects: { check: "Array", init: [] },
+    loginMessage: { check: "String", init: "" },
     library: { check: "String", nullable: true },
     right: { check: ["view", "edit", "manage"], nullable: true }
   });
@@ -105,5 +107,26 @@ class api {
    */
   static localize(texts) {
     return texts[qx.locale.Manager.getInstance().getLanguage()] ?? texts.en ?? "";
+  }
+
+  /**
+   * HTML for plain text from the server, for labels with `rich`. Addresses that start with `https://` become links, which
+   * open in a new tab.
+   *
+   * @param {string} text
+   * @returns {string}
+   */
+  static toHtml(text) {
+    const { escape } = qx.bom.String;
+    const convert = word => {
+      if (!word.startsWith("https://") || word === "https://") {
+        return escape(word);
+      }
+      // The end of a sentence does not belong to the address
+      const end = [...word].findLastIndex(letter => !".,;:!?)".includes(letter)) + 1;
+      const address = escape(word.slice(0, end));
+      return `<a href="${address}" target="_blank" rel="noopener noreferrer" style="color: inherit">${address}</a>${escape(word.slice(end))}`;
+    };
+    return text.split("\n").map(line => line.split(" ").map(convert).join(" ")).join("<br>");
   }
 }

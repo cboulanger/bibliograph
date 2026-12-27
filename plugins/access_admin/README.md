@@ -6,6 +6,7 @@ The windows in which administrators manage Bibliograph. The plugin is always swi
 
 All entries are in the menu "Admin" of the toolbar, which only administrators see:
 
+- **General:** write a message for the login page, and set when an unused session ends and how many failed logins are allowed. Changes apply at once.
 - **Users and projects:** create users, lock them out and set new passwords; put users into groups; create projects and add members and libraries to them.
 - **Libraries:** create, rename and delete libraries, and change the settings that other plugins have for a library, for example the connection with [Zotero](../zotero/README.md).
 - **Plugins:** switch plugins on and off, change their settings, and enter keys for the whole installation.

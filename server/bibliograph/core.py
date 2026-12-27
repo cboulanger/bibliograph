@@ -4,16 +4,18 @@ import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 from fastapi_jobqueue import Principal
 
 from bibliograph.access import Access, LoginProvider, User
 from bibliograph.config import Settings
+from bibliograph.core_settings import CoreSettings
 from bibliograph.database import Database
 from bibliograph.errors import Forbidden, NotLoggedIn
 from bibliograph.events import Events
 from bibliograph.jobs import Jobs
 from bibliograph.libraries import Libraries, LibraryDeleted
+from bibliograph.plugin_settings import PluginSettings
 from bibliograph.runtime.annotations import File, Permission
 from bibliograph.runtime.manager import PluginManager
 from bibliograph.runtime.services import Services
@@ -40,8 +42,11 @@ class Core:
         self.database = Database(
             settings.data_dir / "app.db", lambda: [*APP_MIGRATIONS, *self.plugins.migrations(File.APP)]
         )
-        self.services = Services(SettingsStore(self.database, CORE))
-        self.access = Access(self.database, lambda: self.services.all(LoginProvider))
+        store = SettingsStore(self.database, CORE)
+        self.services = Services(store)
+        self.own_settings = CoreSettings(store)
+        self.services.add(PluginSettings, CORE, self.own_settings)
+        self.access = Access(self.database, lambda: self.services.all(LoginProvider), self.own_settings.login_rules)
         self.libraries = Libraries(
             self.database,
             settings.data_dir / "libraries",
@@ -74,9 +79,31 @@ class Core:
     # Dependencies of routes
 
     def session_user(self, request: Request) -> User | None:
-        """The user of the session in the cookie, or None."""
+        """The user of the session in the cookie, or None. If this extends the session, the answer renews the cookie."""
+        token = request.cookies.get(SESSION_COOKIE)
+        if not token:
+            return None
+
+        def extended() -> None:
+            request.state.extended_session = token
+
+        return self.access.session_user(token, extended=extended)
+
+    def still_logged_in(self, request: Request) -> User | None:
+        """Like `session_user`, for answers that have begun already. It does not extend the session."""
         token = request.cookies.get(SESSION_COOKIE)
         return self.access.session_user(token) if token else None
+
+    def set_session_cookie(self, response: Response, token: str) -> None:
+        """Let the browser keep the session as long as the server does."""
+        response.set_cookie(
+            SESSION_COOKIE,
+            token,
+            max_age=int(self.own_settings.login_rules().session_lifetime),
+            httponly=True,
+            samesite="strict",
+            secure=self.settings.secure_cookies,
+        )
 
     def permission(self, permission: Permission) -> Callable[[Request], None]:
         """A dependency that lets only those requests pass that have the permission."""

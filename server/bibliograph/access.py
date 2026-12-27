@@ -17,12 +17,6 @@ from enum import IntEnum
 from bibliograph.database import Database
 from bibliograph.errors import Conflict, Forbidden, InvalidRequest, LoginFailed, NotFound, TooManyAttempts
 
-SESSION_LIFETIME = 14 * 24 * 3600.0
-"""Seconds after which an unused session ends"""
-
-LOGIN_ATTEMPTS = 10
-LOGIN_WINDOW = 300.0
-
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**15, 8, 1
 
 
@@ -154,26 +148,38 @@ def _token_hash(token: str) -> str:
 _UNKNOWN_USER_HASH = hash_password("")
 
 
+@dataclass(frozen=True)
+class LoginRules:
+    """What administrators can set for logins and sessions."""
+
+    session_lifetime: float
+    """Seconds after which an unused session ends"""
+    attempts: int
+    """Failed logins with the same name and address until further ones are refused"""
+    window: float
+    """Seconds after which a failed login no longer counts"""
+
+
 class LoginLimit:
     """Refuses further logins after too many failures with the same key. Counts in memory only."""
 
-    def __init__(self, attempts: int = LOGIN_ATTEMPTS, window: float = LOGIN_WINDOW):
-        self._attempts = attempts
-        self._window = window
+    def __init__(self, rules: Callable[[], LoginRules]):
+        self._rules = rules
         self._failures: dict[str, deque[float]] = {}
         self._lock = threading.Lock()
 
     def check(self, key: str) -> None:
         """Raise `TooManyAttempts` if the key is blocked at the moment."""
+        rules = self._rules()
         now = time.monotonic()
         with self._lock:
             for other in list(self._failures):
                 failures = self._failures[other]
-                while failures and failures[0] <= now - self._window:
+                while failures and failures[0] <= now - rules.window:
                     failures.popleft()
                 if not failures:
                     del self._failures[other]
-            if len(self._failures.get(key, ())) >= self._attempts:
+            if len(self._failures.get(key, ())) >= rules.attempts:
                 raise TooManyAttempts("Too many failed logins, please try again later")
 
     def failed(self, key: str) -> None:
@@ -190,15 +196,22 @@ class LoginLimit:
 class Access:
     """Users, sessions, groups and projects in `app.db`."""
 
-    def __init__(self, database: Database, login_providers: Callable[[], Sequence[tuple[str, LoginProvider]]]):
+    def __init__(
+        self,
+        database: Database,
+        login_providers: Callable[[], Sequence[tuple[str, LoginProvider]]],
+        rules: Callable[[], LoginRules],
+    ):
         """
         Args:
             database: `app.db`
             login_providers: Returns the login providers of all active plugins, with the ID of the plugin
+            rules: Returns the present rules for logins and sessions
         """
         self._database = database
         self._login_providers = login_providers
-        self._limit = LoginLimit()
+        self._rules = rules
+        self._limit = LoginLimit(rules)
 
     # Rights
 
@@ -283,7 +296,7 @@ class Access:
         token = secrets.token_urlsafe(32)
         now = time.time()
         with self._database.write() as connection:
-            connection.execute("DELETE FROM sessions WHERE last_used < ?", (now - SESSION_LIFETIME,))
+            connection.execute("DELETE FROM sessions WHERE last_used < ?", (now - self._rules().session_lifetime,))
             connection.execute("INSERT INTO sessions VALUES (?, ?, ?)", (_token_hash(token), user.id, now))
         return user, token
 
@@ -292,20 +305,27 @@ class Access:
         with self._database.write() as connection:
             connection.execute("DELETE FROM sessions WHERE token_hash = ?", (_token_hash(token),))
 
-    def session_user(self, token: str) -> User | None:
-        """The user of a session, or None if it has ended."""
+    def session_user(self, token: str, *, extended: Callable[[], None] | None = None) -> User | None:
+        """The user of a session, or None if it has ended.
+
+        Args:
+            token: The token of the session
+            extended: Use of the session extends it, at most once per hour. This is called then, to extend the cookie too.
+                Without it, the session is only looked up
+        """
         now = time.time()
         with self._database.read() as connection:
             row = connection.execute(
                 "SELECT users.*, last_used FROM sessions JOIN users ON users.id = user_id "
                 "WHERE token_hash = ? AND last_used >= ? AND is_active",
-                (_token_hash(token), now - SESSION_LIFETIME),
+                (_token_hash(token), now - self._rules().session_lifetime),
             ).fetchone()
         if row is None:
             return None
-        if row["last_used"] < now - 3600:
+        if extended and row["last_used"] < now - 3600:
             with self._database.write() as connection:
                 connection.execute("UPDATE sessions SET last_used = ? WHERE token_hash = ?", (now, _token_hash(token)))
+            extended()
         return _user(row)
 
     def _check_password(self, username: str, password: str) -> User | None:

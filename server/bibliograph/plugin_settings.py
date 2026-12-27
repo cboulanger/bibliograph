@@ -30,6 +30,8 @@ class SettingField(BaseModel):
     """What users should know to fill in the field"""
     minimum: int = 0
     """For numbers"""
+    maximum: int | None = None
+    """For numbers"""
     options: list[SettingOption] = []
     """For choices. `default` is the value of one of them"""
     only_if: dict[str, list[str]] = {}
@@ -105,7 +107,7 @@ class PluginSettings:
             field = field_of(self.fields, field_id)
             if value is not None and not fits(field, value):
                 label = field.labels["en"]
-                raise InvalidRequest(f"This is not a valid value for '{label}'")
+                raise InvalidRequest(f"This is not a valid value for '{label}'{_range(field)}")
             effective[field_id] = field.default if value is None else value
         if self._validate:
             self._validate({**self.values(), **effective})
@@ -132,6 +134,15 @@ def field_of(fields: Sequence[SettingField], field_id: str) -> SettingField:
     raise NotFound(f"There is no setting '{field_id}'")
 
 
+def _range(field: SettingField) -> str:
+    """The end of a message about a wrong number."""
+    if field.kind != "number":
+        return ""
+    if field.maximum is None:
+        return f", which must be at least {field.minimum}"
+    return f", which must be from {field.minimum} to {field.maximum}"
+
+
 def fits(field: SettingField, value: JsonValue) -> bool:
     """Whether a value is possible for a field."""
     if field.kind == "choice":
@@ -139,5 +150,7 @@ def fits(field: SettingField, value: JsonValue) -> bool:
     if field.kind == "boolean":
         return isinstance(value, bool)
     if field.kind == "number":
-        return isinstance(value, int) and not isinstance(value, bool) and value >= field.minimum
+        if not isinstance(value, int) or isinstance(value, bool):
+            return False
+        return value >= field.minimum and (field.maximum is None or value <= field.maximum)
     return isinstance(value, str) and len(value) <= MAX_LENGTH

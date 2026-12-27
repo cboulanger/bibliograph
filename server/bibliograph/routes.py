@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from bibliograph.access import SESSION_LIFETIME, Access, User
+from bibliograph.access import Access, User
 from bibliograph.core import SESSION_COOKIE, Core, current_user
 from bibliograph.errors import NotFound
 from bibliograph.events import ClientEvent
@@ -60,6 +60,8 @@ class Session(BaseModel):
     """What the client needs to know after login."""
 
     user: UserInfo | None
+    login_message: str
+    """Plain text of the administrators for the login page. Everybody can read it"""
     libraries: list[LibraryInfo] = []
     projects: list[ProjectInfo] = []
 
@@ -135,8 +137,9 @@ def core_router(core: Core) -> APIRouter:
     admin = [Depends(core.permission(Permission.ADMIN))]
 
     def session_of(user: User | None) -> Session:
+        login_message = core.own_settings.login_message()
         if user is None:
-            return Session(user=None)
+            return Session(user=None, login_message=login_message)
         libraries = [
             LibraryInfo.model_validate(
                 {"id": library.id, "name": library.name, "right": Permission[library.right.name].value}
@@ -148,7 +151,7 @@ def core_router(core: Core) -> APIRouter:
             ProjectInfo(id=project.id, name=project.name, libraries=list(project.libraries))
             for project in core.access.projects_of(user)
         ]
-        return Session(user=info, libraries=libraries, projects=projects)
+        return Session(user=info, login_message=login_message, libraries=libraries, projects=projects)
 
     @router.get("/health")
     def health() -> Health:
@@ -166,14 +169,7 @@ def core_router(core: Core) -> APIRouter:
         """Check the password and set the session cookie."""
         client = request.client.host if request.client else ""
         user, token = core.access.login(credentials.username, credentials.password, client)
-        response.set_cookie(
-            SESSION_COOKIE,
-            token,
-            max_age=int(SESSION_LIFETIME),
-            httponly=True,
-            samesite="strict",
-            secure=core.settings.secure_cookies,
-        )
+        core.set_session_cookie(response, token)
         return session_of(user)
 
     @router.delete("/session", status_code=204)
@@ -188,7 +184,7 @@ def core_router(core: Core) -> APIRouter:
     async def events(user: SessionUser, request: Request) -> StreamingResponse:
         """Events for this browser tab, as server-sent events."""
         return StreamingResponse(
-            core.events.stream(user, lambda: core.session_user(request)),
+            core.events.stream(user, lambda: core.still_logged_in(request)),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
         )

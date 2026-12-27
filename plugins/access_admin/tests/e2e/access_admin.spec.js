@@ -242,3 +242,38 @@ test("the plugin manager groups plugins by category and links their README", asy
   const [readme] = await Promise.all([page.waitForEvent("popup"), link.click()]);
   await expect(readme.getByRole("heading", { level: 1 })).toHaveText("Administration");
 });
+
+test("write a message for the login page, and reset it", async ({ page }) => {
+  const form = `${ADMIN}/access_admin-general/window/details/settings`;
+  const message = widget(page, `${form}/setting-login_message`);
+  const notice = widget(page, "application/login/notice");
+  await login(page, "admin");
+  await choose(page, ADMIN, "access_admin-general");
+  await message.fill("Closed on <b>Monday</b>.\nSee https://example.org/news.");
+  await widget(page, `${form}/setting-session_days`).fill("0");
+  await widget(page, `${form}/save`).click();
+  await expect(widget(page, DIALOG)).toContainText("from 1 to 365");
+  await widget(page, `${DIALOG}/ok`).click();
+  await widget(page, `${form}/setting-session_days`).fill("14");
+  await widget(page, `${form}/save`).click();
+  await expect(widget(page, `${form}/reset-login_message`)).toBeVisible();
+  await expect(widget(page, `${form}/reset-session_days`)).toBeHidden();
+  if (process.env.SHOT) await page.screenshot({ path: "/tmp/t/general.png" });
+  await page.evaluate(id => window.qx.core.Id.getQxObject(id).close(), `${ADMIN}/access_admin-general/window`);
+
+  await logout(page);
+  await expect(notice).toContainText("Closed on <b>Monday</b>.");
+  await expect(notice.getByRole("link")).toHaveAttribute("href", "https://example.org/news");
+  if (process.env.SHOT) await page.screenshot({ path: "/tmp/t/login.png" });
+
+  await enterCredentials(page, "admin", PASSWORD);
+  await choose(page, ADMIN, "access_admin-general");
+  await widget(page, `${form}/reset-login_message`).click();
+  await expect(message).toHaveValue("");
+  await widget(page, `${form}/save`).click();
+  await expect(widget(page, `${form}/reset-login_message`)).toBeHidden();
+  await page.evaluate(id => window.qx.core.Id.getQxObject(id).close(), `${ADMIN}/access_admin-general/window`);
+  await logout(page);
+  await expect(widget(page, "application/login/username")).toBeVisible();
+  await expect(notice).toBeHidden();
+});
