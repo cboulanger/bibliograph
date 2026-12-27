@@ -4,6 +4,7 @@ version = "1.0.0"
 api = 1
 category = "exchange"
 description = "Finds references in bibliographies, footnotes and PDFs with a language model, and adds them to a library."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/text_import"
 
 [dependencies]
 required = ["references", "sources", "inference"]

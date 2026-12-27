@@ -8,7 +8,7 @@ The plugin manager showed 19 plugins in one alphabetical list, with one sentence
 - **A category is optional in the manifest.** Plugins of others work without one and are in the group "Other plugins". A test requires it for our own.
 - **All groups are open at first.** What is closed stays closed until the page is loaded again. The program does not remember it longer.
 - **The selected plugin stays selected when its group is closed,** with its details, so that nothing that somebody is entering gets lost. The arrow keys skip headers and closed groups. Headers are reached with the tab key.
-- **The server shows the README as a page,** instead of a link to GitHub. So it fits the installed version, works without the internet, and also exists for plugins from elsewhere. Only administrators can read it.
+- **The server shows the README as a page** (until 2026-12-27, see [Plugin manager with a switch and tabs](2026-12-27-plugin-manager-tabs.md)), instead of a link to GitHub. So it fits the installed version, works without the internet, and also exists for plugins from elsewhere. Only administrators can read it.
 - **The address ends with `README.md`,** so relative links between plugins work both there and on GitHub.
 - **HTML in a README is shown as text,** and the page may load nothing and run no scripts. `markdown-it-py` turns the file into HTML.
 - **The READMEs are in English only.** The names and descriptions of plugins are too.

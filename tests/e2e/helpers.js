@@ -112,6 +112,20 @@ export async function openPage(page, id) {
 }
 
 /**
+ * Brings a tab to the front.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} id object ID of the page of the tab view
+ * @returns {Promise<void>}
+ */
+export async function openTab(page, id) {
+  await page.evaluate(name => {
+    const tab = window.qx.core.Id.getQxObject(name);
+    tab.getLayoutParent().getLayoutParent().setSelection([tab]);
+  }, id);
+}
+
+/**
  * Opens a library, and waits until it can be used. The attributes in the page follow later than the widgets, so they cannot
  * tell whether a button is enabled.
  *

@@ -4,6 +4,7 @@ version = "1.0.0"
 api = 1
 category = "services"
 description = "Search in Crossref, which has the metadata of most publications with a DOI."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/crossref"
 
 [dependencies]
 required = ["sources"]

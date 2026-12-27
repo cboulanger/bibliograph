@@ -62,6 +62,8 @@ class Manifest(BaseModel):
     api: int
     """Version of the plugin API that the plugin was written for"""
     description: str = ""
+    repository: str = Field(default="", pattern=r"^(https://\S+)?$")
+    """Address of the source code. The plugin manager links it"""
     category: Category = Category.OTHER
     required: bool = False
     """Whether the application does not work without the plugin. It cannot be switched off"""

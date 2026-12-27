@@ -18,6 +18,7 @@ id = "sample"       # lower-case letters, digits and "_"; same as the directory
 name = "Sample"
 version = "1.0.0"
 api = 1             # version of the plugin API
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/sample"  # optional: address of the source code
 category = "development"  # optional: the group in the plugin manager
 enabled = false     # optional: off until an administrator switches it on
 # required = true   # optional: the application does not work without it
@@ -29,6 +30,8 @@ optional = []       # start earlier if they are switched on
 ```
 
 The ID is also the Python module `bibliograph_plugins.<id>` and the qooxdoo namespace `bibliograph.plugins.<id>`. If a plugin cannot start, it and those that need it are stopped, and the rest of the application continues.
+
+**Dependencies are enforced** by the server. When a plugin is switched off, those that need it (`required` and `late`) stop first, also through others. They remember that they are on, so they return with it. The plugin manager shows them as off, names them before it switches, and offers to switch on what a plugin needs. A plugin that a required plugin needs cannot be switched off either.
 
 The categories are listed in [manifest.py](../../server/bibliograph/runtime/manifest.py), and the plugin manager shows them in this order. Plugins without one are in the group "Other plugins", those with an unknown one do not start.
 
@@ -45,7 +48,7 @@ If you add a category, add its label in the plugin `access_admin` too.
 
 ### README
 
-Every plugin has a `README.md` in English, which the plugin manager links with "Read more". It is written for administrators and users, not for developers: what the plugin does, where to find it in the interface, its settings, and what may surprise. The heading is the name in the manifest. HTML and images are not shown. Links go to the README of another plugin (`../search/README.md`) or to a complete address, because the server has no other files. `server/tests/test_readmes.py` checks the category, the heading and the links.
+Every plugin has a `README.md` in English, which the plugin manager shows in the tab "Info". It is written for administrators and users, not for developers: what the plugin does, where to find it in the interface, its settings, and what may surprise. The heading is the name in the manifest. HTML and images are not shown. Links go to the README of another plugin (`../search/README.md`) or to a complete address: the plugin manager selects that plugin, or opens a new tab of the browser. `server/tests/test_readmes.py` checks the category, the address of the source code, the heading and the links.
 
 ## Rules
 
@@ -367,4 +370,4 @@ Compiled plugins use `this.tr()` and `source/translation/<language>.po` in their
 - **Server:** the fixture `start_app("sample")` in `conftest.py` runs an application with the given plugins. `add_user("ann", "books", Right.EDIT)` returns a client that is logged in.
 - **Client:** classes in `bibliograph.plugins.<id>.test` run with `npm run test:client`.
 - **Both kinds of libraries:** a feature that reads or writes the content of libraries has to work with those of other systems too. Start the application with `simulated_remote` from `tests/plugins`, and run the test for the kinds `local` and `remote`, as in [test_folders.py](../../plugins/folders/tests/test_folders.py).
-- **End to end:** `tests/e2e/helpers.js` logs in, opens pages and libraries, finds widgets by object ID and nodes of the tree by library and key (`treeNode`), and switches plugins on and off. `tests/e2e/server.py` creates the users `ann` and `carl`, who can edit, and `bob`, who can only read, and the libraries `books` and `remote`. For two users at the same time, open a second browser context, as in [references.spec.js](../../plugins/references/tests/e2e/references.spec.js). Start a drag in the middle of a table cell, because its border changes the width of the column.
+- **End to end:** `tests/e2e/helpers.js` logs in, opens pages and libraries, finds widgets by object ID, brings tabs to the front (`openTab`), finds nodes of the tree by library and key (`treeNode`), and switches plugins on and off. `tests/e2e/server.py` creates the users `ann` and `carl`, who can edit, and `bob`, who can only read, and the libraries `books` and `remote`. For two users at the same time, open a second browser context, as in [references.spec.js](../../plugins/references/tests/e2e/references.spec.js). Start a drag in the middle of a table cell, because its border changes the width of the column.

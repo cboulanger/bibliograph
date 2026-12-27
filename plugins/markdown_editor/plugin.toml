@@ -4,6 +4,7 @@ version = "1.0.0"
 api = 1
 category = "library"
 description = "Edits notes as text in the format Markdown, with buttons and a preview."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/markdown_editor"
 
 [dependencies]
 required = ["references"]

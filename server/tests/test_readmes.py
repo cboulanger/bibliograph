@@ -5,7 +5,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
-from bibliograph.readme import readme_page
+from bibliograph.readme import readme_html
 from bibliograph.runtime.manifest import Category
 
 from conftest import StartApp
@@ -21,9 +21,11 @@ LINK = re.compile(r"\]\(([^)\s]+)\)")
 def test_plugin_is_described(directory: Path) -> None:
     manifest = tomllib.loads((directory / "plugin.toml").read_text(encoding="utf-8"))
     assert manifest.get("category") in {category.value for category in Category if category is not Category.OTHER}
+    path = directory.relative_to(ROOT).as_posix()
+    assert manifest["repository"] == f"https://github.com/cboulanger/bibliograph/tree/main/{path}"
     text = (directory / "README.md").read_text(encoding="utf-8")
     assert text.startswith(f"# {manifest['name']}\n")
-    # The plugin manager serves only the README files, so other relative links would lead nowhere there
+    # The plugin manager opens these links itself. Other relative links would lead nowhere there
     links = [link for link in LINK.findall(text) if not link.startswith("https://")]
     assert [link for link in links if not re.fullmatch(r"\.\./[a-z0-9_]+/README\.md", link)] == []
 
@@ -48,20 +50,29 @@ def test_plugins_have_category_and_readme(start_app: StartApp, tmp_path: Path) -
     assert (c["category"], c["status"]) == ("other", "failed")
     assert "category" in c["error"]
 
-    address = "/api/v1/plugins/a/README.md"
-    response = admin.get(address)
-    assert response.headers["content-type"].startswith("text/html")
-    assert response.headers["content-security-policy"].startswith("default-src 'none'")
-    assert "<title>&lt;A&gt;</title>" in response.text
-    assert "<h1>Title</h1>" in response.text
-    assert '<a href="../b/README.md">b</a>' in response.text
+    address = "/api/v1/plugins/a/readme"
+    html = admin.get(address).json()["html"]
+    assert "<h1>Title</h1>" in html
+    assert '<a href="../b/README.md">b</a>' in html
     for missing in ("b", "unknown"):
-        assert admin.get(f"/api/v1/plugins/{missing}/README.md").status_code == 404
+        assert admin.get(f"/api/v1/plugins/{missing}/readme").status_code == 404
     assert app.add_user("ann").get(address).status_code == 403
 
 
-def test_readme_cannot_run_scripts() -> None:
-    page = readme_page("A", "<script>alert(1)</script>\n\n[x](javascript:alert(1))\n\n| a |\n| --- |\n| b |")
-    assert "<script" not in page
-    assert "href" not in page
-    assert "<td>b</td>" in page
+def test_only_safe_addresses_of_repositories(start_app: StartApp, tmp_path: Path) -> None:
+    plugins = tmp_path / "plugins"
+    write_plugin(plugins / "a", 'repository = "https://example.org/a"')
+    write_plugin(plugins / "b", 'repository = "javascript:alert(1)"')
+    a, b = start_app(plugin_dirs=(plugins,)).login("admin").get("/api/v1/plugins").json()
+    assert a["repository"] == "https://example.org/a"
+    assert (b["repository"], b["status"]) == ("", "failed")
+
+
+def test_readme_cannot_run_scripts_or_load_images() -> None:
+    markdown = "<script>alert(1)</script>\n\n[x](javascript:alert(1))\n\n![y](https://example.org/y.png)\n\n| a |\n| --- |\n| b |"
+    html = readme_html(markdown)
+    assert "<script" not in html
+    assert "javascript:alert(1)" in html
+    assert 'href="javascript' not in html
+    assert "<img" not in html
+    assert "<td>b</td>" in html

@@ -199,10 +199,6 @@ msgid "This plugin is always switched on."
 msgstr "Dieses Plugin ist immer eingeschaltet."
 
 #: bibliograph/plugins/access_admin/Plugin.js
-msgid "Switched on"
-msgstr "Eingeschaltet"
-
-#: bibliograph/plugins/access_admin/Plugin.js
 msgid "It does not run: %1"
 msgstr "Es läuft nicht: %1"
 
@@ -229,10 +225,6 @@ msgstr "Nicht gespeichert"
 #: bibliograph/plugins/access_admin/Plugin.js
 msgid "Change …"
 msgstr "Ändern …"
-
-#: bibliograph/plugins/access_admin/Plugin.js
-msgid "Read more"
-msgstr "Mehr erfahren"
 
 #: bibliograph/plugins/access_admin/Plugin.js
 msgid "Libraries and items"
@@ -333,3 +325,99 @@ msgstr "%1 gefunden, die ersten %2:"
 #: bibliograph/plugins/access_admin/EntryDialog.js
 msgid "Nothing was found."
 msgstr "Nichts gefunden."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "“%1” needs these plugins, which are switched off. Switch them on too?"
+msgstr "„%1“ benötigt diese Plugins, die ausgeschaltet sind. Sollen sie auch eingeschaltet werden?"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "These plugins need “%1”, and will be switched off with it. They return when you switch it on again."
+msgstr "Diese Plugins benötigen „%1“ und werden mit ausgeschaltet. Sie kommen zurück, wenn Sie es wieder einschalten."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Switched off, because it needs: %1"
+msgstr "Ausgeschaltet, denn es benötigt: %1"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "It does not run, because these plugins are missing or do not run: %1"
+msgstr "Es läuft nicht, weil diese Plugins fehlen oder nicht laufen: %1"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "This plugin has no settings, or it is switched off."
+msgstr "Dieses Plugin hat keine Einstellungen, oder es ist ausgeschaltet."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "This plugin has no README."
+msgstr "Dieses Plugin hat keine Beschreibung."
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "System"
+msgstr "System"
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "Info"
+msgstr "Info"
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "Switch on “%1”"
+msgstr "„%1“ einschalten"
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "Switched off"
+msgstr "Ausgeschaltet"
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "Running"
+msgstr "Läuft"
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "Does not run"
+msgstr "Läuft nicht"
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "%1, always switched on"
+msgstr "%1, immer eingeschaltet"
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "Status"
+msgstr "Status"
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "Version"
+msgstr "Version"
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "Category"
+msgstr "Kategorie"
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "Source code"
+msgstr "Quellcode"
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "Needs"
+msgstr "Benötigt"
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "Uses, if switched on"
+msgstr "Nutzt, wenn eingeschaltet"
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "Needed by"
+msgstr "Benötigt von"
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "%1 (not installed)"
+msgstr "%1 (nicht installiert)"
+
+#: bibliograph/plugins/access_admin/SettingsForm.js
+msgid "Reset all"
+msgstr "Alle zurücksetzen"
+
+#: bibliograph/plugins/access_admin/SettingsForm.js
+msgid "Return all settings to their defaults, except passwords, keys and lists. It applies when you save."
+msgstr "Alle Einstellungen außer Passwörtern, Schlüsseln und Listen auf die Voreinstellung zurücksetzen. Das gilt, sobald Sie speichern."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "The plugin “%1” is not installed."
+msgstr "Das Plugin „%1“ ist nicht installiert."

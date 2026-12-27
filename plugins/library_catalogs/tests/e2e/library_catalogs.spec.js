@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { choose, login, widget } from "../../../../tests/e2e/helpers.js";
+import { choose, login, openTab, widget } from "../../../../tests/e2e/helpers.js";
 
 const ADMIN = "application/toolbar/admin";
 const PLUGINS = `${ADMIN}/access_admin-plugins/window/plugins`;
-const LIST = `${PLUGINS}/details/settings/setting-catalogs`;
+const LIST = `${PLUGINS}/details/settings/form/setting-catalogs`;
 const DIALOG = `${LIST}/dialog`;
 const FIELD = `${DIALOG}/field-`;
 
@@ -27,9 +27,11 @@ test("add, change, switch off and remove a catalogue", async ({ page }) => {
   await choose(page, ADMIN, "access_admin-plugins");
   await widget(page, `${PLUGINS}/search`).fill("K10plus");
   await widget(page, `${PLUGINS}/list`).getByText("Library catalogues").click();
+  await openTab(page, `${PLUGINS}/details/tabs/settings`);
   await expect(widget(page, `${LIST}/enabled-k10plus`)).toBeVisible();
   await expect(widget(page, `${LIST}/edit-k10plus`)).toHaveCount(0);
-  await expect(widget(page, `${PLUGINS}/details/settings/save`)).toHaveCount(0);
+  await expect(widget(page, `${PLUGINS}/details/settings/form/save`)).toHaveCount(0);
+  await expect(widget(page, `${PLUGINS}/details/footer`)).toBeHidden();
 
   // A server without MARC 21 cannot be added
   await widget(page, `${LIST}/add`).click();
@@ -107,6 +109,7 @@ test("add, change, switch off and remove a catalogue", async ({ page }) => {
   await choose(page, ADMIN, "access_admin-plugins");
   await widget(page, `${PLUGINS}/search`).fill("K10plus");
   await widget(page, `${PLUGINS}/list`).getByText("Library catalogues").click();
+  await openTab(page, `${PLUGINS}/details/tabs/settings`);
   await widget(page, `${LIST}/remove-kathes-katalog`).click();
   await expect(widget(page, `${LIST}/enabled-kathes-katalog`)).toHaveCount(0);
   await expect.poll(() => catalogues(page)).not.toContain("Another catalogue");

@@ -98,6 +98,9 @@ class PluginManager:
         self._lock = asyncio.Lock()
         self._modules: dict[str, ModuleType] = {}
         self.entries = self._discover(core.settings.plugin_dirs)
+        self._required = self._with_needed(
+            entry.id for entry in self.entries.values() if entry.manifest is not None and entry.manifest.required
+        )
 
     # What is there
 
@@ -112,12 +115,16 @@ class PluginManager:
             raise NotFound(f"There is no plugin '{plugin_id}'")
         return entry
 
+    def is_required(self, plugin_id: str) -> bool:
+        """Whether a plugin cannot be switched off, because the application or a required plugin needs it."""
+        return plugin_id in self._required
+
     def is_enabled(self, plugin_id: str) -> bool:
         """Whether a plugin is switched on, which does not mean that it runs."""
         manifest = self.get(plugin_id).manifest
         if manifest is None:
             return False
-        if manifest.required:
+        if self.is_required(plugin_id):
             return True
         with self._core.database.read() as connection:
             row = connection.execute("SELECT enabled FROM plugins WHERE id = ?", (plugin_id,)).fetchone()
@@ -131,20 +138,30 @@ class PluginManager:
 
     # Starting and stopping
 
-    async def set_enabled(self, plugin_id: str, enabled: bool) -> None:
-        """Switch a plugin on or off, and start or stop it together with those that need it."""
+    async def set_enabled(self, plugin_id: str, enabled: bool, with_needed: bool = False) -> None:
+        """Switch a plugin on or off, and start or stop it together with those that need it.
+
+        Args:
+            plugin_id: ID of the plugin
+            enabled: Whether it is on
+            with_needed: Whether to switch on all plugins that it needs, directly or through others. Otherwise it waits for them
+        """
         manifest = self.get(plugin_id).manifest
         if manifest is None:
             raise Conflict("The plugin has no valid manifest")
-        if manifest.required and not enabled:
+        if self.is_required(plugin_id) and not enabled:
             raise Conflict(f"'{manifest.name}' is required and cannot be switched off")
+        # What is required is on anyway, and what has no valid manifest cannot be switched on
+        needed = self._with_needed([plugin_id]) - self._required if enabled and with_needed else set()
+        changed = {plugin_id} | {name for name in needed if self.entries[name].manifest is not None}
         with self._core.database.write() as connection:
-            connection.execute(
+            connection.executemany(
                 "INSERT INTO plugins VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET enabled = excluded.enabled",
-                (plugin_id, enabled),
+                [(name, enabled) for name in sorted(changed)],
             )
-        if self.entries[plugin_id].status is Status.FAILED:
-            self._set(plugin_id, Status.STOPPED)  # Try again
+        for name in changed:
+            if self.entries[name].status is Status.FAILED:
+                self._set(name, Status.STOPPED)  # Try again
         await self.update()
 
     async def update(self) -> None:
@@ -249,6 +266,17 @@ class PluginManager:
         entry.migrations = []
 
     # Order
+
+    def _with_needed(self, plugin_ids: Iterable[str]) -> set[str]:
+        """These plugins and all installed ones that they need, directly or through others."""
+        found: set[str] = set()
+        waiting = list(plugin_ids)
+        while waiting:
+            plugin_id = waiting.pop()
+            if plugin_id in self.entries and plugin_id not in found:
+                found.add(plugin_id)
+                waiting += self.entries[plugin_id].needs
+        return found
 
     def _startable(self, enabled: set[str]) -> set[str]:
         """The plugins that are switched on, have not failed, and have everything they need."""

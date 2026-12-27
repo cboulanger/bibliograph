@@ -4,6 +4,7 @@ version = "1.0.0"
 api = 1
 category = "exchange"
 description = "Libraries in Zotero, either used directly or with a local copy that is synchronized in both directions."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/zotero"
 
 [dependencies]
 required = ["references"]

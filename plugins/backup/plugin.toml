@@ -4,6 +4,7 @@ version = "1.0.0"
 api = 1
 category = "administration"
 description = "Snapshots of libraries, made regularly or by hand, and a way back to them."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/backup"
 
 [dependencies]
 required = ["references"]

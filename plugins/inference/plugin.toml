@@ -4,6 +4,7 @@ version = "1.0.0"
 api = 1
 category = "services"
 description = "Connects language models of several providers, which other plugins use. Keys, choice of a model and usage."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/inference"
 
 [dependencies]
 required = ["preferences", "access_admin"]
