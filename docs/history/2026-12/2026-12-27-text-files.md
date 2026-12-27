@@ -23,4 +23,7 @@ Christian asked for a plugin that shows and edits attached text files, such as `
 - Creating an empty text file, and renaming files.
 - Colors for syntax, line numbers, and a table for CSV.
 - Files in Bibliograph's own libraries, which still store none.
-- Uploading files was tested only with the simulated Zotero, as before.
+
+## Check with the real Zotero
+
+`plugins/zotero/tests/real_zotero_files.py` ran on 2026-12-27 against the group made for tests, without failures: small text files are added, changed and read again, directly and through a copy. Name, title, type and parent stay, a late change is refused, and a file changed on both sides before a synchronization is kept twice. The script deletes what it created. It needs access to `files.zotero.net`, from which Zotero sends files; without it, use `--no-download`, which compares only checksums. Large files were not tried.
