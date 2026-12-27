@@ -193,12 +193,18 @@ class Application extends qx.application.Standalone {
     const window = new qx.ui.container.Composite(new qx.ui.layout.VBox());
     window.exclude();
     window.add(this.getQxObject("toolbar"));
+    window.add(this.getQxObject("panes"), { flex: 1 });
+    window.add(this.getQxObject("statusbar"));
+    return window;
+  }
+
+  /** @returns {qx.ui.splitpane.Pane} sidebar and workspace */
+  @qx.decorator.Object()
+  panes() {
     const panes = new qx.ui.splitpane.Pane("horizontal").set({ decorator: null });
     panes.add(this.getQxObject("sidebar"), 1);
     panes.add(this.getQxObject("workspace"), 3);
-    window.add(panes, { flex: 1 });
-    window.add(this.getQxObject("statusbar"));
-    return window;
+    return panes;
   }
 
   /** @returns {bibliograph.ui.Toolbar} */

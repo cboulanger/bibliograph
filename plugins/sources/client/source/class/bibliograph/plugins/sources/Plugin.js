@@ -8,6 +8,9 @@ class Plugin extends bibliograph.Plugin {
   /** So many results are fetched at once */
   static PAGE_SIZE = 25;
 
+  /** Original widths of the columns */
+  static WIDTHS = ["2*", "4*", 60, "2*", 130];
+
   // Interface
 
   /**
@@ -36,6 +39,14 @@ class Plugin extends bibliograph.Plugin {
     const button = new qx.ui.menu.Button(null, null, open);
     button.addOwnedQxObject(this.window, "window");
     return [{ id: "sources", widget: button }];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.table.Table, widths: Array<number|string>}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.preferences.api.points.layout)
+  layout() {
+    return [{ id: "sources.results", widget: this.table, widths: Plugin.WIDTHS }];
   }
 
   // State
@@ -189,7 +200,7 @@ class Plugin extends bibliograph.Plugin {
       tableColumnModel: owner => new qx.ui.table.columnmodel.Resize(owner)
     }).set({ showCellFocusIndicator: false, statusBarVisible: false, decorator: null });
     const behavior = this.table.getTableColumnModel().getBehavior();
-    ["2*", "4*", 60, "2*", 130].forEach((width, column) => behavior.setWidth(column, width));
+    Plugin.WIDTHS.forEach((width, column) => behavior.setWidth(column, width));
     const selection = this.table.getSelectionModel();
     selection.setSelectionMode(qx.ui.table.selection.Model.MULTIPLE_INTERVAL_SELECTION);
     selection.addListener("changeSelection", () => {

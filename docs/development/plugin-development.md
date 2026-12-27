@@ -255,7 +255,9 @@ const values = await dialog.edit({ text: "" }); // null if the user cancels
 
 ### Settings of the user
 
-A plugin that requires `preferences` adds settings to the window with a contribution to `bibliograph.plugins.preferences.api.points.settings`: `{ id: "sample.compact", label, kind: "boolean", init: false }`. The state `values` of the same class contains what the user has changed; if a setting is missing there, its default applies. The action `set(values)` also stores values without a contribution, for example the width of a column. A tab with a widget of its own is a contribution to `sections`: `{ id: "sample", label: this.tr("Sample"), widget, order }`. The plugin `access_admin` adds the tab "Password" in this way.
+A plugin that requires `preferences` adds settings to the window with a contribution to `bibliograph.plugins.preferences.api.points.settings`: `{ id: "sample.compact", label, kind: "boolean", init: false }`. The state `values` of the same class contains what the user has changed; if a setting is missing there, its default applies. The action `set(values)` also stores values without a contribution, for example the citation style that was used last. A tab with a widget of its own is a contribution to `sections`: `{ id: "sample", label: this.tr("Sample"), widget, order }`. The plugin `access_admin` adds the tab "Password" in this way.
+
+**Panes and tables** remember how the user has arranged them after a contribution to `points.layout`: `{ id: "sample.panes", widget }` for a `qx.ui.splitpane.Pane`, and `{ id: "sample.table", widget, widths: ["2*", 60] }` for a `qx.ui.table.Table` with the column model `Resize`. `widths` are the original widths of the columns, which the plugin also gives to the table. Columns are stored by the IDs of the table model, so they can be added and removed later.
 
 Settings for the whole installation are described on the server, see [Server](#server).
 

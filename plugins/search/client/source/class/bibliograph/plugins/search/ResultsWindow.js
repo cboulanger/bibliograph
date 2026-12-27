@@ -8,6 +8,9 @@
   include: [qx.locale.MTranslation]
 })
 class ResultsWindow extends bibliograph.Window {
+  /** Original widths of the columns */
+  static WIDTHS = ["1*", "2*", "3*", 60, "2*"];
+
   constructor() {
     super();
     this.set({
@@ -41,7 +44,7 @@ class ResultsWindow extends bibliograph.Window {
       tableColumnModel: owner => new qx.ui.table.columnmodel.Resize(owner)
     }).set({ showCellFocusIndicator: false, statusBarVisible: false, decorator: null });
     const behavior = table.getTableColumnModel().getBehavior();
-    ["1*", "2*", "3*", 60, "2*"].forEach((width, column) => behavior.setWidth(column, width));
+    ResultsWindow.WIDTHS.forEach((width, column) => behavior.setWidth(column, width));
     table.addListener("cellDbltap", event => this.fireDataEvent("openResult", model.getRowDataAsMap(event.getRow())));
     return table;
   }

@@ -46,14 +46,25 @@ class Plugin extends bibliograph.Plugin {
     this.editor.addListener("edited", event => this.#save(this.#draft, event.getData()));
     this.editor.addListener("convert", event => this.#convert(this.#draft, event.getData()));
     this.editor.addListener("reload", () => this.#attempt(() => this.context.call(actions.reload, { item: true })));
-    const panes = new qx.ui.splitpane.Pane("vertical").set({ decorator: null });
-    panes.add(this.list, 1);
-    panes.add(this.editor, 1);
-    page.add(panes);
+    this.panes = new qx.ui.splitpane.Pane("vertical").set({ decorator: null });
+    this.panes.add(this.list, 1);
+    this.panes.add(this.editor, 1);
+    page.add(this.panes);
     page.addOwnedQxObject(this.list, "list");
     page.addOwnedQxObject(this.editor, "editor");
     this.context.bind(state.info, this.table, "enabled", { converter: Boolean });
     return [{ id: "references", widget: page, order: -10 }];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.core.Widget, widths?: Array<number|string>}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.preferences.api.points.layout)
+  layout() {
+    return [
+      { id: "references.panes", widget: this.panes },
+      { id: "references.table", widget: this.table, widths: bibliograph.plugins.references.Table.WIDTHS }
+    ];
   }
 
   // State that follows from other state

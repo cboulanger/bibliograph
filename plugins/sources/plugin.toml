@@ -6,4 +6,4 @@ category = "services"
 description = "Finds items in services such as Crossref and adds them to a library. Other plugins connect the services."
 
 [dependencies]
-required = ["references", "folders"]
+required = ["references", "folders", "preferences"]

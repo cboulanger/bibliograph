@@ -6,4 +6,4 @@ category = "library"
 description = "Search in one library and in all, and saved searches."
 
 [dependencies]
-required = ["references", "folders"]
+required = ["references", "folders", "preferences"]
