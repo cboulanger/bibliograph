@@ -86,10 +86,18 @@ msgstr "Ersetzen"
 msgid "Password or key for “%1”:"
 msgstr "Passwort oder Schlüssel für „%1“:"
 
-#: bibliograph/plugins/preferences/Plugin.js
+#: bibliograph/plugins/preferences/Fields.js
 msgid "Reset"
 msgstr "Zurücksetzen"
 
-#: bibliograph/plugins/preferences/Plugin.js
+#: bibliograph/plugins/preferences/Fields.js
 msgid "Return to the default"
 msgstr "Zur Voreinstellung zurückkehren"
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "Defaults for users"
+msgstr "Voreinstellungen für alle"
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "These settings apply to all users who have not chosen something else."
+msgstr "Diese Einstellungen gelten für alle, die nichts anderes gewählt haben."

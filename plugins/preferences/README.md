@@ -12,6 +12,10 @@ Bibliograph also remembers how you have arranged the window, without a setting: 
 
 The settings and the arrangement belong to your account, so they are the same on every computer.
 
+## Defaults for users
+
+Administrators find the entry "Defaults for users" in the menu "Admin". It has the same settings as the tab "General". What is chosen there applies to all users who have not chosen something themselves, also to those who are logged in at the moment. The login page follows the language of the browser.
+
 ## API keys
 
 Some plugins use services for which you need a key of your own, for example [language models](../inference/README.md). The window lists these services, with a link to the page where you get a key.
