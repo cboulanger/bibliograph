@@ -125,6 +125,8 @@ def differences(left: Mapping[str, Json], right: Mapping[str, Json]) -> list[str
 
 
 _SETS = ("tags", "collections")
+_OF_FILE = ("md5", "mtime")
+"""They describe the file that Zotero has. `Files` knows whether there is another one here"""
 
 
 @dataclass(frozen=True)
@@ -162,6 +164,8 @@ def merge(
                 value = _merge_lists(base.get(name), value, remote.get(name))
             elif name == "relations":
                 value = _merge_relations(base.get(name), value, remote.get(name))
+            elif name in _OF_FILE:
+                value = remote.get(name)
             elif (combined := combine(name, dict(base), dict(local), dict(remote))) is not None:
                 value = combined
             else:

@@ -151,7 +151,7 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 - **Search:** `ItemQuery(search="author:smith year:1990-")` uses the language of the plugin `search`, see [language.py](../../plugins/search/server/language.py). `find_keys` returns the keys of everything that was found, without pages.
 - **Trash:** items with `trashed` are left out, unless the query asks for them. To delete something at the wish of a user, change `trashed`; `delete` is final.
 - **Events:** the store emits `LibraryChanged` after every change.
-- **Files:** `can_add_files()` tells whether the library stores files. `add_file()` creates an attachment with a file, `open_file()` gives access to one. Libraries of Bibliograph itself have no files yet.
+- **Files:** `can_add_files()` tells whether the library stores files. `add_file()` creates an attachment with a file, `open_file()` gives access to one, and `replace_file()` changes its content. It needs the version that the change is based on, see `file_version()`, and raises `Conflict` if there is another one. Libraries of Bibliograph itself have no files yet.
 - **Identifiers:** if `content.schema.identifiers` is false, names cannot have PIDs. Leave them out then.
 - **Statements** are triples of a knowledge graph, such as "this item cites that one", see `Statement`. A change contains all of them, like tags. Predicates and other addresses are full IRIs, never short forms. An object of the kind `item` is a key, or `library/key` for another library, and it can be missing or out of reach of the user. A page, a period or a source is a qualifier of the statement; the store then gives it an ID. `referring()` finds the items that point to others. If `content.schema.statements` is false, items cannot have statements. `write_ntriples` and `read_ntriples` turn them into lines of text and back, for systems that can only store text.
 - **Work in the background** opens a library with `None` instead of a user.
@@ -316,6 +316,7 @@ viewers() {
 - The widget has `showChild(child)`, which is called again when the child has changed, and optionally `finish()`, which saves what is not finished. The child has the methods of the class [Child](../../plugins/references/client/source/class/bibliograph/plugins/references/Child.js), such as `getNote()` and `getFileAddress()`.
 - The widget can be in another browser window. The global `document` is that of the main window, and `requestAnimationFrame` of the main window stops while that window is hidden. `PdfView` in `pdf_viewer` shows what to do.
 - An editor has `isEditor: true` and calls `child.saveNote(from, to)` with the HTML before and after the change. Conflicts with changes of others are handled there. New notes are opened in the first editor. A WYSIWYG editor would be one more contribution of this kind, with a lower `order` than `markdown_editor`; the core and `references` stay as they are.
+- A viewer for files reads them with `child.readFile(maxSize)`. If `child.canSaveFile()` is true, it can save them with `child.saveFile(content, version)`, which handles conflicts too. `TextView` in `text_editor` is an example.
 - Notes are HTML that others have written. Show them only as `NoteView` in `note_viewer` does: cleaned, and in a frame without scripts.
 
 ### Files

@@ -465,8 +465,8 @@ class Writer:
                 for each in self.get_many(kind, self._tree(kind, [key])).values():
                     self._store(kind, each.key, 0, each.data, None, synced=False)
                     self._connection.execute(
-                        "UPDATE files SET state = ?, base_md5 = '' WHERE key = ? AND state = ?",
-                        (FileState.TO_UPLOAD, each.key, FileState.STORED),
+                        "UPDATE files SET state = ?, base_md5 = '' WHERE key = ? AND state <> ?",
+                        (FileState.TO_UPLOAD, each.key, FileState.FAILED),
                     )
         elif keep is Side.REMOTE:
             self._store(kind, key, row["version"], json.loads(row["data"]), None, synced=True)

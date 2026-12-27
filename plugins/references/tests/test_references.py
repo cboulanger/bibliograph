@@ -398,6 +398,8 @@ def test_libraries_without_files(set_up: SetUp) -> None:
     assert setup.ann.get(f"{BASE}/items/{item['key']}/file").status_code == 404
     response = setup.ann.post(f"{BASE}/items/{item['key']}/files", params={"name": "a.txt"}, content=b"text")
     assert response.status_code == 400, response.text
+    response = setup.ann.put(f"{BASE}/items/{item['key']}/file", params={"seen": "0"}, content=b"text")
+    assert response.status_code == 400, response.text
 
 
 def test_libraries_with_files(set_up: SetUp) -> None:
@@ -409,7 +411,23 @@ def test_libraries_with_files(set_up: SetUp) -> None:
     assert response.status_code < 300, response.text
     (child,) = setup.ann.get(f"{BASE}/items/{item['key']}/children").json()
     assert (child["type"], child["fields"]["filename"]) == ("attachment", "a.txt")
-    assert setup.ann.get(f"{BASE}/items/{child['key']}/file").content == b"text"
+    file = f"{BASE}/items/{child['key']}/file"
+    opened = setup.ann.get(file)
+    assert opened.content == b"text"
+
+    # Another content, only if nobody else has changed it
+    seen = opened.headers["etag"].strip('"')
+    changed = setup.ann.put(file, params={"seen": seen}, content=b"new")
+    assert changed.status_code == 200, changed.text
+    opened = setup.ann.get(file)
+    assert (opened.content, opened.headers["etag"]) == (b"new", f'"{changed.json()["version"]}"')
+    (after,) = setup.ann.get(f"{BASE}/items/{item['key']}/children").json()
+    assert after["version"] > child["version"] and after["fields"] == child["fields"]
+    late = setup.ann.put(file, params={"seen": seen}, content=b"late")
+    assert (late.status_code, late.json()["code"]) == (409, "conflict")
+    assert setup.ann.get(file).content == b"new"
+    missing = setup.ann.put(f"{BASE}/items/{item['key']}/file", params={"seen": seen}, content=b"x")
+    assert missing.status_code == 404
 
 
 # Statements

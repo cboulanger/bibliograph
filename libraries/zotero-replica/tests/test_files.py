@@ -1,5 +1,6 @@
 """Files of attachments, in all kinds of storage."""
 
+import hashlib
 import io
 import socket
 import threading
@@ -18,9 +19,11 @@ from zotero_replica import (
     LibraryId,
     LocalStorage,
     NotFound,
+    ObjectChanged,
     Remote,
     Replica,
     S3Storage,
+    Side,
     Storage,
     Synchronizer,
     Unavailable,
@@ -252,6 +255,76 @@ def test_file_changed_on_both_sides(zotero: FakeZotero, tmp_path: Path) -> None:
     assert problem.startswith("a.pdf: ")
 
 
+def test_changing_a_file(zotero: FakeZotero, storage: Storage, tmp_path: Path) -> None:
+    library = zotero.library
+    parent = library.put("items", {"itemType": "book", "title": "Book"})
+    key = library.attach(b"one", "a.txt", parent, "text/plain")
+    app = App(zotero, tmp_path, storage, Fetch.ON_DEMAND)
+    app.sync()
+    before = app.replica.get_many(Kind.ITEM, [key])[key]
+
+    def write(old: bytes, new: bytes) -> None:
+        seen = md5_of(source(tmp_path, old))
+        app.files.replace(key, source(tmp_path, new), seen, lambda: app.remote)
+
+    write(b"one", b"two")
+    assert app.replica.get_many(Kind.ITEM, [key])[key].sequence > before.sequence
+    write(b"two", b"three")
+    with pytest.raises(ObjectChanged):
+        write(b"two", b"late")
+    assert app.read(key, offline) == (b"three", "a.txt", "text/plain")
+    app.sync()
+    assert library.files[key] == b"three"
+    pending = app.replica.pending()
+    assert (pending.objects, pending.files, pending.problems) == (0, 0, ())
+
+    # Somebody changes it while it is sent
+    write(b"three", b"four")
+
+    def interfere(method: str, path: str) -> None:
+        if path == "upload":
+            zotero.before = lambda method, path: None
+            write(b"four", b"five")
+
+    zotero.before = interfere
+    app.sync()
+    app.sync()
+    assert app.read(key, offline)[0] == library.files[key] == b"five"
+    assert not app.replica.pending().problems
+
+
+def test_changing_a_file_on_both_sides(zotero: FakeZotero, tmp_path: Path) -> None:
+    library = zotero.library
+    parent = library.put("items", {"itemType": "book", "title": "Book"})
+    key = library.attach(b"one", "a.txt", parent, "text/plain")
+    app = App(zotero, tmp_path, LocalStorage(tmp_path / "files"), Fetch.ALWAYS)
+    app.sync()
+    app.files.replace(key, source(tmp_path, b"mine"), hashlib.md5(b"one").hexdigest(), offline)
+    library.files[key] = b"theirs"
+    library.change(key, {"md5": hashlib.md5(b"theirs").hexdigest()})
+    app.sync()
+    assert not app.replica.conflicts()
+    assert app.read(key, offline)[0] == library.files[key] == b"theirs"
+    [other] = library.files.keys() - {key}
+    assert library.files[other] == b"mine"
+    copy = library.objects["items"][other]
+    assert str(copy["filename"]).startswith("a (conflict ") and str(copy["filename"]).endswith(").txt")
+    assert copy["parentItem"] == parent
+
+
+def test_changing_a_file_that_is_deleted_in_zotero(zotero: FakeZotero, tmp_path: Path) -> None:
+    key = zotero.library.attach(b"one", "a.txt", None, "text/plain")
+    app = App(zotero, tmp_path, LocalStorage(tmp_path / "files"), Fetch.ALWAYS)
+    app.sync()
+    app.files.replace(key, source(tmp_path, b"mine"), hashlib.md5(b"one").hexdigest(), offline)
+    zotero.library.delete("items", key)
+    app.sync()
+    [conflict] = app.replica.conflicts()
+    app.replica.resolve(conflict.kind, conflict.key, Side.LOCAL)
+    app.sync()
+    assert zotero.library.files[key] == b"mine"
+
+
 def test_storage_shared_with_the_app(zotero: FakeZotero, webdav: tuple[str, Path], tmp_path: Path) -> None:
     storage = WebDavStorage(webdav[0], "ann", "secret")
     app = App(zotero, tmp_path, storage, Fetch.ALWAYS, shared=True)
@@ -267,6 +340,10 @@ def test_storage_shared_with_the_app(zotero: FakeZotero, webdav: tuple[str, Path
     storage.put(theirs, path, info(path, "theirs.pdf"))
     app.sync()
     assert app.read(theirs, offline)[0] == b"theirs"
+    app.files.replace(theirs, source(tmp_path, b"changed"), hashlib.md5(b"theirs").hexdigest(), offline)
+    app.sync()
+    assert app.read(theirs, offline)[0] == b"changed"
+    assert zotero.library.objects["items"][theirs]["md5"] == hashlib.md5(b"changed").hexdigest()
 
 
 @pytest.mark.parametrize(

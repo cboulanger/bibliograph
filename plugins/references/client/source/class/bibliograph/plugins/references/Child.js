@@ -5,6 +5,7 @@
  * Viewers receive it with `showChild(child)`, see `points.viewers` in {@link bibliograph.plugins.references.api}.
  *
  * @typedef {bibliograph.plugins.references.Draft.Item} Item
+ * @typedef {{bytes: ArrayBuffer|null, version: string}} FileContent `bytes` is null if the file is larger than wanted
  */
 @qx.decorator.Class({
   events: {
@@ -17,24 +18,34 @@ class Child extends qx.core.Object {
   #library;
   #save;
   #getAddress;
+  #readFile;
+  #saveFile;
   #editable;
+  #canSaveFile;
 
   /**
    * @param {object} options
    * @param {bibliograph.plugins.references.Draft} options.draft combines changes with those of others
    * @param {string} options.library ID of the library
    * @param {boolean} options.editable
+   * @param {boolean} options.canSaveFile whether the user can change its file
    * @param {(draft: bibliograph.plugins.references.Draft, parts: Record<string, {from: unknown, to: unknown}>) =>
    *   Promise<boolean>} options.save shows errors itself, and returns whether it was saved
    * @param {(library: string, key: string) => Promise<string>} options.getAddress address of the file of an attachment
+   * @param {(child: Child, maxSize: number, signal?: AbortSignal) => Promise<FileContent>} options.readFile see `readFile()`
+   * @param {(child: Child, content: Blob, version: string) =>
+   *   Promise<{version: string, isMine: boolean}|null>} options.saveFile shows errors itself, and returns null then
    */
-  constructor({ draft, library, editable, save, getAddress }) {
+  constructor({ draft, library, editable, canSaveFile, save, getAddress, readFile, saveFile }) {
     super();
     this.#draft = draft;
     this.#library = library;
     this.#editable = editable;
     this.#save = save;
     this.#getAddress = getAddress;
+    this.#canSaveFile = canSaveFile;
+    this.#readFile = readFile;
+    this.#saveFile = saveFile;
   }
 
   /** @returns {Item} the latest version that is known */
@@ -60,6 +71,11 @@ class Child extends qx.core.Object {
   /** @returns {boolean} whether the user can change it */
   isEditable() {
     return this.#editable;
+  }
+
+  /** @returns {boolean} whether the user can change the file of an attachment */
+  canSaveFile() {
+    return this.#canSaveFile && Boolean(this.getFileName());
   }
 
   /** @returns {string} the HTML of a note. It can come from anywhere, so never show it without cleaning it */
@@ -120,17 +136,44 @@ class Child extends qx.core.Object {
   }
 
   /**
+   * Reads the file of an attachment. If its content changes, `change` is fired too
+   *
+   * @param {number} maxSize in bytes. Larger files are not loaded
+   * @param {AbortSignal} [signal] ends the loading
+   * @returns {Promise<FileContent>}
+   * @throws {Error} with a message for the user
+   */
+  readFile(maxSize, signal) {
+    return this.#readFile(this, maxSize, signal);
+  }
+
+  /**
+   * Changes the content of the file. If somebody else has changed it in the meantime, the user is asked which version to keep.
+   * Errors are shown.
+   *
+   * @param {Blob} content
+   * @param {string} version from `readFile()`, or from the last call: what the user has started from
+   * @returns {Promise<{version: string, isMine: boolean}|null>} the present version. `isMine` is false if the user has chosen that
+   *   of somebody else. null if nothing was saved
+   */
+  saveFile(content, version) {
+    return this.#saveFile(this, content, version);
+  }
+
+  /**
    * Accepts what was loaded, unless it is older than what is known
    *
    * @param {Item} item
    * @param {boolean} editable
+   * @param {boolean} canSaveFile
    */
-  update(item, editable) {
+  update(item, editable, canSaveFile) {
     const { Draft } = bibliograph.plugins.references;
     const before = this.#draft.item;
     const isNew = this.#draft.update(item) && !Draft.equal(before, item);
-    if (isNew || editable !== this.#editable) {
+    if (isNew || editable !== this.#editable || canSaveFile !== this.#canSaveFile) {
       this.#editable = editable;
+      this.#canSaveFile = canSaveFile;
       this.fireEvent("change");
     }
   }

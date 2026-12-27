@@ -79,14 +79,21 @@ class Synchronizer:
             self._exchange()
             if self._files:
                 self._report(Progress(Phase.FILES))
-                if self._can_write and self._files.upload(self._remote, self._stop):
-                    self._exchange()  # Zotero has changed the attachments
+                if self._can_write:
+                    self._upload_files(self._files)
                 self._files.clean_up()
                 self._files.download(
                     self._remote,
                     self._stop,
                     lambda done, total: self._report(Progress(Phase.FILES, done, total)),
                 )
+
+    def _upload_files(self, files: Files) -> None:
+        for _ in range(MAX_RESTARTS):
+            if not files.upload(self._remote, self._stop):
+                return
+            # Zotero has changed the attachments. There can be new ones too, for files that both sides have changed
+            self._exchange()
 
     def _exchange(self) -> None:
         for attempt in range(MAX_RESTARTS):

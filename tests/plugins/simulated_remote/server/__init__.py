@@ -12,6 +12,7 @@ from pathlib import Path
 
 from bibliograph.plugin_api import (
     BibliographError,
+    Conflict,
     EntityKind,
     FieldInfo,
     ItemContent,
@@ -30,6 +31,7 @@ from bibliograph.plugin_api import (
     Status,
     TypeInfo,
     User,
+    file_version,
     get,
     new_key,
     post,
@@ -175,6 +177,15 @@ class Connection(RemoteLibrary):
         content = ItemContent(type="attachment", parent=parent, fields={"title": name, "filename": name})
         self.write_items([RemoteItem(key=key, version=0, content=content)])
         return key
+
+    def replace_file(self, key: str, source: Path, seen: str) -> None:
+        """Change a file, which gives the attachment a new version."""
+        with self.open_file(key) as present:
+            if file_version(present.path) != seen:
+                raise Conflict("Somebody else has changed the file")
+        _, name, media_type = self._state.files[key]
+        self._state.files[key] = (source.read_bytes(), name, media_type)
+        self.write_items([self._state.items[key]])
 
     def _write[T: (RemoteItem, RemoteFolder)](self, objects: dict[str, T], changes: Sequence[T]) -> list[RemoteResult]:
         assert len(changes) <= self.batch_size

@@ -1,6 +1,7 @@
 """Exchanges the files of attachments between Zotero's storage and an own one."""
 
 import tempfile
+import threading
 import time
 import zipfile
 from collections.abc import Callable, Iterator
@@ -9,7 +10,7 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path
 
-from .errors import AccessDenied, LibraryChanged, NotFound, Refused, ReplicaError, Unavailable
+from .errors import AccessDenied, LibraryChanged, NotFound, ObjectChanged, Refused, ReplicaError, Unavailable
 from .model import Data, Kind, has_file, new_key, now, text_of
 from .remote import Remote, md5_in_archive, md5_of
 from .replica import FileRecord, FileState, Replica, Stored
@@ -53,6 +54,8 @@ class Files:
         self._storage = storage
         self._fetch = fetch
         self.shared = shared
+        self._lock = threading.RLock()
+        """Held while a file and what is known about it change, so that a synchronization does not overwrite a new file"""
 
     # For the application
 
@@ -99,29 +102,102 @@ class Files:
             writer.put_file(FileRecord(key, name, info.md5, info.mtime, state))
         return stored
 
+    def replace(self, key: str, source: Path, seen: str, connect: Callable[[], Remote]) -> Stored:
+        """Change the content of a file. Its name stays.
+
+        If somebody changes the file in Zotero before the next synchronization, both are kept: this one becomes a new attachment.
+
+        Args:
+            key: Key of the attachment
+            source: The new file. It is copied
+            seen: MD5 checksum of the file that the change is based on
+            connect: Returns the access to Zotero, if it is needed
+
+        Raises:
+            NotFound: If there is no such file
+            ObjectChanged: If it is another file now
+            Refused: If it is a web page that Zotero has packed together with its images
+        """
+        with self._lock:
+            with self.open(key, connect) as present:
+                item = self._attachment(key)
+                if md5_of(present.path) != seen:
+                    raise ObjectChanged("Somebody else has changed the file in the meantime")
+                if _is_web_archive(present.path, text_of(item.data, "filename")):
+                    raise Refused("A web page with images cannot be changed")
+            info = FileInfo(safe_name(text_of(item.data, "filename"), key), md5_of(source), int(time.time() * 1000))
+            if info.md5 == seen:
+                return item
+            before = self._replica.file(key)
+            self._storage.put(key, source, info)
+            record = FileRecord(key, info.name, info.md5, info.mtime, FileState.STORED)
+            if not self.shared:
+                waits = before is not None and before.state is FileState.TO_UPLOAD
+                base = before.base_md5 if before and waits else seen
+                record = replace(record, state=FileState.TO_UPLOAD, base_md5=base)
+            with self._replica.writing() as writer:
+                writer.put_file(record)
+                return writer.put(Kind.ITEM, {**item.data, "md5": info.md5, "mtime": info.mtime})
+
     # For the synchronization
 
     def upload(self, remote: Remote, stop: Callable[[], None]) -> int:
-        """Send new files to Zotero's storage, and return their number. The attachments have to be there already."""
+        """Send new and changed files to Zotero's storage. The attachments have to be there already.
+
+        Returns:
+            How many attachments have changed, so that the objects have to be exchanged again
+        """
         waiting = [record for record in self._replica.files().values() if record.state is FileState.TO_UPLOAD]
         items = self._replica.get_many(Kind.ITEM, [record.key for record in waiting])
-        sent = 0
+        changed = 0
         for record in waiting:
             stop()
             item = items.get(record.key)
             if self.shared or item is None or not item.version:
                 continue
-            try:
-                with tempfile.TemporaryDirectory() as directory:
-                    source = Path(directory) / "file"
-                    self._storage.fetch(record.key, record.name, source)
+            with tempfile.TemporaryDirectory() as directory:
+                source = Path(directory) / "file"
+                try:
+                    with self._lock:
+                        if self._replica.file(record.key) != record:
+                            continue  # It was replaced a moment ago. The next synchronization sends it
+                        self._storage.fetch(record.key, record.name, source)
                     remote.upload(record.key, source, record.name, record.mtime, record.base_md5)
-            except (AccessDenied, LibraryChanged, NotFound, Refused) as error:
-                self._note(replace(record, problem=f"{record.name}: {error}"))
-            else:
-                self._note(replace(record, state=FileState.STORED, base_md5="", problem=""))
-                sent += 1
-        return sent
+                except LibraryChanged as error:
+                    if record.base_md5:
+                        self._keep_both(item, record, source)
+                        changed += 1
+                    else:
+                        self._note_sent(record, replace(record, problem=f"{record.name}: {error}"))
+                except (AccessDenied, NotFound, Refused) as error:
+                    self._note_sent(record, replace(record, problem=f"{record.name}: {error}"))
+                else:
+                    self._note_sent(record, replace(record, state=FileState.STORED, base_md5="", problem=""))
+                    changed += 1
+        return changed
+
+    def _note_sent(self, sent: FileRecord, result: FileRecord) -> None:
+        """Note what has become of an upload, unless the file was replaced while it was sent."""
+        with self._lock:
+            present = self._replica.file(sent.key)
+            if present == sent:
+                self._note(result)
+            elif present and result.state is FileState.STORED:
+                self._note(replace(present, base_md5=sent.md5))
+
+    def _keep_both(self, item: Stored, record: FileRecord, source: Path) -> None:
+        """Turn a file that was changed on both sides into a new attachment. The old one gets the file from Zotero again."""
+        with self._lock:
+            if self._replica.file(record.key) != record:
+                return
+            name = Path(record.name)
+            day = time.strftime("%Y-%m-%d", time.localtime(record.mtime / 1000))
+            content_type = text_of(item.data, "contentType") or "application/octet-stream"
+            self.add(
+                source, f"{name.stem} (conflict {day}){name.suffix}", content_type, text_of(item.data, "parentItem")
+            )
+            with self._replica.writing() as writer:
+                writer.delete_file(record.key)
 
     def download(self, remote: Remote, stop: Callable[[], None], progress: Callable[[int, int], None]) -> None:
         """Fetch the files that the storage does not have."""
@@ -196,13 +272,17 @@ class Files:
                 raise Unavailable("The file from Zotero is damaged")
             if not md5:
                 record = replace(record, md5=found or "")
-            self._storage.put(key, target, FileInfo(name, record.md5, record.mtime))
+            with self._lock:
+                present = self._replica.file(key)
+                if present and present.state is FileState.TO_UPLOAD:
+                    return present  # Somebody has replaced it here in the meantime
+                self._storage.put(key, target, FileInfo(name, record.md5, record.mtime))
+                self._note(record)
         except ReplicaError as error:
             if not isinstance(error, Unavailable):
                 failed = replace(record, state=FileState.FAILED, problem=f"{name}: {error}", tried=time.time())
                 self._note(failed)
             raise
-        self._note(record)
         return record
 
     def _note(self, record: FileRecord) -> None:

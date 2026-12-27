@@ -353,6 +353,14 @@ class Content(LibraryContent):
         self.refresh()
         return key
 
+    def replace_file(self, key: str, source: Path, seen: str) -> None:
+        if self._remote is None:
+            return super().replace_file(key, source, seen)
+        self._check_writable([])
+        with self._lock:
+            self._remote.replace_file(key, source, seen)
+        self.refresh()
+
     # Entities
 
     def save_entity(self, entity: Entity) -> None:

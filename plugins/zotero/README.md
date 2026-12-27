@@ -50,6 +50,8 @@ The [relations](../relations/README.md) of an item are stored in Zotero, so that
 
 ## Files
 
+Text files can be changed in Bibliograph, see [Text files](../text_editor/README.md).
+
 Attached files of a library with a copy are stored in a directory on the server, with WebDAV or in S3. You choose whether all files are copied, each when somebody opens it, or none.
 
 ## Good to know

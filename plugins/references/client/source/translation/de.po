@@ -309,3 +309,15 @@ msgstr "Können mit Normdateien verknüpft werden"
 #: bibliograph/plugins/references/LibraryInfo.js
 msgid "Cannot be linked with authority files"
 msgstr "Können nicht mit Normdateien verknüpft werden"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Somebody else has changed the file “%1” in the meantime."
+msgstr "Jemand anderes hat die Datei „%1“ inzwischen geändert."
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "“%1” was not saved: %2"
+msgstr "„%1“ wurde nicht gespeichert: %2"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "The server has answered with the error %1"
+msgstr "Der Server hat mit dem Fehler %1 geantwortet"

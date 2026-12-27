@@ -532,6 +532,16 @@ class DirectLibrary(LibraryContent):
         self._announce(items=[key], folders=False)
         return key
 
+    def replace_file(self, key: str, source: Path, seen: str) -> None:
+        self._check_writable([])
+        with self._remote() as remote:
+            data = self._fetch(remote, Kind.ITEM, [key]).get(key)
+            if data is None or not has_file(data):
+                raise NoSuchObject("There is no such file")
+            # Zotero compares the checksum. For a packed web page, it is not that of the file that was opened
+            remote.upload(key, source, safe_name(str(data.get("filename", "")), key), int(time.time() * 1000), seen)
+        self._announce(items=[key], folders=False)
+
     # Writing
 
     def _write[C: (ItemChange, FolderChange), T: (Item, Folder)](
