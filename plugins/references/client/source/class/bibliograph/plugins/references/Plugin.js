@@ -25,6 +25,9 @@ class Plugin extends bibliograph.Plugin {
   /** @type {bibliograph.plugins.references.ChildView.Viewer[]} what other plugins contribute */
   #viewers = [];
 
+  /** Whether the window about the library is open */
+  #hasInfo = false;
+
   // Interface
 
   /**
@@ -41,11 +44,26 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, order: number}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.api.points.libraryMenu)
+  libraryButtons() {
+    const command = this.context.command({
+      label: this.tr("Info"),
+      icon: "@BootstrapIcons/info-circle/16",
+      right: "view",
+      execute: () => this.showLibraryInfo()
+    });
+    this.infoButton = new qx.ui.menu.Button(null, null, command);
+    return [{ id: "references-info", widget: this.infoButton, order: -10 }];
+  }
+
+  /**
    * @returns {Array<{id: string, widget: qx.ui.tabview.Page, order: number}>}
    */
   @bibliograph.annotation.contributes(bibliograph.api.points.workspace)
   pages() {
-    const { state, actions } = bibliograph.plugins.references.api;
+    const { state } = bibliograph.plugins.references.api;
     const { Editor } = bibliograph.plugins.references;
     const page = new qx.ui.tabview.Page(this.tr("References"));
     page.setLayout(new qx.ui.layout.Grow());
@@ -55,7 +73,6 @@ class Plugin extends bibliograph.Plugin {
     this.editor = new Editor({ notes: this.notes, attachments: this.attachments });
     this.editor.addListener("edited", event => this.#save(this.#draft, event.getData()));
     this.editor.addListener("convert", event => this.#convert(this.#draft, event.getData()));
-    this.editor.addListener("reload", () => this.#attempt(() => this.context.call(actions.reload, { item: true })));
     this.panes = new qx.ui.splitpane.Pane("vertical").set({ decorator: null });
     this.panes.add(this.list, 1);
     this.panes.add(this.editor, 1);
@@ -499,6 +516,34 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
+   * Tells what kind of library the open one is, and what the user can do with it, until the user closes the window
+   *
+   * @returns {Promise<void>}
+   */
+  async showLibraryInfo() {
+    const { state } = bibliograph.api;
+    const library = this.context.get(state.library);
+    // An error here, for example if another system cannot be reached, is shown instead of the window
+    const info = await this.context.request("library_info", { library });
+    if (library !== this.context.get(state.library) || this.#hasInfo) {
+      return;
+    }
+    const view = new bibliograph.plugins.references.LibraryInfo({
+      ...info,
+      name: this.context.get(state.libraries).find(({ id }) => id === library).name,
+      projects: this.context.get(state.projects).filter(({ libraries }) => libraries.includes(library)).map(({ name }) => name),
+      right: this.context.get(state.right)
+    });
+    this.#hasInfo = true;
+    this.infoButton.addOwnedQxObject(view, "window");
+    const stop = () => view.cancel();
+    this.context.signal.addEventListener("abort", stop);
+    await view.edit();
+    this.context.signal.removeEventListener("abort", stop);
+    this.#hasInfo = false;
+  }
+
+  /**
    * Lets the user choose a file, and attaches it to an item
    *
    * @param {string} parent key of the item
@@ -585,8 +630,15 @@ class Plugin extends bibliograph.Plugin {
       execute: () => this.discard()
     });
     list.getQxObject("toolbar/delete").setCommand(remove);
-    list.getQxObject("toolbar/reload").setCommand(this.context.command({ execute: () => this.context.call(actions.refresh) }));
-    this.context.bind(state.problem, list.getQxObject("toolbar/status/problem"), "value");
+    this.table.addListener("menu", event => {
+      const button = list.getQxObject("toolbar/menu");
+      if (button.isVisible()) {
+        button.getMenu().openAtPoint(event.getData());
+      }
+    });
+    const problem = list.getQxObject("toolbar/status/problem");
+    this.context.bind(state.problem, problem, "value");
+    problem.addListener("tap", () => this.#attempt(() => this.context.call(actions.refresh)));
     model.addListener("dataChanged", () => this.#showNumber());
     return list;
   }

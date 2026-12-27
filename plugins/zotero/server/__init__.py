@@ -111,6 +111,14 @@ class Provider(LibraryProvider):
             )
         return SyncedLibrary(library.id, self._service, connection, self.schema, translator, in_background=user is None)
 
+    def web_page(self, library: Library) -> str:
+        """The page of a group. Those of users have the name of the user in their address, which is not known here."""
+        try:
+            path = self._service.connection(library.id).config.address.path
+        except LibraryUnavailable:
+            return ""
+        return f"https://www.zotero.org/{path}" if path.startswith("groups/") else ""
+
     def _prefix_of(self, library: str) -> str | None:
         found = (each.prefix(library) for each in self._context.services(ItemAddresses))
         return next((prefix for prefix in found if prefix), None)

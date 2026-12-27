@@ -216,7 +216,7 @@ test("a library that is used directly in Zotero", async ({ page }) => {
   expect(note.data.note).toContain('cites as evidence: <a href="http://zotero.org/groups/8/items/CCCC2222">Cited in Zotero</a>');
   await expect(widget(page, `${EDITOR}/toolbar/notes`)).toHaveText("Notes");
 
-  // There is nothing to synchronize, so the name of the library has no menu
+  // There is nothing to synchronize, so the menu of the library has no entry for it
   await widget(page, LIBRARY).click();
   await expect(widget(page, `${LIBRARY}/zotero`)).toBeHidden();
 });

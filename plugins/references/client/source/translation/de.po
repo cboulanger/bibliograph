@@ -70,10 +70,6 @@ msgstr "Neu"
 msgid "Delete"
 msgstr "Löschen"
 
-#: bibliograph/plugins/references/Editor.js
-msgid "Reload"
-msgstr "Neu laden"
-
 #: bibliograph/plugins/references/Plugin.js
 msgid "References"
 msgstr "Titel"
@@ -241,3 +237,75 @@ msgstr "Dieser Anhang hat hier keine Datei, nur einen Link."
 #: bibliograph/plugins/references/Plugin.js
 msgid "The browser has blocked the new window. Allow windows for this page, and try again."
 msgstr "Der Browser hat das neue Fenster blockiert. Erlauben Sie Fenster für diese Seite, und versuchen Sie es noch einmal."
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Info"
+msgstr "Info"
+
+#: bibliograph/plugins/references/ListView.js
+msgid "Click to try again"
+msgstr "Klicken, um es noch einmal zu versuchen"
+
+#: bibliograph/plugins/references/LibraryInfo.js
+msgid "Info about “%1”"
+msgstr "Info zu „%1“"
+
+#: bibliograph/plugins/references/LibraryInfo.xml
+msgid "Web page"
+msgstr "Webseite"
+
+#: bibliograph/plugins/references/LibraryInfo.xml
+msgid "Projects"
+msgstr "Projekte"
+
+#: bibliograph/plugins/references/LibraryInfo.xml
+msgid "Your rights"
+msgstr "Ihre Rechte"
+
+#: bibliograph/plugins/references/LibraryInfo.xml
+msgid "Items"
+msgstr "Einträge"
+
+#: bibliograph/plugins/references/LibraryInfo.xml
+msgid "Files"
+msgstr "Dateien"
+
+#: bibliograph/plugins/references/LibraryInfo.xml
+msgid "Names"
+msgstr "Namen"
+
+#: bibliograph/plugins/references/LibraryInfo.xml
+msgid "Close"
+msgstr "Schließen"
+
+#: bibliograph/plugins/references/LibraryInfo.js
+msgid "You can read the library"
+msgstr "Sie können die Bibliothek lesen"
+
+#: bibliograph/plugins/references/LibraryInfo.js
+msgid "You can read and change the library"
+msgstr "Sie können die Bibliothek lesen und ändern"
+
+#: bibliograph/plugins/references/LibraryInfo.js
+msgid "You can read, change and manage the library"
+msgstr "Sie können die Bibliothek lesen, ändern und verwalten"
+
+#: bibliograph/plugins/references/LibraryInfo.js
+msgid "You can only read the library, because %1 allows no changes"
+msgstr "Sie können die Bibliothek nur lesen, weil %1 keine Änderungen erlaubt"
+
+#: bibliograph/plugins/references/LibraryInfo.js
+msgid "Can be attached to items"
+msgstr "Können an Einträge angehängt werden"
+
+#: bibliograph/plugins/references/LibraryInfo.js
+msgid "Cannot be attached to items"
+msgstr "Können nicht an Einträge angehängt werden"
+
+#: bibliograph/plugins/references/LibraryInfo.js
+msgid "Can be linked with authority files"
+msgstr "Können mit Normdateien verknüpft werden"
+
+#: bibliograph/plugins/references/LibraryInfo.js
+msgid "Cannot be linked with authority files"
+msgstr "Können nicht mit Normdateien verknüpft werden"

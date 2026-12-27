@@ -66,11 +66,14 @@ async function addFolderElsewhere(page, library, name) {
  */
 async function toggleNode(page, library) {
   const id = await treeNode(page, library).getAttribute("data-qx-object-id");
-  const symbol = await page.evaluateHandle(
-    name => window.qx.core.Id.getQxObject(name).getChildControl("open").getContentElement().getDomElement(),
-    id
-  );
-  await symbol.asElement().click();
+  // The tree can be drawn again before the click, which then fails and has no effect
+  await expect(async () => {
+    const symbol = await page.evaluateHandle(
+      name => window.qx.core.Id.getQxObject(name).getChildControl("open").getContentElement().getDomElement(),
+      id
+    );
+    await symbol.asElement().click({ timeout: 2000 });
+  }).toPass();
 }
 
 for (const library of ["books", "remote"]) {
@@ -182,4 +185,47 @@ test("projects contain libraries with their folders", async ({ page }) => {
   await expect(treeNode(page, "old")).toBeVisible();
   await widget(page, `${project}/toggle`).click();
   await expect(treeNode(page, "books")).toBeVisible();
+});
+
+test("a right click opens a folder or library with its menu", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(String(error)));
+  await login(page, "ann");
+  await openLibrary(page, "books");
+  const response = await page.request.post("/api/v1/plugins/folders/libraries/remote/folders", { data: [{ name: "With menu" }] });
+  const [{ key }] = await response.json();
+  await toggleNode(page, "remote");
+
+  // The menu is the one of the button, and concerns the folder, although its library was not open
+  await treeNode(page, "remote", key).getByText("With menu").click({ button: "right" });
+  const rename = widget(page, `${PANEL}/toolbar/menu/folders-rename`);
+  await expect(rename).toBeVisible();
+  await expect(widget(page, `${LIST}/location`)).toHaveText(/Remote books› With menu$/);
+  await rename.click();
+  await widget(page, "application/dialog/input").fill("Renamed");
+  await widget(page, "application/dialog/ok").click();
+  await expect(treeNode(page, "remote", key)).toContainText("Renamed");
+  await widget(page, `${PANEL}/toolbar/menu`).click();
+  await expect(rename).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(rename).toBeHidden();
+
+  // A library has the menu that is also under its name
+  const button = "application/toolbar/library";
+  await treeNode(page, "books").click({ button: "right" });
+  await expect(widget(page, button)).toContainText("Books");
+  await widget(page, `${button}/references-info`).click();
+  const info = `${button}/references-info/window`;
+  await expect(widget(page, `${info}/type`)).toHaveText("Bibliograph");
+  await expect(widget(page, `${info}/projects`)).toHaveText("Project");
+  await expect(widget(page, `${info}/right`)).toHaveText("You can read and change the library");
+  await expect(widget(page, `${info}/page`)).toBeHidden();
+  await widget(page, `${info}/close`).click();
+  await expect(widget(page, info)).toHaveCount(0);
+
+  await treeNode(page, "remote").click({ button: "right" });
+  await widget(page, `${button}/references-info`).click();
+  await expect(widget(page, `${info}/type`)).toHaveText("Simulated system");
+  await widget(page, `${info}/close`).click();
+  expect(errors).toEqual([]);
 });

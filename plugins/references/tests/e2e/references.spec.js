@@ -301,6 +301,44 @@ test("files are attached and opened", async ({ page }) => {
   expect(await (await page.request.get(await link.getAttribute("href"))).text()).toBe("content");
 });
 
+test("a right click on items opens their menu", async ({ page }) => {
+  await login(page, "ann");
+  await openLibrary(page, "books");
+  const titles = ["Menu one", "Menu two", "Menu three"];
+  const response = await page.request.post("/api/v1/plugins/folders/libraries/books/folders", { data: [{ name: "Items with menu" }] });
+  const [{ key: folder }] = await response.json();
+  await addItems(page, "books", titles.map(title => ({ type: "book", fields: { title }, folders: [folder] })));
+  await treeNode(page, "books", folder).click();
+  const [one, two, three] = titles.map(title => row(page, title));
+  const selected = () => page.evaluate(() => {
+    const { selection } = window.bibliograph.plugins.references.api.state;
+    return window.qx.core.Init.getApplication().getManager().store.get(selection).length;
+  });
+  const remove = widget(page, `${LIST}/toolbar/menu/folders-remove-items`);
+
+  // The selection stays if the item belongs to it
+  await one.click();
+  await two.click({ modifiers: ["ControlOrMeta"] });
+  await expect.poll(selected).toBe(2);
+  await two.click({ button: "right" });
+  await expect(remove).toBeVisible();
+  expect(await selected()).toBe(2);
+  await page.keyboard.press("Escape");
+  await expect(remove).toBeHidden();
+
+  // Otherwise, the item becomes the selection
+  await three.click({ button: "right" });
+  await expect.poll(selected).toBe(1);
+  await remove.click();
+  await expect(three).toHaveCount(0);
+  await expect(one).toBeVisible();
+
+  // The menu also opens below the items
+  const box = await widget(page, `${LIST}/table`).boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height - 30, { button: "right" });
+  await expect(remove).toBeVisible();
+});
+
 test("tags are badges that can be added and deleted", async ({ page }) => {
   const TAGS = `${EDITOR}/about/tags`;
   const LONG = "A tag that is much longer than the column, so that it has to be cut off somewhere before its end";

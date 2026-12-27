@@ -1,13 +1,13 @@
 /**
  * The table of items, with a line above it that tells what it shows, and a toolbar below it.
  *
- * Object IDs: `table`; `location` with `library`; `toolbar` with `add`, `delete`, `menu`, `reload` and `status`, which has
- * `number` and `problem`. `location`, `menu` and `status` also own the contributions of other plugins.
+ * Object IDs: `table`; `location` with `library`; `toolbar` with `add`, `delete`, `menu` and `status`, which has `number` and
+ * `problem`. `location`, `menu` and `status` also own the contributions of other plugins. The menu of `menu` is also the
+ * context menu of the table.
  *
  * @asset(qx/icon/${qx.icontheme}/16/actions/list-add.png)
  * @asset(qx/icon/${qx.icontheme}/16/actions/list-remove.png)
  * @asset(qx/icon/${qx.icontheme}/16/actions/system-run.png)
- * @asset(qx/icon/${qx.icontheme}/16/actions/view-refresh.png)
  */
 @qx.decorator.Class({ include: [qx.locale.MTranslation] })
 class ListView extends qx.ui.container.Composite {
@@ -51,13 +51,12 @@ class ListView extends qx.ui.container.Composite {
       toolbar.addOwnedQxObject(button, id);
     };
     const { Button, MenuButton } = qx.ui.toolbar;
-    const [create, remove, more, reload] = [this.tr("New"), this.tr("Delete"), this.tr("More actions"), this.tr("Reload")];
+    const [create, remove, more] = [this.tr("New"), this.tr("Delete"), this.tr("More actions")];
     add("add", new MenuButton(create, "icon/16/actions/list-add.png").set({ enabled: false }), create);
     add("delete", new Button(remove, "icon/16/actions/list-remove.png"), remove);
     add("menu", new MenuButton(more, "icon/16/actions/system-run.png", new qx.ui.menu.Menu()), more);
-    add("reload", new Button(reload, "icon/16/actions/view-refresh.png"), reload);
     const status = this.#createLine("status", "number", "problem");
-    status.getQxObject("problem").setTextColor("invalid");
+    status.getQxObject("problem").set({ textColor: "invalid", cursor: "pointer", toolTipText: this.tr("Click to try again") });
     toolbar.add(status, { flex: 1 });
     toolbar.addOwnedQxObject(status, "status");
     return toolbar;

@@ -48,7 +48,8 @@ class api {
    *   belongs to the user, `account` for settings, `session`, which has the entry to log out
    * - `adminMenu`: entries of the menu "Admin", for configuration and maintenance of the whole application. Only
    *   administrators see it. Sections: `access` for users and rights, `system`, `data`
-   * - `libraryMenu`: entries of the menu with the name of the open library, for what concerns this library. No sections
+   * - `libraryMenu`: entries of the menu with the name of the open library, for what concerns this library. It is also the
+   *   context menu of the libraries in the sidebar: a right click opens the library first. No sections
    * - `toolbarEnd`: widgets in the toolbar, between the name of the library and the menus "Admin" and of the user
    * - `sidebar`: panels at the left edge
    * - `workspace`: pages. They have tabs only if there are several

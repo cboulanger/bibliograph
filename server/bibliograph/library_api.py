@@ -1025,6 +1025,10 @@ class LibraryProvider(ABC):
     def schema(self) -> Schema:
         """Types and fields of all libraries of this kind."""
 
+    def web_page(self, library: Library) -> str:
+        """Address of a page about the library in the other system, for users. Empty if there is none."""
+        return ""
+
     @abstractmethod
     def open(self, library: Library, user: User | None) -> RemoteLibrary | LibraryContent:
         """Connect with a library. If a secret of the user is missing, let `SecretRequired` pass.

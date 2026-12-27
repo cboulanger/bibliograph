@@ -9,13 +9,11 @@
  *   linked name, see {@link bibliograph.plugins.references.LinkedName}, and `links-field-<name>` is the button to edit links
  * - `about`: the page with long texts, also `field-<name>`, and `tags`, see {@link bibliograph.plugins.references.TagsField}
  * - `notes`, `attachments`: pages with a list, see {@link bibliograph.plugins.references.ChildrenPage}
- * - `toolbar`: below the form, with `reload`, and `main`, `about`, `notes` and `attachments`, which show the pages
+ * - `toolbar`: below the form, with `main`, `about`, `notes` and `attachments`, which show the pages
  * - the pages of other plugins have the ID of the contribution, and so have their buttons below `toolbar`
- *
- * @asset(qx/icon/${qx.icontheme}/16/actions/view-refresh.png)
  */
 @qx.decorator.Class({
-  events: { edited: "qx.event.type.Data", convert: "qx.event.type.Data", reload: "qx.event.type.Event" },
+  events: { edited: "qx.event.type.Data", convert: "qx.event.type.Data" },
   include: [qx.locale.MTranslation]
 })
 class Editor extends qx.ui.container.Composite {
@@ -129,12 +127,6 @@ class Editor extends qx.ui.container.Composite {
   @qx.decorator.Object()
   toolbar() {
     const toolbar = new qx.ui.toolbar.ToolBar();
-    const reload = new qx.ui.toolbar.Button(this.tr("Reload"), "icon/16/actions/view-refresh.png");
-    reload.set({ showFeatures: "icon", toolTipText: this.tr("Reload") });
-    reload.addListener("execute", () => this.fireEvent("reload"));
-    toolbar.add(reload);
-    toolbar.addOwnedQxObject(reload, "reload");
-    toolbar.add(new qx.ui.toolbar.Separator());
     this.#addPageButton(toolbar, "main", this.tr("Main"));
     this.#addPageButton(toolbar, "about", this.tr("About"));
     this.#addPageButton(toolbar, "notes", this.tr("Notes"));

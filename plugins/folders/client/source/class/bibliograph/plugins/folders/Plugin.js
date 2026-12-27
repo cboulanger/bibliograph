@@ -27,6 +27,9 @@ class Plugin extends bibliograph.Plugin {
   /** @type {Map<string, AbortController>} running requests for libraries that are not open */
   #requests = new Map();
 
+  /** @type {Promise<boolean>} whether what the user has chosen last in a tree could be shown */
+  #showing = Promise.resolve(true);
+
   /** @type {Array<{id: string, label: string, query: Record<string, unknown>}>} what other plugins add to the tree */
   #entries = [];
 
@@ -44,7 +47,11 @@ class Plugin extends bibliograph.Plugin {
       const { id, panel } = event.getData();
       const connect = (type, run) =>
         panel.getQxObject("tree").addListener(type, each => this.#attempt(() => run(each.getData())));
-      connect("select", ({ library, query }) => this.#show(id, library, query));
+      panel.getQxObject("tree").addListener("select", each => {
+        const { library, query } = each.getData();
+        this.#showing = this.#attempt(() => this.#show(id, library, query));
+      });
+      connect("menu", place => this.#openMenu(place));
       connect("expand", library => this.#contents.get(library)?.folders ? undefined : this.#load(library));
       connect("dropItems", drop => this.#dropItems(drop));
       connect("copyItems", drop => this.#copyItems(drop));
@@ -57,7 +64,6 @@ class Plugin extends bibliograph.Plugin {
     const connect = (id, options) => this.panel.getQxObject(`toolbar/${id}`).setCommand(this.context.command(options));
     connect("add", { when: editable, execute: () => this.askForFolder() });
     connect("delete", { when: isOpen, execute: () => this.confirmRemoval() });
-    connect("reload", { execute: () => this.context.call(bibliograph.plugins.folders.api.actions.reload) });
     // The panel uses the height of the sidebar
     this.panel.setLayoutProperties({ flex: 1 });
     return [{ id: "folders", widget: this.panel, order: -10 }];
@@ -291,6 +297,23 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
+   * Opens the context menu of a library, folder or entry. It is the menu that also a button opens, so its entries concern
+   * what is open, and the node has to be shown before.
+   *
+   * @param {{isLibrary: boolean, left: number, top: number}} place
+   * @returns {Promise<void>}
+   */
+  async #openMenu({ isLibrary, left, top }) {
+    const showing = this.#showing;
+    if (!(await showing) || showing !== this.#showing || this.context.signal.aborted) {
+      return;
+    }
+    const button = isLibrary ? qx.core.Id.getQxObject("application/toolbar/library") : this.panel.getQxObject("toolbar/menu");
+    // Without entries, the name of the library has no menu
+    button.getMenu()?.openAtPoint({ left, top });
+  }
+
+  /**
    * @param {{key?: string, version?: number, name?: string, parent?: string|null}} change
    * @returns {Promise<string>} the key
    */
@@ -467,15 +490,17 @@ class Plugin extends bibliograph.Plugin {
    * Runs something that the user has started, and shows errors
    *
    * @param {() => Promise<unknown>} run
-   * @returns {Promise<void>}
+   * @returns {Promise<boolean>} whether there was no error
    */
   async #attempt(run) {
     try {
       await run();
+      return true;
     } catch (error) {
       if (!this.context.signal.aborted) {
         await this.context.dialogs.alert(error.message);
       }
+      return false;
     }
   }
 }
