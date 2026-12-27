@@ -368,10 +368,27 @@ def test_other_system_refuses(remote: Setup) -> None:
     assert remote.ann.get(BASE).json()["can_edit"] is False
 
 
+@pytest.mark.parametrize(("kind", "system"), [("local", ""), ("remote", "Simulated system")])
+def test_info_for_users(set_up: SetUp, kind: str, system: str) -> None:
+    setup = set_up(kind)
+    setup.add(fields={"title": "Title"})
+    setup.add(fields={"title": "In the trash"}, trashed=True)
+    assert setup.ann.get(f"{BASE}/info").json() == {
+        "system": system,
+        "web_page": "",
+        "items": 1,
+        "can_edit": True,
+        "can_add_files": False,
+        "has_identifiers": True,
+    }
+    assert setup.app.add_user("eve").get(f"{BASE}/info").status_code == 404
+
+
 def test_provider_is_missing(set_up: SetUp) -> None:
     library = set_up("unknown")
     response = library.ann.get(BASE)
     assert (response.status_code, response.json()["code"]) == (503, "library_unavailable")
+    assert library.ann.get(f"{BASE}/info").status_code == 503
 
 
 @pytest.mark.parametrize("kind", ["local", "remote"])

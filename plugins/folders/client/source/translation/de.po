@@ -30,10 +30,6 @@ msgstr "Ordner löschen"
 msgid "More actions"
 msgstr "Weitere Aktionen"
 
-#: bibliograph/plugins/folders/Panel.js
-msgid "Reload"
-msgstr "Neu laden"
-
 #: bibliograph/plugins/folders/Plugin.js
 msgid "New folder at the top"
 msgstr "Neuer Ordner auf oberster Ebene"

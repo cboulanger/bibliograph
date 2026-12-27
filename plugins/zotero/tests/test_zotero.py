@@ -214,6 +214,11 @@ def test_write(setup: Setup) -> None:
     assert not setup.library.objects["items"]
 
 
+def test_web_page_of_a_group(setup: Setup) -> None:
+    info = setup.ann.get(f"{ITEMS}/info").json()
+    assert (info["system"], info["web_page"]) == ("Zotero", "https://www.zotero.org/groups/7")
+
+
 def test_addresses_in_a_knowledge_graph(setup: Setup) -> None:
     key = setup.library.put("items", book("Title"))
     setup.sync()

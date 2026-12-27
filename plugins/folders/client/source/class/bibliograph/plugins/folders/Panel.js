@@ -2,14 +2,14 @@
  * The projects of the user, one below the other, with a toolbar for the folders of the open library.
  *
  * Object IDs: `projects`, which owns a {@link bibliograph.plugins.folders.ProjectPanel} for each project with the ID of the
- * project; `toolbar` with `add`, `delete`, `menu` and `reload`. `menu` owns the contributions of all plugins.
+ * project; `toolbar` with `add`, `delete` and `menu`. `menu` owns the contributions of all plugins. Its menu is also the context
+ * menu of the folders.
  *
  * The event `addProject` has the panel of a project that has appeared.
  *
  * @asset(qx/icon/${qx.icontheme}/16/actions/list-add.png)
  * @asset(qx/icon/${qx.icontheme}/16/actions/list-remove.png)
  * @asset(qx/icon/${qx.icontheme}/16/actions/system-run.png)
- * @asset(qx/icon/${qx.icontheme}/16/actions/view-refresh.png)
  */
 @qx.decorator.Class({
   events: { addProject: "qx.event.type.Data" },
@@ -52,12 +52,10 @@ class Panel extends qx.ui.container.Composite {
       toolbar.addOwnedQxObject(button, id);
     };
     const { Button, MenuButton } = qx.ui.toolbar;
-    const [create, remove, more, reload] =
-      [this.tr("New folder"), this.tr("Delete folder"), this.tr("More actions"), this.tr("Reload")];
+    const [create, remove, more] = [this.tr("New folder"), this.tr("Delete folder"), this.tr("More actions")];
     add("add", new Button(create, "icon/16/actions/list-add.png"), create);
     add("delete", new Button(remove, "icon/16/actions/list-remove.png"), remove);
     add("menu", new MenuButton(more, "icon/16/actions/system-run.png", new qx.ui.menu.Menu()), more);
-    add("reload", new Button(reload, "icon/16/actions/view-refresh.png"), reload);
     return toolbar;
   }
 

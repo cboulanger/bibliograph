@@ -217,7 +217,7 @@ test("a library that is used directly in Zotero", async ({ page }) => {
   await widget(page, `${EDITOR}/toolbar/about`).click();
   await expect(widget(page, `${EDITOR}/about/notes/note-0`)).toHaveCount(0);
 
-  // There is nothing to synchronize, so the name of the library has no menu
+  // There is nothing to synchronize, so the menu of the library has no entry for it
   await widget(page, LIBRARY).click();
   await expect(widget(page, `${LIBRARY}/zotero`)).toBeHidden();
 });

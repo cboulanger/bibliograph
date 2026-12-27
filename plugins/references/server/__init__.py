@@ -23,6 +23,7 @@ from bibliograph.plugin_api import (
     ItemFile,
     ItemPage,
     ItemQuery,
+    Library,
     LibraryChanged,
     LibraryContent,
     LibraryProvider,
@@ -83,6 +84,21 @@ class LibraryDescription(BaseModel):
     can_add_files: bool
 
 
+class LibraryInfo(BaseModel):
+    """What users want to know about a library."""
+
+    system: str
+    """Name of the other system that the content belongs to. Empty for our own libraries"""
+    web_page: str
+    """Address of a page about the library in that system, or empty"""
+    items: int
+    can_edit: bool
+    """See `LibraryDescription`"""
+    can_add_files: bool
+    has_identifiers: bool
+    """Whether names can be linked with authority files"""
+
+
 def built_in_schema() -> Schema:
     """Types and fields of our own libraries."""
     return Schema.model_validate_json((Path(__file__).parent / "schema.json").read_text(encoding="utf-8"))
@@ -101,16 +117,21 @@ class Store(LibraryStore):
         """Types and fields of our own libraries."""
         return self._schema
 
+    def provider(self, library: Library) -> LibraryProvider:
+        """What connects a library with the system that its content belongs to."""
+        for provider in self._context.services(LibraryProvider):
+            if provider.kind == library.kind:
+                return provider
+        raise LibraryUnavailable(f"The plugin for libraries of the kind '{library.kind}' does not run")
+
     def open(self, library_id: str, user: User | None) -> LibraryContent:
         """The content of a library, whichever system it belongs to."""
         library = self._context.libraries.get(library_id)
         schema: Schema = self._schema
         remote: RemoteLibrary | None = None
         if library.kind != LOCAL:
-            providers = [each for each in self._context.services(LibraryProvider) if each.kind == library.kind]
-            if not providers:
-                raise LibraryUnavailable(f"The plugin for libraries of the kind '{library.kind}' does not run")
-            schema, opened = providers[0].schema, providers[0].open(library, user)
+            provider = self.provider(library)
+            schema, opened = provider.schema, provider.open(library, user)
             if isinstance(opened, LibraryContent):
                 return opened
             remote = opened
@@ -231,6 +252,21 @@ class Plugin(BasePlugin):
         content = self._store.open(library, user)
         return LibraryDescription(
             schema=content.schema, can_edit=content.can_edit(), can_add_files=content.can_add_files()
+        )
+
+    @get("/libraries/{library}/info", Permission.VIEW)
+    def library_info(self, library: str, user: CurrentUser) -> LibraryInfo:
+        """What users want to know about a library."""
+        described = self.context.libraries.get(library)
+        content = self._store.open(library, user)
+        provider = None if described.kind == LOCAL else self._store.provider(described)
+        return LibraryInfo(
+            system=(provider.label or provider.kind) if provider else "",
+            web_page=provider.web_page(described) if provider else "",
+            items=content.find(ItemQuery(limit=1)).total,
+            can_edit=content.can_edit(),
+            can_add_files=content.can_add_files(),
+            has_identifiers=content.schema.identifiers,
         )
 
     @post("/libraries/{library}/refresh", Permission.VIEW, status_code=204)

@@ -10,6 +10,8 @@
  * - `select`: `{library, query}`, what the user wants to see
  * - `expand`: ID of a library whose folders the user wants to see, but which is not open. They may have to be loaded
  * - `reveal`: a node that has to be visible
+ * - `menu`: `{isLibrary, left, top}`, the user wants the context menu of the selected node, at this place in the document. If the
+ *   node was not selected, `select` comes first
  * - `dropItems`, `copyItems`, `dropFolder`: see {@link bibliograph.plugins.folders.Plugin}
  *
  * Object IDs: each library has its ID, and owns its folders by their keys and the entries by their IDs.
@@ -41,6 +43,7 @@
     select: "qx.event.type.Data",
     expand: "qx.event.type.Data",
     reveal: "qx.event.type.Data",
+    menu: "qx.event.type.Data",
     dropItems: "qx.event.type.Data",
     copyItems: "qx.event.type.Data",
     dropFolder: "qx.event.type.Data"
@@ -351,6 +354,11 @@ class Tree extends qx.ui.tree.Tree {
     const id = this.#idOf(library, key);
     widget.setModel(id);
     this.#nodes.set(id, { widget, number, library, key });
+    widget.addListener("contextmenu", event => {
+      event.stop();
+      this.setSelection([widget]);
+      this.fireDataEvent("menu", { isLibrary: key === null, left: event.getDocumentLeft(), top: event.getDocumentTop() });
+    });
   }
 
   /**
