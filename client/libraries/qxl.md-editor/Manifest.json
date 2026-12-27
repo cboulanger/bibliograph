@@ -1,0 +1,24 @@
+{
+  "$schema": "https://qooxdoo.org/schema/Manifest-2-0-0.json",
+  "info": {
+    "name": "qxl.md-editor",
+    "summary": "A small editor for Markdown",
+    "description": "A text field for Markdown with buttons and a preview, and functions that turn Markdown into HTML and back",
+    "license": "MIT",
+    "authors": [],
+    "version": "0.1.0"
+  },
+  "provides": {
+    "namespace": "qxl.mdeditor",
+    "encoding": "utf-8",
+    "class": "source/class",
+    "resource": "source/resource",
+    "translation": "source/translation"
+  },
+  "externalResources": {
+    "script": ["qxl/mdeditor/markdown-it.min.js", "qxl/mdeditor/turndown.js"]
+  },
+  "requires": {
+    "@qooxdoo/framework": "^8.0.0-beta.3"
+  }
+}

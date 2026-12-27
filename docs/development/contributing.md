@@ -97,7 +97,9 @@ Two qooxdoo libraries that do not depend on Bibliograph have repositories of the
 | `client/libraries/qxl.markup` | [qxl.markup](https://github.com/cboulanger/qxl.markup) | Dialogs and forms from XML files. The compiler generates a class from each of these files, in a directory `markup` that Git ignores |
 | `themes/bootlace` | [qxl.theme-bootlace](https://github.com/cboulanger/qxl.theme-bootlace) | The theme |
 
-Change them in their repository, or in the submodule on a branch of its own. After the change is merged there, commit the new state of the submodule here. After `git pull`, `git submodule update --init` checks out the recorded commits.
+`client/libraries/qxl.md-editor` is a library for qooxdoo too, but a normal directory, because it has no repository of its own yet. It is an editor for Markdown and knows nothing about Bibliograph, see its [README](../../client/libraries/qxl.md-editor/README.md).
+
+Change the submodules in their repository, or in the submodule on a branch of its own. After the change is merged there, commit the new state of the submodule here. After `git pull`, `git submodule update --init` checks out the recorded commits.
 
 ## Checks
 

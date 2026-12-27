@@ -1,0 +1,3 @@
+#: bibliograph/plugins/note_viewer/Plugin.js
+msgid "View"
+msgstr "Ansicht"

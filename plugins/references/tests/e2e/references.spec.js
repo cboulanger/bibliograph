@@ -214,58 +214,91 @@ test("viewers cannot change anything", async ({ page }) => {
   expect(enabled).toEqual([false, false, false, false]);
 });
 
+const NOTES = `${EDITOR}/notes`;
+const ATTACHMENTS = `${EDITOR}/attachments`;
+
 for (const library of ["books", "remote"]) {
-  test(`notes and attachments in ${library}`, async ({ page, browser }) => {
-    const NOTES = `${EDITOR}/about/notes`;
+  test(`list of notes in ${library}`, async ({ page, browser }) => {
     await open(page, "ann", library);
     await addBook(page, "With a note");
-    await widget(page, `${EDITOR}/toolbar/about`).click();
-    await widget(page, `${NOTES}/add`).click();
-    await enter(page, `${NOTES}/note-0`, "First <line>\nSecond line");
+    await expect(widget(page, `${EDITOR}/toolbar/notes`)).toHaveText("Notes");
+    await widget(page, `${EDITOR}/toolbar/notes`).click();
+    await expect(widget(page, `${NOTES}/viewer/message`)).toHaveText("This item has no notes.");
+    await widget(page, `${NOTES}/toolbar/add`).click();
+    await expect(widget(page, `${NOTES}/list/item-0`)).toContainText("Empty note");
+    await expect(widget(page, `${EDITOR}/toolbar/notes`)).toHaveText("Notes (1)");
 
     // Somebody else sees it, and adds another one
     const other = await (await browser.newContext()).newPage();
     await open(other, "carl", library);
     await row(other, "With a note").click();
-    await widget(other, `${EDITOR}/toolbar/about`).click();
-    await expect(widget(other, `${NOTES}/note-0`)).toHaveValue("First <line>\nSecond line");
-    await widget(page, `${NOTES}/note-0`).focus();
-    await widget(page, `${NOTES}/note-0`).pressSequentially("unfinished ");
-    await widget(other, `${NOTES}/add`).click();
-    await enter(other, `${NOTES}/note-1`, "Another note");
-    await expect(widget(page, `${NOTES}/note-1`)).toHaveValue("Another note");
-    // What the user is just writing stays, with the focus
-    await expect(widget(page, `${NOTES}/note-0`)).toHaveValue(/unfinished/);
-    await expect(widget(page, `${NOTES}/note-0`)).toBeFocused();
-    await widget(page, `${NOTES}/note-0`).press("Tab");
-    await expect(widget(other, `${NOTES}/note-0`)).toHaveValue(/unfinished/);
+    await widget(other, `${EDITOR}/toolbar/notes`).click();
+    await expect(widget(other, `${NOTES}/list/item-0`)).toBeVisible();
+    await widget(other, `${NOTES}/toolbar/add`).click();
+    await expect(widget(page, `${NOTES}/list/item-1`)).toBeVisible();
 
-    await widget(other, `${NOTES}/delete-1`).click();
-    await widget(other, "application/dialog/ok").click();
-    await expect(widget(page, `${NOTES}/note-1`)).toHaveCount(0);
-    await expect(widget(page, `${NOTES}/note-0`)).toHaveValue(/unfinished/);
+    // Empty ones are deleted without a question. The new one is selected
+    await widget(other, `${NOTES}/toolbar/delete`).click();
+    await expect(widget(page, `${NOTES}/list/item-1`)).toHaveCount(0);
+    await expect(widget(other, `${NOTES}/viewer/message`)).toHaveText("Select a note to see it here.");
+    await expect(widget(other, `${EDITOR}/toolbar/notes`)).toHaveText("Notes (1)");
     await other.context().close();
   });
 }
 
-test("notes with a format and attachments are only shown", async ({ page }) => {
+test("notes and attachments of an item", async ({ page }) => {
   await open(page, "ann", "books");
   await addItems(page, "books", [
     { key: "FORMATTED", type: "book", fields: { title: "From Zotero" } },
-    { type: "note", parent: "FORMATTED", fields: { note: "<p>An <b>important</b> note<img src=x onerror=alert(1)></p>" } },
+    { type: "note", parent: "FORMATTED", fields: { note: "<h1>An <b>important</b> note<img src=x onerror=alert(1)></h1><p>More</p>" } },
     { type: "attachment", parent: "FORMATTED", fields: { title: "Full <text>", url: "https://example.org/a.pdf" } },
-    { type: "attachment", parent: "FORMATTED", fields: { title: "Bad", url: "javascript:alert(1)" } }
+    { type: "attachment", parent: "FORMATTED", fields: { title: "Bad", url: "javascript:alert(1)" } },
+    { type: "book", fields: { title: "Without notes" } }
   ]);
   await row(page, "From Zotero").click();
-  await expect(widget(page, `${EDITOR}/title`)).toHaveText("From Zotero");
-  await widget(page, `${EDITOR}/toolbar/about`).click();
-  await expect(widget(page, `${EDITOR}/about/notes/note-0`)).toHaveValue("An important note");
-  await expect(widget(page, `${EDITOR}/about/notes/note-0`)).toBeDisabled();
-  const links = [0, 1].map(number => widget(page, `${EDITOR}/about/notes/attachment-${number}`));
-  await expect(links[0].locator("a")).toHaveAttribute("href", "https://example.org/a.pdf");
-  await expect(links[0]).toHaveText("Full <text>");
-  await expect(links[1]).toHaveText("Bad");
-  await expect(links[1].locator("a")).toHaveCount(0);
+  await expect(widget(page, `${EDITOR}/toolbar/notes`)).toHaveText("Notes (1)");
+  await widget(page, `${EDITOR}/toolbar/notes`).click();
+  await expect(widget(page, `${NOTES}/list/item-0`)).toContainText("An important note");
+
+  await widget(page, `${EDITOR}/toolbar/attachments`).click();
+  // Libraries of Bibliograph itself have no files
+  await expect.poll(() => page.evaluate(id => window.qx.core.Id.getQxObject(id).getEnabled(), `${ATTACHMENTS}/toolbar/add`)).toBe(false);
+  const link = widget(page, `${ATTACHMENTS}/viewer/toolbar/link`);
+  await widget(page, `${ATTACHMENTS}/list/item-0`).click();
+  await expect(link.locator("a")).toHaveAttribute("href", "https://example.org/a.pdf");
+  await expect(link).toHaveText("Full <text>");
+  await expect(widget(page, `${ATTACHMENTS}/viewer/message`)).toHaveText("This attachment has no file here, only a link.");
+  await widget(page, `${ATTACHMENTS}/list/item-1`).click();
+  await expect(link).toHaveText("Bad");
+  await expect(link.locator("a")).toHaveCount(0);
+
+  // A window stays open when another item is selected, and is closed with its attachment
+  const [popup] = await Promise.all([page.waitForEvent("popup"), widget(page, `${ATTACHMENTS}/viewer/toolbar/detach`).click()]);
+  await expect(popup).toHaveTitle("Bad");
+  await expect(widget(page, `${ATTACHMENTS}/viewer/message`)).toHaveText("Select an attachment to see it here.");
+  await row(page, "Without notes").click();
+  await expect(widget(page, `${EDITOR}/toolbar/attachments`)).toHaveText("Attachments");
+  await expect(popup.locator('[data-qx-object-id$="/viewer/toolbar/link"]')).toHaveText("Bad");
+  const url = "/api/v1/plugins/references/libraries/books";
+  const { version } = await (await page.request.get(`${url}/items/FORMATTED`)).json();
+  const closed = popup.waitForEvent("close");
+  await page.request.post(`${url}/deleted-items`, { data: { FORMATTED: version } });
+  await closed;
+});
+
+test("files are attached and opened", async ({ page }) => {
+  await open(page, "ann", "remote");
+  await addBook(page, "With a file");
+  await widget(page, `${EDITOR}/toolbar/attachments`).click();
+  const chooser = page.waitForEvent("filechooser");
+  await widget(page, `${ATTACHMENTS}/toolbar/add`).click();
+  await (await chooser).setFiles({ name: "data.bin", mimeType: "application/octet-stream", buffer: Buffer.from("content") });
+  await expect(widget(page, `${ATTACHMENTS}/list/item-0`)).toContainText("data.bin");
+  // It is selected at once
+  const link = widget(page, `${ATTACHMENTS}/viewer/toolbar/link`).locator("a");
+  await expect(link).toHaveText("data.bin");
+  await expect(widget(page, `${ATTACHMENTS}/viewer/message`)).toContainText("This kind of file cannot be shown here.");
+  expect(await (await page.request.get(await link.getAttribute("href"))).text()).toBe("content");
 });
 
 test("a right click on items opens their menu", async ({ page }) => {

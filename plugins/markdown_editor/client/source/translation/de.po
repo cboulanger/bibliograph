@@ -1,0 +1,7 @@
+#: bibliograph/plugins/markdown_editor/Plugin.js
+msgid "Markdown"
+msgstr "Markdown"
+
+#: bibliograph/plugins/markdown_editor/Plugin.js
+msgid "This note has a format that Markdown does not have, such as a table or colors."
+msgstr "Diese Notiz hat eine Formatierung, die es in Markdown nicht gibt, zum Beispiel eine Tabelle oder Farben."
