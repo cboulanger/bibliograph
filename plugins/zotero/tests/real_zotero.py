@@ -111,6 +111,11 @@ def main(stack: ExitStack) -> None:
         return found
 
     def sync() -> None:
+        # The first one that ends may have begun before the latest changes, the second one has not
+        sync_once()
+        sync_once()
+
+    def sync_once() -> None:
         before = time.time()
         ann.post(f"{API}/zotero/libraries/copy/synchronize").raise_for_status()
         for _ in range(600):
