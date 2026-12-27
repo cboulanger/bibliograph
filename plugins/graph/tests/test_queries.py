@@ -8,8 +8,9 @@ from typing import Any
 
 import pytest
 from bibliograph.access import Right
+from bibliograph.authority_facts import BORN, OCCUPATION, WORKPLACE, date_fact, node_fact
 from bibliograph.config import ROOT
-from bibliograph.library_api import Authorities, AuthorityRecord, EntityKind, NamesChanged
+from bibliograph.library_api import Authorities, AuthorityRecord, EntityKind, NamesChanged, Statement
 from bibliograph.testing import RunningApp
 from fastapi.testclient import TestClient
 
@@ -160,6 +161,43 @@ def test_what_authority_files_know(app: RunningApp, ann: TestClient) -> None:
     own = {"pid": GND, "kind": "person", "name": "Our Goethe"}
     assert ann.put("/api/v1/plugins/authorities/libraries/books/names", json=own).status_code == 204
     assert rows(ann, f"SELECT ?name {{ <{GND}> skos:altLabel ?name }}") == [("Our Goethe",)]
+
+
+def know(app: RunningApp, pid: str, name: str, facts: list[Statement], kind: EntityKind = EntityKind.PERSON) -> None:
+    [(_, authorities)] = app.core.services.all(Authorities)
+    record = AuthorityRecord(pid=pid, kind=kind, name=name, facts=facts)
+    authorities._records.put(record, complete=True)  # type: ignore[attr-defined]
+    app.core.events.emit(NamesChanged(pids=(pid,)))
+
+
+def test_facts_from_authority_files(app: RunningApp, ann: TestClient) -> None:
+    writer, weimar, other = (f"https://d-nb.info/gnd/99999999{number}" for number in (1, 2, 3))
+    weimar_too = "https://sws.geonames.org/999999999/"
+    know(app, GND, "Goethe", [*date_fact(BORN, "1749-08-28"), *node_fact(OCCUPATION, writer, "Writer")])
+    know(app, WIKIDATA, "Goethe", [*date_fact(BORN, "1749-08-28"), *node_fact(WORKPLACE, weimar, "Weimar")])
+    know(app, weimar, "Weimar (Thüringen)", [], EntityKind.PLACE)
+    know(app, ORCID, "Smith", [*date_fact(BORN, "1950"), *node_fact(OCCUPATION, writer, "Writer")])
+    place = {"fields": {"title": "A", "place": "Weimar"}, "pids": {"place": [weimar_too, weimar]}}
+    save(ann, "books", {**item("A", person(WIKIDATA, GND)), **place})
+    save(ann, "other", item("B", person(ORCID)))
+    both = ("books", "other")
+    # What two files say about one person is found once
+    text = "SELECT ?who ?date { ?item dcterms:creator ?who . ?who schema:birthDate ?date }"
+    wait_for(lambda: rows(ann, text) == [(WIKIDATA, "1749-08-28")])
+    assert len(rows(ann, text, *both)) == 2
+    assert rows(ann, f'{text[:-1]} FILTER(STR(?date) < "1900") }}', *both) == [(WIKIDATA, "1749-08-28")]
+    # A place is the same node as in items, and has only the name from there
+    text = "SELECT ?name { ?item relators:pup ?place . ?who schema:workLocation ?place . ?place rdfs:label ?name }"
+    assert rows(ann, text) == [("Weimar (Thüringen)",)]
+    # A profession is shared by two libraries, but no item mentions it
+    text = "SELECT ?job (COUNT(DISTINCT ?who) AS ?n) { ?who schema:hasOccupation ?job } GROUP BY ?job"
+    assert rows(ann, text, *both) == [(writer, "2")]
+    [[job, _]] = ask(ann, text, *both)["rows"]
+    assert (job["label"], job["address"], job["pids"]) == ("Writer", writer, [])
+    # A file has corrected itself
+    know(app, ORCID, "Smith", date_fact(BORN, "1951"))
+    wait_for(lambda: rows(ann, "SELECT ?date { ?who schema:birthDate ?date }", "other") == [("1951",)])
+    assert other not in str(ask(ann, "SELECT * { ?a ?b ?c }", *both))
 
 
 def wait_for(condition: Callable[[], bool]) -> None:

@@ -115,20 +115,31 @@ def labels(store: Store, rows: list[Json], graphs: list[NamedNode | BlankNode]) 
     return found
 
 
-def aliases(store: Store, names: Iterable[str], graphs: list[NamedNode | BlankNode]) -> dict[str, list[str]]:
-    """The other addresses of persons and the like."""
+def aliases(
+    store: Store, names: Iterable[str], items: list[NamedNode | BlankNode], graphs: list[NamedNode | BlankNode]
+) -> dict[str, list[str]]:
+    """The other addresses of persons and the like that items mention. A profession, for example, is not among them.
+
+    Args:
+        store: The graphs
+        names: What the results contain
+        items: The graphs of items
+        graphs: Those of entries
+    """
     found: dict[str, list[str]] = {}
     for name in names:
         if name.startswith("_:"):
             continue
+        node = NamedNode(name)
+        if not any(next(store.quads_for_pattern(None, None, node, graph), None) for graph in items):
+            continue
         others = {
             quad.object.value
             for graph in graphs
-            for quad in store.quads_for_pattern(NamedNode(name), SAME, None, graph)
+            for quad in store.quads_for_pattern(node, SAME, None, graph)
             if isinstance(quad.object, NamedNode)
         }
-        if others:
-            found[name] = sorted(others)
+        found[name] = sorted(others)
     return found
 
 
@@ -169,7 +180,7 @@ def answer(store: Store, order: Json) -> Json:
             "rows": rows,
             "cut": len(solutions) > limit,
             "labels": found,
-            "aliases": aliases(store, found, used),
+            "aliases": aliases(store, found, graphs, used),
         }
     triples: dict[Triple, None] = {}
     for triple in results:

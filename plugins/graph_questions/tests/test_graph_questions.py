@@ -150,7 +150,16 @@ def test_the_examples_work(app: RunningApp, reading: Any) -> None:
         },
     ]
     assert [each["status"] for each in ann.post(ITEMS, json=items).json()] == ["saved"] * 3
-    expected = [["Law in modern society"], ["Al Smith"], ["Law Review"], ["C", "Law in modern society"], [], [], ["C"]]
+    expected = [
+        ["Law in modern society"],
+        ["Al Smith"],
+        ["Law Review"],
+        ["C", "Law in modern society"],
+        [],
+        [],
+        ["C"],
+        [],
+    ]
     for query, labels in zip(reading.EXAMPLES.values(), expected, strict=True):
         found = ann.post("/api/v1/plugins/graph/queries", json={"libraries": ["books"], "text": query}).json()
         assert [row[0]["label"] for row in found["rows"]] == labels, query

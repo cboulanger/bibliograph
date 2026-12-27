@@ -36,6 +36,8 @@ Items (books, articles and so on):
 Persons and organizations:
 - foaf:name is the name, as "Goethe, Johann Wolfgang von" or as "Johann Wolfgang von Goethe". skos:altLabel has other names. The two forms are both frequent, so compare single words and never the whole name.
 - A person who is linked with an authority file is one node for all items, whose address is that of the entry. owl:sameAs leads to other addresses of the same person. A name without a link is a blank node of its own in each item.
+- Only for entries of authority files, and only if the file says so: schema:birthDate and schema:deathDate, usually "1749-08-28" or "1749", compared as a text like dcterms:issued; schema:hasOccupation (a profession) and schema:workLocation (a place where a person was active), whose names are in rdfs:label and in German, so search for the stem of the German word: "soziolog" for sociologists, "jurist" for lawyers, "philosoph" for philosophers; schema:affiliation, the name of an institution as a text.
+- An organization has schema:location, a place with rdfs:label. A place can have schema:addressRegion and schema:addressCountry, names as texts, usually in English.
 - foaf:familyName and foaf:givenName exist only for names without a link. Do not use them.
 
 What is said about a connection is in the short form of RDF 1.2: `?item dcterms:creator ?person {| schema:name ?printed ; schema:position ?number |}`. The printed name and the position (from 1) of persons are there and nowhere else, and schema:roleName is the role for dcterms:contributor. The page of a citation or the period of a relation can be there too.
@@ -111,6 +113,13 @@ SELECT DISTINCT ?item ?date WHERE {
   FILTER(CONTAINS(LCASE(?name), "smith"))
   OPTIONAL { ?item dcterms:issued ?date }
 } ORDER BY ?date""",
+    "Which historians who were born before 1900 are among the authors?": """# Authors with a date of birth before 1900 and a profession with the German name "Historiker", if they are linked with an authority file
+SELECT ?person (MIN(STR(?date)) AS ?born) WHERE {
+  ?item dcterms:creator ?person .
+  ?person schema:birthDate ?date ; schema:hasOccupation/rdfs:label ?profession .
+  FILTER(CONTAINS(LCASE(?profession), "histori"))
+  FILTER(STR(?date) < "1900")
+} GROUP BY ?person ORDER BY ?born""",
 }
 
 TASK = "Translate this question:\n\n<question>\n{question}\n</question>\n"

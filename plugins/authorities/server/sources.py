@@ -5,18 +5,30 @@ from collections.abc import Callable, Sequence
 from urllib.parse import quote
 
 from bibliograph.plugin_api import (
+    AFFILIATION,
+    BORN,
+    COUNTRY,
+    DIED,
+    LOCATION,
+    OCCUPATION,
+    REGION,
+    WORKPLACE,
     Answer,
     AuthorityRecord,
     AuthoritySource,
     EntityKind,
     InvalidRequest,
     NotFound,
+    Statement,
     WebService,
+    date_fact,
     geonames_pid,
     gnd_pid,
     issn_pid,
+    node_fact,
     orcid_pid,
     ror_pid,
+    text_fact,
     wikidata_pid,
 )
 from pydantic import Field
@@ -27,6 +39,8 @@ GND = "https://d-nb.info/gnd/"
 GEONAMES = "https://sws.geonames.org/"
 ISSN = "urn:issn:"
 MAX_NOTE = 300
+MAX_FACTS = 20
+"""At most so many institutions, professions or places of an entry"""
 _JSON = {"Accept": "application/json"}
 
 
@@ -109,7 +123,7 @@ class Orcid(Source):
             pid = orcid_pid(person.orcid)
             name = _inverted(person.family, person.given) or person.credit
             if pid and name:
-                records.append(self._record(pid, name, _note(*person.institutions[:2])))
+                records.append(self._record(pid, name, person.institutions))
         return records
 
     def fetch(self, pid: str) -> AuthorityRecord:
@@ -121,11 +135,17 @@ class Orcid(Source):
         text = _inverted(name.family.value, name.given.value) or name.credit.value if name else ""
         if not text:
             raise NotFound("The person does not show a name")
-        return self._record(pid, text, "")
+        return self._record(pid, text, [])
 
     @staticmethod
-    def _record(pid: str, name: str, note: str) -> AuthorityRecord:
-        return AuthorityRecord(pid=pid, kind=EntityKind.PERSON, name=name, note=note)
+    def _record(pid: str, name: str, institutions: list[str]) -> AuthorityRecord:
+        return AuthorityRecord(
+            pid=pid,
+            kind=EntityKind.PERSON,
+            name=name,
+            note=_note(*institutions[:2]),
+            facts=[fact for each in institutions[:MAX_FACTS] for fact in text_fact(AFFILIATION, each)],
+        )
 
 
 def _inverted(family: str, given: str) -> str:
@@ -146,6 +166,7 @@ class _GeoNamesDetails(Answer):
 
 
 class _Location(Answer):
+    geonames_id: int = 0
     geonames_details: _GeoNamesDetails = _GeoNamesDetails()
 
 
@@ -191,7 +212,14 @@ class Ror(Source):
         if not pid or not shown:
             return None
         place = found.locations[0].geonames_details if found.locations else _GeoNamesDetails()
-        return AuthorityRecord(pid=pid, kind=kind, name=shown[0], note=_note(place.name, place.country_name))
+        facts: list[Statement] = []
+        for location in found.locations[:MAX_FACTS]:
+            if there := geonames_pid(f"geonames.org/{location.geonames_id}") if location.geonames_id else None:
+                facts += node_fact(LOCATION, there, location.geonames_details.name)
+                facts += text_fact(COUNTRY, location.geonames_details.country_name, there)
+        return AuthorityRecord(
+            pid=pid, kind=kind, name=shown[0], note=_note(place.name, place.country_name), facts=facts
+        )
 
 
 # GND, through lobid
@@ -210,6 +238,9 @@ class _GndEntry(Answer):
     died: list[str] = Field(default=[], alias="dateOfDeath")
     professions: list[_Labelled] = Field(default=[], alias="professionOrOccupation")
     places: list[_Labelled] = Field(default=[], alias="placeOfBusiness")
+    """Of an organisation"""
+    active_in: list[_Labelled] = Field(default=[], alias="placeOfActivity")
+    """Of a person"""
     same: list[_Labelled] = Field(default=[], alias="sameAs")
 
 
@@ -265,12 +296,21 @@ class Gnd(Source):
         years = [date[:4] for dates in (entry.born, entry.died) for date in dates[:1]]
         life = "–".join(years) if len(years) == 2 else f"* {years[0]}" if entry.born else ""
         labels = [each.label for each in (*entry.professions[:2], *entry.places[:1])]
+        facts = [*date_fact(BORN, "".join(entry.born[:1])), *date_fact(DIED, "".join(entry.died[:1]))]
+        for predicate, others in (
+            (OCCUPATION, entry.professions),
+            (WORKPLACE, entry.active_in),
+            (LOCATION, entry.places),
+        ):
+            for other in others[:MAX_FACTS]:
+                facts += node_fact(predicate, gnd_pid(other.id), other.label)
         return AuthorityRecord(
             pid=pid,
             kind=kind,
             name=entry.name,
             note=_note(life, *labels),
             equivalents=_known_pids([each.id for each in entry.same]),
+            facts=facts,
         )
 
 
@@ -328,7 +368,13 @@ class GeoNames(Source):
         pid = geonames_pid(f"geonames.org/{place.id}")
         if not pid or not place.name:
             return None
-        return AuthorityRecord(pid=pid, kind=EntityKind.PLACE, name=place.name, note=_note(place.region, place.country))
+        return AuthorityRecord(
+            pid=pid,
+            kind=EntityKind.PLACE,
+            name=place.name,
+            note=_note(place.region, place.country),
+            facts=[*text_fact(REGION, place.region), *text_fact(COUNTRY, place.country)],
+        )
 
 
 # Journals, through Crossref

@@ -83,7 +83,7 @@ class Fetcher:
                 self._announce(tuple(changed))
 
     def _fetch_one(self, pid: str) -> bool:
-        """Returns whether there is another name."""
+        """Returns whether there is another name, or other facts."""
         try:
             return self._records.put(self._fetch(pid), complete=True)
         except (NotFound, ValidationError):

@@ -34,6 +34,7 @@ GeoNames needs the name of a user of GeoNames whose account allows web services.
 
 ## Good to know
 
+- Dates of life, professions and places of the entries can be used in questions to the graph, see [Graph](../graph/README.md).
 - The printed name stays in the item and is used for citations and exports.
 - Nothing is linked automatically, because different people can have the same name.
 - The services receive a name only when somebody searches for it, and identifiers in order to look up their names. Switch the plugin off if your installation may not send them.

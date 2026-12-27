@@ -22,6 +22,19 @@ from bibliograph.access import (
     Right,
     User,
 )
+from bibliograph.authority_facts import (
+    AFFILIATION,
+    BORN,
+    COUNTRY,
+    DIED,
+    LOCATION,
+    OCCUPATION,
+    REGION,
+    WORKPLACE,
+    date_fact,
+    node_fact,
+    text_fact,
+)
 from bibliograph.core import current_user
 from bibliograph.database import Database, Migration, sql
 from bibliograph.errors import (
@@ -150,9 +163,17 @@ CurrentUser = Annotated[User, Depends(current_user)]
 """Type of a route parameter that receives the user of the request"""
 
 __all__ = [
+    "AFFILIATION",
+    "BORN",
+    "COUNTRY",
+    "DIED",
     "KEY_LETTERS",
     "LOCAL",
+    "LOCATION",
+    "OCCUPATION",
     "PLUGIN_API_VERSION",
+    "REGION",
+    "WORKPLACE",
     "Access",
     "Account",
     "AllOf",
@@ -261,6 +282,7 @@ __all__ = [
     "WriteResult",
     "Years",
     "arrange_statements",
+    "date_fact",
     "delete",
     "doi_of",
     "geonames_pid",
@@ -271,6 +293,7 @@ __all__ = [
     "job",
     "migration",
     "new_key",
+    "node_fact",
     "note_from_text",
     "note_text",
     "on",
@@ -287,6 +310,7 @@ __all__ = [
     "sort_text",
     "split_name",
     "sql",
+    "text_fact",
     "wikidata_pid",
     "write_ntriples",
 ]

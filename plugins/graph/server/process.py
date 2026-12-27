@@ -40,7 +40,7 @@ class Answer(BaseModel):
     labels: dict[str, str] = {}
     """Names of the nodes in the results. Those without an address begin with `_:`"""
     aliases: dict[str, list[str]] = {}
-    """Other addresses of these nodes"""
+    """Those of these nodes that items mention, with their other addresses"""
 
 
 class GraphProcess:

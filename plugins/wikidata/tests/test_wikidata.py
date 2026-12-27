@@ -5,6 +5,7 @@ from typing import Any
 import httpx2
 import pytest
 from bibliograph.access import Right
+from bibliograph.library_api import Authorities
 from bibliograph.testing import RunningApp
 from fastapi.testclient import TestClient
 
@@ -26,8 +27,8 @@ def item(number: str) -> Json:
     return statement({"entity-type": "item", "id": number})
 
 
-def date(text: str, precision: int = 11, rank: str = "normal") -> Json:
-    return statement({"time": text, "precision": precision}, rank)
+def date(text: str, precision: int = 11, rank: str = "normal", calendar: str = "Q1985786") -> Json:
+    return statement({"time": text, "precision": precision, "calendarmodel": ENTITY + calendar}, rank)
 
 
 def texts(**values: str) -> Json:
@@ -44,7 +45,10 @@ ENTITIES: Json = {
         "claims": {
             "P31": PERSON,
             "P734": [item("Q101"), item("Q102")],
-            "P569": [date("+1700-00-00T00:00:00Z", 9, "deprecated"), date("+1749-08-28T00:00:00Z", rank="preferred")],
+            "P569": [
+                date("+1700-00-00T00:00:00Z", 9, "deprecated"),
+                date("+1749-08-28T00:00:00Z", rank="preferred", calendar="Q1985727"),
+            ],
             "P570": [date("+1832-03-22T00:00:00Z")],
             "P227": [statement("118540238")],
             "P496": [UNKNOWN],
@@ -211,6 +215,22 @@ def test_names_and_equivalents_of_linked_items(ann: TestClient) -> None:
     shown(ann, "Goethe, Johann Wolfgang von")
     # The item in Wikidata names the entry in the GND
     shown(ann, "Goethe, Johann Wolfgang von", pids="https://d-nb.info/gnd/118540238")
+
+
+def test_dates_of_life(app: RunningApp, ann: TestClient) -> None:
+    [(_, authorities)] = app.core.services.all(Authorities)
+    dates = {}
+    for number in ("Q1", "Q2", "Q3", "Q4"):
+        find(ann, "person", number)
+        facts = authorities.facts([ENTITY + number]).get(ENTITY + number, [])
+        dates[number] = [(fact.predicate.rpartition("/")[2], fact.object) for fact in facts]
+    # In the old calendar, only the year is certain
+    assert dates == {
+        "Q1": [("birthDate", "1749-08-28"), ("deathDate", "1832")],
+        "Q2": [("birthDate", "1927")],
+        "Q3": [],
+        "Q4": [],
+    }
 
 
 def test_items_that_were_merged(ann: TestClient) -> None:

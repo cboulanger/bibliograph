@@ -3,6 +3,8 @@
 from collections.abc import Callable, Iterable, Sequence
 
 from bibliograph.plugin_api import (
+    BORN,
+    DIED,
     Answer,
     AuthorityRecord,
     AuthoritySource,
@@ -10,6 +12,7 @@ from bibliograph.plugin_api import (
     NotFound,
     ServiceUnavailable,
     WebService,
+    date_fact,
     geonames_pid,
     gnd_pid,
     issn_pid,
@@ -36,14 +39,15 @@ MAX_NOTE = 300
 MAX_ITEMS = 50
 """Wikidata describes at most so many items at once"""
 YEAR = 9
-"""Precision of a date of which at least the year is known"""
+"""Precision of a date of which at least the year is known. The month has 10 and the day 11"""
+GREGORIAN = "http://www.wikidata.org/entity/Q1985727"
 
 # Properties
 INSTANCE_OF = "P31"
 FAMILY_NAMES = ("P734", "P1950")
 """The second one is the second family name of Spanish names"""
-BORN = "P569"
-DIED = "P570"
+BIRTH = "P569"
+DEATH = "P570"
 ISSN = "P236"
 ROR = "P6782"
 GEONAMES = "P1566"
@@ -111,6 +115,7 @@ class _Value(Answer):
 
     id: str = ""
     time: str = ""
+    calendar: str = Field(default="", alias="calendarmodel")
     precision: float = 0
     """Dates have whole numbers, coordinates have others"""
 
@@ -149,6 +154,17 @@ class _Item(Answer):
         for value in self.values(name):
             if isinstance(value, _Value) and value.precision >= YEAR and value.time.startswith("+"):
                 return value.time[1:].partition("-")[0].lstrip("0")
+        return ""
+
+    def date(self, name: str) -> str:
+        """A date as exactly as it is known, such as `1749-08-28` or `1749`, or an empty text, as in `year`.
+
+        Dates in the Julian calendar are cut to the year, because the day is another one in the calendar of today.
+        """
+        for value in self.values(name):
+            if isinstance(value, _Value) and value.precision >= YEAR and value.time.startswith("+"):
+                parts = value.time[1:].partition("T")[0].split("-")
+                return "-".join(parts[: int(value.precision) - YEAR + 1] if value.calendar == GREGORIAN else parts[:1])
         return ""
 
 
@@ -233,6 +249,9 @@ class Wikidata(AuthoritySource):
                     name=name,
                     note=_note(item, kind, self._text(item.descriptions)),
                     equivalents=list(dict.fromkeys(other for other in same if other and other != pid)),
+                    facts=[*date_fact(BORN, item.date(BIRTH)), *date_fact(DIED, item.date(DEATH))]
+                    if kind is EntityKind.PERSON
+                    else [],
                 )
             )
         return records
@@ -326,7 +345,7 @@ def _note(item: _Item, kind: EntityKind, description: str) -> str:
     if kind is EntityKind.JOURNAL:
         first = " ".join(value for value in item.values(ISSN) if isinstance(value, str))
     elif kind is EntityKind.PERSON:
-        born, died = item.year(BORN), item.year(DIED)
+        born, died = item.year(BIRTH), item.year(DEATH)
         # Most descriptions of persons contain the years
         if born and died and born not in description:
             first = f"{born}–{died}"

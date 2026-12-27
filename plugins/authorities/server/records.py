@@ -6,7 +6,8 @@ import time
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
-from bibliograph.plugin_api import AuthorityRecord, Database, Entity, sql
+from bibliograph.plugin_api import AuthorityRecord, Database, Entity, Statement, sql
+from pydantic import TypeAdapter
 
 DAY = 86_400.0
 KEEP = 90 * DAY
@@ -37,6 +38,14 @@ CREATE INDEX equivalents_other ON equivalents (other)
 _RENEW_NOTES = "UPDATE records SET due = 0 WHERE pid LIKE 'https://orcid.org/%' AND note = ''"
 """Entries of ORCID were fetched without their institutions before"""
 
+_FACTS = """
+ALTER TABLE records ADD COLUMN facts TEXT NOT NULL DEFAULT '[]';
+UPDATE records SET due = 0 WHERE name <> '' AND pid NOT LIKE 'urn:%'
+"""
+"""Entries were fetched without facts before. Journals have none"""
+
+_STATEMENTS = TypeAdapter(list[Statement])
+
 _LIST = "(SELECT value FROM json_each(?))"
 
 
@@ -44,7 +53,14 @@ class Records:
     """The file."""
 
     def __init__(self, path: Path):
-        self._database = Database(path, lambda: [sql("authorities", 1, _TABLES), sql("authorities", 2, _RENEW_NOTES)])
+        self._database = Database(
+            path,
+            lambda: [
+                sql("authorities", 1, _TABLES),
+                sql("authorities", 2, _RENEW_NOTES),
+                sql("authorities", 3, _FACTS),
+            ],
+        )
 
     def close(self) -> None:
         """Close all connections."""
@@ -58,6 +74,14 @@ class Records:
                 (json.dumps(list(pids)),),
             ).fetchall()
         return {row["pid"]: Entity(**row) for row in rows}
+
+    def facts(self, pids: Iterable[str]) -> dict[str, list[Statement]]:
+        """What the authority files say, for those entries about which they say anything."""
+        with self._database.read() as connection:
+            rows = connection.execute(
+                f"SELECT pid, facts FROM records WHERE facts <> '[]' AND pid IN {_LIST}", (json.dumps(list(pids)),)
+            ).fetchall()
+        return {row["pid"]: _STATEMENTS.validate_json(row["facts"]) for row in rows}
 
     def is_current(self, pid: str) -> bool:
         """Whether the authority file was asked for the identifier, and need not be asked again yet."""
@@ -98,17 +122,18 @@ class Records:
         return row["pid"] if row else None
 
     def put(self, record: AuthorityRecord, *, complete: bool) -> bool:
-        """Store a record and return whether the name is new.
+        """Store a record and return whether the name or the facts are new.
 
         Args:
             record: What a service has answered
             complete: False for results of a search, which are fetched once more if an item contains them
         """
+        facts = _STATEMENTS.dump_json(record.facts, exclude_defaults=True).decode()
         with self._database.write() as connection:
-            old = connection.execute("SELECT name FROM records WHERE pid = ?", (record.pid,)).fetchone()
+            old = connection.execute("SELECT name, facts FROM records WHERE pid = ?", (record.pid,)).fetchone()
             connection.execute(
-                "INSERT INTO records (pid, kind, name, note) VALUES (:pid, :kind, :name, :note) ON CONFLICT (pid) DO UPDATE SET kind = excluded.kind, name = excluded.name, note = excluded.note",
-                {"pid": record.pid, "kind": record.kind, "name": record.name, "note": record.note},
+                "INSERT INTO records (pid, kind, name, note, facts) VALUES (:pid, :kind, :name, :note, :facts) ON CONFLICT (pid) DO UPDATE SET kind = excluded.kind, name = excluded.name, note = excluded.note, facts = excluded.facts",
+                {"pid": record.pid, "kind": record.kind, "name": record.name, "note": record.note, "facts": facts},
             )
             if complete:
                 self._postpone(connection, record.pid, KEEP, 0)
@@ -117,7 +142,7 @@ class Records:
                     "INSERT OR IGNORE INTO equivalents VALUES (?, ?)",
                     [(record.pid, other) for other in record.equivalents if other != record.pid],
                 )
-        return old is None or old["name"] != record.name
+        return old is None or old["name"] != record.name or old["facts"] != facts
 
     def miss(self, pid: str) -> None:
         """The authority file does not know the identifier, or not any more. A name that is known stays."""
