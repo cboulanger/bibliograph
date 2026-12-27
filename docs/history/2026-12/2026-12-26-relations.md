@@ -261,7 +261,7 @@ Each step is useful without the next one. Step 5 needs only steps 1 and 2, so it
 
 ## Limits of this check
 
-The terms of Dublin Core, CiTO and schema.org were compared with the published ontologies when step 2 was built, those of BIBO when step 3 was built. FOAF, the types of DCMI and the relator code `pup` (place of publication) of the Library of Congress were not looked up. Still open after step 5: a group made for tests must show that Zotero’s note editor and server leave the block in the note unchanged, and where the size limit is.
+The terms of Dublin Core, CiTO and schema.org were compared with the published ontologies when step 2 was built, those of BIBO when step 3 was built. FOAF, the types of DCMI and the relator code `pup` (place of publication) of the Library of Congress were not looked up. Zotero’s server leaves the block in the note unchanged, see [the check](#check-with-the-real-zotero). Whether its note editor does so too is still open.
 
 ## What was built
 
@@ -313,7 +313,7 @@ The plugin `graph`: export, addresses, relations as text, and further vocabulari
 
 ### Step 5: Zotero
 
-Christian chose it before step 4. It is built and tested against `FakeZotero` only. **It has not been tried with the real Zotero**, see [limits of this check](#limits-of-this-check).
+Christian chose it before step 4. It is tested against `FakeZotero`, and since 2026-12-27 against the real Zotero, see [the check](#check-with-the-real-zotero).
 
 - **N-Triples** are written and read by `bibliograph.statements` in the core, with pyoxigraph. A statement with qualifiers has a line for the triple, one with `rdf:reifies` and one for each qualifier.
 - **The note is recognized by its tag** `bibliograph:relations`. The web API can search for it, so that a list of many items without a copy needs one request more and not one for each item. Without the tag it is a normal note.
@@ -328,5 +328,18 @@ Christian chose it before step 4. It is built and tested against `FakeZotero` on
 - **Without a copy,** the version of an item is the highest one of the item and its note. Lists know only that of the item, which is enough for everything but a change of the relations.
 - **Without a copy, a change consists of several requests.** If the note is refused after the item was saved, the user sees a conflict and can repeat the change. If the other item of "is related to" is changed all the time, only one end has the relation.
 - **"Linked from" leaves out** "is related to" if this item says the same, because Zotero writes it at both ends.
-- **Limit:** a note has at most 200,000 letters.
+- **Limit:** a note has at most 200,000 letters. The web API accepts more, but the limit of about 250,000 that Zotero's forum names may apply elsewhere, so ours stays.
 - **After the update,** libraries with a copy read all items once more from the copy, so that relations from before appear. Nothing is fetched from Zotero for it.
+
+#### Check with the real Zotero
+
+`plugins/zotero/tests/real_zotero.py` ran on 2026-12-27 against an empty group made for this, without failures:
+
+- **The note comes back letter by letter,** with the block of N-Triples, qualifiers, letters outside ASCII, quotes, markup in texts and double spaces.
+- **Length:** the web API accepted notes with 100,000 to 300,000 letters and returned them unchanged. Longer ones were not tried.
+- **Without a copy and with one,** relations are written and read. Changes on both sides are combined, the search by tag finds the note, and a note without relations goes to the trash.
+- **"Is related to"** is written and removed at both items.
+
+**Still open** is what the note editor of the Zotero app does to the block when somebody edits the note.
+
+The script is not part of the automatic tests, because it needs a key. It writes only to the given group, and stops if that has items of others.
