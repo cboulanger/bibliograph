@@ -1,11 +1,15 @@
 """Translates items into triples: the relations, and the normal fields with BIBO and Dublin Core Terms.
 
+There are two forms. The export is for other programs: names are at the node of a person, journal or place. For queries,
+such a node is the same in all items, so what is true only for one item, such as the printed name, is said about the link.
+
 The terms of BIBO were compared with https://www.dublincore.org/specifications/bibo/bibo/ on 2026-12-26. Fields without a
 suitable term are left out.
 """
 
 import re
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
+from dataclasses import dataclass, field
 from datetime import date
 
 from bibliograph.plugin_api import Item, ObjectKind, Qualifier, Schema, ShownCreator, doi_of, isbn_of, issn_pid
@@ -35,6 +39,7 @@ PREFIXES = {
     "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
     "relators": RELATORS,
     "schema": "http://schema.org/",
+    "skos": "http://www.w3.org/2004/02/skos/core#",
     "xsd": XSD,
 }
 
@@ -137,6 +142,62 @@ def describe(items: Iterable[Item], schema: Schema, addresses: Addresses) -> Ite
         yield from relations(item, addresses)
 
 
+@dataclass(frozen=True)
+class Use:
+    """An entry that an item mentions."""
+
+    pids: tuple[str, ...]
+    """All stand for the same"""
+    name: str = ""
+    """As printed. Empty in relations, which have only addresses"""
+    named_by: str = ""
+    """The predicate for such names"""
+
+
+@dataclass
+class Described:
+    """An item in the form for queries."""
+
+    facts: list[Fact] = field(default_factory=list)
+    uses: list[Use] = field(default_factory=list)
+
+
+def describe_for_queries(
+    item: Item, schema: Schema, addresses: Addresses, library: str, chosen: Callable[[str], str]
+) -> Described:
+    """Everything that is known about an item, with nodes that it shares with other items.
+
+    Args:
+        item: The item
+        schema: Types and fields
+        addresses: The addresses of items
+        library: ID of the library. Nodes without an address are different in each library
+        chosen: The address that stands for an entry, if there are several
+    """
+    normal = _ForQueries(item, schema, addresses, library, chosen)
+    described = Described(normal.facts(), normal.uses)
+
+    def shared(term: Term, stated: Qualifier | None) -> Term:
+        if not isinstance(term, NamedNode) or (stated and stated.kind is not ObjectKind.IRI):
+            return term
+        iri = stated.object if stated else term.value
+        described.uses.append(Use((iri,)))
+        return node(chosen(iri))
+
+    for number, stated in enumerate(item.statements):
+        [fact] = relations(item.model_copy(update={"statements": [stated]}), addresses)
+        subject = shared(node(stated.subject), None) if stated.subject else fact.subject
+        assert not isinstance(fact.object, tuple) and not isinstance(subject, Literal)
+        qualifiers = tuple(
+            (predicate, shared(value, qualifier))
+            for (predicate, value), qualifier in zip(fact.qualifiers, stated.qualifiers, strict=True)
+        )
+        # The ID of the statement is not used, because copies of an item can have the same one
+        name = BlankNode(f"r{library}.{item.key}.{number}") if qualifiers else None
+        described.facts.append(Fact(subject, fact.predicate, shared(fact.object, stated), name, qualifiers))
+    return described
+
+
 def relations(item: Item, addresses: Addresses) -> Iterator[Fact]:
     """The statements of an item."""
     own = node(addresses.of(item.key))
@@ -174,7 +235,7 @@ def date_literal(text: str) -> Literal:
 
 
 class _Description:
-    """The normal fields of one item."""
+    """The normal fields of one item, as they are exported."""
 
     def __init__(self, item: Item, schema: Schema, addresses: Addresses):
         self._item = item
@@ -220,14 +281,36 @@ class _Description:
         """A node without an address. It is never the same as one of another item, even if the names are the same."""
         return BlankNode(f"b{self._item.key}-{role}")
 
-    def _named(self, pids: Sequence[str], role: str) -> Node:
-        """The node for a name: the first of its identifiers, with the others beside it, or one without an address."""
+    def _named(self, pids: Sequence[str], role: str, name: str, named_by: str) -> Node:
+        """The node for a name: one of its identifiers, with the others beside it, or one without an address.
+
+        The first in the order of the alphabet is used, so that it does not depend on the order in this item.
+        """
         if not pids:
             return self._unnamed(role)
-        first, *others = [node(pid) for pid in pids]
+        first, *others = [node(pid) for pid in sorted(pids)]
         for other in others:
             self._add(first, "owl:sameAs", other)
         return first
+
+    def _add_name(self, subject: Node, predicate: str, text: str) -> None:
+        """A name as it is printed in the item."""
+        self._add_text(subject, predicate, text)
+
+    def _link(
+        self, subject: Node, predicate: str, target: Node, name: str = "", position: int = 0, role: str = ""
+    ) -> None:
+        """The connection with a node that has a name. The export leaves the details out.
+
+        Args:
+            subject: The item, or the book or series that it belongs to
+            predicate: What the node is for it
+            target: The node
+            name: The printed name
+            position: The place among the persons, from 1
+            role: What the person has done, if the predicate does not say it
+        """
+        self._add(subject, predicate, target)
 
     def _add_container(self) -> Node | None:
         """The journal, book or website that the item is a part of."""
@@ -239,10 +322,10 @@ class _Description:
             self._add_text(self._node, "bibo:issn", self._value("ISSN"))
             return None
         pids = self._pids("publicationTitle") or ([issn] if issn and kind == "bibo:Journal" else [])
-        container = self._named(pids, "container")
-        self._add(self._node, "dcterms:isPartOf", container)
+        container = self._named(pids, "container", title, "dcterms:title")
+        self._link(self._node, "dcterms:isPartOf", container, title)
         self._add(container, "rdf:type", term(kind or "bibo:Document"))
-        self._add_text(container, "dcterms:title", title)
+        self._add_name(container, "dcterms:title", title)
         self._add_isbn(container)
         self._add_text(container, "bibo:issn", issn.removeprefix("urn:issn:") if issn else self._value("ISSN"))
         return container
@@ -278,13 +361,18 @@ class _Description:
                 continue
             special = {**ROLES, **OF_CONTAINER, **OF_SERIES}
             predicate = "dcterms:creator" if role == main else special.get(role, "dcterms:contributor")
-            agent = self._named(creator.pids, f"creator{number}")
-            self._add(subject, predicate, agent)
+            name = f"{creator.given or ''} {creator.family}".strip()
+            agent = self._named(creator.pids, f"creator{number}", name, "foaf:name")
+            unclear = role if predicate == "dcterms:contributor" and role != "contributor" else ""
+            self._link(subject, predicate, agent, name, number, unclear)
             self._add_agent(agent, creator)
             if role == main:
                 lists["bibo:authorList"].append(agent)
             elif role == "editor":
                 lists["bibo:editorList"].append(agent)
+        self._add_order(lists)
+
+    def _add_order(self, lists: dict[str, list[Term]]) -> None:
         for predicate, agents in lists.items():
             if len(agents) > 1:  # Triples have no order
                 self._add(self._node, predicate, tuple(agents))
@@ -293,22 +381,23 @@ class _Description:
         """Names are those that are printed."""
         if creator.given is None:
             self._add(agent, "rdf:type", term("foaf:Agent"))
-            self._add_text(agent, "foaf:name", creator.family)
+            self._add_name(agent, "foaf:name", creator.family)
             return
         self._add(agent, "rdf:type", term("foaf:Person"))
-        self._add_text(agent, "foaf:name", f"{creator.given} {creator.family}".strip())
-        self._add_text(agent, "foaf:familyName", creator.family)
-        self._add_text(agent, "foaf:givenName", creator.given)
+        self._add_name(agent, "foaf:name", f"{creator.given} {creator.family}".strip())
+        self._add_name(agent, "foaf:familyName", creator.family)
+        self._add_name(agent, "foaf:givenName", creator.given)
 
     def _add_organizations(self) -> None:
         """Publishers and the like, and places."""
         self._add_organization("publisher", "dcterms:publisher")
         self._add_organization("authority", "bibo:court" if self._item.type == "case" else "bibo:issuer")
         if self._value("place"):
-            place = self._named(self._pids("place"), "place")
-            self._add(self._node, "relators:pup", place)
+            name = self._value("place")
+            place = self._named(self._pids("place"), "place", name, "rdfs:label")
+            self._link(self._node, "relators:pup", place, name)
             self._add(place, "rdf:type", term("dcterms:Location"))
-            self._add_text(place, "rdfs:label", self._value("place"))
+            self._add_name(place, "rdfs:label", name)
         conference = self._item.fields.get("conferenceName") or self._item.fields.get("meetingName", "")
         if conference:
             event = self._unnamed("event")
@@ -319,7 +408,51 @@ class _Description:
     def _add_organization(self, base: str, predicate: str) -> None:
         name = self._value(base)
         if name:
-            organization = self._named(self._pids(base), base)
-            self._add(self._node, predicate, organization)
+            organization = self._named(self._pids(base), base, name, "foaf:name")
+            self._link(self._node, predicate, organization, name)
             self._add(organization, "rdf:type", term("foaf:Organization"))
-            self._add_text(organization, "foaf:name", name)
+            self._add_name(organization, "foaf:name", name)
+
+
+class _ForQueries(_Description):
+    """The same in the form for queries."""
+
+    def __init__(
+        self, item: Item, schema: Schema, addresses: Addresses, library: str, chosen: Callable[[str], str]
+    ) -> None:
+        super().__init__(item, schema, addresses)
+        self.uses: list[Use] = []
+        self._library = library
+        self._chosen = chosen
+        self._links = 0
+
+    def _unnamed(self, role: str) -> BlankNode:
+        return BlankNode(f"b{self._library}.{self._item.key}.{role}")
+
+    def _named(self, pids: Sequence[str], role: str, name: str, named_by: str) -> Node:
+        if not pids:
+            return self._unnamed(role)
+        self.uses.append(Use(tuple(pids), name, named_by))
+        return node(self._chosen(pids[0]))
+
+    def _add_name(self, subject: Node, predicate: str, text: str) -> None:
+        """An entry has the name of its authority file. The printed one is at the link."""
+        if isinstance(subject, BlankNode):
+            self._add_text(subject, predicate, text)
+
+    def _add_order(self, lists: dict[str, list[Term]]) -> None:
+        """The links have the positions."""
+
+    def _link(
+        self, subject: Node, predicate: str, target: Node, name: str = "", position: int = 0, role: str = ""
+    ) -> None:
+        said: list[tuple[NamedNode, Term]] = []
+        if name and (position or isinstance(target, NamedNode)):
+            said.append((term("schema:name"), Literal(name)))
+        if position:
+            said.append((term("schema:position"), Literal(position)))
+        if role:
+            said.append((term("schema:roleName"), Literal(role)))
+        self._links += 1
+        about = BlankNode(f"l{self._library}.{self._item.key}.{self._links}") if said else None
+        self._facts.append(Fact(subject, term(predicate), target, about, tuple(said)))

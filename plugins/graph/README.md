@@ -1,12 +1,12 @@
 # Knowledge graph
 
-Makes items a part of a knowledge graph. Items and their [relations](../relations/README.md) can be exported as RDF, each item has a permanent address, and relations can be edited as text.
+Makes items a part of a knowledge graph. Items and their [relations](../relations/README.md) can be exported as RDF, each item has a permanent address, relations can be edited as text, and the graph can be queried.
 
 ## Setting it up
 
 An administrator opens the menu "Admin", "Plugins", and enters the settings of "Knowledge graph":
 
-- **Base address of items:** the address of this installation, such as `https://library.example.org`. The export needs it. Choose it carefully, because others may store the addresses of your items. Do not change it later.
+- **Base address of items:** the address of this installation, such as `https://library.example.org`. The export and the queries need it. Choose it carefully, because others may store the addresses of your items. Do not change it later.
 - **Details of relations in Turtle:** the short form for periods, pages and the like belongs to RDF 1.2, which many programs cannot read yet. Choose `rdf:Statement` if a program reports an error.
 - **Further vocabularies:** paste an ontology in Turtle, and its properties can be chosen as kinds of relations. If you need only the short form of the addresses, one line such as `@prefix foaf: <http://xmlns.com/foaf/0.1/> .` is enough.
 
@@ -24,6 +24,31 @@ The files contain the relations of the items and their normal fields, such as ti
 ## Addresses of items
 
 An item has the address `https://library.example.org/id/library/key`. In a browser, it opens the item after the login. Programs that ask for `text/turtle` or `application/ld+json` receive the data, if they send the session of a user who may see the library. Items in [Zotero](../zotero/README.md) have the address that Zotero gives them.
+
+## Queries
+
+The menu with the name of the open library has the entry "Query the graph". It opens a window for questions that a search cannot answer, such as "Who cites this person?" or "Who has published together?".
+
+1. Select an item with a linked name if the question is about a person.
+2. Choose a query under "Ready-made queries", and the libraries beside it.
+3. Click "Run" or press Ctrl+Enter.
+
+A click on an item opens it, and a click on a person shows all items with this person. "Save as file" writes the results as CSV, with the addresses instead of the names. A query with `CONSTRUCT` returns triples as Turtle.
+
+The queries are in the language [SPARQL](https://www.w3.org/TR/sparql11-query/), and you can change them or write your own. It helps to know how the graph is made:
+
+- **Persons, organizations, journals, publishers and places** are nodes that all items share, if the name is linked with an authority file. All links of a name stand for the same person. Begin with `?person owl:sameAs? <address>`, and any of the addresses works.
+- **Names without a link** are a node of their own in each item, because two persons can have the same name.
+- **What is true only for one item** is said about the connection: `?item dcterms:creator ?person {| schema:name ?printed ; schema:position ?number |}`. For persons who have only contributed, `schema:roleName` has the role.
+- **If only an authority file says** that two entries are the same, they are connected with `skos:exactMatch`.
+- **Relations** have the predicates that you see under "Edit as Turtle", and `<KEY>` is an item of the first library that you have chosen.
+- `GRAPH ?library { … }` tells in which library something is.
+
+A query sees the present state of the libraries, can only read, and is stopped after 10 seconds. It returns 10,000 results at most. The first query to a large library takes longer, about 4 seconds for 10,000 items, because the graph is built then. It needs the base address, see above.
+
+### For programs
+
+`/api/v1/plugins/graph/sparql` follows the [SPARQL protocol](https://www.w3.org/TR/sparql11-protocol/) for GET and POST. The parameter `library` names a library, and can be there several times. The request needs the session of a user, who receives only what this user may see. Results are JSON or CSV, triples are Turtle, N-Triples or JSON-LD. The header `X-Results-Cut` tells that there are more than 10,000 results.
 
 ## Editing relations as text
 

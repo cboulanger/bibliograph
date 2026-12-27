@@ -239,7 +239,7 @@ Libraries with a synchronized copy can do everything described here. Without a c
 1. **Store:** model, tables with qualifiers, checks, incoming links, copying between libraries. When several items are copied together, links among them point to the copies.
 2. **Editor:** the page “Relations” with Dublin Core Terms and CiTO, and the fields “from” and “until” for each statement.
 3. **Export:** Turtle and JSON-LD with derived triples, the base address, “Edit as Turtle”, further vocabularies.
-4. **Graph queries:** the Oxigraph copy and SPARQL.
+4. **Graph queries:** the Oxigraph copy and SPARQL, see their [own spec](2026-12-27-graph-queries.md).
 5. **Zotero:** related items first, then the note. Until then, Zotero libraries do not offer the page “Relations”.
 
 Each step is useful without the next one. Step 5 needs only steps 1 and 2, so it can come earlier.

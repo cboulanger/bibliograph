@@ -1,16 +1,20 @@
-"""Items as a part of a knowledge graph: export as RDF, permanent addresses, and relations as text."""
+"""Items as a part of a knowledge graph: export as RDF, permanent addresses, relations as text, and queries."""
 
 from collections.abc import Callable, Mapping, Sequence
 from typing import Annotated, Literal
 
 from bibliograph.plugin_api import (
+    Authorities,
     CurrentUser,
     FileFormat,
     FileFormats,
     InvalidRequest,
     Item,
     ItemAddresses,
+    LibraryDeleted,
+    LibraryRestored,
     LibraryStore,
+    NamesChanged,
     NotFound,
     Permission,
     PluginSettings,
@@ -18,21 +22,28 @@ from bibliograph.plugin_api import (
     SettingField,
     SettingOption,
     Statement,
+    User,
     Vocabularies,
     Vocabulary,
     get,
+    on,
+    on_start,
     post,
     provides,
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
-from fastapi import Header, Response
+from fastapi import Header, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, JsonValue
 from pyoxigraph import RdfFormat, serialize
 
-from .addresses import Addresses
+from .addresses import Addresses, item_at
+from .copies import Copies
 from .describe import PREFIXES, describe
 from .facts import Fact, triples, without_qualifiers
 from .ontologies import read_vocabularies
+from .process import Answer
+from .queries import MAX_QUERY, GraphQuery, Results, read_request, results, write_answer
 from .text import read_relations, write_relations
 from .turtle import write_turtle
 
@@ -190,12 +201,72 @@ class Plugin(BasePlugin, FileFormats, Vocabularies):
     @post("/libraries/{library}/items/{key}/relations", Permission.VIEW)
     def read_text(self, library: str, key: str, relations: RelationsText, user: CurrentUser) -> list[Statement]:
         """Check a text and return its statements. Nothing is stored."""
-        known: dict[str, str | None] = {self._base(): None}
-        for access in self.context.access.libraries(user):
-            prefix = self._prefix_of(access.id)
-            if prefix:
-                known[prefix] = access.id
-        return read_relations(relations.text, key, library, self._prefixes(), known)
+        return read_relations(relations.text, key, library, self._prefixes(), self._known_addresses(user))
+
+    # Queries
+
+    @on_start
+    def prepare_queries(self) -> None:
+        """The graphs are built when somebody asks something."""
+        self._copies = Copies(
+            lambda: self.context.service(LibraryStore),
+            lambda: self.context.services(Authorities),
+            lambda library: Addresses(library, self._base(), self._prefix_of),
+        )
+        self.context.on_stop(self._copies.close)
+
+    @on(NamesChanged)
+    def renew_names(self, event: NamesChanged) -> None:
+        """Entries have other names or other identifiers for the same."""
+        self._copies.renew_names(event.pids)
+
+    @on(LibraryRestored)
+    def forget_restored(self, event: LibraryRestored) -> None:
+        """Changes since the last query do not lead to the older content."""
+        self._copies.forget(event.library)
+
+    @on(LibraryDeleted)
+    def forget_deleted(self, event: LibraryDeleted) -> None:
+        """A new library can have the same ID."""
+        self._copies.forget(event.library)
+
+    @post("/queries")
+    def query(self, query: GraphQuery, user: CurrentUser) -> Results:
+        """Ask the graph of one or several libraries something, in SPARQL."""
+        known = self._known_addresses(user)
+        answer = self._ask(query.libraries, query.text, user, labels=True)
+        return results(answer, self._prefixes(), lambda iri: item_at(iri, "", known))
+
+    @get("/sparql", response_class=Response)
+    async def get_sparql(self, request: Request, user: CurrentUser) -> Response:
+        """The same for programs, with the SPARQL protocol. The parameter `library` names the libraries."""
+        return await self._answer_program(request, user)
+
+    @post("/sparql", response_class=Response)
+    async def post_sparql(self, request: Request, user: CurrentUser) -> Response:
+        """The same for long queries. The body is the query, or a form with the parameters."""
+        return await self._answer_program(request, user)
+
+    async def _answer_program(self, request: Request, user: User) -> Response:
+        body = bytearray()
+        async for part in request.stream():
+            body += part
+            if len(body) > 4 * MAX_QUERY:
+                raise InvalidRequest("The query is too long")
+        parameters = {name: request.query_params.getlist(name) for name in request.query_params}
+        media_type = request.headers.get("content-type", "").partition(";")[0].strip().lower()
+        text, libraries = read_request(parameters, media_type if request.method == "POST" else "", bytes(body))
+        answer = await run_in_threadpool(self._ask, libraries, text, user, labels=False)
+        content, used = write_answer(answer, request.headers.get("accept", ""), self._prefixes())
+        # Nothing in the formats can tell that something is missing
+        return Response(content, media_type=used, headers={"X-Results-Cut": "true"} if answer.cut else None)
+
+    def _ask(self, libraries: Sequence[str], text: str, user: User, *, labels: bool) -> Answer:
+        allowed = {access.id for access in self.context.access.libraries(user)}
+        wanted = list(dict.fromkeys(libraries))
+        if not allowed.issuperset(wanted):
+            raise NotFound("There is no such library")
+        return self._copies.query(wanted, text, self._prefixes(), labels=labels)
 
     # Writing
 
@@ -217,6 +288,15 @@ class Plugin(BasePlugin, FileFormats, Vocabularies):
         """Those that we use ourselves have priority."""
         others = [each for plugin in self.context.services(Vocabularies) for each in plugin.vocabularies()]
         return {**{each.prefix: each.namespace for each in others}, **PREFIXES}
+
+    def _known_addresses(self, user: User) -> dict[str, str | None]:
+        """What the addresses of items begin with, see `item_at`."""
+        known: dict[str, str | None] = {self._base(): None}
+        for access in self.context.access.libraries(user):
+            prefix = self._prefix_of(access.id)
+            if prefix:
+                known[prefix] = access.id
+        return known
 
     def _base(self) -> str:
         base = self._settings.text("base").rstrip("/")
