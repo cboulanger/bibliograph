@@ -261,7 +261,7 @@ Each step is useful without the next one. Step 5 needs only steps 1 and 2, so it
 
 ## Limits of this check
 
-The terms of Dublin Core, CiTO and schema.org were compared with the published ontologies when step 2 was built, those of BIBO when step 3 was built. FOAF, the types of DCMI and the relator code `pup` (place of publication) of the Library of Congress were not looked up. Zotero’s server leaves the block in the note unchanged, see [the check](#check-with-the-real-zotero). Whether its note editor does so too is still open.
+The terms of Dublin Core, CiTO and schema.org were compared with the published ontologies when step 2 was built, those of BIBO when step 3 was built. FOAF, the types of DCMI and the relator code `pup` (place of publication) of the Library of Congress were not looked up. Zotero’s server leaves the block in the note unchanged, see [the check](#check-with-the-real-zotero). Its note editor changes white space, which is dealt with there.
 
 ## What was built
 
@@ -340,6 +340,10 @@ Christian chose it before step 4. It is tested against `FakeZotero`, and since 2
 - **Without a copy and with one,** relations are written and read. Changes on both sides are combined, the search by tag finds the note, and a note without relations goes to the trash.
 - **"Is related to"** is written and removed at both items.
 
-**Still open** is what the note editor of the Zotero app does to the block when somebody edits the note.
+**The note editor:** Christian then added a phrase to the note in the Zotero app. The editor changed the following:
+
+- **All relations and qualifiers stayed readable.** The editor puts the note into a `<div>`, adds line breaks to the list and `rel` to the links.
+- **Two spaces in a text became a space and a non-breaking one,** also in the lines. White space other than single spaces is therefore written as an escape such as `\u0020`, which N-Triples allows.
+- **A phrase between the list and the lines** made us write a second list and leave the old one. Our list is now recognized by its entries, and what stands between stays there.
 
 The script is not part of the automatic tests, because it needs a key. It writes only to the given group, and stops if that has items of others.

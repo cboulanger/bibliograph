@@ -40,6 +40,8 @@ _REPLACES = "dc:replaces"
 _TITLE = "Relations (Bibliograph)"
 _EXPLANATION = "Bibliograph keeps the relations of this item in this note, and you can change them there. Please leave the lines at the end and the tag as they are."
 _DAMAGED = "The note 'Relations (Bibliograph)' of this item in Zotero has lost the lines with the relations. Please restore it in Zotero, or delete it there to start again"
+_SPACES = re.compile(r"(?<= ) |[^\S ]")
+"""White space that the note editor of Zotero may change: all but single spaces"""
 _WORD = re.compile(r"[A-Z]?[a-z]+|[A-Z]+|[0-9]+")
 
 
@@ -58,17 +60,23 @@ def is_relations_note(data: Data) -> bool:
 
 
 class _Parser(HTMLParser):
-    """Collects the text, and the texts of the links."""
+    """Collects the text, the texts of the links and the entries of lists."""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.text = ""
         self.links: dict[str, str] = {}
+        self.entries: list[str] = []
+        """With the addresses of links instead of their texts"""
         self._link: str | None = None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag == "a":
             self._link = dict(attrs).get("href") or None
+            if self._link and self.entries:
+                self.entries[-1] += self._link
+        elif tag == "li":
+            self.entries.append("")
         elif tag == "br":
             self.text += "\n"
 
@@ -80,12 +88,17 @@ class _Parser(HTMLParser):
         self.text += data
         if self._link:
             self.links[self._link] = self.links.get(self._link, "") + data
+        elif self.entries:
+            self.entries[-1] += data
 
 
 @dataclass(frozen=True)
 class _Block:
-    """The part of a note that we write: a list for people, and the lines."""
+    """The parts of a note that we write: a list for people, and the lines. Somebody can have added text between them."""
 
+    list_start: int
+    list_end: int
+    """The same as `list_start` if there is no list"""
     start: int
     end: int
     lines: list[str]
@@ -94,7 +107,7 @@ class _Block:
 
 
 def _block(note: str) -> _Block | None:
-    """Find our part, or None if it is not there. Users can have added something before and after it."""
+    """Find our parts, or None if the lines are not there. Users can have added something before, between and after them."""
     place = 0
     found: tuple[int, int, str] | None = None
     while (start := note.find("<pre", place)) >= 0:
@@ -110,12 +123,33 @@ def _block(note: str) -> _Block | None:
     if found is None:
         return None
     start, place, text = found
-    before = note[:start].rstrip()
-    above = before.rfind("<ul") if before.endswith("</ul>") else -1
-    titles = _parsed(note[above:start]).links if above >= 0 else {}
     lines = [line.strip() for line in text.split("\n")]  # Not other line breaks, which texts can contain
     kept = [line for line in lines if line and line[0] != "#"]
-    return _Block(above if above >= 0 else start, place, kept, titles)
+    above, below = _list(note[:start], kept) or (start, start)
+    return _Block(above, below, start, place, kept, _parsed(note[above:below]).links)
+
+
+def _list(before: str, lines: Sequence[str]) -> tuple[int, int] | None:
+    """Find our list in the text before the lines. It has at least one of their entries, or else stands right above them."""
+    ours = {_plain(entry) for entry in _parsed("".join(f"<li>{each}</li>" for each in _shown(lines, {}))).entries}
+    found: tuple[int, int] | None = None
+    last: tuple[int, int] | None = None
+    place = 0
+    while (end := before.find("</ul>", place)) >= 0:
+        start = before.rfind("<ul", place, end)
+        place = end + len("</ul>")
+        if start >= 0:
+            last = (start, place)
+            if any(_plain(entry) in ours for entry in _parsed(before[start:place]).entries):
+                found = last
+    if found is None and last and not before[last[1] :].strip():
+        return last
+    return found
+
+
+def _plain(text: str) -> str:
+    """A text without differences in white space, which the note editor of Zotero changes."""
+    return " ".join(text.split())
 
 
 def _parsed(text: str) -> _Parser:
@@ -131,10 +165,20 @@ def _write_note(note: str | None, lines: Sequence[str], titles: Mapping[str, str
     known = {**(block.titles if block else {}), **titles}
     shown = "".join(f"<li>{entry}</li>" for entry in _shown(lines, known))
     text = html.escape("\n".join([f"# {MARK}", *lines]), quote=False)
-    new = f"<ul>{shown}</ul>\n<pre>{text}</pre>"
+    shown, text = f"<ul>{shown}</ul>", f"<pre>{text}</pre>"
     if note is None:
-        return f"<h1>{_TITLE}</h1>\n<p>{_EXPLANATION}</p>\n{new}"
-    return f"{note[: block.start]}{new}{note[block.end :]}" if block else f"{note}\n{new}"
+        return f"<h1>{_TITLE}</h1>\n<p>{_EXPLANATION}</p>\n{shown}\n{text}"
+    if block is None:
+        return f"{note}\n{shown}\n{text}"
+    between = note[block.list_end : block.start] or "\n"
+    return f"{note[: block.list_start]}{shown}{between}{text}{note[block.end :]}"
+
+
+def _lines(statement: Statement, item: str, address: Callable[[str], str]) -> list[str]:
+    """The lines for one statement, with escapes for white space that the note editor of Zotero would change."""
+    return [
+        _SPACES.sub(lambda found: f"\\u{ord(found[0]):04X}", line) for line in write_ntriples(statement, item, address)
+    ]
 
 
 def _shown(lines: Iterable[str], titles: Mapping[str, str]) -> list[str]:
@@ -335,7 +379,7 @@ class Translator:
                     same.add(copy)
                     continue
             try:
-                written = write_ntriples(statement, address, self.address)
+                written = _lines(statement, address, self.address)
             except ValueError as error:
                 raise InvalidRequest(f"Zotero cannot store this relation: {error}") from error
             lines[statement.id or written[0]] = written
@@ -361,7 +405,7 @@ class Translator:
         address = self.address(str(data["key"]))
         for block in blocks:
             statements, rest = self._statements(data, block.lines) if block else ([], [])
-            written = [(each, write_ntriples(each, address, self.address)) for each in statements]
+            written = [(each, _lines(each, address, self.address)) for each in statements]
             present.append({each.id or text[0]: text for each, text in written})
             unknown.append(rest)
         known = {name: text for each in reversed(present) for name, text in each.items()}
