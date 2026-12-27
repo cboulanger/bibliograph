@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from bibliograph.access import Access, ExternalUser, LoginLimit, LoginProvider, Right
+from bibliograph.access import Access, ExternalUser, LoginLimit, LoginProvider, LoginRules, Right
 from bibliograph.database import Database
 from bibliograph.errors import Conflict, Forbidden, InvalidRequest, LoginFailed, NotFound, TooManyAttempts
 from bibliograph.schema import APP_MIGRATIONS
@@ -27,7 +27,7 @@ def access(tmp_path: Path, providers: list[tuple[str, LoginProvider]]) -> Access
     database = Database(tmp_path / "app.db", lambda: APP_MIGRATIONS)
     with database.write() as connection:
         connection.executemany("INSERT INTO libraries (id, name) VALUES (?, ?)", [("a", "A"), ("b", "B")])
-    return Access(database, lambda: providers)
+    return Access(database, lambda: providers, lambda: LoginRules(3600, attempts=10, window=300))
 
 
 def test_projects_give_rights(access: Access) -> None:
@@ -116,7 +116,7 @@ def test_too_many_failed_logins(access: Access) -> None:
 
 
 def test_login_limit_forgets() -> None:
-    limit = LoginLimit(attempts=1, window=0)
+    limit = LoginLimit(lambda: LoginRules(3600, attempts=1, window=0))
     limit.failed("key")
     limit.check("key")
 

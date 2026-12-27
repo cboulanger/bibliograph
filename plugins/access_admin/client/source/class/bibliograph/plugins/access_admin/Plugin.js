@@ -50,10 +50,42 @@ class Plugin extends bibliograph.Plugin {
       return { id, section, widget };
     };
     return [
+      { id: "access_admin-general", section: "system", widget: this.#createGeneral() },
       entry("access_admin-access", "access", this.tr("Users and projects"), "icon/16/apps/preferences-users.png", this.accessWindow),
       entry("access_admin-plugins", "system", this.tr("Plugins"), "@BootstrapIcons/plug/16", this.pluginsWindow),
       entry("access_admin-libraries", "data", this.tr("Libraries"), "icon/16/apps/utilities-archiver.png", this.librariesWindow)
     ];
+  }
+
+  /**
+   * The entry for the settings of the core. They are loaded when the window opens
+   *
+   * @returns {qx.ui.menu.Button}
+   */
+  #createGeneral() {
+    const window = new bibliograph.Window(this.tr("General")).set({
+      layout: new qx.ui.layout.Grow(),
+      width: 600,
+      height: 480,
+      showMinimize: false,
+      contentPadding: 10
+    });
+    window.addListenerOnce("appear", () => window.center());
+    this.context.onStop(() => window.destroy());
+    const details = new bibliograph.plugins.access_admin.Details();
+    window.add(new qx.ui.container.Scroll(details));
+    window.addOwnedQxObject(details, "details");
+    const execute = () =>
+      this.#attempt(async () => {
+        const settings = (await this.context.request("plugin_settings")).find(({ plugin }) => plugin === "core");
+        details.clear();
+        this.#addSettings(details, "settings", this.tr("Login"), settings, "change_plugin_settings", { plugin: "core" });
+        window.open();
+      });
+    const command = this.context.command({ label: this.tr("General"), icon: "@BootstrapIcons/sliders/16", admin: true, execute });
+    const button = new qx.ui.menu.Button(null, null, command);
+    button.addOwnedQxObject(window, "window");
+    return button;
   }
 
   /**

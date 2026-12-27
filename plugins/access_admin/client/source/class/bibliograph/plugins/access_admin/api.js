@@ -2,8 +2,8 @@
  * What the plugin offers to extensions and to plugins that require it.
  *
  * **Object IDs** that others may use: below `application/toolbar/admin`, `access_admin-access/window` with the sections
- * `projects`, `users` and `groups`, `access_admin-plugins/window` with `plugins`, and `access_admin-libraries/window` with
- * `libraries`. For managers of projects, `application/toolbar/user/access_admin` opens the first of these windows. Each section
+ * `projects`, `users` and `groups`, `access_admin-plugins/window` with `plugins`, `access_admin-libraries/window` with
+ * `libraries`, and `access_admin-general/window/details/settings` with the settings of the core. For managers of projects, `application/toolbar/user/access_admin` opens the first of these windows. Each section
  * has `list` and `add`, and in `details` the fields of the selected entry.
  * In the section `plugins`, the headers of the groups are `list/group-<category>`, and `details/readme` is the link to the
  * README of a plugin.

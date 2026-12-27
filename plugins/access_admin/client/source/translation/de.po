@@ -269,3 +269,11 @@ msgstr "Zurücksetzen"
 #: bibliograph/plugins/access_admin/SettingsForm.js
 msgid "Return to the default. It applies when you save."
 msgstr "Zur Voreinstellung zurückkehren. Das gilt, sobald Sie speichern."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "General"
+msgstr "Allgemein"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Login"
+msgstr "Anmeldung"

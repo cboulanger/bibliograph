@@ -7,8 +7,8 @@ from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
-from starlette.datastructures import Headers
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from bibliograph.config import Settings
 from bibliograph.core import Core
@@ -54,6 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     core = app.state.core = Core(settings, mount)
     app.add_exception_handler(BibliographError, _error_response)
     app.add_middleware(SameSiteOnly)
+    app.add_middleware(SessionCookie, core=core)
     app.include_router(core_router(core))
     app.include_router(core.jobs.manager.router(tags=["core"]), prefix="/api/v1/jobs")
 
@@ -74,6 +75,30 @@ def _error_response(_: Request, error: Exception) -> Response:
     assert isinstance(error, BibliographError)
     content = {**error.details, "code": error.code, "message": error.message}
     return JSONResponse(content, status_code=error.status_code)
+
+
+class SessionCookie:
+    """Renews the cookie of a session that the request has extended."""
+
+    def __init__(self, app: ASGIApp, core: Core):
+        self.app = app
+        self.core = core
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        state = scope.setdefault("state", {})
+
+        async def send_with_cookie(message: Message) -> None:
+            token = state.get("extended_session")
+            if message["type"] == "http.response.start" and token:
+                carrier = Response()
+                self.core.set_session_cookie(carrier, token)
+                MutableHeaders(scope=message).append("set-cookie", carrier.headers["set-cookie"])
+            await send(message)
+
+        await self.app(scope, receive, send_with_cookie)
 
 
 class SameSiteOnly:

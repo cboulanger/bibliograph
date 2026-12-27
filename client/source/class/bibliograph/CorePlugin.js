@@ -43,7 +43,12 @@ class CorePlugin extends bibliograph.Plugin {
     const session = await (credentials ?
       this.context.request("login", { body: credentials }) :
       this.context.request("session"));
-    set({ user: session.user, libraries: session.libraries, projects: session.projects });
+    set({
+      user: session.user,
+      libraries: session.libraries,
+      projects: session.projects,
+      loginMessage: session.login_message
+    });
   }
 
   /**
@@ -54,6 +59,8 @@ class CorePlugin extends bibliograph.Plugin {
   async logout({ set }) {
     await this.context.request("logout");
     set({ user: null, libraries: [], projects: [] });
+    // An administrator may have changed the message in the meantime
+    set({ loginMessage: (await this.context.request("session")).login_message });
   }
 
   /**
@@ -103,6 +110,14 @@ class CorePlugin extends bibliograph.Plugin {
   @bibliograph.annotation.observe(bibliograph.api.state.user)
   switchUser({ user }) {
     this.#application.showUser(user);
+  }
+
+  /**
+   * @param {{loginMessage: string}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.api.state.loginMessage)
+  showLoginMessage({ loginMessage }) {
+    this.#application.getQxObject("login").showNotice(loginMessage);
   }
 
   /**
