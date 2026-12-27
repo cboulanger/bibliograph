@@ -126,5 +126,80 @@
         "2434-561X"
       ]
     }
+  },
+  "https://lobid.org/gnd/search": {
+    "totalItems": 1,
+    "member": [
+      {
+        "id": "https://d-nb.info/gnd/118540238",
+        "type": [
+          "AuthorityResource",
+          "Person",
+          "DifferentiatedPerson"
+        ],
+        "preferredName": "Goethe, Johann Wolfgang von",
+        "dateOfBirth": [
+          "1749-08-28"
+        ],
+        "dateOfDeath": [
+          "1832-03-22"
+        ],
+        "professionOrOccupation": [
+          {
+            "id": "https://d-nb.info/gnd/4053309-8",
+            "label": "Schriftsteller"
+          }
+        ],
+        "sameAs": [
+          {
+            "id": "https://orcid.org/0000-0002-1825-0097"
+          },
+          {
+            "id": "https://viaf.org/viaf/24602065"
+          }
+        ],
+        "placeOfActivity": [
+          {
+            "id": "https://d-nb.info/gnd/4065105-8",
+            "label": "Weimar"
+          }
+        ]
+      }
+    ]
+  },
+  "https://lobid.org/gnd/118540238.json": {
+    "id": "https://d-nb.info/gnd/118540238",
+    "type": [
+      "AuthorityResource",
+      "Person",
+      "DifferentiatedPerson"
+    ],
+    "preferredName": "Goethe, Johann Wolfgang von",
+    "dateOfBirth": [
+      "1749-08-28"
+    ],
+    "dateOfDeath": [
+      "1832-03-22"
+    ],
+    "professionOrOccupation": [
+      {
+        "id": "https://d-nb.info/gnd/4053309-8",
+        "label": "Schriftsteller"
+      }
+    ],
+    "sameAs": [
+      {
+        "id": "https://orcid.org/0000-0002-1825-0097"
+      },
+      {
+        "id": "https://viaf.org/viaf/24602065"
+      }
+    ],
+    "placeOfActivity": [
+      {
+        "id": "https://d-nb.info/gnd/4065105-8",
+        "label": "Weimar"
+      }
+    ]
   }
 }

@@ -81,7 +81,12 @@ The data is in `data/`. These environment variables change the defaults:
 
 The client is a standard qooxdoo project, except that `client/compile.js` adds the clients of all [plugins](plugin-development.md). In `client/`, all commands of the qooxdoo compiler work as documented, for example `npx qx pkg list`. `qx compile` and `qx test` need `--force`, because `qxl.logpane`, a dependency of the test runner, does not yet declare support for qooxdoo 8. The npm scripts set it.
 
-`libraries/` contains Python packages that are developed here but do not depend on Bibliograph. At present this is [zotero-replica](../../libraries/zotero-replica/README.md), a local copy of a Zotero library with synchronization. `uv sync` installs it from this directory. `zotero_replica.testing.FakeZotero` is a server that behaves like Zotero's web API, for tests of the library and of the plugin.
+`libraries/` contains Python packages that are developed here but do not depend on Bibliograph. `uv sync` installs them from there:
+
+- [zotero-replica](../../libraries/zotero-replica/README.md): a local copy of a Zotero library with synchronization.
+- [sru-marc](../../libraries/sru-marc/README.md): searches in library catalogues and authority files with SRU, and reads records in MARC 21. `sru_marc.testing` builds answers for tests.
+
+`zotero_replica.testing.FakeZotero` is a server that behaves like Zotero's web API, for tests of the library and of the plugin.
 
 #### Libraries of the client
 

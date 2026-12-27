@@ -159,6 +159,14 @@ class Records:
             attempts = connection.execute("SELECT attempts FROM records WHERE pid = ?", (pid,)).fetchone()["attempts"]
             self._postpone(connection, pid, min(FIRST_RETRY * 2 ** min(attempts, 20), LAST_RETRY), attempts + 1)
 
+    def retry_now(self, prefix: str) -> None:
+        """Do not wait any longer with identifiers that begin like this, because another service is asked now."""
+        with self._database.write() as connection:
+            connection.execute(
+                "UPDATE records SET due = 0, attempts = 0 WHERE attempts AND substr(pid, 1, length(:prefix)) = :prefix",
+                {"prefix": prefix},
+            )
+
     def equivalents(self, pid: str) -> list[str]:
         """The identifier and those that a record connects with it directly.
 

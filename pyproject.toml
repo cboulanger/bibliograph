@@ -21,6 +21,7 @@ dependencies = [
     "pte-plugin-kisski",
     "pyoxigraph>=0.5.14",
     "pypdf>=6.0.0",
+    "sru-marc",
     "uvicorn[standard]>=0.36.0",
     "zotero-replica[s3,webdav]",
 ]
@@ -47,6 +48,7 @@ pte-plugin-anthropic-llm = { git = "https://github.com/mpilhlt/pte-plugins", rev
 pte-plugin-google-llm = { git = "https://github.com/mpilhlt/pte-plugins", rev = "506667d94669e463b75befbb8bd233d0f739b243", subdirectory = "plugins/google-llm" }
 pte-plugin-inference-endpoints = { git = "https://github.com/mpilhlt/pte-plugins", rev = "506667d94669e463b75befbb8bd233d0f739b243", subdirectory = "plugins/inference-endpoints" }
 pte-plugin-kisski = { git = "https://github.com/mpilhlt/pte-plugins", rev = "506667d94669e463b75befbb8bd233d0f739b243", subdirectory = "plugins/kisski" }
+sru-marc = { path = "libraries/sru-marc", editable = true }
 zotero-replica = { path = "libraries/zotero-replica", editable = true }
 
 [tool.pytest.ini_options]
@@ -56,7 +58,7 @@ addopts = "--import-mode=importlib"
 
 [tool.mypy]
 strict = true
-mypy_path = "server:libraries/zotero-replica/src:libraries/zotero-replica/tests"
+mypy_path = "server:libraries/sru-marc/src:libraries/zotero-replica/src:libraries/zotero-replica/tests"
 files = ["server", "plugins", "libraries", "tests", ".husky", "conftest.py"]
 exclude = ["/node_modules/"]
 explicit_package_bases = true

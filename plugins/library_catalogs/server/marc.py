@@ -1,10 +1,7 @@
 """Turns records in MARC 21 into items, see https://www.loc.gov/marc/bibliographic/."""
 
-from collections.abc import Iterator
-from dataclasses import dataclass, field
-from xml.etree import ElementTree
-
 from bibliograph.plugin_api import Creator, ItemChange, doi_of, gnd_pid, issn_pid, orcid_pid, split_name
+from sru_marc import Field, Record
 
 PERSON = ("100", "700")
 ORGANIZATION = ("110", "710", "111", "711")
@@ -36,64 +33,6 @@ OTHER_ROLE = "contributor"
 MAX_TAGS = 30
 MAX_NAME = 500
 """Longer names are mistakes"""
-# These enclose words that are ignored when titles are sorted
-NO_SORT = str.maketrans("", "", "\x88\x89\x98\x9c¬")
-
-
-@dataclass
-class Field:
-    """A field with its parts."""
-
-    tag: str
-    first: str
-    """First indicator"""
-    second: str
-    parts: list[tuple[str, str]] = field(default_factory=list)
-
-    def all(self, code: str) -> list[str]:
-        """All parts with a code."""
-        return [text for name, text in self.parts if name == code]
-
-    def get(self, code: str) -> str:
-        """The first part with a code, or nothing."""
-        return next(iter(self.all(code)), "")
-
-
-class Record:
-    """A record, read from MARCXML."""
-
-    def __init__(self, element: ElementTree.Element):
-        self.leader = ""
-        self._control: dict[str, str] = {}
-        self._fields: list[Field] = []
-        for child in element:
-            name = child.tag.rpartition("}")[2]
-            tag = child.get("tag", "")
-            if name == "leader":
-                self.leader = child.text or ""
-            elif name == "controlfield":
-                self._control[tag] = child.text or ""
-            elif name == "datafield":
-                parts = [(part.get("code", ""), _clean(part.text or "")) for part in child]
-                found = Field(tag, child.get("ind1", " "), child.get("ind2", " "), [part for part in parts if part[1]])
-                self._fields.append(found)
-
-    @property
-    def id(self) -> str:
-        """Number in the catalogue."""
-        return self._control.get("001", "").strip()
-
-    def control(self, tag: str) -> str:
-        """A field without parts."""
-        return self._control.get(tag, "")
-
-    def fields(self, *tags: str) -> Iterator[Field]:
-        """All fields with these tags, in their order."""
-        return (each for each in self._fields if each.tag in tags)
-
-    def text(self, tag: str, code: str) -> str:
-        """The first part with a code in fields with a tag, or nothing."""
-        return next((each.get(code) for each in self.fields(tag) if each.get(code)), "")
 
 
 def convert(record: Record, catalog: str) -> ItemChange:
@@ -248,10 +187,6 @@ def _pages(extent: str) -> str:
     """The first number, for example 321 for "XII, 321 S."."""
     digits = "".join(character if character.isdecimal() else " " for character in extent).split()
     return digits[0] if digits else ""
-
-
-def _clean(text: str) -> str:
-    return " ".join(text.translate(NO_SORT).split())
 
 
 def _trimmed(text: str) -> str:

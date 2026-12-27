@@ -1,0 +1,12 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sru-marc"
+version = "0.1.0"
+description = "Searches in library catalogues and authority files with SRU, and reads their records in MARC 21"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.13"
+dependencies = []
