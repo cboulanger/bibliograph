@@ -110,6 +110,19 @@ class api {
   }
 
   /**
+   * Tells the user what a drop would do here. Call it in the listener for `dragover` of a widget that always does the same,
+   * whatever keys are pressed. Otherwise, the pointer shows the action that qooxdoo derives from the keys.
+   *
+   * The core highlights a widget under the pointer that accepts the drop, so its listener for `dragover` only has to call
+   * `preventDefault()` if nothing can be dropped, or if nothing would change.
+   *
+   * @param {"copy"|"move"|"alias"} action
+   */
+  static showDropAction(action) {
+    bibliograph.ui.DropHighlight.showAction(action);
+  }
+
+  /**
    * HTML for plain text from the server, for labels with `rich`. Addresses that start with `https://` become links, which
    * open in a new tab.
    *

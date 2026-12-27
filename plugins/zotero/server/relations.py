@@ -34,6 +34,7 @@ RELATED = "http://purl.org/dc/elements/1.1/relation"
 SAME = "http://www.w3.org/2002/07/owl#sameAs"
 _RELATED = "dc:relation"
 _SAME = "owl:sameAs"
+_ZOTERO = "http://zotero.org/"
 _REPLACES = "dc:replaces"
 """Zotero notes here which items were merged into this one. That is nothing to show"""
 
@@ -366,6 +367,7 @@ class Translator:
         related: list[str] = []
         present = {iri for iri in own.get(_SAME, []) if self._same(iri)}
         same: set[str] = set()
+        is_new = "dateAdded" not in data
         for statement in wanted:
             is_plain = not statement.subject and not statement.qualifiers
             if is_plain and statement.predicate == RELATED and statement.kind is ObjectKind.ITEM:
@@ -375,7 +377,8 @@ class Translator:
                     continue
             if is_plain and statement.predicate == SAME and statement.kind is not ObjectKind.TEXT:
                 copy = self.address(statement.object) if statement.kind is ObjectKind.ITEM else statement.object
-                if copy in present:
+                # A new item is a copy that is made here. Zotero's server accepts only its own addresses in this field
+                if copy in present or (is_new and copy.startswith(_ZOTERO)):
                     same.add(copy)
                     continue
             try:
@@ -383,12 +386,16 @@ class Translator:
             except ValueError as error:
                 raise InvalidRequest(f"Zotero cannot store this relation: {error}") from error
             lines[statement.id or written[0]] = written
-        if same != present:
+        if not present <= same:
             raise InvalidRequest(
                 "Zotero itself notes that an item is a copy of another one. This cannot be removed here"
             )
 
-        plan = Plan(data.get("relations"), added=set(related) - set(before), removed=set(before) - set(related))
+        relations = data.get("relations")
+        if same - present:
+            relations = _with(data, _SAME, [*own.get(_SAME, []), *sorted(same - present)])
+            data = {**data, "relations": relations}
+        plan = Plan(relations, added=set(related) - set(before), removed=set(before) - set(related))
         if plan.added or plan.removed:
             entries: list[Json] = [*others, *(self._own + key for key in dict.fromkeys(related))]
             plan.relations = _with(data, _RELATED, entries)

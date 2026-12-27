@@ -284,6 +284,8 @@ A plugin that requires `references` finds everything in `bibliograph.plugins.ref
 - **After a change through the server** nothing has to be done. The event `library.changed` updates table, editor and folders of all users.
 - **What a library allows** is in the state `info`, for example `can_add_files`. If this changes on the server, call the action `reload({ info: true })`.
 - **Drag and drop:** dragged rows have the type `api.ITEMS`, the data are keys. Dragged folders have the type `api.FOLDER` of the plugin `folders`.
+- **Drop targets:** the core highlights every widget with `droppable` that accepts what is dragged. Its listener for `dragover` calls `preventDefault()` if nothing can be dropped, or if nothing would change. If the drop always does the same, whatever keys are pressed, the listener calls `bibliograph.api.showDropAction("copy")` (or `"move"`, `"alias"`), so that the pointer shows it.
+- **Items dropped on other libraries** are handled by the first contribution to the extension point `copying` of `folders`, which is that of `clipboard`.
 
 The editor saves a field when the user leaves it. `Draft` combines this with changes of others and asks the user only if both have changed the same field. Statements of an item are combined one by one, without a question. A page that another plugin adds to the editor saves with the action `edit({ key, parts })`, so that the same happens there. [relations](../../plugins/relations/client/source/class/bibliograph/plugins/relations/Plugin.js) is an example.
 

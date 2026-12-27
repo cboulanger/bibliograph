@@ -32,6 +32,9 @@ class Application extends qx.application.Standalone {
   /** @type {bibliograph.ui.Dialogs} */
   #dialogs;
 
+  /** @type {bibliograph.ui.DropHighlight} */
+  #dropHighlight;
+
   /** @type {Map<bibliograph.runtime.Declaration, bibliograph.StateValue>} */
   #stateValues = new Map();
 
@@ -69,6 +72,7 @@ class Application extends qx.application.Standalone {
 
     this.getRoot().add(this.getQxObject("login"), { left: "30%", top: "20%" });
     this.getRoot().add(this.getQxObject("window"), { edge: 0 });
+    this.#dropHighlight = new bibliograph.ui.DropHighlight(this.getRoot());
     this.#start();
   }
 

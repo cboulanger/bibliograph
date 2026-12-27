@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItems, EDITOR, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, EDITOR, expectDropTarget, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
 
 const PAGE = `${EDITOR}/relations`;
 const WINDOW = "application/workspace/references/relation";
@@ -200,6 +200,7 @@ test("drag an item to the page, and look at it without the right to edit", async
   // The row under the pointer at the start of the drag counts
   await page.mouse.move(source.x + 40, source.y + source.height / 2, { steps: 4 });
   await page.mouse.move(target.x + 100, target.y + 60, { steps: 10 });
+  await expectDropTarget(page, widget(page, PAGE), "alias");
   await page.mouse.up();
   await expect(widget(page, `${WINDOW}/found`)).toContainText("Dragged on relations");
   await widget(page, `${WINDOW}/save`).click();

@@ -30,6 +30,9 @@ class Plugin extends bibliograph.Plugin {
   /** @type {Array<{id: string, label: string, query: Record<string, unknown>}>} what other plugins add to the tree */
   #entries = [];
 
+  /** @type {{accepts: () => boolean, execute: (target: object) => Promise<unknown>}|null} copies items to other libraries */
+  #copying = null;
+
   /**
    * @returns {Array<{id: string, widget: qx.ui.core.Widget}>}
    */
@@ -44,6 +47,7 @@ class Plugin extends bibliograph.Plugin {
       connect("select", ({ library, query }) => this.#show(id, library, query));
       connect("expand", library => this.#contents.get(library)?.folders ? undefined : this.#load(library));
       connect("dropItems", drop => this.#dropItems(drop));
+      connect("copyItems", drop => this.#copyItems(drop));
       connect("dropFolder", drop => this.#moveFolder(drop));
     });
     this.context.onStop(() => this.#requests.forEach(request => request.abort()));
@@ -117,6 +121,9 @@ class Plugin extends bibliograph.Plugin {
     const { points } = bibliograph.plugins.folders.api;
     const menu = this.panel.getQxObject("toolbar/menu");
     this.context.fill(points.menu, menu, { container: menu.getMenu() });
+    this.context.watch(points.copying, ([first]) => {
+      this.#copying = first ?? null;
+    });
     let stop = () => {};
     this.context.watch(points.entries, contributions => {
       stop();
@@ -171,7 +178,8 @@ class Plugin extends bibliograph.Plugin {
     bibliograph.api.state.library,
     bibliograph.plugins.folders.api.state.folders,
     bibliograph.plugins.folders.api.state.counts,
-    bibliograph.plugins.references.api.state.query
+    bibliograph.plugins.references.api.state.query,
+    bibliograph.plugins.references.api.state.editable
   )
   showLibraries({ library, folders, counts }) {
     this.#library = library;
@@ -225,6 +233,7 @@ class Plugin extends bibliograph.Plugin {
    */
   #showTree() {
     const query = this.context.get(bibliograph.plugins.references.api.state.query);
+    const editable = this.context.get(bibliograph.plugins.references.api.state.editable);
     const projects = this.context.get(bibliograph.api.state.projects);
     const libraries = new Map(this.context.get(bibliograph.api.state.libraries).map(library => [library.id, library]));
     [...this.#contents.keys()].filter(id => !libraries.has(id)).forEach(id => this.#contents.delete(id));
@@ -247,11 +256,19 @@ class Plugin extends bibliograph.Plugin {
         content: {
           libraries: project.libraries
             .filter(id => libraries.has(id))
-            .map(id => ({ id, name: libraries.get(id).name, folders: null, counts: null, ...this.#contents.get(id) })),
+            .map(id => ({
+              id,
+              name: libraries.get(id).name,
+              editable: id === this.#library ? editable : libraries.get(id).right !== "view",
+              folders: null,
+              counts: null,
+              ...this.#contents.get(id)
+            })),
           open: this.#library,
           isCurrent: project === current,
           query,
-          entries: this.#entries
+          entries: this.#entries,
+          acceptsCopies: () => Boolean(this.#copying?.accepts())
         }
       }))
     );
@@ -409,6 +426,20 @@ class Plugin extends bibliograph.Plugin {
     if (open !== folder) {
       const change = { items, add: [folder], remove: move && open ? [open] : [] };
       await this.context.call(bibliograph.plugins.folders.api.actions.changeMembership, change);
+    }
+  }
+
+  /**
+   * Copies items of the open library to another one
+   *
+   * @param {{items: string[], library: string, folder: string|null}} drop
+   * @returns {Promise<void>}
+   */
+  async #copyItems({ items, library, folder }) {
+    await this.#copying?.execute({ source: this.#library, items, library, folder });
+    // The number beside the library shows that something has arrived
+    if (library !== this.#library && !this.#contents.get(library)?.counts) {
+      await this.#load(library);
     }
   }
 

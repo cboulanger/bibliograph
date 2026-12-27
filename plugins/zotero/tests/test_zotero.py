@@ -743,6 +743,31 @@ def test_what_belongs_to_zotero(setup: Setup) -> None:
     assert related(setup, key) == relations
 
 
+def test_a_new_copy(setup: Setup) -> None:
+    """Zotero keeps in its own field that an item is a copy of another one, but only for addresses of Zotero."""
+    setup.sync()
+    original = "http://zotero.org/groups/9/items/ABCD2345"
+    changes = [
+        {"key": "AAAA2222", "type": "book", "statements": [to_iri(original, SAME)]},
+        {"key": "BBBB2222", "type": "book", "statements": [to_item("own/K1", SAME)]},
+    ]
+    results = setup.ann.post(f"{ITEMS}/items", json=changes).json()
+    assert [each["status"] for each in results] == ["saved", "saved"], results
+    setup.sync()
+    assert related(setup, "AAAA2222") == {"owl:sameAs": original}
+    assert (stated(setup, "AAAA2222"), notes(setup, "AAAA2222")) == ([(SAME, original)], [])
+    assert related(setup, "BBBB2222") == {}
+    [note] = notes(setup, "BBBB2222")
+    assert "urn:x-bibliograph:own:K1" in note["note"]
+
+    # Only Zotero can remove what is in its field, so what users enter later is in a note
+    one, _ = two(setup)
+    state(setup, one, to_iri(original, SAME))
+    assert related(setup, one) == {} and stated(setup, one) == [(SAME, original)]
+    state(setup, one)
+    assert stated(setup, one) == []
+
+
 def test_items_in_other_libraries(setup: Setup) -> None:
     setup.app.core.libraries.add("own", "Own")
     setup.app.core.libraries.add("copies", "Copies", "zotero")

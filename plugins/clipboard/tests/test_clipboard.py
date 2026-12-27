@@ -14,6 +14,7 @@ from conftest import StartApp
 REFERENCES = "/api/v1/plugins/references/libraries"
 COPIES = "/api/v1/plugins/clipboard/libraries"
 PID = "urn:uuid:1"
+SAME_AS = "http://www.w3.org/2002/07/owl#sameAs"
 
 Json = dict[str, Any]
 
@@ -79,6 +80,10 @@ def test_copy_to_another_library(app: RunningApp, ann: TestClient, source: str, 
     assert (copied["tags"], copied["folders"]) == (["x"], ["F"])
     children = ann.get(f"{REFERENCES}/{target}/items", params={"parent": copied["key"]}).json()
     assert children["total"] == 1
+    [same] = copied["statements"]
+    assert (same["predicate"], same["kind"], same["object"]) == (SAME_AS, "item", f"{source}/BOOK")
+    [note] = [ann.get(f"{REFERENCES}/{target}/items/{row['key']}").json() for row in children["items"]]
+    assert note["statements"] == [], "The relation of the item is enough"
 
 
 def test_what_does_not_fit(app: RunningApp, ann: TestClient) -> None:
@@ -131,7 +136,13 @@ def test_relations(app: RunningApp, ann: TestClient) -> None:
     ann.post(f"{REFERENCES}/local/items", json=changes)
     assert copy(app, ann, "local", "second", items=["A", "B"])["problems"] == []
     [first, second] = items(ann, "second")
-    assert [each["object"] for each in first["statements"]] == [second["key"], "local/C", "D", "other/E"]
+    assert [each["object"] for each in first["statements"]] == [
+        second["key"],
+        "local/C",
+        "D",
+        "other/E",
+        "local/A",
+    ]
     [original] = [item for item in items(ann, "local") if item["key"] == "A"]
     ids = [item["statements"][1]["id"] for item in (first, original)]
     assert all(ids) and ids[0] != ids[1], "It is another statement"

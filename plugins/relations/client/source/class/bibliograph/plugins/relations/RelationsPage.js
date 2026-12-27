@@ -45,6 +45,8 @@ class RelationsPage extends qx.ui.container.Scroll {
     this.addListener("dragover", event => {
       if (!event.supportsType(ITEMS) || !this.#editable) {
         event.preventDefault();
+      } else {
+        bibliograph.api.showDropAction("alias");
       }
     });
     this.addListener("drop", event => {

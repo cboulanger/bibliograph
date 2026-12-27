@@ -191,3 +191,45 @@ export async function detachWindow(page, id) {
   await page.waitForFunction(name => window.qx.core.Id.getQxObject(name).isDetached(), id);
   return popup;
 }
+
+/**
+ * Drags with the mouse, in steps that qooxdoo notices. It starts in the middle, because the border of
+ * a table column changes the width of the column.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {import("@playwright/test").Locator} source
+ * @param {import("@playwright/test").Locator} target
+ * @param {() => Promise<void>} [beforeDrop] what happens before the button is released
+ * @returns {Promise<void>}
+ */
+export async function drag(page, source, target, beforeDrop) {
+  // Other tests add folders to the same tree, which moves the nodes. `hover` waits until the source is in its place, and from
+  // the moment the button is pressed, the tree does not change any more, so the target is measured only then
+  await source.hover();
+  await page.mouse.down();
+  // The table replaces its cells when it is loaded again
+  const measure = async locator => {
+    let box = null;
+    await expect.poll(async () => (box = await locator.boundingBox())).not.toBeNull();
+    return box;
+  };
+  const from = await measure(source);
+  const to = await measure(target);
+  await page.mouse.move(from.x + from.width / 2 + 20, from.y + from.height / 2 + 5, { steps: 5 });
+  await page.mouse.move(to.x + 10, to.y + to.height / 2, { steps: 10 });
+  await beforeDrop?.();
+  await page.mouse.up();
+}
+
+/**
+ * Checks during a drag whether a widget is highlighted as the target, and which action the pointer shows
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {import("@playwright/test").Locator} target
+ * @param {"copy"|"move"|"alias"|null} action null if nothing can be dropped there
+ * @returns {Promise<void>}
+ */
+export async function expectDropTarget(page, target, action) {
+  await expect(target).toHaveCSS("outline-style", action ? "solid" : "none");
+  await expect.poll(() => page.evaluate(() => window.qx.ui.core.DragDropCursor.getInstance().getAction())).toBe(action);
+}

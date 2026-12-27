@@ -8,6 +8,7 @@ Shows projects, libraries and folders in the sidebar. The plugin is always switc
 - **Open a folder** to see only its items. The number beside it tells how many there are.
 - **Create, rename and delete folders** with the buttons and the menu below the sidebar.
 - **Sort items into folders:** drag them from the table to a folder. An item can be in several folders. "Remove from folder" in the menu below the table takes it out again.
+- **Copy items to another library:** drag them to that library or to one of its folders, see [clipboard](../clipboard/README.md).
 - **Move a folder** by dragging it to another one, or to the library to bring it to the top.
 
 A click on the name of a project shows or hides its libraries.
@@ -15,5 +16,5 @@ A click on the name of a project shows or hides its libraries.
 ## Good to know
 
 - Deleting a folder also deletes the folders in it, but the items stay in the library.
-- You can change only folders of the open library. To copy items to another library, use the [clipboard](../clipboard/README.md).
+- You can change only folders of the open library. While you drag, whatever accepts the drop is highlighted.
 - A library that belongs to several projects appears in each of them. It is the same library.
