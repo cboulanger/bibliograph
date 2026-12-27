@@ -13,12 +13,6 @@ class Plugin extends bibliograph.Plugin {
   /** @type {string} language of the browser */
   #browserLocale = qx.locale.Manager.getInstance().getLocale();
 
-  /** @type {Map<string, {setting: Record<string, unknown>, widget: qx.ui.core.Widget, reset: qx.ui.form.Button}>} fields by the IDs of the settings */
-  #fields = new Map();
-
-  /** Whether the program is filling in the fields */
-  #filling = false;
-
   /**
    * @returns {Array<{id: string, widget: qx.ui.menu.Button, section: string}>}
    */
@@ -57,6 +51,38 @@ class Plugin extends bibliograph.Plugin {
       { id: "de", label: "Deutsch" }
     ];
     return [{ id: Plugin.LANGUAGE, label: this.tr("Language"), kind: "choice", init: "auto", choices }];
+  }
+
+  /**
+   * The window in which administrators set defaults for all users
+   *
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, section: string}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.api.points.adminMenu)
+  defaultsButton() {
+    const window = new bibliograph.Window(this.tr("Defaults for users")).set({
+      layout: new qx.ui.layout.VBox(15),
+      width: 500,
+      height: 300,
+      showMinimize: false,
+      contentPadding: 10
+    });
+    window.addListener("appear", () => window.center());
+    this.context.onStop(() => window.destroy());
+    const text = this.tr("These settings apply to all users who have not chosen something else.");
+    window.add(new qx.ui.basic.Label(text).set({ rich: true, wrap: true }));
+    this.defaultFields = this.#createFields(bibliograph.plugins.preferences.api.actions.setDefaults);
+    window.add(this.defaultFields);
+    window.addOwnedQxObject(this.defaultFields, "fields");
+    const open = this.context.command({
+      label: this.tr("Defaults for users"),
+      icon: "@BootstrapIcons/person-gear/16",
+      admin: true,
+      execute: () => window.open()
+    });
+    const button = new qx.ui.menu.Button(null, null, open);
+    button.addOwnedQxObject(window, "window");
+    return [{ id: "preferences-defaults", widget: button, section: "system", order: 1 }];
   }
 
   /**
@@ -140,11 +166,17 @@ class Plugin extends bibliograph.Plugin {
   /** Shows the contributions of other plugins, which may come and go */
   @bibliograph.annotation.phase(bibliograph.api.phases.ready)
   watchContributions() {
-    const { points } = bibliograph.plugins.preferences.api;
+    const { points, state, actions } = bibliograph.plugins.preferences.api;
     this.general = new qx.ui.tabview.Page(this.tr("General"));
-    this.general.setLayout(new qx.ui.layout.Grid(10, 8));
+    this.general.setLayout(new qx.ui.layout.Grow());
+    this.fields = this.#createFields(actions.set, this.tabs);
+    this.general.add(this.fields);
     this.tabs.add(this.general);
-    this.context.watch(points.settings, settings => this.#showSettings(settings));
+    this.context.watch(points.settings, settings => {
+      this.fields.showSettings(settings);
+      this.defaultFields.showSettings(settings);
+      this.showValues({ own: this.context.get(state.own), defaults: this.context.get(state.defaults) });
+    });
     /** @type {Array<{contribution: {widget: qx.ui.core.Widget}, page: qx.ui.tabview.Page}>} */
     let shown = [];
     this.context.watch(points.sections, sections => {
@@ -172,10 +204,11 @@ class Plugin extends bibliograph.Plugin {
   @bibliograph.annotation.phase(bibliograph.api.phases.ready)
   @bibliograph.annotation.on(bibliograph.api.events.connected)
   @bibliograph.annotation.on(bibliograph.plugins.preferences.api.events.changed)
+  @bibliograph.annotation.on(bibliograph.plugins.preferences.api.events.defaultsChanged)
   async update() {
     const { state, actions } = bibliograph.plugins.preferences.api;
     await this.context.call(actions.reload);
-    this.layout.load(this.context.get(state.values));
+    this.layout.load(this.context.get(state.own));
   }
 
   /**
@@ -197,21 +230,12 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{values: Record<string, unknown>}} state
+   * @param {{own: Record<string, unknown>, defaults: Record<string, unknown>}} state
    */
-  @bibliograph.annotation.observe(bibliograph.plugins.preferences.api.state.values)
-  showValues({ values }) {
-    this.#filling = true;
-    this.#fields.forEach(({ setting, widget, reset }, id) => {
-      const value = values[id] ?? setting.init;
-      reset.setVisibility(id in values ? "visible" : "hidden");
-      if (setting.kind === "choice") {
-        widget.setModelSelection([value]);
-      } else {
-        widget.setValue(value);
-      }
-    });
-    this.#filling = false;
+  @bibliograph.annotation.observe(bibliograph.plugins.preferences.api.state.own, bibliograph.plugins.preferences.api.state.defaults)
+  showValues({ own, defaults }) {
+    this.fields?.showValues(own, defaults);
+    this.defaultFields.showValues(defaults);
   }
 
   /**
@@ -237,12 +261,23 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
+   * @param {Record<string, unknown>} values
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.preferences.api.actions.setDefaults)
+  async setDefaults(values) {
+    await this.context.request("set_defaults", { body: { values } });
+    await this.context.call(bibliograph.plugins.preferences.api.actions.reload);
+  }
+
+  /**
    * @param {{set: Function}} helpers
    * @returns {Promise<void>}
    */
   @bibliograph.annotation.handles(bibliograph.plugins.preferences.api.actions.reload)
   async reload({ set }) {
-    set({ values: await this.context.request("get_values"), loaded: true });
+    const { own, defaults } = await this.context.request("get_values");
+    set({ own, defaults, values: { ...defaults, ...own }, loaded: true });
   }
 
   /**
@@ -289,51 +324,21 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {Array<{id: string, label: string, kind: string, init: unknown, choices?: Array<{id: string, label: string}>}>} settings
+   * Fields for the contributed settings, which are stored as soon as the user changes one
+   *
+   * @param {object} action what stores them
+   * @param {qx.core.Object} [owner] owner of the fields for their object IDs, if it is not the container
+   * @returns {bibliograph.plugins.preferences.Fields}
    */
-  #showSettings(settings) {
-    this.#fields.forEach(({ widget, reset }) => [widget, reset].forEach(each => this.tabs.removeOwnedQxObject(each)));
-    this.#fields.clear();
-    this.general.removeAll().forEach(widget => widget.destroy());
-    settings.forEach((setting, row) => {
-      const { widget, reset } = this.#createField(setting);
-      this.general.add(new qx.ui.basic.Label(setting.label).set({ alignY: "middle" }), { row, column: 0 });
-      this.general.add(widget, { row, column: 1 });
-      this.general.add(reset, { row, column: 2 });
-      this.tabs.addOwnedQxObject(widget, setting.id);
-      this.tabs.addOwnedQxObject(reset, `reset-${setting.id}`);
-      this.#fields.set(setting.id, { setting, widget, reset });
-    });
-    this.showValues({ values: this.context.get(bibliograph.plugins.preferences.api.state.values) });
-  }
-
-  /**
-   * @param {{id: string, kind: string, choices?: Array<{id: string, label: string}>}} setting
-   * @returns {{widget: qx.ui.core.Widget, reset: qx.ui.form.Button}} the field, and a button to return to the default
-   */
-  #createField({ id, kind, choices }) {
-    const change = async value => {
-      if (this.#filling) {
-        return;
-      }
+  #createFields(action, owner) {
+    return new bibliograph.plugins.preferences.Fields(async values => {
       try {
-        await this.context.call(bibliograph.plugins.preferences.api.actions.set, { [id]: value });
+        await this.context.call(action, values);
       } catch (error) {
         if (!this.context.signal.aborted) {
           await this.context.dialogs.alert(error.message);
         }
       }
-    };
-    const reset = new qx.ui.form.Button(this.tr("Reset")).set({ toolTipText: this.tr("Return to the default") });
-    reset.addListener("execute", () => change(null));
-    if (kind === "choice") {
-      const box = new qx.ui.form.SelectBox().set({ width: 200 });
-      choices.forEach(choice => box.add(new qx.ui.form.ListItem(choice.label, null, choice.id)));
-      box.addListener("changeSelection", event => change(event.getData()[0]?.getModel()));
-      return { widget: box, reset };
-    }
-    const field = kind === "boolean" ? new qx.ui.form.CheckBox() : new qx.ui.form.TextField().set({ width: 200 });
-    field.addListener("changeValue", event => change(event.getData()));
-    return { widget: field, reset };
+    }, owner);
   }
 }
