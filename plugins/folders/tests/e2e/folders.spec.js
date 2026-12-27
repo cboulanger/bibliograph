@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { choose, chooseItemAction, EDITOR, LIST, login, openLibrary, PROJECTS, treeNode, widget } from "../../../../tests/e2e/helpers.js";
+import { choose, chooseItemAction, drag, EDITOR, expectDropTarget, LIST, login, openLibrary, PROJECTS, treeNode, widget } from "../../../../tests/e2e/helpers.js";
 
 const PANEL = "application/sidebar/folders";
 
@@ -73,29 +73,6 @@ async function toggleNode(page, library) {
   await symbol.asElement().click();
 }
 
-/**
- * Drags with the mouse, in steps that qooxdoo notices. It starts in the middle, because the border of
- * a table column changes the width of the column.
- *
- * @param {import("@playwright/test").Page} page
- * @param {import("@playwright/test").Locator} source
- * @param {import("@playwright/test").Locator} target
- * @param {() => Promise<void>} [beforeDrop] what happens before the button is released
- * @returns {Promise<void>}
- */
-async function drag(page, source, target, beforeDrop) {
-  // Other tests add folders to the same tree, which moves the nodes. `hover` waits until the source is in its place, and from
-  // the moment the button is pressed, the tree does not change any more, so the target is measured only then
-  await source.hover();
-  await page.mouse.down();
-  const from = await source.boundingBox();
-  const to = await target.boundingBox();
-  await page.mouse.move(from.x + from.width / 2 + 20, from.y + from.height / 2 + 5, { steps: 5 });
-  await page.mouse.move(to.x + 10, to.y + to.height / 2, { steps: 10 });
-  await beforeDrop?.();
-  await page.mouse.up();
-}
-
 for (const library of ["books", "remote"]) {
   test(`folders in ${library}`, async ({ page }) => {
     /** @type {string[]} */
@@ -126,7 +103,8 @@ for (const library of ["books", "remote"]) {
     // Drag it to another folder
     await folder("Alpha").click();
     await expect(item).toBeVisible();
-    await drag(page, item, folder("Beta"));
+    await drag(page, item, folder("Alpha"), () => expectDropTarget(page, node("Alpha"), null));
+    await drag(page, item, folder("Beta"), () => expectDropTarget(page, node("Beta"), "move"));
     await expect(item).toHaveCount(0);
     await folder("Beta").click();
     await expect(item).toBeVisible();
@@ -134,6 +112,7 @@ for (const library of ["books", "remote"]) {
     await expect(node("Alpha")).toHaveText(/Alpha$/);
 
     // Move, rename and delete folders. While the folder is dragged, somebody else adds another one
+    await drag(page, folder("Beta"), folder("Beta"), () => expectDropTarget(page, node("Beta"), null));
     await drag(page, folder("Beta"), folder("Alpha"), () => addFolderElsewhere(page, library, "Other"));
     await expect(folder("Other")).toBeVisible();
     await expect

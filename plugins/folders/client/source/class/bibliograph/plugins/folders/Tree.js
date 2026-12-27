@@ -1,6 +1,7 @@
 /**
  * The libraries of a project as a tree with their folders and the numbers of their items. The open library also has the
- * entries of other plugins. Items and folders can be dropped on folders of the open library.
+ * entries of other plugins. Items and folders can be dropped on folders of the open library, and items also on other libraries and
+ * their folders, which copies them.
  *
  * Changes of other users replace the nodes. While a mouse button is pressed, they wait, because a drag needs its nodes.
  *
@@ -9,7 +10,7 @@
  * - `select`: `{library, query}`, what the user wants to see
  * - `expand`: ID of a library whose folders the user wants to see, but which is not open. They may have to be loaded
  * - `reveal`: a node that has to be visible
- * - `dropItems`, `dropFolder`: see {@link bibliograph.plugins.folders.Plugin}
+ * - `dropItems`, `copyItems`, `dropFolder`: see {@link bibliograph.plugins.folders.Plugin}
  *
  * Object IDs: each library has its ID, and owns its folders by their keys and the entries by their IDs.
  *
@@ -20,10 +21,12 @@
  *   only one of them does
  * @property {Record<string, unknown>} query what the table shows
  * @property {bibliograph.plugins.folders.api.Entry[]} entries of other plugins for the open library
+ * @property {() => boolean} acceptsCopies whether items can be copied to other libraries now
  *
  * @typedef {object} LibraryContent
  * @property {string} id
  * @property {string} name
+ * @property {boolean} editable whether the user can change it
  * @property {Array<{key: string, name: string, parent: string|null}>|null} folders sorted by name, or null if they are not known
  * @property {{total: number, folders: Record<string, number>}|null} counts numbers of items, without empty folders
  *
@@ -39,6 +42,7 @@
     expand: "qx.event.type.Data",
     reveal: "qx.event.type.Data",
     dropItems: "qx.event.type.Data",
+    copyItems: "qx.event.type.Data",
     dropFolder: "qx.event.type.Data"
   }
 })
@@ -53,6 +57,22 @@ class Tree extends qx.ui.tree.Tree {
 
   /** @type {string|null} ID of the open library */
   #open = null;
+
+  /** @type {string|null} key of the folder that the table shows */
+  #folder = null;
+
+  /** @type {Set<string>} IDs of the libraries that the user can change */
+  #editable = new Set();
+
+  /** @type {() => boolean} */
+  #acceptsCopies = () => false;
+
+  /**
+   * ID of the node that is dragged. The same library can be in the trees of several projects
+   *
+   * @type {string|null}
+   */
+  static #dragged = null;
 
   /** Whether the program changes the selection or opens nodes */
   #adapting = false;
@@ -118,8 +138,11 @@ class Tree extends qx.ui.tree.Tree {
    */
   showContent(content) {
     const { libraries, open, isCurrent, query, entries } = content;
-    // Known at once, because it decides what can be dragged
+    // Known at once, because it decides what can be dragged, and where it can be dropped
     this.#open = open;
+    this.#folder = query.folder ?? null;
+    this.#editable = new Set(libraries.filter(({ editable }) => editable).map(({ id }) => id));
+    this.#acceptsCopies = content.acceptsCopies;
     const shown = JSON.stringify([
       libraries.map(({ id, name, folders }) => [id, name, folders]),
       open,
@@ -351,8 +374,36 @@ class Tree extends qx.ui.tree.Tree {
   }
 
   /**
+   * Whether something can be dropped on a library or folder, and would change anything there
+   *
    * @param {string} library
    * @param {string|null} key null for the library itself, on which folders can be dropped to move them to the top
+   * @param {qx.event.type.Drag} event
+   * @returns {boolean}
+   */
+  #accepts(library, key, event) {
+    if (!this.#editable.has(library)) {
+      return false;
+    }
+    const isOpen = library === this.#open;
+    if (event.supportsType(bibliograph.plugins.folders.api.FOLDER)) {
+      // Not on itself or on what is in it
+      let above = this.#nodes.get(this.#idOf(library, key))?.widget;
+      while (above && above.getModel() !== Tree.#dragged) {
+        above = above.getParent();
+      }
+      return isOpen && !above;
+    }
+    if (!event.supportsType(bibliograph.plugins.references.api.ITEMS)) {
+      return false;
+    }
+    // Every item is in the open library already
+    return isOpen ? key !== null && key !== this.#folder : this.#acceptsCopies();
+  }
+
+  /**
+   * @param {string} library
+   * @param {string|null} key null for the library itself
    * @param {string} name
    * @returns {qx.ui.tree.TreeFolder}
    */
@@ -368,14 +419,16 @@ class Tree extends qx.ui.tree.Tree {
         event.preventDefault();
         return;
       }
+      Tree.#dragged = this.#idOf(library, key);
       event.addType(FOLDER);
       event.addAction("move");
     });
     node.addListener("droprequest", event => event.addData(FOLDER, key));
     node.addListener("dragover", event => {
-      // Every item is in the library already
-      if (!isOpen() || (!event.supportsType(FOLDER) && !(key !== null && event.supportsType(ITEMS)))) {
+      if (!this.#accepts(library, key, event)) {
         event.preventDefault();
+      } else if (!isOpen()) {
+        bibliograph.api.showDropAction("copy");
       }
     });
     node.addListener("drop", event => {
@@ -384,6 +437,8 @@ class Tree extends qx.ui.tree.Tree {
         if (folder !== key) {
           this.fireDataEvent("dropFolder", { folder, parent: key });
         }
+      } else if (!isOpen()) {
+        this.fireDataEvent("copyItems", { items: event.getData(ITEMS), library, folder: key });
       } else {
         this.fireDataEvent("dropItems", { items: event.getData(ITEMS), folder: key, move: event.getCurrentAction() === "move" });
       }

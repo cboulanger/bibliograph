@@ -15,7 +15,7 @@ The sidebar showed the folders of the open library, and a button "Libraries" ope
 - **A library that is in several projects appears in each of them.** Its name is bold in all of them, because it is the same library, but only the project in which the user has clicked shows the selection. Rights do not depend on the project: the highest one counts, as before.
 - **Folders of other libraries are loaded when the user asks for them,** and stay up to date afterwards. The numbers of their items are therefore missing until then. Asking for all at the start would be slow with many libraries, or with those of other systems.
 - **Trash and saved searches appear only below the open library.** Their plugins know only this one.
-- **Items and folders can be dropped only within the open library.** The clipboard copies items to other libraries.
+- **Items and folders can be dropped only within the open library.** The clipboard copies items to other libraries. Since 2026-12-27, items can also be [dragged there](2026-12-27-copy-by-dragging.md).
 - **One scroll bar for all projects,** instead of one for each panel, so that small panels leave no gaps and large ones are not cut.
 - **Projects without libraries are shown,** with a hint, so that managers see that something is missing.
 - **What the user closes stays closed,** also if somebody changes the library. It opens again if the user goes to another place in the tree.

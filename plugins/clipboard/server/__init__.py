@@ -30,6 +30,8 @@ from .convert import convert
 
 BATCH_SIZE = 100
 LISTED_PROBLEMS = 50
+SAME_AS = "http://www.w3.org/2002/07/owl#sameAs"
+"""Zotero too relates a copy with this predicate to the original, and stores it at the copy"""
 
 
 class Source(BaseModel):
@@ -69,7 +71,7 @@ class Plugin(BasePlugin):
 
     @post("/libraries/{library}/copies", Permission.EDIT)
     async def copy_items(self, library: str, source: Source, user: CurrentUser) -> Started:
-        """Copy items of another library, with their notes and attachments, into this one."""
+        """Copy items of another library, with their notes and attachments, into this one. Each copy is related to its original."""
         if source.library == library:
             raise InvalidRequest("The items are in this library already")
         await asyncio.to_thread(self.context.access.require, user, source.library, Right.VIEW)
@@ -137,6 +139,9 @@ def _changes(
             change.folders = [params.folder]
         if target.schema.statements:
             change.statements = [_copy_statement(each, job_id, params, copied) for each in item.statements]
+            if not item.parent:
+                original = f"{params.library}/{item.key}"
+                change.statements.append(Statement(predicate=SAME_AS, kind=ObjectKind.ITEM, object=original))
         elif item.statements:
             problems.append(f"{title or item.type}: the library cannot store relations")
         changes.append(change)

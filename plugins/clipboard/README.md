@@ -9,9 +9,14 @@ Select items in the table and choose "Copy" in the menu below it. Go to another 
 - **In the same library,** the items are added to the open folder. They are not duplicated.
 - **In another library,** they are copied with their notes, their attachments, and the identifiers of names. This runs in the background, and the progress is shown below the table.
 
+**By dragging:** drag items from the table to another library in the sidebar, or to one of its folders, to copy them there. The target is highlighted if you may change that library. To see the folders of a library before you drag, click on the symbol beside its name.
+
 ## Good to know
 
+- A copy in another library gets the relation "is the same as" to the original, as in Zotero. At the original, it appears under "Linked from". Notes and attachments get no such relation.
+- Copying the same item twice creates two copies.
+
 - Libraries of different systems have different types and fields. Bibliograph tells you what the other library had no place for.
-- Relations between items that are copied together connect the copies. All others still point to the original items. Libraries in Zotero cannot store relations yet.
+- Relations between items that are copied together connect the copies. All others still point to the original items.
 - Files that are attached to an item are not copied.
 - There are no keyboard shortcuts, because these are for text in the editor.

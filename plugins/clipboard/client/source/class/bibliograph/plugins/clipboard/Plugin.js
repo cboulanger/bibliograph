@@ -56,11 +56,10 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{set: Function}} helpers
    * @returns {Promise<{library: string, copied: number, problems: string[], more_problems: number}|null>}
    */
   @bibliograph.annotation.handles(bibliograph.plugins.clipboard.api.actions.paste)
-  async paste({ set }) {
+  async paste() {
     const { content } = bibliograph.plugins.clipboard.api.state;
     const { library: source, items } = this.context.get(content);
     const library = this.context.get(bibliograph.api.state.library);
@@ -70,9 +69,20 @@ class Plugin extends bibliograph.Plugin {
       await this.context.call(bibliograph.plugins.folders.api.actions.changeMembership, change);
       return null;
     }
+    const target = { source, items, library, folder: folder ?? null };
+    return this.context.call(bibliograph.plugins.clipboard.api.actions.copyTo, target);
+  }
+
+  /**
+   * @param {{source: string, items: string[], library: string, folder: string|null}} target
+   * @param {{set: Function}} helpers
+   * @returns {Promise<{library: string, copied: number, problems: string[], more_problems: number}>}
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.clipboard.api.actions.copyTo)
+  async copyTo({ source, items, library, folder }, { set }) {
     set({ progress: this.tr("Copying …").toString() });
     try {
-      const body = { library: source, items, folder: folder ?? null };
+      const body = { library: source, items, folder };
       const { job } = await this.context.request("copy_items", { library, body });
       return await this.context.waitForJob(job, ({ done, total }) => {
         if (total) {
@@ -87,12 +97,36 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * Pastes and tells what was lost
+   * Items that are dropped on another library in the tree are copied there
    *
+   * @returns {Array<{id: string, accepts: () => boolean, execute: (target: object) => Promise<void>}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.folders.api.points.copying)
+  dropping() {
+    const { api } = bibliograph.plugins.clipboard;
+    return [
+      {
+        id: "clipboard",
+        accepts: () => !this.context.get(api.state.progress),
+        execute: async target => this.#report(await this.context.call(api.actions.copyTo, target))
+      }
+    ];
+  }
+
+  /**
    * @returns {Promise<void>}
    */
   async pasteAndReport() {
-    const result = await this.context.call(bibliograph.plugins.clipboard.api.actions.paste);
+    await this.#report(await this.context.call(bibliograph.plugins.clipboard.api.actions.paste));
+  }
+
+  /**
+   * Tells what was lost
+   *
+   * @param {{copied: number, problems: string[], more_problems: number}|null} result
+   * @returns {Promise<void>}
+   */
+  async #report(result) {
     if (result?.problems.length) {
       const shown = result.problems.slice(0, Plugin.SHOWN_PROBLEMS);
       const more = result.problems.length - shown.length + result.more_problems;

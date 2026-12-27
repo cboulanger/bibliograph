@@ -18,8 +18,10 @@ class api {
 
   /**
    * - `copy(keys)`: remembers items of the open library
+   * - `copyTo({source, items, library, folder})`: copies items of the library `source` to another one, there into the folder,
+   *   or into none if it is null. Returns the result of the server
    * - `paste()`: puts them into the open folder, or copies them to the open library if they come from another one. Returns
    *   the result of the server in the second case
    */
-  static actions = bibliograph.declare.actions("clipboard", { copy: {}, paste: {} });
+  static actions = bibliograph.declare.actions("clipboard", { copy: {}, copyTo: {}, paste: {} });
 }
