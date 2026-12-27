@@ -34,6 +34,7 @@ class Plugin extends bibliograph.Plugin {
     this.plugins.getQxObject("list").setWidth(260);
     this.libraries.getQxObject("add-menu").setToolTipText(this.tr("The type of a library cannot be changed later."));
     this.plugins.getQxObject("add").exclude();
+    this.plugins.getQxObject("search").show();
     this.#onExecute(this.projects.getQxObject("add"), () => this.addProject());
     this.#onExecute(this.users.getQxObject("add"), () => this.addUser());
     this.#onExecute(this.groups.getQxObject("add"), () => this.addGroup());
@@ -210,7 +211,7 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{plugins: Array<{id: string, name: string, category: string, status: string}>, secrets: Array<{id: string, scope: string}>}} state
+   * @param {{plugins: Array<{id: string, name: string, category: string, status: string, enabled: boolean}>, secrets: Array<{id: string, scope: string}>}} state
    */
   @bibliograph.annotation.observe(
     bibliograph.plugins.access_admin.api.state.plugins,
@@ -224,6 +225,7 @@ class Plugin extends bibliograph.Plugin {
           ...plugin,
           label: `${plugin.name}${marks[plugin.status]}`,
           group: plugin.category,
+          isOff: !plugin.enabled,
           secrets: secrets.filter(({ id, scope }) => scope === "installation" && id.startsWith(`${plugin.id}.`))
         }))
         .sort((a, b) => a.label.localeCompare(b.label))

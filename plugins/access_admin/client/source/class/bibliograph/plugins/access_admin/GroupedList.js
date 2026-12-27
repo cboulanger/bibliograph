@@ -4,6 +4,7 @@
  * Object IDs: `group-<id>` for each header.
  *
  * @typedef {{id: string, label: string|qx.locale.LocalizedString}} Group
+ * @typedef {{id: string, label: string, group?: string, isOff?: boolean}} Entry `isOff` shows it in grey
  */
 @qx.decorator.Class()
 class GroupedList extends qx.ui.form.List {
@@ -13,8 +14,22 @@ class GroupedList extends qx.ui.form.List {
   /** @type {Set<string>} IDs of the closed groups. They stay closed when the entries change */
   #closed = new Set();
 
+  /** @type {Set<string>|null} IDs of the groups closed during a search, which begins with all groups open. Null without a search */
+  #closedInSearch = null;
+
+  /** @type {(entry: Entry) => boolean} */
+  #filter = () => true;
+
   /** @type {Map<string, {header: qx.ui.form.Button, items: qx.ui.form.ListItem[]}>} the groups that have entries */
   #groups = new Map();
+
+  /** @type {Map<qx.ui.form.ListItem, Entry>} */
+  #entries = new Map();
+
+  constructor() {
+    super();
+    this.addListener("changeSelection", () => this.#updateColors());
+  }
 
   /** @returns {Function} class of the selection manager */
   get SELECTION_MANAGER() {
@@ -24,7 +39,7 @@ class GroupedList extends qx.ui.form.List {
   /**
    * Replaces the content
    *
-   * @param {Array<{id: string, label: string, group?: string}>} entries those without a known group come first
+   * @param {Entry[]} entries those without a known group come first
    * @param {Group[]} groups in their order. Those without entries are left out
    */
   showEntries(entries, groups) {
@@ -32,11 +47,13 @@ class GroupedList extends qx.ui.form.List {
     const focused = [...this.#groups].find(([, { header }]) => header.hasState("focused"))?.[0];
     this.#groups.forEach(({ header }) => this.removeOwnedQxObject(header));
     this.#groups.clear();
+    this.#entries.clear();
     this.removeAll().forEach(child => child.destroy());
 
     const addItems = each =>
-      each.map(({ id, label }) => {
-        const item = new qx.ui.form.ListItem(label, null, id);
+      each.map(entry => {
+        const item = new qx.ui.form.ListItem(entry.label, null, entry.id);
+        this.#entries.set(item, entry);
         this.add(item);
         return item;
       });
@@ -49,10 +66,22 @@ class GroupedList extends qx.ui.form.List {
         const items = addItems(members);
         items.forEach(item => item.setPaddingLeft(GroupedList.INDENT));
         this.#groups.set(id, { header, items });
-        this.#update(id);
       }
     }
+    this.#updateAll();
+    this.#updateColors();
     this.#groups.get(focused)?.header.focus();
+  }
+
+  /**
+   * Shows only some of the entries, in open groups. Without a filter, the groups are open or closed as before.
+   *
+   * @param {((entry: Entry) => boolean)|null} filter
+   */
+  setFilter(filter) {
+    this.#filter = filter ?? (() => true);
+    this.#closedInSearch = filter && new Set();
+    this.#updateAll();
   }
 
   /**
@@ -77,8 +106,9 @@ class GroupedList extends qx.ui.form.List {
   #createHeader(id, label) {
     const header = new qx.ui.form.Button(label).set({ appearance: "toolbar-button", font: "bold", marginRight: 0 });
     header.addListener("execute", () => {
-      if (!this.#closed.delete(id)) {
-        this.#closed.add(id);
+      const closed = this.#closedInSearch ?? this.#closed;
+      if (!closed.delete(id)) {
+        closed.add(id);
       }
       this.#update(id);
     });
@@ -92,12 +122,29 @@ class GroupedList extends qx.ui.form.List {
     return header;
   }
 
+  /** The lighter grey is hard to read on the background of the selection */
+  #updateColors() {
+    for (const [item, { isOff }] of this.#entries) {
+      if (isOff) {
+        item.setTextColor(this.isSelected(item) ? "text-muted" : "text-disabled");
+      }
+    }
+  }
+
+  /** Shows and hides everything as the filter and the closed groups demand */
+  #updateAll() {
+    this.#entries.forEach((entry, item) => item.setVisibility(this.#filter(entry) ? "visible" : "excluded"));
+    [...this.#groups.keys()].forEach(id => this.#update(id));
+  }
+
   /** @param {string} id of a group whose state has changed */
   #update(id) {
     const { header, items } = this.#groups.get(id);
-    const isOpen = !this.#closed.has(id);
+    const isOpen = !(this.#closedInSearch ?? this.#closed).has(id);
+    const found = items.filter(item => this.#filter(this.#entries.get(item)));
+    header.setVisibility(found.length ? "visible" : "excluded");
     header.setIcon(`@BootstrapIcons/chevron-${isOpen ? "down" : "right"}/12`);
     header.getContentElement().setAttribute("aria-expanded", String(isOpen));
-    items.forEach(item => item.setVisibility(isOpen ? "visible" : "excluded"));
+    found.forEach(item => item.setVisibility(isOpen ? "visible" : "excluded"));
   }
 }

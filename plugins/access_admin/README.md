@@ -9,7 +9,7 @@ All entries are in the menu "Admin" of the toolbar, which only administrators se
 - **General:** write a message for the login page, and set when an unused session ends and how many failed logins are allowed. Changes apply at once.
 - **Users and projects:** create users, lock them out and set new passwords; put users into groups; create projects and add members and libraries to them.
 - **Libraries:** create, rename and delete libraries, and change the settings that other plugins have for a library, for example the connection with [Zotero](../zotero/README.md).
-- **Plugins:** switch plugins on and off, change their settings, and enter keys for the whole installation.
+- **Plugins:** switch plugins on and off, change their settings, and enter keys for the whole installation. Plugins that are switched off are grey in the list. The search field above it finds plugins by words in their name or description.
 
 A user reaches a library through a project. Members of a project are viewers, editors or managers. **Managers** find the projects they manage under "My projects" in the menu with their name, and can change members and libraries there.
 

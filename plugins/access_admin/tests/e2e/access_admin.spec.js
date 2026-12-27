@@ -243,6 +243,58 @@ test("the plugin manager groups plugins by category and links their README", asy
   await expect(readme.getByRole("heading", { level: 1 })).toHaveText("Administration");
 });
 
+test("the plugin manager shows which plugins are off, and finds plugins", async ({ page }) => {
+  const plugins = `${ADMIN}/access_admin-plugins/window/plugins`;
+  const list = widget(page, `${plugins}/list`);
+  const search = widget(page, `${plugins}/search`);
+  const header = widget(page, `${plugins}/list/group-administration`);
+  const administration = list.getByText("Administration", { exact: true });
+  const preferences = list.getByText(/^Preferences/);
+  const color = locator => locator.evaluate(element => window.getComputedStyle(element).color);
+  // Other plugins can be missing, and these two cannot be switched off
+  await page.route("**/api/v1/plugins", async route => {
+    const response = await route.fetch();
+    const off = { enabled: false, status: "stopped" };
+    const json = (await response.json()).map(plugin => (plugin.id === "preferences" ? { ...plugin, ...off } : plugin));
+    await route.fulfill({ response, json });
+  });
+  await login(page, "admin");
+  await choose(page, ADMIN, "access_admin-plugins");
+  await expect(preferences).toHaveText("Preferences –");
+  expect(await color(preferences)).not.toBe(await color(administration));
+
+  // By words of the description, in any order, also in a closed group. Headers of groups without a result are hidden, and
+  // the selected plugin keeps its details
+  await preferences.click();
+  await header.click();
+  await expect(administration).toBeHidden();
+  await search.fill("PROJECTS users");
+  await expect(administration).toBeVisible();
+  await expect(preferences).toBeHidden();
+  await expect(widget(page, `${plugins}/list/group-interface`)).toBeHidden();
+  await expect(widget(page, `${plugins}/details/readme`)).toBeVisible();
+
+  // The filter stays when the list is loaded again
+  await page.evaluate(() => {
+    const manager = window.qx.core.Init.getApplication().getManager();
+    return manager.call(window.bibliograph.plugins.access_admin.api.actions.reload);
+  });
+  await expect(administration).toBeVisible();
+  await expect(preferences).toBeHidden();
+
+  // By name
+  await search.fill("prefer");
+  await expect(preferences).toBeVisible();
+  await expect(administration).toBeHidden();
+
+  // Without a search, the group is closed as before
+  await search.press("Escape");
+  await expect(search).toHaveValue("");
+  await expect(preferences).toBeVisible();
+  await expect(header).toHaveAttribute("aria-expanded", "false");
+  await expect(administration).toBeHidden();
+});
+
 test("write a message for the login page, and reset it", async ({ page }) => {
   const form = `${ADMIN}/access_admin-general/window/details/settings`;
   const message = widget(page, `${form}/setting-login_message`);

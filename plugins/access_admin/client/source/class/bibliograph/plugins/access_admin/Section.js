@@ -1,7 +1,8 @@
 /**
  * A page of the window: a list of entries, and the fields of the selected one.
  *
- * @typedef {{id: string, label: string, group?: string}} Entry `group` is the ID of one of the groups of the section
+ * @typedef {{id: string, label: string, group?: string, isOff?: boolean, description?: string}} Entry `group` is the ID of
+ *   one of the groups of the section, and `isOff` shows the entry in grey
  */
 @qx.decorator.Class()
 class Section extends qx.ui.tabview.Page {
@@ -36,12 +37,22 @@ class Section extends qx.ui.tabview.Page {
     this.#build = build;
     this.setLayout(new qx.ui.layout.HBox(10));
     const left = new qx.ui.container.Composite(new qx.ui.layout.VBox(5));
+    left.add(this.getQxObject("search"));
     left.add(this.getQxObject("list"), { flex: 1 });
     left.add(this.getQxObject("add"));
     left.add(this.getQxObject("add-menu"));
     this.add(left);
     this.add(new qx.ui.container.Scroll(this.getQxObject("details")), { flex: 1 });
     this.getQxObject("list").addListener("changeSelection", () => this.#show());
+  }
+
+  /** @returns {qx.ui.form.TextField} filters the list while the user types. Hidden, unless the owner of the page shows it */
+  @qx.decorator.Object()
+  search() {
+    const field = new qx.ui.form.TextField().set({ liveUpdate: true, placeholder: this.tr("Search"), visibility: "excluded" });
+    field.addListener("changeValue", event => this.#search(event.getData() ?? ""));
+    field.addListener("keypress", event => event.getKeyIdentifier() === "Escape" && field.setValue(""));
+    return field;
   }
 
   /** @returns {bibliograph.plugins.access_admin.GroupedList} */
@@ -125,6 +136,7 @@ class Section extends qx.ui.tabview.Page {
    */
   select(id) {
     this.#wanted = id;
+    this.getQxObject("search").setValue("");
     this.showEntries(this.#entries);
   }
 
@@ -132,6 +144,20 @@ class Section extends qx.ui.tabview.Page {
   rebuild() {
     this.#built = "";
     this.#show();
+  }
+
+  /**
+   * Shows only the entries that have all words in their label or description, in any order. The selected entry stays selected
+   *
+   * @param {string} text
+   */
+  #search(text) {
+    const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+    const isFound = ({ label, description = "" }) => {
+      const content = `${label} ${description}`.toLowerCase();
+      return words.every(word => content.includes(word));
+    };
+    this.getQxObject("list").setFilter(words.length ? isFound : null);
   }
 
   /** Shows the fields of the selected entry. If nothing has changed, what the user is entering stays */
