@@ -37,6 +37,8 @@ class Setup:
     ann: TestClient
     mode: str
     settings: Json = field(default_factory=dict)
+    runs: list[float] = field(default_factory=list)
+    """When each synchronization of the library began that has ended"""
 
     @property
     def library(self) -> FakeLibrary:
@@ -58,7 +60,8 @@ class Setup:
             return
         before = time.time()
         self.ann.post(f"{ZOTERO}/synchronize")
-        wait_until(lambda: self.status()["error"] or (self.status()["synchronized"] or 0) > before)
+        # One that is still running may have read the library before the latest changes
+        wait_until(lambda: any(began >= before for began in self.runs))
         wait_until(lambda: self.status()["phase"] is None)
         self.app.settle()
 
@@ -105,25 +108,44 @@ def app(start_app: StartApp, zotero: FakeZotero) -> RunningApp:
     return app
 
 
-def make_setup(app: RunningApp, zotero: FakeZotero, mode: str) -> Setup:
-    setup = Setup(app, zotero, app.login("admin"), app.add_user("ann", "books", Right.EDIT), mode)
+@pytest.fixture
+def runs(app: RunningApp, monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """When each synchronization of the library `books` began. It is added at the end."""
+    result: list[float] = []
+    service = sys.modules["bibliograph_plugins.zotero.service"].Service
+    synchronize = service._synchronize
+
+    def note(self: object, library_id: str) -> object:
+        began = time.time()
+        try:
+            return synchronize(self, library_id)
+        finally:
+            if library_id == "books":
+                result.append(began)
+
+    monkeypatch.setattr(service, "_synchronize", note)
+    return result
+
+
+def make_setup(app: RunningApp, zotero: FakeZotero, runs: list[float], mode: str) -> Setup:
+    setup = Setup(app, zotero, app.login("admin"), app.add_user("ann", "books", Right.EDIT), mode, runs=runs)
     setup.configure(address="https://www.zotero.org/groups/7/some-name", api_key=KEY, mode=mode)
     return setup
 
 
 @pytest.fixture(params=["copy", "direct"])
-def setup(request: pytest.FixtureRequest, app: RunningApp, zotero: FakeZotero) -> Setup:
-    return make_setup(app, zotero, request.param)
+def setup(request: pytest.FixtureRequest, app: RunningApp, zotero: FakeZotero, runs: list[float]) -> Setup:
+    return make_setup(app, zotero, runs, request.param)
 
 
 @pytest.fixture
-def copy(app: RunningApp, zotero: FakeZotero) -> Setup:
-    return make_setup(app, zotero, "copy")
+def copy(app: RunningApp, zotero: FakeZotero, runs: list[float]) -> Setup:
+    return make_setup(app, zotero, runs, "copy")
 
 
 @pytest.fixture
-def direct(app: RunningApp, zotero: FakeZotero) -> Setup:
-    return make_setup(app, zotero, "direct")
+def direct(app: RunningApp, zotero: FakeZotero, runs: list[float]) -> Setup:
+    return make_setup(app, zotero, runs, "direct")
 
 
 def book(title: str, **more: Any) -> Json:

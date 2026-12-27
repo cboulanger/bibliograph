@@ -28,7 +28,7 @@ from zotero_replica import Data, Json, Rules, is_key
 MARK = "bibliograph:relations"
 """The tag of the notes. It has no letters that JSON or HTML escape"""
 MAX_LENGTH = 200_000
-"""Letters of a note. Zotero is said to refuse those with more than about 250,000"""
+"""Letters of a note. Its web API took 300,000, but its forum names a limit of about 250,000"""
 
 RELATED = "http://purl.org/dc/elements/1.1/relation"
 SAME = "http://www.w3.org/2002/07/owl#sameAs"
