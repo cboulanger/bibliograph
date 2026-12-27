@@ -1,0 +1,25 @@
+{
+  "https://api.openalex.org/works": {
+    "meta": {
+      "count": 1
+    },
+    "results": [
+      {
+        "id": "https://openalex.org/W1000",
+        "type": "article",
+        "doi": "https://doi.org/10.1000/first",
+        "display_name": "The first finding",
+        "publication_year": 2008,
+        "publication_date": "2008-08-14",
+        "authorships": [
+          {
+            "raw_author_name": "Josiah Carberry",
+            "author": {
+              "display_name": "Josiah Carberry"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

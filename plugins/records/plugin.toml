@@ -1,0 +1,9 @@
+id = "records"
+name = "Records in databases"
+version = "1.0.0"
+api = 1
+category = "services"
+description = "Links items with their records in databases such as Crossref, and compares them. Other plugins connect the databases."
+
+[dependencies]
+required = ["references", "relations"]

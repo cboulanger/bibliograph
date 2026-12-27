@@ -2,7 +2,7 @@
  * The page "Relations" of the editor: the relations of the item at the left, and what is linked with it at the right. Items from
  * the table can be dropped here.
  *
- * Object IDs: `add`, the buttons of other plugins, `relation-<number>` with `edit` and `remove`, `heading-<number>` for each predicate, `empty`, and
+ * Object IDs: `add`, the buttons and sections of other plugins, `relation-<number>` with `edit` and `remove`, `heading-<number>` for each predicate, `empty`, and
  * `incoming-<number>`. The parts of the relations are described in {@link bibliograph.plugins.relations.RelationRow}.
  *
  * @typedef {bibliograph.plugins.references.Statements.Statement} Statement
@@ -16,6 +16,7 @@
 })
 class RelationsPage extends qx.ui.container.Scroll {
   #own = new qx.ui.container.Composite(new qx.ui.layout.VBox());
+  #sections = new qx.ui.container.Composite(new qx.ui.layout.VBox());
   #others = new qx.ui.container.Composite(new qx.ui.layout.VBox());
   #buttons = new qx.ui.container.Composite(new qx.ui.layout.HBox(5));
   #otherButtons = new qx.ui.container.Composite(new qx.ui.layout.HBox(5));
@@ -32,6 +33,7 @@ class RelationsPage extends qx.ui.container.Scroll {
     super();
     const columns = new qx.ui.container.Composite(new qx.ui.layout.HBox(20)).set({ padding: 10 });
     const left = new qx.ui.container.Composite(new qx.ui.layout.VBox(8)).set({ width: 300 });
+    left.add(this.#sections);
     left.add(this.#own);
     this.#buttons.add(this.getQxObject("add"));
     this.#buttons.add(this.#otherButtons);
@@ -60,6 +62,11 @@ class RelationsPage extends qx.ui.container.Scroll {
   /** @returns {qx.ui.container.Composite} for buttons of other plugins */
   getButtons() {
     return this.#otherButtons;
+  }
+
+  /** @returns {qx.ui.container.Composite} for sections of other plugins, above the relations */
+  getSections() {
+    return this.#sections;
   }
 
   /** @returns {qx.ui.form.Button} */

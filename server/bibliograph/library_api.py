@@ -752,6 +752,10 @@ class FileFormats(ABC):
         """All formats."""
 
 
+SAME_RECORD = "http://schema.org/sameAs"
+"""Predicate of the statement that links an item with its record in a database, such as Crossref"""
+
+
 class FoundItem(BaseModel):
     """An item that another service has found."""
 
@@ -762,6 +766,8 @@ class FoundItem(BaseModel):
     are enough: they are replaced by those that the type has"""
     url: str = ""
     """Page about the item"""
+    record: str = ""
+    """Address of the record in the service, as `ItemSource.record_address` returns it. Empty if the service has none"""
 
 
 class FoundPage(BaseModel):
@@ -786,6 +792,25 @@ class ItemSource(ABC):
         Raises:
             ServiceUnavailable: If the service does not answer. `context.web` does this
         """
+
+    has_records: bool = False
+    """Whether items can be linked with the records of this service. It then has the next two methods too"""
+
+    def record_address(self, text: str) -> str | None:
+        """The address of a record of this service in its one form, or None if the text is none. Sends no request.
+
+        The address belongs to the service itself, so that it shows where data comes from. That of a DOI does not.
+        """
+        return None
+
+    def fetch(self, address: str) -> FoundItem:
+        """The record with an address that `record_address` has returned. Blocks.
+
+        Raises:
+            NotFound: If the service does not have it
+            ServiceUnavailable: If the service does not answer
+        """
+        raise NotFound(f"{self.label} has no records")
 
 
 class ItemSources(ABC):

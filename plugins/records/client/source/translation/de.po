@@ -1,0 +1,95 @@
+#: bibliograph/plugins/records/CompareWindow.js
+msgid "%1: links of names"
+msgstr "%1: Verknüpfungen der Namen"
+
+#: bibliograph/plugins/records/FindWindow.js
+msgid "Add links"
+msgstr "Verknüpfungen hinzufügen"
+
+#: bibliograph/plugins/records/ChoiceWindow.js
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: bibliograph/plugins/records/CompareWindow.js
+msgid "Compare with %1"
+msgstr "Mit %1 vergleichen"
+
+#: bibliograph/plugins/records/RecordsSection.js
+msgid "Compare with %1 …"
+msgstr "Mit %1 vergleichen …"
+
+#: bibliograph/plugins/records/FindWindow.js
+msgid "Find records"
+msgstr "Datensätze finden"
+
+#: bibliograph/plugins/records/RecordsSection.js
+msgid "Find records …"
+msgstr "Datensätze finden …"
+
+#: bibliograph/plugins/records/RecordsSection.js
+msgid "From the field DOI"
+msgstr "Aus dem Feld DOI"
+
+#: bibliograph/plugins/records/CompareWindow.js
+msgid "In the library"
+msgstr "In der Bibliothek"
+
+#: bibliograph/plugins/records/CompareWindow.js
+msgid "In the record"
+msgstr "Im Datensatz"
+
+#: bibliograph/plugins/records/Plugin.js
+msgid "No database is switched on. Administrators can switch on plugins such as Crossref."
+msgstr "Es ist keine Datenbank eingeschaltet. Administratoren können Plugins wie Crossref einschalten."
+
+#: bibliograph/plugins/records/FindWindow.js
+msgid "No other records were found."
+msgstr "Es wurden keine weiteren Datensätze gefunden."
+
+#: bibliograph/plugins/records/RecordsSection.js
+msgid "No records yet"
+msgstr "Noch keine Datensätze"
+
+#: bibliograph/plugins/records/CompareWindow.js
+msgid "Only the differences are listed. Tick what you want to take over."
+msgstr "Aufgeführt sind nur die Unterschiede. Markieren Sie mit einem Häkchen, was Sie übernehmen möchten."
+
+#: bibliograph/plugins/records/RecordsSection.js
+msgid "Open %1"
+msgstr "%1 öffnen"
+
+#: bibliograph/plugins/records/CompareWindow.js
+msgid "Persons"
+msgstr "Personen"
+
+#: bibliograph/plugins/records/RecordsSection.js
+msgid "Records in databases"
+msgstr "Datensätze in Datenbanken"
+
+#: bibliograph/plugins/records/RecordsSection.js
+msgid "Remove the link"
+msgstr "Verknüpfung entfernen"
+
+#: bibliograph/plugins/records/CompareWindow.js
+msgid "Take over"
+msgstr "Übernehmen"
+
+#: bibliograph/plugins/records/RecordsSection.js
+msgid "The item needs a DOI, an ISBN or a title."
+msgstr "Der Eintrag braucht eine DOI, eine ISBN oder einen Titel."
+
+#: bibliograph/plugins/records/CompareWindow.js
+msgid "The record describes something of the type “%1”."
+msgstr "Der Datensatz beschreibt etwas vom Typ „%1“."
+
+#: bibliograph/plugins/records/CompareWindow.js
+msgid "The record says nothing else than the item."
+msgstr "Der Datensatz enthält nichts anderes als der Eintrag."
+
+#: bibliograph/plugins/records/FindWindow.js
+msgid "Tick the records that describe this item. Compare edition and year: an ISBN can stand for several printings."
+msgstr "Markieren Sie mit einem Häkchen die Datensätze, die diesen Eintrag beschreiben. Vergleichen Sie Auflage und Jahr: Eine ISBN kann für mehrere Drucke stehen."
+
+#: bibliograph/plugins/records/FindWindow.js
+msgid "Waiting for %1 …"
+msgstr "Warten auf %1 …"

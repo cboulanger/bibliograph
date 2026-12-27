@@ -17,6 +17,9 @@ class Plugin extends bibliograph.Plugin {
   /** @type {Promise<bibliograph.plugins.relations.Vocabulary>|null} */
   #vocabulary = null;
 
+  /** @type {Array<{show: (item: object, editable: boolean) => Promise<object[]>}>} parts of the page that other plugins contribute */
+  #sections = [];
+
   /** @type {{edit: Function}|null} lets users choose entries of authority files */
   #linker = null;
 
@@ -46,6 +49,17 @@ class Plugin extends bibliograph.Plugin {
   @bibliograph.annotation.phase(bibliograph.api.phases.ready)
   watchButtons() {
     this.context.fill(bibliograph.plugins.relations.api.points.buttons, this.page, { container: this.page.getButtons() });
+  }
+
+  /** Shows the sections of other plugins */
+  @bibliograph.annotation.phase(bibliograph.api.phases.ready)
+  watchSections() {
+    const { sections } = bibliograph.plugins.relations.api.points;
+    this.context.fill(sections, this.page, { container: this.page.getSections() });
+    this.context.watch(sections, contributions => {
+      this.#sections = contributions;
+      this.#load();
+    });
   }
 
   /** Notices whether a plugin lets users link names */
@@ -98,10 +112,12 @@ class Plugin extends bibliograph.Plugin {
     const number = ++this.#requests;
     const { key } = this.#item;
     const library = this.context.get(bibliograph.api.state.library);
-    const vocabulary = await this.#getVocabulary();
+    const [vocabulary, ...shown] = await Promise.all([this.#getVocabulary(), ...this.#sections.map(section => this.#showSection(section))]);
+    const elsewhere = new Set(shown.flat());
     const refresh = () => {
       if (number === this.#requests && !this.context.signal.aborted) {
-        this.page.showItem(key, this.#item.statements, this.#links, vocabulary, this.#editable);
+        const statements = this.#item.statements.filter(statement => !elsewhere.has(statement));
+        this.page.showItem(key, statements, this.#links, vocabulary, this.#editable);
       }
     };
     refresh();
@@ -118,6 +134,21 @@ class Plugin extends bibliograph.Plugin {
       return;
     }
     refresh();
+  }
+
+  /**
+   * @param {{show: (item: object, editable: boolean) => Promise<object[]>}} section
+   * @returns {Promise<object[]>} the statements that the section shows. If it fails, the list shows all of them
+   */
+  async #showSection(section) {
+    try {
+      return await section.show(this.#item, this.#editable);
+    } catch (error) {
+      if (!this.context.signal.aborted) {
+        this.page.error(error.message, error);
+      }
+      return [];
+    }
   }
 
   /** @returns {Promise<bibliograph.plugins.relations.Vocabulary>} */

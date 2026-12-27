@@ -1,6 +1,7 @@
 """Search in other services, and import of what was found. Plugins connect the services with `ItemSources`."""
 
 from bibliograph.plugin_api import (
+    SAME_RECORD,
     CurrentUser,
     FoundItem,
     InvalidRequest,
@@ -8,16 +9,18 @@ from bibliograph.plugin_api import (
     ItemSource,
     ItemSources,
     LibraryStore,
+    ObjectKind,
     Permission,
     ServiceUnavailable,
+    Statement,
     Status,
+    adapt,
     get,
     post,
+    title_of,
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
 from pydantic import BaseModel, Field, ValidationError
-
-from .adapt import adapt, title_of
 
 MAX_PAGE = 100
 
@@ -111,10 +114,14 @@ class Plugin(BasePlugin):
 
 def _shown(found: FoundItem) -> Found:
     item = found.item
+    if found.record:
+        # The new item keeps where its data comes from
+        link = Statement(predicate=SAME_RECORD, kind=ObjectKind.IRI, object=found.record)
+        item = item.model_copy(update={"statements": [link]})
     names = [creator.family for creator in item.creators or []]
     digits = "".join(character if character.isdecimal() else " " for character in item.fields.get("date", ""))
     return Found(
-        **dict(found),
+        **{**dict(found), "item": item},
         title=title_of(item),
         creators=", ".join(names[:3]) + (" et al." if len(names) > 3 else ""),
         year=next((number for number in digits.split() if len(number) == 4), ""),

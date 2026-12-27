@@ -17,5 +17,6 @@ This plugin offers only the window. Each service is connected by another plugin,
 ## Good to know
 
 - Identifiers of persons and journals are taken over if the service supplies them. Names are never compared to guess one.
+- The new item is linked with the record in the service, see [Records in databases](../records/README.md).
 - Details without a field in your library are kept in the field "Extra".
 - What you enter is sent to the chosen service.

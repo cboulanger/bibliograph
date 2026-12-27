@@ -203,6 +203,7 @@ def test_look_up(start_app: StartApp) -> None:
         "schema": "MARC21-xml",
         "words": 'x.w="{word}"',
         "isbn": 'x.isbn="{isbn}"',
+        "record": "",
     }
     assert found["is_complete"] and found["is_usable"]
     assert [each["note"] for each in found["options"]["words"]] == ["x.w", "x.woe", "x.title", "x.isbn"]

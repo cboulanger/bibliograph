@@ -12,7 +12,19 @@ from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 
-from bibliograph.plugin_api import Item, ObjectKind, Qualifier, Schema, ShownCreator, doi_of, isbn_of, issn_pid
+from bibliograph.plugin_api import (
+    Item,
+    ObjectKind,
+    Qualifier,
+    Schema,
+    ShownCreator,
+    WorkId,
+    doi_of,
+    isbn_of,
+    issn_pid,
+    work_address,
+    work_id,
+)
 from pyoxigraph import BlankNode, Literal, NamedNode
 
 from .addresses import Addresses, node
@@ -253,6 +265,10 @@ class _Description:
             self._add(self._node, "dcterms:issued", date_literal(self._value("date")))
         doi = self._value("DOI")
         self._add_text(self._node, "bibo:doi", doi_of(doi) or doi)
+        address = work_address(work_id(WorkId.DOI, doi) or "")
+        if address:
+            # Relations of other items can point to it, for example if they cite the publication
+            self._add(self._node, "schema:sameAs", node(address))
         url = self._value("url").strip()
         if url.startswith(("https://", "http://")):
             self._add(self._node, "foaf:page", node(url))

@@ -33,6 +33,7 @@ KNOWN = [
             "words": 'pica.all="{word}"',
             "isbn": 'pica.isb="{isbn}"',
             "page": "https://opac.k10plus.de/DB=2.299/PPNSET?PPN={id}",
+            "record": 'pica.ppn="{id}"',
         },
     ),
     SettingEntry(
@@ -44,6 +45,7 @@ KNOWN = [
             "words": 'WOE="{word}"',
             "isbn": 'NUM="{isbn}"',
             "page": "https://d-nb.info/{id}",
+            "record": 'IDN="{id}"',
         },
     ),
 ]
@@ -97,6 +99,16 @@ ENTRIES = EntryList(
             },
             example={"en": "Optional", "de": "Optional"},
         ),
+        EntryField(
+            id="record",
+            labels={"en": "Condition for the number of a title", "de": "Bedingung für die Nummer eines Titels"},
+            choice_labels={"en": "Numbers of titles are searched in", "de": "Nummern von Titeln suchen in"},
+            help={
+                "en": "With this and the page about a title, items can be linked with their title in the catalogue and compared with it.",
+                "de": "Damit und mit der Seite über einen Titel lassen sich Einträge mit ihrem Titel im Katalog verknüpfen und vergleichen.",
+            },
+            example={"en": 'Optional, for example pica.ppn="{id}"', "de": 'Optional, zum Beispiel pica.ppn="{id}"'},
+        ),
     ],
     address="address",
     add={"en": "Add a catalogue", "de": "Katalog hinzufügen"},
@@ -109,6 +121,8 @@ ENTRIES = EntryList(
 WORD_INDEXES = ("anywhere", "any", "serverchoice", "all_for_ui", "pica.all")
 """Names of indexes with all words of a record, the best first. A name without a set stands for all sets"""
 ISBN_INDEXES = ("isbn", "isb")
+RECORD_INDEXES = ("idn", "ppn", "mms_id", "rec.identifier")
+"""Names of indexes with the number that the catalogue itself has given to a title"""
 MAX_TITLE = 100
 RESULTS = 3
 MIN_ID = 4
@@ -118,7 +132,10 @@ MIN_ID = 4
 def catalog_of(values: Mapping[str, str]) -> Catalog:
     """The catalogue that an entry describes."""
     return Catalog(
-        **{name: values.get(name, "").strip() for name in ("name", "address", "schema", "words", "isbn", "page")}
+        **{
+            name: values.get(name, "").strip()
+            for name in ("name", "address", "schema", "words", "isbn", "page", "record")
+        }
     )
 
 
@@ -140,6 +157,8 @@ def check(catalog: Catalog) -> tuple[str, dict[str, str]] | None:
             "en": "The page about a title needs an address with {id} instead of the number of the title",
             "de": "Die Seite über einen Titel braucht eine Adresse mit {id} anstelle der Nummer des Titels",
         }
+    if catalog.record and "{id}" not in catalog.record:
+        return "record", _missing("{id}")
     return None
 
 
@@ -243,7 +262,9 @@ def convert_text(text: str) -> dict[str, JsonValue]:
     for line in text.splitlines():
         names = ("name", "address", "schema", "words", "isbn", "page")
         values = dict(zip(names, (part.strip() for part in line.split("|")), strict=False))
-        known = next((entry for entry in KNOWN if entry.values == {**dict.fromkeys(names, ""), **values}), None)
+        known = next(
+            (entry for entry in KNOWN if all(entry.values[name] == values.get(name, "") for name in names)), None
+        )
         if known:
             enabled[known.id] = True
         elif values.get("name") and check(catalog_of(values)) is None:
@@ -269,11 +290,13 @@ def _complete(description: Explanation, found: dict[str, str], host: str) -> Loo
     schemas.sort(key=lambda schema: len(schema.name))
     words = _find(description.indexes, WORD_INDEXES)
     isbn = _find(description.indexes, ISBN_INDEXES)
+    record = _find(description.indexes, RECORD_INDEXES)
     found |= {
         "name": description.title,
         "schema": schemas[0].name if schemas else "",
         "words": _condition(words, "{word}") if words else "",
         "isbn": _condition(isbn, "{isbn}") if isbn else "",
+        "record": _condition(record, "{id}") if record else "",
     }
     is_complete = all(found[field] for field in ("name", "schema", "words"))
     rest = {
@@ -296,6 +319,7 @@ def _complete(description: Explanation, found: dict[str, str], host: str) -> Loo
         options={
             "words": _options(description.indexes, words, "{word}"),
             "isbn": _options(description.indexes, isbn, "{isbn}"),
+            "record": _options(description.indexes, record, "{id}"),
             "schema": [EntryOption(value=schema.name, label=schema.name) for schema in schemas],
         },
     )
