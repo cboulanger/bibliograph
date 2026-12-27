@@ -66,3 +66,14 @@ def test_settings_for_the_installation(start_app: StartApp) -> None:
     assert admin.put(f"{url}/sample", json={"longest_note": 3}).status_code == 204
     assert editor.post(NOTES, json={"text": "long"}).status_code == 400
     assert admin.post(f"{url}/sample/check").status_code == 404
+
+
+def test_delete_all_secrets(start_app: StartApp) -> None:
+    app = start_app("sample")
+    ann, bob = app.add_user("ann"), app.add_user("bob")
+    for user in (ann, bob):
+        user.put("/api/v1/secrets/sample.signature", json={"value": "key"})
+    assert ann.delete("/api/v1/secrets").json() == {"deleted": 1}
+    for user, expected in ((ann, []), (bob, ["sample.signature"])):
+        services = user.get("/api/v1/secrets").json()
+        assert [service["id"] for service in services if service["stored"]] == expected

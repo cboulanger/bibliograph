@@ -1,9 +1,10 @@
 """Starts the server for the end-to-end tests, with an empty data directory and some users.
 
 All users have the password that `helpers.js` uses. Ann and Carl can edit "Books" and "Remote books", which belongs to the
-simulated system in `tests/plugins`. Bob can see these, Ann can also see "Old books", and the administrator can reach no
-library. Mia manages these two and "Restored books", which nobody else uses: tests run at the same time, and restoring a
-library would remove what another test has just added.
+simulated system in `tests/plugins`. Bob and Lea can see these; only one test uses Lea, because it changes the layout of
+the window. Ann can also see "Old books", and the administrator can reach no library. Mia manages these two and "Restored
+books", which nobody else uses: tests run at the same time, and restoring a library would remove what another test has
+just added.
 """
 
 import os
@@ -41,10 +42,12 @@ def main() -> None:
         bob = access.add_user("bob", PASSWORD, "Bob")
         carl = access.add_user("carl", PASSWORD, "Carl")
         mia = access.add_user("mia", PASSWORD, "Mia")
+        lea = access.add_user("lea", PASSWORD, "Lea")
         project = access.add_project("Project")
         access.set_member(project.id, ann.id, Right.EDIT)
         access.set_member(project.id, carl.id, Right.EDIT)
         access.set_member(project.id, bob.id, Right.VIEW)
+        access.set_member(project.id, lea.id, Right.VIEW)
         access.set_member(project.id, mia.id, Right.MANAGE)
         core.libraries.add("books", "Books")
         access.set_library(project.id, "books")

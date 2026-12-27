@@ -38,6 +38,15 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
+   * @returns {Array<{id: string, widget: qx.ui.table.Table, widths: Array<number|string>}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.preferences.api.points.layout)
+  layout() {
+    const { WIDTHS } = bibliograph.plugins.search.ResultsWindow;
+    return [{ id: "search.results", widget: this.window.getQxObject("table"), widths: WIDTHS }];
+  }
+
+  /**
    * @returns {Array<{id: string, entries: qx.data.Array}>}
    */
   @bibliograph.annotation.contributes(bibliograph.plugins.folders.api.points.entries)

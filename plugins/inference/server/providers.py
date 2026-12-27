@@ -187,13 +187,20 @@ class Providers:
         wanted: dict[str, SecretService] = {}
         for connector in self._enabled():
             for key in connector.keys(self.host(connector)):
+                labels = {"en": key.label}
                 if key.scope != "shared":
-                    text = "Your own key for language models."
-                    wanted[key.id] = SecretService(key.id, key.label, description=text, help_url=key.url)
+                    text = {
+                        "en": "Your own key for language models.",
+                        "de": "Ihr eigener Schlüssel für Sprachmodelle.",
+                    }
+                    wanted[key.id] = SecretService(key.id, labels, description=text, help_url=key.url)
                 if key.scope != "user":
-                    text = "Optional. The key for users without one of their own."
+                    text = {
+                        "en": "Optional. The key for users without one of their own.",
+                        "de": "Optional. Der Schlüssel für Benutzer ohne eigenen.",
+                    }
                     wanted[key.id + SHARED] = SecretService(
-                        key.id + SHARED, key.label, SecretScope.INSTALLATION, text, key.url
+                        key.id + SHARED, labels, SecretScope.INSTALLATION, text, key.url
                     )
         with self._lock:
             for service_id in self._registered - wanted.keys():

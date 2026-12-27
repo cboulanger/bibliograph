@@ -1,13 +1,24 @@
 # Preferences
 
-The window "Settings", in the menu with the name of the user. The plugin is always switched on.
+The windows "Settings" and "API keys", in the menu with the name of the user. The plugin is always switched on.
 
-## What you can do
+## Settings
 
 - **General:** choose the language of the interface. Other plugins add their settings here, for example [Light and dark](../color_scheme/README.md).
-- **Passwords and keys:** store your own keys for services that need one. Bibliograph encrypts them and never shows them again.
 - **Password:** change your password for Bibliograph.
 
-The settings belong to your account, so they are the same on every computer.
+Bibliograph also remembers how you have arranged the window, without a setting: the width of the sidebar, the heights of table and editor, and the order, widths and visibility of the columns in tables. To return to the original widths, choose "Reset column widths" in the menu at the right end of the table's header.
 
-Settings for the whole installation are in the menu "Admin", see [Administration](../access_admin/README.md).
+The settings and the arrangement belong to your account, so they are the same on every computer.
+
+## API keys
+
+Some plugins use services for which you need a key of your own, for example [language models](../inference/README.md). The window lists these services, with a link to the page where you get a key.
+
+- Enter the key and press "Save". Bibliograph encrypts it and never shows it again. It is used only for what you do yourself.
+- To replace a key, enter the new one.
+- "Remove all keys" also removes keys for plugins that are switched off at the moment.
+
+If a key is missing when you use a function, Bibliograph asks for it.
+
+Settings and keys for the whole installation are in the menu "Admin", see [Administration](../access_admin/README.md).

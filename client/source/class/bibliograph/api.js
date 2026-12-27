@@ -96,4 +96,14 @@ class api {
     jobChanged: { server: "core.job_changed" },
     pluginsChanged: { server: "core.plugins_changed" }
   });
+
+  /**
+   * The text in the language of the interface, for texts that plugins describe on the server.
+   *
+   * @param {Record<string, string>} texts by language
+   * @returns {string} the English text if there is no other, or an empty string
+   */
+  static localize(texts) {
+    return texts[qx.locale.Manager.getInstance().getLanguage()] ?? texts.en ?? "";
+  }
 }

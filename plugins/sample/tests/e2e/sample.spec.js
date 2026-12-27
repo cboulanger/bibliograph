@@ -4,7 +4,7 @@ import { choose, login, openPage, switchPlugin, widget } from "../../../../tests
 const ADD = "application/toolbar/sample-add";
 const LIST = "application/workspace/sample/list";
 const DIALOG = "application/workspace/sample/note";
-const SECRETS = "application/toolbar/user/preferences/window/tabs/secrets";
+const KEYS = "application/toolbar/user/preferences-keys/window";
 const COUNTER = "application/statusbar/sample-counter";
 
 test.describe.configure({ mode: "serial" });
@@ -101,19 +101,26 @@ test("administrators switch plugins and change their settings, users store their
   await expect(widget(page, COUNTER)).toBeVisible();
 
   await page.evaluate(() => window.qx.core.Id.getQxObject("application/toolbar/admin/access_admin-plugins/window").close());
-  await choose(page, "application/toolbar/user", "preferences");
-  await page.evaluate(() => {
-    const secrets = window.qx.core.Id.getQxObject("application/toolbar/user/preferences/window/tabs/secrets");
-    const tabs = window.qx.core.Id.getQxObject("application/toolbar/user/preferences/window/tabs");
-    tabs.setSelection([tabs.getChildren().find(each => each.getChildren().includes(secrets))]);
-  });
-  const secrets = widget(page, SECRETS);
-  await expect(secrets).not.toContainText(/Stored/);
-  await widget(page, `${SECRETS}/sample.signature`).click();
-  await widget(page, "application/dialog/input").fill("key");
+  // The key that the plugin has registered
+  await choose(page, "application/toolbar/user", "preferences-keys");
+  const field = widget(page, `${KEYS}/services/sample.signature`);
+  const remove = widget(page, `${KEYS}/services/remove-sample.signature`);
+  await expect(field).toHaveAttribute("placeholder", "Enter your key");
+  const canRemove = () => page.evaluate(id => window.qx.core.Id.getQxObject(id).isEnabled(), `${KEYS}/services/remove-sample.signature`);
+  expect(await canRemove()).toBe(false);
+  await field.fill("key");
+  await field.press("Enter");
+  await expect(field).toHaveAttribute("placeholder", /^Stored/);
+  await expect(field).toHaveValue("");
+  await remove.click();
+  await expect(field).toHaveAttribute("placeholder", "Enter your key");
+
+  await field.fill("another key");
+  await widget(page, `${KEYS}/services/save-sample.signature`).click();
+  await expect(field).toHaveAttribute("placeholder", /^Stored/);
+  await widget(page, `${KEYS}/remove-all`).click();
   await widget(page, "application/dialog/ok").click();
-  await expect(secrets).toContainText(/Stored/);
-  await widget(page, `${SECRETS}/sample.signature`).click();
-  await widget(page, "application/dialog/choice-delete").click();
-  await expect(secrets).not.toContainText(/Stored/);
+  await expect(widget(page, "application/dialog/message")).toHaveText("Keys that were removed: 1");
+  await widget(page, "application/dialog/ok").click();
+  await expect(field).toHaveAttribute("placeholder", "Enter your key");
 });

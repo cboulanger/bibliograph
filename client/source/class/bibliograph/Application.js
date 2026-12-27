@@ -193,12 +193,18 @@ class Application extends qx.application.Standalone {
     const window = new qx.ui.container.Composite(new qx.ui.layout.VBox());
     window.exclude();
     window.add(this.getQxObject("toolbar"));
+    window.add(this.getQxObject("panes"), { flex: 1 });
+    window.add(this.getQxObject("statusbar"));
+    return window;
+  }
+
+  /** @returns {qx.ui.splitpane.Pane} sidebar and workspace */
+  @qx.decorator.Object()
+  panes() {
     const panes = new qx.ui.splitpane.Pane("horizontal").set({ decorator: null });
     panes.add(this.getQxObject("sidebar"), 1);
     panes.add(this.getQxObject("workspace"), 3);
-    window.add(panes, { flex: 1 });
-    window.add(this.getQxObject("statusbar"));
-    return window;
+    return panes;
   }
 
   /** @returns {bibliograph.ui.Toolbar} */
@@ -388,14 +394,17 @@ class Application extends qx.application.Standalone {
   /**
    * Asks for a missing secret and stores it
    *
-   * @param {{service: string, label: string, description: string, help_url: string, can_store: boolean}} details
+   * @param {{service: string, labels: Record<string, string>, description: Record<string, string>, help_url: string,
+   *   can_store: boolean}} details
    * @returns {Promise<boolean>} whether it was stored
    */
-  async #askForSecret({ service, label, description, help_url: helpUrl, can_store: canStore }) {
+  async #askForSecret({ service, labels, description, help_url: helpUrl, can_store: canStore }) {
     if (!canStore) {
       return false;
     }
-    const message = [this.tr("Please enter the password or key for “%1”.", label), description].filter(Boolean).join(" ");
+    const { localize } = bibliograph.api;
+    const request = this.tr("Please enter the password or key for “%1”.", localize(labels));
+    const message = [request, localize(description)].filter(Boolean).join(" ");
     const value = await this.#dialogs.prompt(message, { password: true, helpUrl });
     if (!value) {
       return false;

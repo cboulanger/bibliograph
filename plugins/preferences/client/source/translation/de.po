@@ -1,3 +1,39 @@
+#: bibliograph/plugins/preferences/Keys.js
+msgid "API keys"
+msgstr "API-Schlüssel"
+
+#: bibliograph/plugins/preferences/Keys.js
+msgid "Some functions use services for which you need a key of your own. Your keys are stored encrypted, are never shown again, and are used only for what you do yourself."
+msgstr "Einige Funktionen verwenden Dienste, für die Sie einen eigenen Schlüssel brauchen. Ihre Schlüssel werden verschlüsselt gespeichert, nie wieder angezeigt und nur für das verwendet, was Sie selbst tun."
+
+#: bibliograph/plugins/preferences/Keys.js
+msgid "Close"
+msgstr "Schließen"
+
+#: bibliograph/plugins/preferences/Keys.js
+msgid "Stored. Enter a new key to replace it"
+msgstr "Gespeichert. Zum Ersetzen neuen Schlüssel eingeben"
+
+#: bibliograph/plugins/preferences/Keys.js
+msgid "Enter your key"
+msgstr "Schlüssel eingeben"
+
+#: bibliograph/plugins/preferences/Keys.js
+msgid "None of the active plugins needs a key of yours."
+msgstr "Keines der aktiven Plugins braucht einen Schlüssel von Ihnen."
+
+#: bibliograph/plugins/preferences/Keys.js
+msgid "Save"
+msgstr "Speichern"
+
+#: bibliograph/plugins/preferences/Keys.js
+msgid "Remove"
+msgstr "Entfernen"
+
+#: bibliograph/plugins/preferences/Keys.js
+msgid "Get a key"
+msgstr "Schlüssel besorgen"
+
 #: bibliograph/plugins/preferences/Plugin.js
 msgid "Settings"
 msgstr "Einstellungen"
@@ -11,28 +47,24 @@ msgid "Language"
 msgstr "Sprache"
 
 #: bibliograph/plugins/preferences/Plugin.js
+msgid "Remove all keys"
+msgstr "Alle Schlüssel entfernen"
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "Remove all keys that you have stored? Functions that need one will ask for it again."
+msgstr "Alle Schlüssel entfernen, die Sie gespeichert haben? Funktionen, die einen brauchen, fragen dann wieder danach."
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "Keys that were removed: %1"
+msgstr "Entfernte Schlüssel: %1"
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "No keys were stored."
+msgstr "Es waren keine Schlüssel gespeichert."
+
+#: bibliograph/plugins/preferences/Plugin.js
 msgid "General"
 msgstr "Allgemein"
-
-#: bibliograph/plugins/preferences/Plugin.js
-msgid "Passwords and keys"
-msgstr "Passwörter und Schlüssel"
-
-#: bibliograph/plugins/preferences/Plugin.js
-msgid "None of the active plugins needs a password or key of yours."
-msgstr "Keines der aktiven Plugins braucht ein Passwort oder einen Schlüssel von Ihnen."
-
-#: bibliograph/plugins/preferences/Plugin.js
-msgid "Stored"
-msgstr "Gespeichert"
-
-#: bibliograph/plugins/preferences/Plugin.js
-msgid "Not stored"
-msgstr "Nicht gespeichert"
-
-#: bibliograph/plugins/preferences/Plugin.js
-msgid "Change …"
-msgstr "Ändern …"
 
 #: bibliograph/plugins/preferences/Plugin.js
 msgid "There is a password or key for “%1”."

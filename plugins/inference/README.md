@@ -18,7 +18,7 @@ These steps are for administrators:
 
 Open "Settings" in your menu, then "Language models". The list has the models that you can use. Your choice applies only to you.
 
-If you store a key of your own on the page "Passwords and keys", it is used instead of the key for everybody.
+If you store a key of your own under "API keys" in your menu, it is used instead of the key for everybody.
 
 ## Who may use which model
 
