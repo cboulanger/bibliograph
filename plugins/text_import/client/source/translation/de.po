@@ -1,0 +1,95 @@
+#: bibliograph/plugins/text_import/Plugin.js
+msgid "Find references"
+msgstr "Angaben suchen"
+
+#: bibliograph/plugins/text_import/Plugin.js
+msgid "Add the selected ones to the library"
+msgstr "Ausgewählte zur Bibliothek hinzufügen"
+
+#: bibliograph/plugins/text_import/Plugin.js
+msgid "From text or a PDF …"
+msgstr "Aus Text oder PDF …"
+
+#: bibliograph/plugins/text_import/Plugin.js
+msgid "%1 references were found. Please compare them with the text: language models make mistakes. Click on a row to leave it out."
+msgstr "%1 Angaben wurden gefunden. Bitte vergleichen Sie sie mit dem Text, denn Sprachmodelle machen Fehler. Klicken Sie auf eine Zeile, um sie auszulassen."
+
+#: bibliograph/plugins/text_import/Plugin.js
+msgid "No references were found."
+msgstr "Es wurden keine Angaben gefunden."
+
+#: bibliograph/plugins/text_import/Plugin.js
+msgid "Preparing …"
+msgstr "Vorbereitung …"
+
+#: bibliograph/plugins/text_import/Plugin.js
+msgid "%1 is reading. This can take some minutes."
+msgstr "%1 liest. Das kann einige Minuten dauern."
+
+#: bibliograph/plugins/text_import/Plugin.js
+msgid "Parts that are done: %1 of %2"
+msgstr "Fertige Teile: %1 von %2"
+
+#: bibliograph/plugins/text_import/Plugin.js
+msgid "Adding the references …"
+msgstr "Die Angaben werden hinzugefügt …"
+
+#: bibliograph/plugins/text_import/Plugin.js
+msgid "Please enter a text or choose a PDF."
+msgstr "Bitte geben Sie einen Text ein oder wählen Sie ein PDF."
+
+#: bibliograph/plugins/text_import/Plugin.js
+msgid "Please select the references that you want to add."
+msgstr "Bitte wählen Sie die Angaben, die Sie hinzufügen möchten."
+
+#: bibliograph/plugins/text_import/Plugin.js
+msgid "%1 references were added to the library."
+msgstr "%1 Angaben wurden zur Bibliothek hinzugefügt."
+
+#: bibliograph/plugins/text_import/Window.js
+msgid "References from text or a PDF"
+msgstr "Literaturangaben aus Text oder PDF"
+
+#: bibliograph/plugins/text_import/Window.js
+msgid "Pages"
+msgstr "Seiten"
+
+#: bibliograph/plugins/text_import/Window.js
+msgid "Paste a bibliography or footnotes here, or choose a PDF"
+msgstr "Fügen Sie hier ein Literaturverzeichnis oder Fußnoten ein, oder wählen Sie ein PDF"
+
+#: bibliograph/plugins/text_import/Window.js
+msgid "Choose PDF …"
+msgstr "PDF wählen …"
+
+#: bibliograph/plugins/text_import/Window.js
+msgid "all"
+msgstr "alle"
+
+#: bibliograph/plugins/text_import/Window.js
+msgid "The text is sent to the provider of your language model. Nothing is stored until you add the references."
+msgstr "Der Text wird an den Anbieter Ihres Sprachmodells geschickt. Gespeichert wird erst etwas, wenn Sie die Angaben hinzufügen."
+
+#: bibliograph/plugins/text_import/Window.js
+msgid "Persons"
+msgstr "Personen"
+
+#: bibliograph/plugins/text_import/Window.js
+msgid "Title"
+msgstr "Titel"
+
+#: bibliograph/plugins/text_import/Window.js
+msgid "Year"
+msgstr "Jahr"
+
+#: bibliograph/plugins/text_import/Window.js
+msgid "Published in"
+msgstr "Erschienen in"
+
+#: bibliograph/plugins/text_import/Window.js
+msgid "Type"
+msgstr "Typ"
+
+#: bibliograph/plugins/text_import/Window.js
+msgid "Remove PDF"
+msgstr "PDF entfernen"

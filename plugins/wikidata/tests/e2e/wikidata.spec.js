@@ -10,6 +10,11 @@ test("link an author with Wikidata", async ({ page }) => {
   await openLibrary(page, "books");
   const creators = [{ role: "author", family: "Stinkney", given: "J." }];
   await addItems(page, "books", [{ type: "book", fields: { title: "Linked with Wikidata" }, creators }]);
+  // The table creates only the rows that fit, and other tests add items to the same library
+  await page.evaluate(async search => {
+    const manager = window.qx.core.Init.getApplication().getManager();
+    await manager.call(window.bibliograph.plugins.references.api.actions.show, { search });
+  }, "Stinkney");
   await row(page, "Linked with Wikidata").click();
   await widget(page, `${PERSON}/links-0`).click();
   await widget(page, `${LINKS}/source`).click();

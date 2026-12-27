@@ -4,6 +4,7 @@ import { choose, login, openPage, switchPlugin, widget } from "../../../../tests
 const ADD = "application/toolbar/sample-add";
 const LIST = "application/workspace/sample/list";
 const DIALOG = "application/workspace/sample/note";
+const SECRETS = "application/toolbar/user/preferences/window/tabs/secrets";
 const COUNTER = "application/statusbar/sample-counter";
 
 test.describe.configure({ mode: "serial" });
@@ -106,13 +107,13 @@ test("administrators switch plugins and change their settings, users store their
     const tabs = window.qx.core.Id.getQxObject("application/toolbar/user/preferences/window/tabs");
     tabs.setSelection([tabs.getChildren().find(each => each.getChildren().includes(secrets))]);
   });
-  const secrets = widget(page, "application/toolbar/user/preferences/window/tabs/secrets");
-  await expect(secrets).toContainText("Not stored");
-  await secrets.getByText("Change …").click();
+  const secrets = widget(page, SECRETS);
+  await expect(secrets).not.toContainText(/Stored/);
+  await widget(page, `${SECRETS}/sample.signature`).click();
   await widget(page, "application/dialog/input").fill("key");
   await widget(page, "application/dialog/ok").click();
   await expect(secrets).toContainText(/Stored/);
-  await secrets.getByText("Change …").click();
+  await widget(page, `${SECRETS}/sample.signature`).click();
   await widget(page, "application/dialog/choice-delete").click();
-  await expect(secrets).toContainText("Not stored");
+  await expect(secrets).not.toContainText(/Stored/);
 });

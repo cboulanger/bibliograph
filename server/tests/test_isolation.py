@@ -29,7 +29,7 @@ CORE = [
 CLIENT_API = {"api", "annotation", "declare", "Plugin", "Window", "Context", "plugins"}
 """Classes in the namespace `bibliograph` that the client part of a plugin may use"""
 
-PLUGIN_REFERENCE = re.compile(r"plugins[./]([a-z][a-z0-9_]*)")
+PLUGIN_REFERENCE = re.compile(r"plugins[./]([a-z][a-z0-9_]*)(?![\w-])")
 CORE_REFERENCE = re.compile(r"\bbibliograph\.([A-Za-z]+)")
 
 

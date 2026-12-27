@@ -1,0 +1,9 @@
+id = "inference"
+name = "Language models"
+version = "1.0.0"
+api = 1
+category = "services"
+description = "Connects language models of several providers, which other plugins use. Keys, choice of a model and usage."
+
+[dependencies]
+required = ["preferences", "access_admin"]

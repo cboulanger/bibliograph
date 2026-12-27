@@ -46,6 +46,7 @@ from bibliograph.identifiers import (
     split_name,
     wikidata_pid,
 )
+from bibliograph.inference_api import Inference, LanguageModel
 from bibliograph.libraries import LOCAL, Library, LibraryDeleted
 from bibliograph.library_api import (
     KEY_LETTERS,
@@ -183,6 +184,7 @@ __all__ = [
     "FoundItem",
     "FoundPage",
     "Group",
+    "Inference",
     "InvalidRequest",
     "Iri",
     "Item",
@@ -198,6 +200,7 @@ __all__ = [
     "Job",
     "JobContext",
     "Labels",
+    "LanguageModel",
     "Library",
     "LibraryAccess",
     "LibraryChanged",

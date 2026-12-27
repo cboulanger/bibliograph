@@ -1,0 +1,115 @@
+#: bibliograph/plugins/inference/Models.js
+msgid "Use this model"
+msgstr "Dieses Modell verwenden"
+
+#: bibliograph/plugins/inference/Models.js
+msgid "Default for all users"
+msgstr "Standard für alle Benutzer"
+
+#: bibliograph/plugins/inference/Models.js
+msgid "Asking the providers for their models …"
+msgstr "Die Anbieter werden nach ihren Modellen gefragt …"
+
+#: bibliograph/plugins/inference/Models.js
+msgid "Default: %1"
+msgstr "Standard: %1"
+
+#: bibliograph/plugins/inference/Models.js
+msgid "Default: none"
+msgstr "Standard: keines"
+
+#: bibliograph/plugins/inference/Models.js
+msgid "your own key"
+msgstr "eigener Schlüssel"
+
+#: bibliograph/plugins/inference/Models.js
+msgid "free"
+msgstr "kostenlos"
+
+#: bibliograph/plugins/inference/Models.js
+msgid "You use the model %1."
+msgstr "Sie verwenden das Modell %1."
+
+#: bibliograph/plugins/inference/Models.js
+msgid "No model is chosen, so functions that need one do not work."
+msgstr "Es ist kein Modell gewählt. Funktionen, die eines brauchen, stehen daher nicht zur Verfügung."
+
+#: bibliograph/plugins/inference/Models.js
+msgid "%1: store your key on the page “Passwords and keys”."
+msgstr "%1: Speichern Sie Ihren Schlüssel auf der Seite „Passwörter und Schlüssel“."
+
+#: bibliograph/plugins/inference/Models.js
+msgid "Your usage in the last 30 days: requests %1, tokens %2."
+msgstr "Ihre Nutzung in den letzten 30 Tagen: Anfragen %1, Tokens %2."
+
+#: bibliograph/plugins/inference/Plugin.js
+msgid "Language models"
+msgstr "Sprachmodelle"
+
+#: bibliograph/plugins/inference/Plugin.js
+msgid "Remove “%1” and all keys for it?"
+msgstr "„%1“ und alle Schlüssel dafür entfernen?"
+
+#: bibliograph/plugins/inference/Services.js
+msgid "Remove"
+msgstr "Entfernen"
+
+#: bibliograph/plugins/inference/Services.js
+msgid "Add a service"
+msgstr "Dienst hinzufügen"
+
+#: bibliograph/plugins/inference/Services.js
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: bibliograph/plugins/inference/Usage.js
+msgid "Usage"
+msgstr "Nutzung"
+
+#: bibliograph/plugins/inference/Usage.js
+msgid "Last 30 days"
+msgstr "Letzte 30 Tage"
+
+#: bibliograph/plugins/inference/Usage.js
+msgid "Last year"
+msgstr "Letztes Jahr"
+
+#: bibliograph/plugins/inference/Usage.js
+msgid "Last two years"
+msgstr "Letzte zwei Jahre"
+
+#: bibliograph/plugins/inference/Usage.js
+msgid "User"
+msgstr "Benutzer"
+
+#: bibliograph/plugins/inference/Usage.js
+msgid "Provider"
+msgstr "Anbieter"
+
+#: bibliograph/plugins/inference/Usage.js
+msgid "Model"
+msgstr "Modell"
+
+#: bibliograph/plugins/inference/Usage.js
+msgid "Requests"
+msgstr "Anfragen"
+
+#: bibliograph/plugins/inference/Usage.js
+msgid "Failed"
+msgstr "Fehler"
+
+#: bibliograph/plugins/inference/Usage.js
+msgid "Tokens sent"
+msgstr "Tokens gesendet"
+
+#: bibliograph/plugins/inference/Usage.js
+msgid "Tokens received"
+msgstr "Tokens erhalten"
+
+#: bibliograph/plugins/inference/Usage.js
+msgid "Own key"
+msgstr "Eigener Schlüssel"
+
+#: bibliograph/plugins/inference/Usage.js
+msgid "yes"
+msgstr "ja"
