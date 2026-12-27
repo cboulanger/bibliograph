@@ -531,7 +531,16 @@ class Plugin extends bibliograph.Plugin {
    * @param {Record<string, string>} parameters of these routes
    */
   #addSettings(details, id, title, settings, operation, parameters) {
-    const form = new bibliograph.plugins.access_admin.SettingsForm(settings);
+    const listHandlers = field => ({
+      save: async value => {
+        await this.#change(operation, { ...parameters, body: { [field]: value } });
+        await this.plugins.keepDetails(() => this.update());
+      },
+      lookUp: values => this.context.request("look_up_entry", { ...parameters, field, body: { values } }),
+      tryOut: (values, text) => this.context.request("try_entry", { ...parameters, field, body: { values, text } }),
+      attempt: run => this.#attempt(run)
+    });
+    const form = new bibliograph.plugins.access_admin.SettingsForm(settings, listHandlers);
     const save = async () => {
       const changes = form.getChanges();
       await this.#change(operation, { ...parameters, body: changes });
@@ -545,7 +554,10 @@ class Plugin extends bibliograph.Plugin {
     };
     this.#onExecute(form.getQxObject("save"), save);
     this.#onExecute(form.getQxObject("check"), check);
-    details.addHeading(title);
+    // Lists have a heading of their own
+    if (settings.fields.some(({ kind }) => kind !== "list")) {
+      details.addHeading(title);
+    }
     details.addWide(id, form);
   }
 

@@ -3,20 +3,32 @@
 from collections.abc import Mapping, Sequence
 
 from bibliograph.plugin_api import (
+    EntryFunctions,
     InvalidRequest,
     ItemSource,
     ItemSources,
     PluginSettings,
     SettingField,
+    entries_of,
+    on_start,
     provides,
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
 from pydantic import JsonValue
 
-from .sru import Catalog, SruSource
+from .entries import ENTRIES, Assistant, catalog_of, check, convert_text
+from .sru import SruSource
 
-DEFAULT = """K10plus | https://sru.k10plus.de/opac-de-627 | marcxml | pica.all="{word}" | pica.isb="{isbn}" | https://opac.k10plus.de/DB=2.299/PPNSET?PPN={id}
-Deutsche Nationalbibliothek | https://services.dnb.de/sru/dnb | MARC21-xml | WOE="{word}" | NUM="{isbn}" | https://d-nb.info/{id}"""
+CATALOGS = SettingField(
+    id="catalogs",
+    labels={"en": "Catalogues", "de": "Kataloge"},
+    kind="list",
+    help={
+        "en": "Users can search in the catalogues with a tick.",
+        "de": "Benutzer können in den Katalogen mit einem Häkchen suchen.",
+    },
+    entries=ENTRIES,
+)
 
 
 class Plugin(BasePlugin, ItemSources):
@@ -25,24 +37,22 @@ class Plugin(BasePlugin, ItemSources):
     @provides(PluginSettings)
     def settings(self) -> PluginSettings:
         """The list of catalogues."""
+        assistant = Assistant(self.context)
         self._settings = PluginSettings(
             self.context.plugin_id,
             self.context.settings,
-            [
-                SettingField(
-                    id="catalogs",
-                    labels={"en": "Catalogues", "de": "Kataloge"},
-                    kind="long",
-                    default=DEFAULT,
-                    help={
-                        "en": "One line for each: name | address of the SRU server | record schema with MARC 21 | condition for each word, with {word} | condition for an ISBN, with {isbn} | page about a title, with {id}. The last two may be missing.",
-                        "de": "Eine Zeile pro Katalog: Name | Adresse des SRU-Servers | Datensatzformat mit MARC 21 | Bedingung für jedes Wort, mit {word} | Bedingung für eine ISBN, mit {isbn} | Seite über einen Titel, mit {id}. Die letzten beiden dürfen fehlen.",
-                    },
-                )
-            ],
+            [CATALOGS],
             validate=_validate,
+            entry_functions={CATALOGS.id: EntryFunctions(assistant.look_up, assistant.try_out)},
         )
         return self._settings
+
+    @on_start
+    def convert_settings(self) -> None:
+        """Convert the lines of text that earlier versions have stored."""
+        stored = self.context.settings.get(CATALOGS.id)
+        if isinstance(stored, str):
+            self.context.settings.set(CATALOGS.id, convert_text(stored))
 
     @provides(ItemSources)
     def item_sources(self) -> ItemSources:
@@ -50,28 +60,19 @@ class Plugin(BasePlugin, ItemSources):
         return self
 
     def sources(self) -> Sequence[ItemSource]:
-        """One for each catalogue."""
+        """One for each catalogue that is switched on."""
+        catalogs = {
+            entry.id: catalog_of(entry.values) for entry in self._settings.entries(CATALOGS.id) if entry.enabled
+        }
         return [
-            SruSource(f"{self.context.plugin_id}-{number}", catalog, self.context.web(catalog.name, catalog.address))
-            for number, catalog in enumerate(read_catalogs(self._settings.text("catalogs")))
+            SruSource(f"{self.context.plugin_id}-{entry_id}", catalog, self.context.web(catalog.name, catalog.address))
+            for entry_id, catalog in catalogs.items()
         ]
 
 
-def read_catalogs(text: str) -> list[Catalog]:
-    """The catalogues in the setting.
-
-    Raises:
-        InvalidRequest: If a line is not complete
-    """
-    catalogs = []
-    for line in filter(str.strip, text.splitlines()):
-        parts = [part.strip() for part in line.split("|")]
-        name, address, schema, words, isbn, page = (*parts, "", "", "", "", "", "")[:6]
-        if not (name and schema and "{word}" in words and address.startswith(("https://", "http://"))):
-            raise InvalidRequest(f"This line is not complete: {line.strip()}")
-        catalogs.append(Catalog(name, address, schema, words, isbn, page))
-    return catalogs
-
-
 def _validate(values: Mapping[str, JsonValue]) -> None:
-    read_catalogs(str(values["catalogs"]))
+    for entry in entries_of(CATALOGS, values[CATALOGS.id]):
+        catalog = catalog_of(entry.values)
+        problem = check(catalog)
+        if problem:
+            raise InvalidRequest(f"{catalog.name}: {problem[1]['en']}")

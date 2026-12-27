@@ -14,6 +14,12 @@ class Section extends qx.ui.tabview.Page {
   /** @type {string} what the fields were built for */
   #built = "";
 
+  /** @type {string|null} ID of the entry whose fields are shown */
+  #shown = null;
+
+  /** @type {number} how many changes are being loaded that the fields of the entry show already, see {@link #keepDetails} */
+  #keeping = 0;
+
   /** @type {string} the types in the menu of the button "New" */
   #types = "";
 
@@ -140,6 +146,22 @@ class Section extends qx.ui.tabview.Page {
     this.showEntries(this.#entries);
   }
 
+  /**
+   * Loads something without creating the fields of the selected entry again. Use it if they already show what was changed, so
+   * that the focus and what the user is doing there stay.
+   *
+   * @param {() => Promise<void>} load
+   * @returns {Promise<void>}
+   */
+  async keepDetails(load) {
+    this.#keeping++;
+    try {
+      await load();
+    } finally {
+      this.#keeping--;
+    }
+  }
+
   /** Shows again what is stored, for example after a change was refused */
   rebuild() {
     this.#built = "";
@@ -170,6 +192,10 @@ class Section extends qx.ui.tabview.Page {
     const state = JSON.stringify(entry ?? null);
     if (state !== this.#built) {
       this.#built = state;
+      if (this.#keeping && entry && entry.id === this.#shown) {
+        return;
+      }
+      this.#shown = entry?.id ?? null;
       const details = this.getQxObject("details");
       details.clear();
       if (entry) {

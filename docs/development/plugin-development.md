@@ -82,13 +82,21 @@ Every plugin has a `README.md` in English, which the plugin manager links with "
 
 **Settings for the installation:** return a `PluginSettings` from a method with `@provides(PluginSettings)`. It lists the fields with their labels in all languages, and administrators get a form for them in the menu "Admin", "Plugins". No client code is necessary. With `check`, the form has a button that tries the settings. `changed` is called after a change. Numbers can have a `minimum` and a `maximum`. The core has its own settings in `server/bibliograph/core_settings.py`, which appear in the menu "Admin", "General".
 
+**Lists in the settings:** where administrators can add things of the same kind, such as servers, use a `SettingField` of the kind `list`. Its `entries` are an `EntryList`: the fields of an entry, and the `known` entries that the plugin brings along. The client shows a list with ticks and a dialog, stores each change at once, and offers "Undo". Example: [library_catalogs](../../plugins/library_catalogs/server/entries.py).
+
+- `settings.entries("servers")` returns all entries with `id`, `values` and `enabled`. The ID never changes, so use it instead of the position. In `validate`, use `entries_of(field, value)`.
+- For known entries, only whether they are switched on is stored, so changes in a new version arrive. Never give the ID of a known entry to another one.
+- `EntryFunctions` help with an entry that is not stored yet. `look_up` completes it, for example by asking the server what it offers, and can give `options` to choose from. `try_out` shows a few results. Both return messages by language for what users can expect to go wrong, and may block.
+- With `placeholders`, a trial lets users paste an example: the texts found in it are replaced in the field.
+- Lists exist only for the settings of the installation.
+
 **Settings of single libraries:** return a `LibrarySettings` from a method with `@provides(LibrarySettings)`. Its fields appear in the menu "Admin", "Libraries", for the kinds of libraries that you name, for example to connect a library with another system. No client code is necessary. `settings.of(library_id)` reads the values.
 
 ```python
 LibrarySettings(self.context.plugin_id, self.context.library_settings, FIELDS, kinds=["zotero"], validate=…, changed=…, check=…)
 ```
 
-- A `SettingField` has one of the kinds `text`, `long`, `number`, `boolean`, `choice` and `secret`. A choice needs `options`. With `only_if={"storage": ["s3"]}`, the field appears only for this choice.
+- A `SettingField` has one of the kinds `text`, `long`, `number`, `boolean`, `choice`, `secret` and `list`. A choice needs `options`. With `only_if={"storage": ["s3"]}`, the field appears only for this choice.
 - Values of the kind `secret` go encrypted into the secret store, and the client learns only whether there is one. They exist only for libraries; keys for the whole installation belong into `context.secrets`.
 - Addresses in `help` that start with `https://` become links that open in a new tab.
 - `validate` receives the present values and the changes, and can refuse them. `changed` is called afterwards.

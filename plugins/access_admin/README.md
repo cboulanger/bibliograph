@@ -19,6 +19,7 @@ Every user can change their own password in the window "Settings", in the tab "P
 
 - Changes of members and roles apply at once. Names and other texts are saved with the button "Save".
 - A setting of a plugin or a library has the button "Reset" if somebody has changed it. After "Save", it has its default again, also if a later version changes the default.
+- Lists in the settings of a plugin, such as the [library catalogues](../library_catalogs/README.md), have no button "Save": each change applies at once. After removing an entry, "Undo" brings it back until the next change.
 - Users are locked out, not deleted, because other data can refer to them.
 - Deleting a library cannot be undone, so you have to enter its ID. Deleting a project keeps its libraries.
 - Groups do not give access to anything yet.

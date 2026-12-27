@@ -36,13 +36,17 @@ class SruSource(ItemSource):
 
     def search(self, text: str, offset: int, limit: int) -> FoundPage:
         """All words have to occur."""
+        try:
+            return self.find(text, offset, limit)
+        except SruError as error:
+            raise ServiceUnavailable(f"{self.label}: {error}") from error
+
+    def find(self, text: str, offset: int, limit: int) -> FoundPage:
+        """Like `search`, but the reason why the server refuses is a `SruError`."""
         query = self._query(text)
         if not query:
             return FoundPage(total=0, items=[])
-        try:
-            page = self._sru.search(query, start=offset + 1, limit=limit)
-        except SruError as error:
-            raise ServiceUnavailable(f"{self.label}: {error}") from error
+        page = self._sru.search(query, start=offset + 1, limit=limit)
         items = [
             FoundItem(
                 id=record.id,
