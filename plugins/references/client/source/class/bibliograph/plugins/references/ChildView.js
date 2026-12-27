@@ -62,7 +62,7 @@ class ChildView extends qx.ui.container.Composite {
   @qx.decorator.Object()
   toolbar() {
     const toolbar = new qx.ui.toolbar.ToolBar();
-    const link = new qx.ui.basic.Label().set({ rich: true, wrap: false, padding: [0, 6], alignY: "middle", allowGrowX: true });
+    const link = new qx.ui.basic.Label().set({ rich: true, wrap: false, padding: 6, alignY: "middle", allowGrowX: true });
     toolbar.add(link, { flex: 1 });
     toolbar.addOwnedQxObject(link, "link");
     const text = this.tr("Open in a new window");
@@ -259,7 +259,7 @@ class ChildView extends qx.ui.container.Composite {
     const address = await child.getAddress().catch(() => null);
     if (number === this.#requests && !link.isDisposed()) {
       const href = qx.bom.String.escape(address ?? "");
-      link.setValue(address ? `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>` : text);
+      link.setValue(address ? `<a href="${href}" target="_blank" rel="noopener noreferrer" style="color: inherit">${text}</a>` : text);
     }
   }
 

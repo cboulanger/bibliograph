@@ -89,6 +89,11 @@ test("what the user is writing is saved when the window is closed", async ({ pag
   await widget(page, `${EDITOR}/toolbar/notes`).click();
   await widget(page, `${NOTES}/list/item-0`).click();
   await widget(page, `${NOTES}/viewer/toolbar/markdown_editor`).click();
+  await widget(page, TEXT).fill("One [link](https://example.org)");
+  await widget(page, `${MARKDOWN}/toolbar/preview`).click();
+  // Otherwise a click would replace the application
+  await expect(widget(page, `${MARKDOWN}/result`).locator("a")).toHaveAttribute("target", "_blank");
+  await widget(page, `${MARKDOWN}/toolbar/preview`).click();
   await widget(page, TEXT).fill("One\n- two");
   const [popup] = await Promise.all([page.waitForEvent("popup"), widget(page, `${NOTES}/viewer/toolbar/detach`).click()]);
   const text = popup.locator('[data-qx-object-id$="/viewer/markdown_editor/editor/text"]');

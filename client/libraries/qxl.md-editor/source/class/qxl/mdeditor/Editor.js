@@ -149,7 +149,7 @@ qx.Class.define("qxl.mdeditor.Editor", {
     __showResult() {
       if (this.isPreview()) {
         this.getQxObject("result");
-        this.__html.setHtml(this.getHtml());
+        this.__html.setHtml(qxl.mdeditor.Html.toPreview(this.getValue()));
       }
     },
 

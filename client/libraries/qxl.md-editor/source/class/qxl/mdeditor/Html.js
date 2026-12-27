@@ -32,6 +32,23 @@ qx.Class.define("qxl.mdeditor.Html", {
     },
 
     /**
+     * The same for showing it in an application: links open a new tab, instead of leaving the application, and have the color of the
+     * text, because the browser's blue cannot be read on a dark background
+     *
+     * @param markdown {String}
+     * @return {String}
+     */
+    toPreview(markdown) {
+      const { body } = new DOMParser().parseFromString(this.fromMarkdown(markdown), "text/html");
+      body.querySelectorAll("a").forEach(link => {
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.style.color = "inherit";
+      });
+      return body.innerHTML;
+    },
+
+    /**
      * @param html {String}
      * @return {String} Markdown. What it cannot express is lost, see `isLossless`
      */
