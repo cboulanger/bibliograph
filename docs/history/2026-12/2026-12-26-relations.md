@@ -347,3 +347,12 @@ Christian chose it before step 4. It is tested against `FakeZotero`, and since 2
 - **A phrase between the list and the lines** made us write a second list and leave the old one. Our list is now recognized by its entries, and what stands between stays there.
 
 The script is not part of the automatic tests, because it needs a key. It writes only to the given group, and stops if that has items of others.
+
+## Choosing a kind of relation
+
+Christian asked for it on 2026-12-27: the list had become too long to look through.
+
+- **One field for everything:** users type a part of the name, choose from the list, or enter the address of any other predicate. The entry "Other …" with its second field is gone. The details of a relation have the same field.
+- **Search:** each typed word must be the beginning of a word in the name, in any language, or in the short form such as `cito:cites`. Matches inside words were confusing, because they also came from names in the other language.
+- **The vocabulary** is a muted badge at the right, in the list, in the field and above the relations of an item. `Vocabulary` has the field `acronym` for it. Vocabularies without one, such as those that administrators add, show their prefix.
+- **The class `TermField`** extends the combo box of qooxdoo, which compares only names. The same name can occur in two vocabularies, so this field remembers the address.

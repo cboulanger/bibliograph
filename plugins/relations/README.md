@@ -6,7 +6,7 @@ Connects items with each other, with entries of authority files and with anythin
 
 Select an item, and click "Relations" below the editor.
 
-- **Add a relation:** click "Add relation", choose its kind, and search for the other item. You can also drag items from the table to the page.
+- **Add a relation:** click "Add relation", choose its kind, and search for the other item. To find a kind quickly, type a part of its name, or the name of a vocabulary such as `cito`. The badge at the right shows the vocabulary. You can also drag items from the table to the page.
 - **Relate an item to something else:** choose an entry in an authority file, such as a person in the GND, or enter an address or a text.
 - **Say more about a relation** with "Add detail", for example on which page of the other item a citation points to, when a relation is true, or where you know it from. A relation can have any number of details.
 - **Follow a relation:** a click on the other item opens it, also in another library.
@@ -32,7 +32,7 @@ Select an item, and click "Relations" below the editor.
 
 ### Others
 
-For all other kinds of relations and details, choose "Other …" and enter the address of the predicate in any ontology. With the plugin [Knowledge graph](../graph/README.md), administrators can add vocabularies.
+For all other kinds of relations and details, enter the address of the predicate in any ontology instead of a name, or its short form such as `cito:likes`. With the plugin [Knowledge graph](../graph/README.md), administrators can add vocabularies.
 
 ## Good to know
 
