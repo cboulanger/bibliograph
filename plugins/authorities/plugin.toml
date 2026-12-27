@@ -4,6 +4,7 @@ version = "1.0.0"
 api = 1
 category = "services"
 description = "Links names with entries in ORCID, ROR, GND, GeoNames and the list of journals."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/authorities"
 
 [dependencies]
 required = ["references"]

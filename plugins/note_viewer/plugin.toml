@@ -4,6 +4,7 @@ version = "1.0.0"
 api = 1
 category = "library"
 description = "Shows the notes of items with their formatting, as Zotero does."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/note_viewer"
 
 [dependencies]
 required = ["references"]

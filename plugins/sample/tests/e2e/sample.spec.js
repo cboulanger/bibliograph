@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { choose, login, openPage, switchPlugin, widget } from "../../../../tests/e2e/helpers.js";
+import { choose, login, openPage, openTab, switchPlugin, widget } from "../../../../tests/e2e/helpers.js";
 
 const ADD = "application/toolbar/sample-add";
 const LIST = "application/workspace/sample/list";
@@ -87,22 +87,39 @@ test("administrators switch plugins and change their settings, users store their
   const section = "application/toolbar/admin/access_admin-plugins/window/plugins";
   await widget(page, `${section}/list`).getByText("Sample", { exact: true }).click();
   await expect(widget(page, COUNTER)).toBeVisible();
-  const setting = widget(page, `${section}/details/settings/setting-longest_note`);
+  await openTab(page, `${section}/details/tabs/settings`);
+  const setting = widget(page, `${section}/details/settings/form/setting-longest_note`);
   await setting.fill("many");
-  await widget(page, `${section}/details/settings/save`).click();
+  await widget(page, `${section}/details/settings/form/save`).click();
   await widget(page, "application/dialog/ok").click();
   await setting.fill("500");
-  await widget(page, `${section}/details/settings/save`).click();
+  await widget(page, `${section}/details/settings/form/save`).click();
   await expect(setting).toHaveValue("500");
-  const reset = widget(page, `${section}/details/settings/reset-longest_note`);
+  const reset = widget(page, `${section}/details/settings/form/reset-longest_note`);
   await reset.click();
   await expect(reset).toHaveCount(0);
   await expect(setting).not.toHaveValue("500");
-  await widget(page, `${section}/details/settings/save`).click();
+  await widget(page, `${section}/details/settings/form/save`).click();
   await expect.poll(async () => {
     const answer = await page.request.get("/api/v1/plugins/access_admin/plugin-settings");
     return (await answer.json()).find(({ plugin }) => plugin === "sample").changed;
   }).toEqual([]);
+
+  // All settings together
+  const resetAll = widget(page, `${section}/details/settings/form/reset`);
+  const canReset = () => page.evaluate(id => window.qx.core.Id.getQxObject(id).getEnabled(), `${section}/details/settings/form/reset`);
+  await expect.poll(canReset).toBe(false);
+  const init = await setting.inputValue();
+  await setting.fill("400");
+  await widget(page, `${section}/details/settings/form/save`).click();
+  await expect(reset).toBeVisible();
+  await expect.poll(canReset).toBe(true);
+  await resetAll.click();
+  await expect(setting).toHaveValue(init);
+  await widget(page, `${section}/details/settings/form/save`).click();
+  await expect(reset).toHaveCount(0);
+  await expect.poll(canReset).toBe(false);
+
   await widget(page, `${section}/details/enabled`).click();
   await expect(widget(page, "application/statusbar")).toBeHidden();
   await expect(widget(page, `${section}/list`).getByText("Sample –", { exact: true })).toBeVisible();

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { choose, detachWindow, enterCredentials, login, logout, PASSWORD, widget } from "../../../../tests/e2e/helpers.js";
+import { choose, detachWindow, enterCredentials, login, logout, openTab, PASSWORD, widget } from "../../../../tests/e2e/helpers.js";
 
 const ADMIN = "application/toolbar/admin";
 const USER = "application/toolbar/user";
@@ -195,7 +195,7 @@ test("what the user is entering stays when somebody changes something else", asy
   await expect(widget(page, `${LIBRARIES}/libraries/details/name`)).toHaveValue("Very old books");
 });
 
-test("the plugin manager groups plugins by category and links their README", async ({ page }) => {
+test("the plugin manager groups plugins by category and shows their README", async ({ page }) => {
   const plugins = `${ADMIN}/access_admin-plugins/window/plugins`;
   const list = widget(page, `${plugins}/list`);
   const header = widget(page, `${plugins}/list/group-administration`);
@@ -205,21 +205,21 @@ test("the plugin manager groups plugins by category and links their README", asy
   await choose(page, ADMIN, "access_admin-plugins");
   await expect(header).toHaveAttribute("aria-expanded", "true");
   await entry.click();
-  const link = widget(page, `${plugins}/details/readme`).getByRole("link");
-  await expect(link).toBeVisible();
+  const title = widget(page, `${plugins}/details/title`);
+  await expect(title).toHaveText("Administration");
 
   // The details of the selected plugin stay when its group is closed, also after the list was loaded again
   await header.click();
   await expect(entry).toBeHidden();
   await expect(other).toBeVisible();
-  await expect(link).toBeVisible();
+  await expect(title).toHaveText("Administration");
   await page.evaluate(() => {
     const manager = window.qx.core.Init.getApplication().getManager();
     return manager.call(window.bibliograph.plugins.access_admin.api.actions.reload);
   });
   await expect(header).toHaveAttribute("aria-expanded", "false");
   await expect(entry).toBeHidden();
-  await expect(link).toBeVisible();
+  await expect(title).toHaveText("Administration");
 
   // With the keyboard, the header opens the group, and the arrows pass over the headers
   await header.press("Enter");
@@ -239,8 +239,15 @@ test("the plugin manager groups plugins by category and links their README", asy
   await expect.poll(selected).toBe(order[order.indexOf("access_admin") - 1]);
   await entry.click();
 
-  const [readme] = await Promise.all([page.waitForEvent("popup"), link.click()]);
+  // The tab stays when another plugin is selected, here with a link in the README
+  await openTab(page, `${plugins}/details/tabs/info`);
+  const readme = widget(page, `${plugins}/details/readme`);
   await expect(readme.getByRole("heading", { level: 1 })).toHaveText("Administration");
+  await readme.getByRole("link", { name: "library catalogues" }).click();
+  await expect(title).toHaveText("Library catalogues");
+  await expect(readme.getByRole("heading", { level: 1 })).toHaveText("Library catalogues");
+  const external = readme.locator('a[href^="https://"]').first();
+  await expect(external).toHaveAttribute("target", "_blank");
 });
 
 test("the plugin manager shows which plugins are off, and finds plugins", async ({ page }) => {
@@ -272,7 +279,7 @@ test("the plugin manager shows which plugins are off, and finds plugins", async 
   await expect(administration).toBeVisible();
   await expect(preferences).toBeHidden();
   await expect(widget(page, `${plugins}/list/group-interface`)).toBeHidden();
-  await expect(widget(page, `${plugins}/details/readme`)).toBeVisible();
+  await expect(widget(page, `${plugins}/details/title`)).toBeVisible();
 
   // The filter stays when the list is loaded again
   await page.evaluate(() => {
@@ -293,6 +300,80 @@ test("the plugin manager shows which plugins are off, and finds plugins", async 
   await expect(preferences).toBeVisible();
   await expect(header).toHaveAttribute("aria-expanded", "false");
   await expect(administration).toBeHidden();
+});
+
+test("switching a plugin asks about those that belong to it", async ({ page }) => {
+  const plugins = `${ADMIN}/access_admin-plugins/window/plugins`;
+  const details = `${plugins}/details`;
+  const list = widget(page, `${plugins}/list`);
+  const toggle = widget(page, `${details}/enabled`);
+  const plugin = (id, needs, values = {}) => ({
+    id, needs, name: id.toUpperCase(), version: "1", description: "", category: "other", optional: [], has_readme: false, error: "",
+    repository: `https://example.org/${id}`, required: false, enabled: true, status: "running", ...values
+  });
+  let all = [plugin("one", []), plugin("two", ["one"]), plugin("three", ["two", "one"]), plugin("four", ["gone"], { status: "blocked" })];
+  /** @type {Array<[string, Record<string, boolean>]>} */
+  const requests = [];
+  // Switching real plugins would disturb the tests that run at the same time
+  await page.route("**/api/v1/plugins", async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: [...(await response.json()), ...all] });
+  });
+  await page.route(/\/api\/v1\/plugins\/(one|two|three)$/, async route => {
+    requests.push([route.request().url().split("/").at(-1), route.request().postDataJSON()]);
+    await route.fulfill({ status: 204 });
+  });
+  const reload = () =>
+    page.evaluate(() => {
+      const manager = window.qx.core.Init.getApplication().getManager();
+      return manager.call(window.bibliograph.plugins.access_admin.api.actions.reload);
+    });
+  await login(page, "admin");
+  await choose(page, ADMIN, "access_admin-plugins");
+
+  // The tab "System"
+  await list.getByText("ONE", { exact: true }).click();
+  await expect(toggle).toHaveAttribute("role", "switch");
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await expect(widget(page, `${details}/system/version`)).toHaveText("1");
+  await expect(widget(page, `${details}/system/repository`).getByRole("link")).toHaveAttribute("href", "https://example.org/one");
+  await expect(widget(page, `${details}/system/needed-by`)).toContainText("THREE");
+  await widget(page, `${details}/system/needed-by/three`).click();
+  await expect(widget(page, `${details}/title`)).toHaveText("THREE");
+  await widget(page, `${details}/system/needs/one`).click();
+
+  // Nothing happens without a confirmation
+  await toggle.click();
+  await expect(widget(page, `${DIALOG}/message`)).toContainText("THREE");
+  await expect(widget(page, `${DIALOG}/message`)).toContainText("TWO");
+  await widget(page, `${DIALOG}/cancel`).click();
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  expect(requests).toEqual([]);
+  await toggle.press("Space");
+  await widget(page, `${DIALOG}/ok`).click();
+  await expect.poll(() => requests).toEqual([["one", { enabled: false, with_needed: false }]]);
+
+  // Those that need it are off too, and say why
+  const [one, two, three, four] = all;
+  all = [{ ...one, enabled: false, status: "stopped" }, { ...two, status: "blocked" }, { ...three, status: "blocked" }, four];
+  await reload();
+  await list.getByText("THREE –", { exact: true }).click();
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+  await expect(widget(page, `${details}/problem`)).toContainText("because it needs: ONE");
+  await toggle.click();
+  await expect(widget(page, `${DIALOG}/message`)).toContainText("• ONE");
+  await widget(page, `${DIALOG}/ok`).click();
+  await expect.poll(() => requests.at(-1)).toEqual(["three", { enabled: true, with_needed: true }]);
+
+  // An error is not the same as being off
+  await list.getByText("FOUR !", { exact: true }).click();
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await expect(widget(page, `${details}/problem`)).toContainText("gone");
+
+  // What the application needs cannot be switched off
+  await list.getByText("Administration", { exact: true }).click();
+  await expect(widget(page, `${details}/title`)).toHaveText("Administration");
+  expect(await page.evaluate(id => window.qx.core.Id.getQxObject(id).getEnabled(), `${details}/enabled`)).toBe(false);
 });
 
 test("write a message for the login page, and reset it", async ({ page }) => {

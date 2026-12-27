@@ -113,6 +113,41 @@ def test_required_plugins_stay_on(start_app: StartApp, plugins: Plugins) -> None
     assert status(app) == {"a": Status.RUNNING}
 
 
+def test_what_required_plugins_need_stays_on(start_app: StartApp, plugins: Plugins) -> None:
+    plugins.add("a", manifest="required = true", dependencies='required = ["b"]')
+    plugins.add("b", manifest="enabled = false", dependencies='late = ["c"]\noptional = ["d"]')
+    plugins.add("c")
+    plugins.add("d")
+    app = start_app(plugin_dirs=(plugins.directory,))
+    assert set(status(app).values()) == {Status.RUNNING}
+    infos = app.login("admin").get("/api/v1/plugins").json()
+    assert {info["id"]: info["required"] for info in infos} == {"a": True, "b": True, "c": True, "d": False}
+    assert (infos[1]["needs"], infos[1]["optional"]) == (["c"], ["d"])
+    assert switch(app, "b", False) == 409
+    assert switch(app, "c", False) == 409
+    assert switch(app, "d", False) == 204
+
+
+def test_switching_on_with_what_is_needed(start_app: StartApp, plugins: Plugins) -> None:
+    plugins.add("a", manifest="enabled = false", dependencies='required = ["b"]')
+    plugins.add("b", manifest="enabled = false", dependencies='late = ["c"]')
+    plugins.add("c", manifest="enabled = false")
+    plugins.add("d", manifest="enabled = false")
+    app = start_app(plugin_dirs=(plugins.directory,))
+    # Without those that it needs, it waits
+    assert switch(app, "a", True) == 204
+    assert status(app) == {"a": Status.BLOCKED, "b": Status.STOPPED, "c": Status.STOPPED, "d": Status.STOPPED}
+    request = {"enabled": True, "with_needed": True}
+    assert app.login("admin").put("/api/v1/plugins/a", json=request).status_code == 204
+    assert status(app) == {"a": Status.RUNNING, "b": Status.RUNNING, "c": Status.RUNNING, "d": Status.STOPPED}
+
+    # Switching off the last one stops all that need it, directly or not, and they come back with it
+    assert switch(app, "c", False) == 204
+    assert status(app) == {"a": Status.BLOCKED, "b": Status.BLOCKED, "c": Status.STOPPED, "d": Status.STOPPED}
+    assert switch(app, "c", True) == 204
+    assert status(app)["a"] is Status.RUNNING
+
+
 def test_late_dependencies(start_app: StartApp, plugins: Plugins) -> None:
     plugins.add("a", dependencies='late = ["b"]')
     plugins.add("b", dependencies='required = ["a"]')

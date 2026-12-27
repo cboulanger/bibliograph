@@ -29,16 +29,24 @@ class Section extends qx.ui.tabview.Page {
   /** @type {bibliograph.plugins.access_admin.GroupedList.Group[]} */
   #groups;
 
+  /** @type {qx.ui.core.Widget|null} */
+  #pane;
+
   /** @type {string|null} an entry to select when it appears */
   #wanted = null;
 
   /**
    * @param {string} label
-   * @param {(details: bibliograph.plugins.access_admin.Details, entry: Entry) => void} build creates the fields of an entry
-   * @param {bibliograph.plugins.access_admin.GroupedList.Group[]} [groups] of the entries, in the order of the list
+   * @param {(details: qx.ui.core.Widget, entry: Entry) => void} build creates the fields of an entry
+   * @param {object} [options]
+   * @param {bibliograph.plugins.access_admin.GroupedList.Group[]} [options.groups] of the entries, in the order of the list
+   * @param {qx.ui.core.Widget & {clear: () => void}} [options.pane] shows the selected entry instead of
+   *   {@link bibliograph.plugins.access_admin.Details}. It scrolls itself, and `build` replaces what it shows. `clear()` is
+   *   called when nothing is selected
    */
-  constructor(label, build, groups = []) {
+  constructor(label, build, { groups = [], pane = null } = {}) {
     super(label);
+    this.#pane = pane;
     this.#groups = groups;
     this.#build = build;
     this.setLayout(new qx.ui.layout.HBox(10));
@@ -48,7 +56,8 @@ class Section extends qx.ui.tabview.Page {
     left.add(this.getQxObject("add"));
     left.add(this.getQxObject("add-menu"));
     this.add(left);
-    this.add(new qx.ui.container.Scroll(this.getQxObject("details")), { flex: 1 });
+    const details = this.getQxObject("details");
+    this.add(pane ? details : new qx.ui.container.Scroll(details), { flex: 1 });
     this.getQxObject("list").addListener("changeSelection", () => this.#show());
   }
 
@@ -79,10 +88,10 @@ class Section extends qx.ui.tabview.Page {
     return new qx.ui.form.MenuButton(this.tr("New")).set({ visibility: "excluded" });
   }
 
-  /** @returns {bibliograph.plugins.access_admin.Details} */
+  /** @returns {qx.ui.core.Widget} {@link bibliograph.plugins.access_admin.Details}, or the pane given to the constructor */
   @qx.decorator.Object()
   details() {
-    return new bibliograph.plugins.access_admin.Details();
+    return this.#pane ?? new bibliograph.plugins.access_admin.Details();
   }
 
   /**
@@ -197,7 +206,9 @@ class Section extends qx.ui.tabview.Page {
       }
       this.#shown = entry?.id ?? null;
       const details = this.getQxObject("details");
-      details.clear();
+      if (!entry || !this.#pane) {
+        details.clear();
+      }
       if (entry) {
         this.#build(details, entry);
       }

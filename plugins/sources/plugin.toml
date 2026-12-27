@@ -4,6 +4,7 @@ version = "1.0.0"
 api = 1
 category = "services"
 description = "Finds items in services such as Crossref and adds them to a library. Other plugins connect the services."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/sources"
 
 [dependencies]
 required = ["references", "folders", "preferences"]

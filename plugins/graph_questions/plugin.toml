@@ -4,6 +4,7 @@ version = "1.0.0"
 api = 1
 category = "library"
 description = "Lets you ask the knowledge graph in your own words. A language model translates the question into SPARQL."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/graph_questions"
 
 [dependencies]
 required = ["references", "graph", "inference"]

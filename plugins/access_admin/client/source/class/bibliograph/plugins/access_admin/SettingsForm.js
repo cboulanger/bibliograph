@@ -3,7 +3,7 @@
  * depend on a choice appear with it.
  *
  * Object IDs: `setting-<id>` for each field, `remove-<id>` for a password or key that is stored, `reset-<id>` for another
- * setting that is stored, `save` and `check`. For lists, `setting-<id>` is a {@link bibliograph.plugins.access_admin.ListSetting}.
+ * setting that is stored, `save` and `check`, and `reset` with a footer. For lists, `setting-<id>` is a {@link bibliograph.plugins.access_admin.ListSetting}.
  * They store each change at once, so a form with nothing but lists has no button to save.
  *
  * @typedef {{id: string, kind: "text"|"long"|"number"|"boolean"|"choice"|"secret"|"list", labels: Record<string, string>,
@@ -22,6 +22,9 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
   /** @type {(field: string) => bibliograph.plugins.access_admin.ListSetting.Handlers} */
   #listHandlers;
 
+  /** @type {boolean} */
+  #hasFooter;
+
   /** @type {Record<string, unknown>} what the fields contain, as text for numbers. Passwords only if the user has entered one */
   #entered;
 
@@ -35,9 +38,12 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
    * @param {Description} settings
    * @param {(field: string) => bibliograph.plugins.access_admin.ListSetting.Handlers} [listHandlers] what lists use to store
    *   something and to ask the plugin, by the ID of the setting. Only forms with lists need it
+   * @param {{hasFooter?: boolean}} [options] with `hasFooter`, the owner places the object `buttons`, if {@link #hasButtons}.
+   *   Otherwise the buttons are below the fields
    */
-  constructor(settings, listHandlers) {
+  constructor(settings, listHandlers, { hasFooter = false } = {}) {
     super();
+    this.#hasFooter = hasFooter;
     this.#listHandlers = listHandlers;
     this.#settings = settings;
     this.#entered = { ...settings.values };
@@ -54,6 +60,41 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
   @qx.decorator.Object("check")
   checkButton() {
     return new qx.ui.form.Button(this.tr("Save and check"));
+  }
+
+  /** @returns {qx.ui.form.Button} returns all settings to their default, except passwords, keys and lists */
+  @qx.decorator.Object("reset")
+  resetButton() {
+    const button = new qx.ui.form.Button(this.tr("Reset all")).set({
+      toolTipText: this.tr("Return all settings to their defaults, except passwords, keys and lists. It applies when you save.")
+    });
+    button.addListener("execute", () => {
+      this.#resettable().forEach(({ id, default: init }) => {
+        this.#reset.add(id);
+        this.#entered[id] = init;
+      });
+      this.#rebuild();
+    });
+    return button;
+  }
+
+  /** @returns {qx.ui.container.Composite} the buttons for the whole form */
+  @qx.decorator.Object()
+  buttons() {
+    const row = new qx.ui.container.Composite(new qx.ui.layout.HBox(6));
+    ["save", ...(this.#settings.can_check ? ["check"] : [])].forEach(id => row.add(this.getQxObject(id)));
+    if (this.#hasFooter) {
+      row.add(new qx.ui.core.Spacer(), { flex: 1 });
+      row.add(this.getQxObject("reset"));
+    }
+    return row;
+  }
+
+  /**
+   * @returns {boolean} false if there is nothing to save, because lists store their changes at once
+   */
+  hasButtons() {
+    return this.#settings.can_check || this.#settings.fields.some(({ kind }) => kind !== "list");
   }
 
   /**
@@ -116,8 +157,11 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
 
   /** Creates the fields that fit the present choices */
   #build() {
-    const buttons = new qx.ui.container.Composite(new qx.ui.layout.HBox(6));
-    ["save", ...(this.#settings.can_check ? ["check"] : [])].forEach(id => buttons.add(this.getQxObject(id)));
+    const hasOwnButtons = !this.#hasFooter && this.hasButtons();
+    if (hasOwnButtons) {
+      const buttons = this.getQxObject("buttons");
+      buttons.getLayoutParent()?.remove(buttons); // Otherwise they would be destroyed with the fields
+    }
     this.clear();
     for (const field of this.#settings.fields) {
       const { id, kind, labels, help, only_if: conditions } = field;
@@ -131,8 +175,25 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
         this.addText(bibliograph.api.localize(help), 1);
       }
     }
-    if (this.#settings.can_check || this.#settings.fields.some(({ kind }) => kind !== "list")) {
-      this.addRow([{ widget: buttons }]);
+    if (hasOwnButtons) {
+      this.addRow([{ widget: this.getQxObject("buttons") }]);
+    }
+    this.#updateReset();
+  }
+
+  /**
+   * @returns {Field[]} the settings that "Reset all" changes
+   */
+  #resettable() {
+    return this.#settings.fields.filter(({ kind }) => kind !== "secret" && kind !== "list");
+  }
+
+  /** "Reset all" can be used if something differs from the defaults */
+  #updateReset() {
+    if (this.#hasFooter && this.hasButtons()) {
+      const differs = ({ id, default: init }) =>
+        String(this.#entered[id] ?? "") !== String(init ?? "") || (this.#settings.changed?.includes(id) && !this.#reset.has(id));
+      this.getQxObject("reset").setEnabled(this.#resettable().some(differs));
     }
   }
 
@@ -169,6 +230,7 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
       box.addListener("changeSelection", event => {
         this.#entered[id] = event.getData()[0].getModel();
         this.#reset.delete(id);
+        this.#updateReset();
         if (this.#settings.fields.some(({ only_if: conditions }) => id in conditions)) {
           this.#rebuild();
         }
@@ -209,6 +271,7 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
     widget.addListener("changeValue", event => {
       this.#entered[id] = event.getData();
       this.#reset.delete(id);
+      this.#updateReset();
     });
   }
 

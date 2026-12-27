@@ -3,17 +3,17 @@
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request, Response
-from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from bibliograph.access import Access, User
 from bibliograph.core import SESSION_COOKIE, Core, current_user
 from bibliograph.errors import NotFound
 from bibliograph.events import ClientEvent
-from bibliograph.readme import CONTENT_SECURITY_POLICY, readme_page
+from bibliograph.readme import readme_html
 from bibliograph.runtime.annotations import Permission
 from bibliograph.runtime.manager import Status
-from bibliograph.runtime.manifest import README, Category
+from bibliograph.runtime.manifest import README, Category, Dependencies
 from bibliograph.secret_store import SecretScope
 
 
@@ -85,8 +85,15 @@ class PluginInfo(BaseModel):
     version: str
     description: str
     category: Category
+    repository: str
+    """Address of the source code, or empty"""
+    needs: list[str]
+    """IDs of the plugins without which it does not run. They may not be installed"""
+    optional: list[str]
+    """IDs of the plugins that it uses if they run"""
     has_readme: bool
     required: bool
+    """Whether it cannot be switched off"""
     enabled: bool
     status: Status
     error: str
@@ -96,6 +103,15 @@ class PluginSwitch(BaseModel):
     """Whether a plugin is switched on."""
 
     enabled: bool
+    with_needed: bool = False
+    """Whether to switch on the plugins that it needs too"""
+
+
+class Readme(BaseModel):
+    """What a plugin does."""
+
+    html: str
+    """Without scripts, and without anything that the browser would load"""
 
 
 class SecretInfo(BaseModel):
@@ -231,8 +247,11 @@ def core_router(core: Core) -> APIRouter:
                 version=entry.manifest.version if entry.manifest else "",
                 description=entry.manifest.description if entry.manifest else "",
                 category=entry.manifest.category if entry.manifest else Category.OTHER,
+                repository=entry.manifest.repository if entry.manifest else "",
+                needs=entry.needs,
+                optional=(entry.manifest.dependencies if entry.manifest else Dependencies()).optional,
                 has_readme=entry.readme is not None,
-                required=bool(entry.manifest and entry.manifest.required),
+                required=core.plugins.is_required(entry.id),
                 enabled=core.plugins.is_enabled(entry.id),
                 status=entry.status,
                 error=entry.error,
@@ -240,21 +259,18 @@ def core_router(core: Core) -> APIRouter:
             for entry in core.plugins.entries.values()
         ]
 
-    # The name of the file is part of the address, so that relative links between the files also work here
-    @router.get(f"/plugins/{{plugin}}/{README}", dependencies=admin, response_class=HTMLResponse)
-    def plugin_readme(plugin: str) -> HTMLResponse:
-        """What a plugin does, as a page for the browser."""
+    @router.get("/plugins/{plugin}/readme", dependencies=admin)
+    def plugin_readme(plugin: str) -> Readme:
+        """What a plugin does, for the plugin manager."""
         entry = core.plugins.get(plugin)
         if entry.readme is None:
             raise NotFound(f"The plugin '{plugin}' has no {README}")
-        title = entry.manifest.name if entry.manifest else entry.id
-        page = readme_page(title, entry.readme.read_text(encoding="utf-8"))
-        return HTMLResponse(page, headers={"Content-Security-Policy": CONTENT_SECURITY_POLICY})
+        return Readme(html=readme_html(entry.readme.read_text(encoding="utf-8")))
 
     @router.put("/plugins/{plugin}", dependencies=admin, status_code=204)
     async def switch_plugin(plugin: str, switch: PluginSwitch) -> None:
-        """Switch a plugin on or off. Open clients follow without a reload."""
-        await core.plugins.set_enabled(plugin, switch.enabled)
+        """Switch a plugin on or off. Those that need it stop and start with it. Open clients follow without a reload."""
+        await core.plugins.set_enabled(plugin, switch.enabled, switch.with_needed)
         core.events.emit(PluginsChanged())
 
     # Secrets

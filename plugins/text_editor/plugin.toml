@@ -4,6 +4,7 @@ version = "1.0.0"
 api = 1
 category = "library"
 description = "Shows and edits text files that are attached to items, such as .txt."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/text_editor"
 
 [dependencies]
 required = ["references"]

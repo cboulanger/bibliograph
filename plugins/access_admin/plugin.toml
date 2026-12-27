@@ -4,6 +4,7 @@ version = "1.0.0"
 api = 1
 category = "administration"
 description = "Users, groups, projects and libraries."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/access_admin"
 required = true
 
 [dependencies]

@@ -22,7 +22,7 @@ class Plugin extends bibliograph.Plugin {
     this.users = new Section(this.tr("Users"), (details, user) => this.#buildUser(details, user));
     this.groups = new Section(this.tr("Groups"), (details, group) => this.#buildGroup(details, group));
     this.libraries = new Section(this.tr("Libraries"), (details, library) => this.#buildLibrary(details, library));
-    this.plugins = new Section(this.tr("Plugins"), (details, plugin) => this.#buildPlugin(details, plugin), [
+    this.categories = [
       { id: "library", label: this.tr("Libraries and items") },
       { id: "exchange", label: this.tr("Import, export and citations") },
       { id: "services", label: this.tr("Services on the web") },
@@ -30,7 +30,14 @@ class Plugin extends bibliograph.Plugin {
       { id: "administration", label: this.tr("Users and maintenance") },
       { id: "development", label: this.tr("For developers") },
       { id: "other", label: this.tr("Other plugins") }
-    ]);
+    ];
+    const pane = new bibliograph.plugins.access_admin.PluginPane();
+    pane.addListener("switchPlugin", event => this.#attempt(() => this.switchPlugin(event.getData()), this.plugins));
+    pane.addListener("openPlugin", event => this.plugins.select(event.getData()));
+    this.plugins = new Section(this.tr("Plugins"), (details, plugin) => this.#showPlugin(details, plugin), {
+      groups: this.categories,
+      pane
+    });
     this.plugins.getQxObject("list").setWidth(260);
     this.libraries.getQxObject("add-menu").setToolTipText(this.tr("The type of a library cannot be changed later."));
     this.plugins.getQxObject("add").exclude();
@@ -211,25 +218,89 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{plugins: Array<{id: string, name: string, category: string, status: string, enabled: boolean}>, secrets: Array<{id: string, scope: string}>}} state
+   * @param {{plugins: Array<bibliograph.plugins.access_admin.Dependencies.PluginInfo & {category: string, optional: string[]}>, secrets: Array<{id: string, scope: string}>}} state
    */
   @bibliograph.annotation.observe(
     bibliograph.plugins.access_admin.api.state.plugins,
     bibliograph.plugins.preferences.api.state.secrets
   )
   showPlugins({ plugins, secrets }) {
-    const marks = { running: "", stopped: " –", blocked: " !", failed: " !" };
+    const { Dependencies } = bibliograph.plugins.access_admin;
+    const relative = id => {
+      const found = plugins.find(plugin => plugin.id === id);
+      return { id, name: found?.name ?? id, isInstalled: Boolean(found) };
+    };
     this.plugins.showEntries(
       plugins
-        .map(plugin => ({
-          ...plugin,
-          label: `${plugin.name}${marks[plugin.status]}`,
-          group: plugin.category,
-          isOff: !plugin.enabled,
-          secrets: secrets.filter(({ id, scope }) => scope === "installation" && id.startsWith(`${plugin.id}.`))
-        }))
+        .map(plugin => {
+          const isOff = Dependencies.isOff(plugins, plugin);
+          return {
+            ...plugin,
+            isOff,
+            label: `${plugin.name}${isOff ? " –" : plugin.status === "running" ? "" : " !"}`,
+            group: plugin.category,
+            categoryLabel: String(this.categories.find(({ id }) => id === plugin.category)?.label ?? plugin.category),
+            problem: this.#describeProblem(plugins, plugin, isOff),
+            needs: plugin.needs.map(relative),
+            uses: plugin.optional.map(relative),
+            neededBy: plugins.filter(({ needs }) => needs.includes(plugin.id)).map(({ id }) => relative(id)),
+            secrets: secrets.filter(({ id, scope }) => scope === "installation" && id.startsWith(`${plugin.id}.`))
+          };
+        })
         .sort((a, b) => a.label.localeCompare(b.label))
     );
+  }
+
+  /**
+   * Switches the selected plugin on or off. If this concerns other plugins, it asks first: those that need the plugin stop
+   * with it, and those that it needs have to be on too.
+   *
+   * @param {boolean} enabled
+   * @returns {Promise<void>}
+   */
+  async switchPlugin(enabled) {
+    const { Dependencies } = bibliograph.plugins.access_admin;
+    const plugins = this.context.get(bibliograph.plugins.access_admin.api.state.plugins);
+    const id = this.plugins.getQxObject("list").getSelection()[0].getModel();
+    const { name } = plugins.find(plugin => plugin.id === id);
+    const others = enabled ?
+      Dependencies.neededBy(plugins, id).filter(plugin => !plugin.enabled) :
+      Dependencies.dependents(plugins, id).filter(({ status }) => status === "running");
+    if (others.length) {
+      const names = others.map(plugin => `• ${plugin.name}`).join("\n");
+      const question = enabled ?
+        this.tr("“%1” needs these plugins, which are switched off. Switch them on too?", name) :
+        this.tr("These plugins need “%1”, and will be switched off with it. They return when you switch it on again.", name);
+      if (!(await this.context.dialogs.confirm(`${question}\n\n${names}`, name))) {
+        this.plugins.rebuild(); // Moves the switch back
+        return;
+      }
+    }
+    await this.#change("core.switch_plugin", { plugin: id, body: { enabled, with_needed: enabled } });
+  }
+
+  /**
+   * Why a plugin does not run, if this is not simply because it was switched off
+   *
+   * @param {bibliograph.plugins.access_admin.Dependencies.PluginInfo[]} plugins
+   * @param {bibliograph.plugins.access_admin.Dependencies.PluginInfo & {error: string}} plugin
+   * @param {boolean} isOff
+   * @returns {string}
+   */
+  #describeProblem(plugins, { id, needs, enabled, status, error }, isOff) {
+    if (status === "failed") {
+      return this.tr("It does not run: %1", error).toString();
+    }
+    if (status !== "blocked" || !enabled) {
+      return "";
+    }
+    if (isOff) {
+      const off = bibliograph.plugins.access_admin.Dependencies.neededBy(plugins, id).filter(plugin => !plugin.enabled);
+      return this.tr("Switched off, because it needs: %1", off.map(({ name }) => name).join(", ")).toString();
+    }
+    const missing = needs.map(need => plugins.find(plugin => plugin.id === need) ?? { name: need, status: "missing" });
+    const names = missing.filter(plugin => plugin.status !== "running").map(({ name }) => name).join(", ");
+    return this.tr("It does not run, because these plugins are missing or do not run: %1", names).toString();
   }
 
   /**
@@ -255,11 +326,8 @@ class Plugin extends bibliograph.Plugin {
       const requests = ["core.plugins", "plugin_settings", "library_settings"].map(operation => this.context.request(operation));
       const [all, settings, ofLibraries] = await Promise.all(requests);
       librarySettings = ofLibraries;
-      const readme = ({ id, has_readme: exists }) => (exists ? this.context.address("core.plugin_readme", { plugin: id }) : null);
-      const readmes = await Promise.all(all.map(readme));
-      plugins = all.map((plugin, index) => ({
+      plugins = all.map(plugin => ({
         ...plugin,
-        readme: readmes[index],
         settings: settings.find(each => each.plugin === plugin.id) ?? null
       }));
     }
@@ -479,31 +547,37 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {bibliograph.plugins.access_admin.Details} details
-   * @param {{id: string, name: string, description: string, readme: string|null, required: boolean, enabled: boolean, status: string,
-   *   error: string, secrets: Array<{id: string, labels: Record<string, string>, stored: boolean}>,
+   * @param {bibliograph.plugins.access_admin.PluginPane} pane
+   * @param {bibliograph.plugins.access_admin.PluginPane.Description & {has_readme: boolean,
+   *   secrets: Array<{id: string, labels: Record<string, string>, stored: boolean}>,
    *   settings: bibliograph.plugins.access_admin.SettingsForm.Description|null}} plugin
    */
-  #buildPlugin(details, plugin) {
-    const { id, description, readme, required, enabled, error, secrets, settings } = plugin;
-    details.addText(description);
-    if (readme) {
-      details.addLink("readme", this.tr("Read more"), readme);
+  #showPlugin(pane, plugin) {
+    const { id, secrets, settings } = plugin;
+    pane.showPlugin(plugin);
+    // What the user is entering stays when the plugin is switched on or off
+    const shown = JSON.stringify([id, secrets, settings]);
+    if (shown !== this.shownSettings) {
+      this.shownSettings = shown;
+      this.#showPluginSettings(pane, plugin);
     }
-    if (required) {
-      details.addText(this.tr("This plugin is always switched on."));
-    } else {
-      const isEnabled = details.addField("enabled", this.tr("Switched on"), new qx.ui.form.CheckBox());
-      isEnabled.setValue(enabled);
-      isEnabled.addListener("changeValue", event =>
-        this.#attempt(() => this.#change("core.switch_plugin", { plugin: id, body: { enabled: event.getData() } }), this.plugins)
-      );
-    }
-    if (error) {
-      details.addText(this.tr("It does not run: %1", error));
-    }
+    this.#attempt(() => this.#showReadme(pane, plugin));
+  }
+
+  /**
+   * @param {bibliograph.plugins.access_admin.PluginPane} pane
+   * @param {{id: string, secrets: Array<{id: string, labels: Record<string, string>, stored: boolean}>,
+   *   settings: bibliograph.plugins.access_admin.SettingsForm.Description|null}} plugin
+   */
+  #showPluginSettings(pane, { id, secrets, settings }) {
+    const details = pane.getQxObject("settings");
+    pane.setFooter(null);
+    details.clear();
     if (settings) {
-      this.#addSettings(details, "settings", this.tr("Settings"), settings, "change_plugin_settings", { plugin: id });
+      const form = this.#createForm(settings, "change_plugin_settings", { plugin: id }, { hasFooter: true });
+      form.getQxObject("save").setAppearance("primary-button");
+      details.addWide("form", form);
+      pane.setFooter(form.hasButtons() ? form.getQxObject("buttons") : null);
     }
     if (secrets.length) {
       details.addHeading(this.tr("Passwords and keys"));
@@ -516,6 +590,37 @@ class Plugin extends bibliograph.Plugin {
         bibliograph.api.localize(service.labels)
       );
       details.addText(bibliograph.api.localize(service.description));
+    }
+    if (!settings && !secrets.length) {
+      // Settings are known only while the plugin runs
+      details.addText(this.tr("This plugin has no settings, or it is switched off."));
+    }
+  }
+
+  /**
+   * Loads the README when another plugin is selected
+   *
+   * @param {bibliograph.plugins.access_admin.PluginPane} pane
+   * @param {{id: string, has_readme: boolean}} plugin
+   * @returns {Promise<void>}
+   */
+  async #showReadme(pane, { id, has_readme: exists }) {
+    if (id === this.shownReadme) {
+      return;
+    }
+    this.shownReadme = id;
+    const view = pane.getQxObject("readme");
+    view.showContent("");
+    try {
+      const html = exists ? (await this.context.request("core.plugin_readme", { plugin: id })).html : null;
+      if (id === this.shownReadme) {
+        view.showContent(html ?? qx.bom.String.escape(this.tr("This plugin has no README.").toString()));
+      }
+    } catch (error) {
+      if (id === this.shownReadme) {
+        this.shownReadme = null; // Try again next time
+      }
+      throw error;
     }
   }
 
@@ -531,6 +636,21 @@ class Plugin extends bibliograph.Plugin {
    * @param {Record<string, string>} parameters of these routes
    */
   #addSettings(details, id, title, settings, operation, parameters) {
+    // Lists have a heading of their own
+    if (settings.fields.some(({ kind }) => kind !== "list")) {
+      details.addHeading(title);
+    }
+    details.addWide(id, this.#createForm(settings, operation, parameters));
+  }
+
+  /**
+   * @param {bibliograph.plugins.access_admin.SettingsForm.Description} settings
+   * @param {string} operation see {@link #addSettings}
+   * @param {Record<string, string>} parameters
+   * @param {{hasFooter?: boolean}} [options] of the form
+   * @returns {bibliograph.plugins.access_admin.SettingsForm} its buttons store what the user has entered
+   */
+  #createForm(settings, operation, parameters, options) {
     const listHandlers = field => ({
       save: async value => {
         await this.#change(operation, { ...parameters, body: { [field]: value } });
@@ -540,7 +660,7 @@ class Plugin extends bibliograph.Plugin {
       tryOut: (values, text) => this.context.request("try_entry", { ...parameters, field, body: { values, text } }),
       attempt: run => this.#attempt(run)
     });
-    const form = new bibliograph.plugins.access_admin.SettingsForm(settings, listHandlers);
+    const form = new bibliograph.plugins.access_admin.SettingsForm(settings, listHandlers, options);
     const save = async () => {
       const changes = form.getChanges();
       await this.#change(operation, { ...parameters, body: changes });
@@ -554,11 +674,7 @@ class Plugin extends bibliograph.Plugin {
     };
     this.#onExecute(form.getQxObject("save"), save);
     this.#onExecute(form.getQxObject("check"), check);
-    // Lists have a heading of their own
-    if (settings.fields.some(({ kind }) => kind !== "list")) {
-      details.addHeading(title);
-    }
-    details.addWide(id, form);
+    return form;
   }
 
   // Helpers

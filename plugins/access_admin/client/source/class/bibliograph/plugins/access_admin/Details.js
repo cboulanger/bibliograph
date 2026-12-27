@@ -64,16 +64,16 @@ class Details extends qx.ui.container.Composite {
   }
 
   /**
-   * Adds a link that opens in a new tab of the browser.
+   * Adds an address as a link that opens in a new tab of the browser.
    *
    * @param {string} id
-   * @param {string|qx.locale.LocalizedString} text
+   * @param {string|qx.locale.LocalizedString} label
    * @param {string} address
    */
-  addLink(id, text, address) {
-    const escape = value => qx.bom.String.escape(String(value));
-    const link = `<a href="${escape(address)}" target="_blank" rel="noopener noreferrer" style="color: inherit">${escape(text)}</a>`;
-    this.addWide(id, new qx.ui.basic.Label(link).set({ rich: true, textColor: "link" }));
+  addLink(id, label, address) {
+    const { escape } = qx.bom.String;
+    const link = `<a href="${escape(address)}" target="_blank" rel="noopener noreferrer" style="color: inherit; overflow-wrap: anywhere">${escape(address.replace("https://", ""))}</a>`;
+    this.addField(id, label, new qx.ui.basic.Label(link).set({ rich: true, wrap: true, textColor: "link" }));
   }
 
   /**

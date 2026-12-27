@@ -4,6 +4,7 @@ version = "1.0.0"
 api = 1
 category = "library"
 description = "Connects items with each other, with entries of authority files and with anything else that has an address."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/relations"
 
 [dependencies]
 required = ["references"]

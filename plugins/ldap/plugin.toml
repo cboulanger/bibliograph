@@ -5,3 +5,4 @@ api = 1
 category = "administration"
 enabled = false
 description = "Login with the passwords of an LDAP server, such as OpenLDAP or Active Directory."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/ldap"
