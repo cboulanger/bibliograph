@@ -34,9 +34,13 @@ msgstr "Art"
 msgid "Persons"
 msgstr "Personen"
 
-#: bibliograph/plugins/references/Editor.js
-msgid "One per line"
-msgstr "Eines pro Zeile"
+#: bibliograph/plugins/references/TagsField.js
+msgid "Add tag"
+msgstr "Schlagwort hinzufügen"
+
+#: bibliograph/plugins/references/TagBadge.js
+msgid "Delete tag “%1”"
+msgstr "Schlagwort „%1“ löschen"
 
 #: bibliograph/plugins/references/Editor.js
 msgid "Tags"

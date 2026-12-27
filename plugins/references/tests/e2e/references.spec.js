@@ -305,3 +305,52 @@ test("a right click on items opens their menu", async ({ page }) => {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height - 30, { button: "right" });
   await expect(remove).toBeVisible();
 });
+
+test("tags are badges that can be added and deleted", async ({ page }) => {
+  const TAGS = `${EDITOR}/about/tags`;
+  const LONG = "A tag that is much longer than the column, so that it has to be cut off somewhere before its end";
+  await open(page, "ann", "books");
+  await addItems(page, "books", [
+    { type: "book", fields: { title: "Tagged" }, tags: ["law", "Weber, Max", LONG] },
+    { type: "book", fields: { title: "Without tags" } }
+  ]);
+  await select(page, "Tagged");
+  await widget(page, `${EDITOR}/toolbar/about`).click();
+  await expect(widget(page, `${TAGS}/tag-0`)).toContainText("law");
+  await expect(widget(page, `${TAGS}/tag-1`)).toContainText("Weber, Max");
+  const [field, long] = await Promise.all([`${TAGS}/add`, `${TAGS}/tag-2`].map(id => widget(page, id).boundingBox()));
+  expect(long.width).toBeLessThanOrEqual(field.width);
+
+  // Enter keeps the focus in the field, for the next tag
+  await widget(page, `${TAGS}/add`).fill(" history ");
+  await widget(page, `${TAGS}/add`).press("Enter");
+  await expect(widget(page, `${TAGS}/tag-3`)).toContainText("history");
+  await expect(widget(page, `${TAGS}/add`)).toHaveValue("");
+  await expect(widget(page, `${TAGS}/add`)).toBeFocused();
+  // A tag that the item has already is not added again
+  await enter(page, `${TAGS}/add`, "law");
+  await expect(widget(page, `${TAGS}/add`)).toHaveValue("");
+  await expect(widget(page, `${TAGS}/tag-4`)).toHaveCount(0);
+  await widget(page, `${TAGS}/tag-1/remove`).click();
+  await expect(widget(page, `${TAGS}/tag-1`)).toContainText("A tag that");
+  await expect(widget(page, `${TAGS}/tag-3`)).toHaveCount(0);
+
+  // Selecting another item adds what is in the field to the item that was open
+  await widget(page, `${TAGS}/add`).fill("left");
+  await row(page, "Without tags").click();
+  await expect(widget(page, TITLE)).toHaveValue("Without tags");
+  await expect(widget(page, `${TAGS}/tag-0`)).toBeHidden();
+  await expect(widget(page, `${TAGS}/add`)).toHaveValue("");
+
+  // Viewers see what was saved
+  await page.context().clearCookies();
+  await open(page, "bob", "books");
+  await select(page, "Tagged");
+  await widget(page, `${EDITOR}/toolbar/about`).click();
+  for (const [index, tag] of ["law", LONG, "history", "left"].entries()) {
+    await expect(widget(page, `${TAGS}/tag-${index}`)).toContainText(tag);
+  }
+  await expect(widget(page, `${TAGS}/tag-0/remove`)).toHaveCount(0);
+  await expect(widget(page, `${TAGS}/add`)).toBeHidden();
+  expect(errors).toEqual([]);
+});

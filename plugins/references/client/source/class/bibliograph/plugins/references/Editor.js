@@ -7,11 +7,10 @@
  * - `message`: what is selected, and whether saving was successful
  * - `main`: the page with the fields `type`, `creators` and `field-<name>`. `linked-field-<name>` replaces a field with a
  *   linked name, see {@link bibliograph.plugins.references.LinkedName}, and `links-field-<name>` is the button to edit links
- * - `about`: the page with long texts, also `field-<name>`, `tags`, and `notes`, see {@link bibliograph.plugins.references.Notes}
+ * - `about`: the page with long texts, also `field-<name>`, `tags`, see {@link bibliograph.plugins.references.TagsField}, and
+ *   `notes`, see {@link bibliograph.plugins.references.Notes}
  * - `toolbar`: below the form, with `main` and `about`, which show the pages
  * - the pages of other plugins have the ID of the contribution, and so have their buttons below `toolbar`
- *
- * @asset(qx/icon/${qx.icontheme}/16/actions/view-refresh.png)
  */
 @qx.decorator.Class({
   events: { edited: "qx.event.type.Data", convert: "qx.event.type.Data" },
@@ -437,15 +436,23 @@ class Editor extends qx.ui.container.Composite {
     });
 
     this.#texts.setVisibility(this.#texts.hasChildren() ? "visible" : "excluded");
-    const tags = new qx.ui.form.TextArea().set({ placeholder: this.tr("One per line") });
-    tags.addListener("changeValue", () => this.#edited("tags"));
-    addText(this.#tags, this.tr("Tags"), tags, "tags");
+    const tags = new bibliograph.plugins.references.TagsField(editable);
+    tags.addListener("edited", () => this.#edited("tags"));
+    this.#tags.add(new qx.ui.basic.Label(this.tr("Tags")).set({ buddy: editable ? tags.getQxObject("add") : null }));
+    this.#tags.add(tags);
+    // Viewers get badges without buttons instead of a disabled field
+    this.#own(about, tags, "tags", true);
     this.#parts.set("tags", {
       widget: tags,
       shown: null,
       saving: 0,
-      get: () => [...new Set((tags.getValue() ?? "").split("\n").map(tag => tag.trim()).filter(Boolean))],
-      set: ({ tags: value }) => tags.setValue(value.join("\n"))
+      get: () => tags.getTags(),
+      set: ({ tags: value }, isOther) => {
+        tags.setTags(value);
+        if (isOther) {
+          tags.clearInput();
+        }
+      }
     });
   }
 

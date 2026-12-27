@@ -8,6 +8,7 @@ The heart of Bibliograph: stores the items of the libraries, and shows them in t
 - **Create an item** with "New" below the table, and choose its type, such as book or article.
 - **Edit:** select an item, and change its fields, persons, tags and notes in the editor. A field is saved when you leave it.
 - **Do something with items:** a right click shows the same menu as the button with the gear below the table. If several items are selected, it is for all of them.
+- **Tag an item:** on the page "About" of the editor, type a tag and press Enter. The `×` on a tag deletes it from the item.
 - **Delete** the selected items. With the plugin [Trash](../trash/README.md) you can restore them.
 
 Types and fields are those of [Zotero](https://www.zotero.org).
