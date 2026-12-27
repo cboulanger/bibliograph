@@ -9,16 +9,24 @@ The plugin adds these catalogues to the window of [Search in other services](../
 
 Search with words from the title, names, or an ISBN.
 
+## Choosing catalogues
+
+Administrators find the list of catalogues in the menu "Admin", "Plugins", "Library catalogues". Users can search in those with a tick. Each change applies at once.
+
+Catalogues that come with the plugin can only be switched on and off. Others can also be edited and removed.
+
 ## Adding a catalogue
 
-Any catalogue that offers SRU with MARC 21 records can be added in the settings of the plugin, one line for each:
+Any catalogue that offers [SRU](https://www.loc.gov/standards/sru/) with records in MARC 21 can be added:
 
-```text
-name | address of the SRU server | record schema | condition for each word | condition for an ISBN | page about a title
-```
+1. Press "Add a catalogue …" and paste the address of the server. The library's page about its interfaces names it, often under "SRU". It is not the address of the page on which one searches.
+2. Press "Look up". Bibliograph asks the server to describe itself, and fills in the other fields. Some servers do not tell their name.
+3. Try a search. The dialog shows how many titles were found and the first three, as they would be imported.
+4. If you want links to the catalogue, open one of these titles there and paste the address of its page into "Page about a title". Its number is replaced by `{id}`.
+5. Press "Add".
 
-`{word}`, `{isbn}` and `{id}` stand for what the user has entered and for the number of the title. The last two parts may be missing. The line for the German National Library is an example:
+If a search finds too little or too much, choose another field under "Words are searched in", and try again.
 
-```text
-Deutsche Nationalbibliothek | https://services.dnb.de/sru/dnb | MARC21-xml | WOE="{word}" | NUM="{isbn}" | https://d-nb.info/{id}
-```
+**If the server does not describe itself,** fill in the fields with the help of its documentation. A condition is a part of a query in the language CQL, with `{word}` or `{isbn}` in place of what users enter, such as `pica.all="{word}"`. The record format is the name under which the server supplies MARC 21, often `marcxml`.
+
+The look-up was tried with the German National Library and its Music Archive, and with swisscovery, whose system Alma is used by many libraries. The National Library of France has no MARC 21, so it cannot be added.

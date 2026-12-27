@@ -6,7 +6,9 @@ from xml.etree import ElementTree
 
 from .marc import Record
 
-VERSION = "1.1"
+VERSIONS = ("1.1", "1.2")
+"""The first one is asked for, unless the server does not support it"""
+UNSUPPORTED_VERSION = "diagnostic/1/5"
 
 Ask = Callable[[dict[str, str | int]], bytes]
 """Sends a request with these parameters to the server and returns the content of the answer"""
@@ -14,6 +16,10 @@ Ask = Callable[[dict[str, str | int]], bytes]
 
 class SruError(Exception):
     """The server refuses a search, or answers something else. The message can be shown to users."""
+
+
+class NoSruServer(SruError):
+    """There is something else at the address, such as an ordinary web page."""
 
 
 @dataclass(frozen=True)
@@ -48,24 +54,19 @@ class Sru:
         Raises:
             SruError: If there is no usable answer
         """
-        content = self._ask(
+        root = _request(
+            self._ask,
             {
-                "version": VERSION,
                 "operation": "searchRetrieve",
                 "query": query,
                 "startRecord": start,
                 "maximumRecords": limit,
                 "recordSchema": self._schema,
-            }
+            },
         )
-        try:
-            root = ElementTree.fromstring(content)
-        except ElementTree.ParseError as error:
-            raise SruError("The answer cannot be read") from error
         total = next((element.text for element in _find(root, "numberOfRecords")), None)
         if total is None or not total.strip().isdecimal():
-            messages = (each.text for problem in _find(root, "diagnostic") for each in _find(problem, "message"))
-            raise SruError(f"The search is refused. {next(messages, '') or ''}".strip())
+            raise SruError(f"The search is refused. {_reason(root)}".strip())
         records = [Record(element) for data in _find(root, "recordData") for element in _find(data, "record")]
         return Page(int(total), records)
 
@@ -82,6 +83,43 @@ def all_words(condition: str, text: str) -> str:
     return " and ".join(condition.replace("{word}", word) for word in words)
 
 
+def _request(ask: Ask, parameters: dict[str, str | int]) -> ElementTree.Element:
+    """Ask in the first version that the server supports."""
+    for version in VERSIONS:
+        root = _parse(ask({"version": version, **parameters}))
+        problems = (uri for problem in _find(root, "diagnostic") for uri in _texts(problem, "uri"))
+        if not any(uri.endswith(UNSUPPORTED_VERSION) for uri in problems):
+            break
+    return root
+
+
+def _parse(content: bytes) -> ElementTree.Element:
+    try:
+        root = ElementTree.fromstring(content)
+    except ElementTree.ParseError as error:
+        raise NoSruServer("The answer cannot be read") from error
+    if _name(root) == "html":
+        raise NoSruServer("The answer is a web page")
+    return root
+
+
+def _reason(root: ElementTree.Element) -> str:
+    """Why the server refuses something. Some servers put the kind of problem into the details, others into the message."""
+    for problem in _find(root, "diagnostic"):
+        texts = (text for name in ("details", "message") for text in _texts(problem, name))
+        return ": ".join(dict.fromkeys(texts))
+    return ""
+
+
+def _texts(element: ElementTree.Element, name: str) -> Iterator[str]:
+    """The texts of all elements with a name, without those that are empty."""
+    return (text for each in _find(element, name) if (text := " ".join((each.text or "").split())))
+
+
+def _name(element: ElementTree.Element) -> str:
+    return element.tag.rpartition("}")[2]
+
+
 def _find(element: ElementTree.Element, name: str) -> Iterator[ElementTree.Element]:
     """All elements with a name below another one, whatever their namespace is."""
-    return (child for child in element.iter() if child is not element and child.tag.rpartition("}")[2] == name)
+    return (child for child in element.iter() if child is not element and _name(child) == name)

@@ -145,6 +145,8 @@ class LibrarySettings:
             check: Tries the stored settings of a library, and returns a message for the administrator. The form has a
                 button for it. It may block
         """
+        if any(field.kind == "list" for field in fields):
+            raise ValueError("Lists are only for the settings of the installation")
         self.plugin_id = plugin_id
         self.fields = tuple(fields)
         self.kinds = None if kinds is None else frozenset(kinds)

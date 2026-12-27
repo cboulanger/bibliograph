@@ -4,7 +4,15 @@ from pathlib import Path
 import pytest
 from bibliograph.database import Database
 from bibliograph.errors import InvalidRequest, NotFound
-from bibliograph.plugin_settings import PluginSettings, SettingField
+from bibliograph.plugin_settings import (
+    EntryField,
+    EntryFunctions,
+    EntryList,
+    LookUp,
+    PluginSettings,
+    SettingEntry,
+    SettingField,
+)
 from bibliograph.schema import APP_MIGRATIONS
 from bibliograph.settings_store import SettingsStore
 from pydantic import JsonValue
@@ -58,3 +66,61 @@ def test_return_to_the_default(tmp_path: Path) -> None:
     assert settings.number("days") == 7
     settings.change({"days": None})
     assert settings.number("days") == 30
+
+
+KNOWN = SettingEntry(id="first", values={"name": "First", "url": "https://example.org"})
+SHOPS = SettingField(
+    id="shops",
+    labels={"en": "Shops"},
+    kind="list",
+    entries=EntryList(
+        fields=[
+            EntryField(id="name", labels={"en": "Name"}, required=True),
+            EntryField(id="url", labels={"en": "Address"}),
+        ],
+        add={"en": "Add a shop"},
+        edit={"en": "Edit the shop"},
+        known=[KNOWN, SettingEntry(id="second", values={"name": "Second"}, enabled=False)],
+    ),
+)
+
+
+def test_lists(tmp_path: Path) -> None:
+    store = SettingsStore(Database(tmp_path / "app.db", lambda: APP_MIGRATIONS), "example")
+    settings = PluginSettings("example", store, [SHOPS])
+    assert [(entry.id, entry.enabled) for entry in settings.entries("shops")] == [("first", True), ("second", False)]
+    assert settings.stored() == []
+
+    own: dict[str, JsonValue] = {"id": "own-1", "values": {"name": "Own"}, "enabled": True}
+    settings.change({"shops": {"own": [own], "enabled": {"first": False, "own-1": False}}})
+    assert [(entry.id, entry.enabled) for entry in settings.entries("shops")] == [
+        ("first", False),
+        ("second", False),
+        ("own-1", False),
+    ]
+    wrong: list[JsonValue] = [
+        "First | https://example.org",
+        {"own": [own, own]},
+        {"own": [{**own, "id": "first"}]},
+        {"own": [{**own, "id": "Own/1"}]},
+        {"own": [{**own, "values": {"name": " "}}]},
+        {"own": [{**own, "values": {"name": "Own", "unknown": ""}}]},
+        {"own": [{**own, "values": {"name": "a" * 3000}}]},
+        {"enabled": {"first": "no"}},
+        {"known": []},
+    ]
+    for value in wrong:
+        with pytest.raises(InvalidRequest):
+            settings.change({"shops": value})
+    # What an earlier version has stored
+    store.set("shops", "First | https://example.org")
+    assert [entry.enabled for entry in settings.entries("shops")] == [True, False]
+
+
+def test_functions_for_entries_belong_to_their_description(tmp_path: Path) -> None:
+    store = SettingsStore(Database(tmp_path / "app.db", lambda: APP_MIGRATIONS), "example")
+    functions = EntryFunctions(look_up=lambda entry: LookUp(message={"en": "Found"}))
+    with pytest.raises(ValueError, match="look_up"):
+        PluginSettings("example", store, [SHOPS], entry_functions={"shops": functions})
+    with pytest.raises(ValueError, match="entries"):
+        SettingField(id="shops", labels={"en": "Shops"}, kind="list")

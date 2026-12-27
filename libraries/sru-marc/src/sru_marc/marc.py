@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from unicodedata import normalize
 from xml.etree import ElementTree
 
-# These enclose words that are ignored when names and titles are sorted
+# These enclose words that are ignored when names and titles are sorted. Libraries in Austria and Switzerland write << and >>
 _NO_SORT = str.maketrans("", "", "\x88\x89\x98\x9c¬")
 
 
@@ -75,4 +75,4 @@ class Record:
 
 def _clean(text: str) -> str:
     # Some libraries write "ü" as two characters
-    return " ".join(normalize("NFC", text.translate(_NO_SORT)).split())
+    return " ".join(normalize("NFC", text.translate(_NO_SORT).replace("<<", "").replace(">>", "")).split())

@@ -3,11 +3,12 @@
  * depend on a choice appear with it.
  *
  * Object IDs: `setting-<id>` for each field, `remove-<id>` for a password or key that is stored, `reset-<id>` for another
- * setting that is stored, `save` and `check`.
+ * setting that is stored, `save` and `check`. For lists, `setting-<id>` is a {@link bibliograph.plugins.access_admin.ListSetting}.
+ * They store each change at once, so a form with nothing but lists has no button to save.
  *
- * @typedef {{id: string, kind: "text"|"long"|"number"|"boolean"|"choice"|"secret", labels: Record<string, string>,
+ * @typedef {{id: string, kind: "text"|"long"|"number"|"boolean"|"choice"|"secret"|"list", labels: Record<string, string>,
  *   help: Record<string, string>, default: string|number|boolean, options: Array<{value: string, labels: Record<string, string>}>,
- *   only_if: Record<string, string[]>}} Field
+ *   only_if: Record<string, string[]>, entries?: bibliograph.plugins.access_admin.ListSetting.EntryList|null}} Field
  * @typedef {{fields: Field[], values: Record<string, unknown>, changed?: string[], stored?: string[], can_check: boolean}}
  *   Description `changed` has the IDs of the settings that are stored; the others have their default. Without it, the form is
  *   for something new, and all its values are changes. `stored` has the IDs of passwords and keys whose value the server has,
@@ -17,6 +18,9 @@
 class SettingsForm extends bibliograph.plugins.access_admin.Details {
   /** @type {Description} */
   #settings;
+
+  /** @type {(field: string) => bibliograph.plugins.access_admin.ListSetting.Handlers} */
+  #listHandlers;
 
   /** @type {Record<string, unknown>} what the fields contain, as text for numbers. Passwords only if the user has entered one */
   #entered;
@@ -29,9 +33,12 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
 
   /**
    * @param {Description} settings
+   * @param {(field: string) => bibliograph.plugins.access_admin.ListSetting.Handlers} [listHandlers] what lists use to store
+   *   something and to ask the plugin, by the ID of the setting. Only forms with lists need it
    */
-  constructor(settings) {
+  constructor(settings, listHandlers) {
     super();
+    this.#listHandlers = listHandlers;
     this.#settings = settings;
     this.#entered = { ...settings.values };
     this.#build();
@@ -57,7 +64,7 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
    */
   getChanges() {
     const changes = {};
-    for (const { id, kind } of this.#settings.fields) {
+    for (const { id, kind } of this.#settings.fields.filter(field => field.kind !== "list")) {
       const value = this.#entered[id];
       if (kind === "secret") {
         if (value) {
@@ -113,13 +120,20 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
     ["save", ...(this.#settings.can_check ? ["check"] : [])].forEach(id => buttons.add(this.getQxObject(id)));
     this.clear();
     for (const field of this.#settings.fields) {
-      const { labels, help, only_if: conditions } = field;
+      const { id, kind, labels, help, only_if: conditions } = field;
+      if (kind === "list") {
+        const { ListSetting } = bibliograph.plugins.access_admin;
+        this.addWide(`setting-${id}`, new ListSetting(field, this.#settings.values[id], this.#listHandlers(id)));
+        continue;
+      }
       if (Object.entries(conditions).every(([other, values]) => values.includes(this.#entered[other]))) {
         this.#addSetting(field, bibliograph.api.localize(labels));
         this.addText(bibliograph.api.localize(help), 1);
       }
     }
-    this.addRow([{ widget: buttons }]);
+    if (this.#settings.can_check || this.#settings.fields.some(({ kind }) => kind !== "list")) {
+      this.addRow([{ widget: buttons }]);
+    }
   }
 
   /**

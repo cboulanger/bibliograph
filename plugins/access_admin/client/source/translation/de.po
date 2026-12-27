@@ -281,3 +281,55 @@ msgstr "Anmeldung"
 #: bibliograph/plugins/access_admin/Section.js
 msgid "Search"
 msgstr "Suchen"
+
+#: bibliograph/plugins/access_admin/ChoiceField.js
+msgid "Own value …"
+msgstr "Eigener Wert …"
+
+#: bibliograph/plugins/access_admin/ListSetting.js
+msgid "Undo"
+msgstr "Rückgängig"
+
+#: bibliograph/plugins/access_admin/ListSetting.js
+msgid "“%1” was removed."
+msgstr "„%1“ wurde entfernt."
+
+#: bibliograph/plugins/access_admin/ListSetting.js
+msgid "added here"
+msgstr "hier hinzugefügt"
+
+#: bibliograph/plugins/access_admin/ListSetting.js
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#: bibliograph/plugins/access_admin/EntryDialog.js
+msgid "Look up"
+msgstr "Nachschlagen"
+
+#: bibliograph/plugins/access_admin/EntryDialog.js
+msgid "Words, as users enter them"
+msgstr "Wörter, wie Benutzer sie eingeben"
+
+#: bibliograph/plugins/access_admin/EntryDialog.js
+msgid "Try"
+msgstr "Ausprobieren"
+
+#: bibliograph/plugins/access_admin/EntryDialog.js
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: bibliograph/plugins/access_admin/EntryDialog.js
+msgid "Please fill in: %1"
+msgstr "Bitte ausfüllen: %1"
+
+#: bibliograph/plugins/access_admin/EntryDialog.js
+msgid "%1 found"
+msgstr "%1 gefunden"
+
+#: bibliograph/plugins/access_admin/EntryDialog.js
+msgid "%1 found, the first %2:"
+msgstr "%1 gefunden, die ersten %2:"
+
+#: bibliograph/plugins/access_admin/EntryDialog.js
+msgid "Nothing was found."
+msgstr "Nichts gefunden."

@@ -1,20 +1,25 @@
 """Administration of users, groups, projects and libraries. Managers of a project can change that project."""
 
+from typing import Annotated
+
 from bibliograph.plugin_api import (
     LOCAL,
     Access,
     ClientEvent,
     CurrentUser,
+    EntryFunctions,
     Forbidden,
     InvalidRequest,
     Library,
     LibraryProvider,
     LibrarySettings,
+    LookUp,
     NotFound,
     Permission,
     PluginSettings,
     Right,
     SettingField,
+    Trial,
     User,
     delete,
     get,
@@ -206,6 +211,18 @@ class CheckResult(BaseModel):
     """What a plugin says about its settings."""
 
     message: str
+
+
+class EntryValues(BaseModel):
+    """An entry of a list in the settings of a plugin."""
+
+    values: dict[str, Annotated[str, Field(max_length=2000)]]
+
+
+class EntryTrial(EntryValues):
+    """An entry to try."""
+
+    text: str = Field(max_length=1000)
 
 
 class AccessChanged(ClientEvent, name="access_admin.changed"):
@@ -440,6 +457,22 @@ class Plugin(BasePlugin):
             raise NotFound("This plugin cannot check its settings")
         return CheckResult(message=check())
 
+    @post("/plugin-settings/{plugin}/{field}/look-up", Permission.ADMIN)
+    def look_up_entry(self, plugin: str, field: str, entry: EntryValues) -> LookUp:
+        """Let a plugin complete an entry of a list, which does not have to be stored."""
+        look_up = self._entry_functions(plugin, field).look_up
+        if look_up is None:
+            raise NotFound("This plugin cannot complete entries")
+        return look_up(entry.values)
+
+    @post("/plugin-settings/{plugin}/{field}/try", Permission.ADMIN)
+    def try_entry(self, plugin: str, field: str, entry: EntryTrial) -> Trial:
+        """Let a plugin try an entry of a list, which does not have to be stored."""
+        try_out = self._entry_functions(plugin, field).try_out
+        if try_out is None:
+            raise NotFound("This plugin cannot try entries")
+        return try_out(entry.values, entry.text)
+
     # Settings of libraries
 
     @get("/library-settings", Permission.ADMIN)
@@ -496,6 +529,9 @@ class Plugin(BasePlugin):
             if settings.plugin_id == plugin:
                 return settings
         raise NotFound("This plugin has no settings")
+
+    def _entry_functions(self, plugin: str, field: str) -> EntryFunctions:
+        return self._settings_of(plugin).entry_functions.get(field, EntryFunctions())
 
     def _find_user(self, username: str) -> User:
         """Also a user who is locked out, who may have to be removed."""

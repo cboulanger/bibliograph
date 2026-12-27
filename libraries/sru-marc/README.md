@@ -19,7 +19,9 @@ for record in page.records:
     print(record.id, record.text("100", "a"), [field.get("a") for field in record.fields("550")])
 ```
 
+- `explain()` asks a server to describe itself, and returns its name, the indexes in which it can search, and its formats with a mark for those that are MARC 21. It raises `NoSruServer`, a kind of `SruError`, if there is something else at the address.
 - `Sru.search()` returns a `Page` with the total number and the records. It raises `SruError` if the server refuses the search or answers something else. `start` counts from 1.
+- Requests have version 1.1 of SRU, or 1.2 if the server does not support that.
 - `all_words()` makes a query from what a user has typed. Characters with a meaning in the query are left out. The condition contains `{word}`, because each server has other names for its indexes.
 - `Record` has the fields with letters such as `ü` as one character, and without the marks around words that are ignored when sorting.
 - What the fields mean is left to the application, because it differs between titles and authority records.
