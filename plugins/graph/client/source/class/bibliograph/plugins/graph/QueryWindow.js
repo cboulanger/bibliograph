@@ -1,11 +1,11 @@
 /**
  * The window with queries. Object IDs: `examples`, with an entry for each ready-made query, `libraries`, with an entry for each
- * library, `text`, `run`, `save`, `message`, `table` and `turtle`. One of the last two shows the results.
+ * library, `pages` with the page `sparql` and those of other plugins, `text`, `run`, `save`, `message`, `table` and `turtle`. One of the last two shows the results.
  *
  * Events:
  *
  * - `example`: the user wants the ready-made query with the ID in the data
- * - `run`: the user wants an answer to the query, with `{libraries, text}`
+ * - `run`: the user wants an answer to the query in the data
  * - `openItem`: the user has clicked an item, `{library, key}`
  * - `openEntry`: the user has clicked a person or the like, `{pids, libraries}` with its identifiers and what was searched
  * - `openPage`: the user has clicked any other address
@@ -50,17 +50,30 @@ class QueryWindow extends bibliograph.Window {
     const head = new qx.ui.container.Composite(new qx.ui.layout.HBox(5));
     ["examples", "libraries"].forEach(id => head.add(this.getQxObject(id)));
     this.add(head);
+    this.page = new qx.ui.tabview.Page("SPARQL").set({ layout: new qx.ui.layout.VBox(8) });
+    this.page.add(this.getQxObject("text"), { flex: 1 });
+    const row = new qx.ui.container.Composite(new qx.ui.layout.HBox(8));
+    row.add(this.getQxObject("run"));
+    this.page.add(row);
+    this.addOwnedQxObject(this.page, "sparql");
+    this.getQxObject("pages").add(this.page);
+    this.addListenerOnce("appear", () => this.#showFirstPage());
     const pane = new qx.ui.splitpane.Pane("vertical").set({ decorator: null });
-    pane.add(this.getQxObject("text"), 1);
+    pane.add(this.getQxObject("pages"), 1);
     this.lower = new qx.ui.container.Composite(new qx.ui.layout.VBox(8));
     const buttons = new qx.ui.container.Composite(new qx.ui.layout.HBox(8).set({ alignY: "middle" }));
-    buttons.add(this.getQxObject("run"));
     buttons.add(this.getQxObject("message"), { flex: 1 });
     buttons.add(this.getQxObject("save"));
     this.lower.add(buttons);
     this.lower.add(this.getQxObject("turtle"), { flex: 1 });
     pane.add(this.lower, 2);
     this.add(pane, { flex: 1 });
+  }
+
+  /** @returns {qx.ui.tabview.TabView} ways to ask. It has tabs only if there are several */
+  @qx.decorator.Object()
+  pages() {
+    return new qx.ui.tabview.TabView();
   }
 
   /** @returns {qx.ui.form.MenuButton} */
@@ -133,6 +146,61 @@ class QueryWindow extends bibliograph.Window {
   }
 
   /**
+   * Notices the pages of other plugins. A plugin hides the button of its page while the page cannot be used
+   *
+   * @param {Array<{widget: qx.ui.tabview.Page}>} others
+   */
+  watchPages(others) {
+    const update = () => this.#updateTabs();
+    for (const { widget } of others) {
+      if (!widget.getUserData("watched")) {
+        widget.setUserData("watched", true);
+        widget.getButton().addListener("changeVisibility", update);
+      }
+    }
+    update();
+  }
+
+  /**
+   * Puts a query into its field
+   *
+   * @param {string} text
+   */
+  showText(text) {
+    this.getQxObject("text").setValue(text);
+  }
+
+  /** @returns {string[]} IDs of the libraries that the user has chosen */
+  getLibraries() {
+    return [...this.#chosen];
+  }
+
+  /** Brings the page with the query to the front */
+  showQuery() {
+    this.getQxObject("pages").setSelection([this.page]);
+  }
+
+  /** Hides the tabs if there is only one, and leaves a page that cannot be used any more */
+  #updateTabs() {
+    const pages = this.getQxObject("pages");
+    const isOffered = page => page.getButton().getVisibility() === "visible";
+    const count = pages.getChildren().filter(isOffered).length;
+    pages.getChildControl("bar").setVisibility(count > 1 ? "visible" : "excluded");
+    const [selected] = pages.getSelection();
+    if (!selected || !isOffered(selected)) {
+      this.showQuery();
+    }
+  }
+
+  /** Other ways to ask come first, because they are easier */
+  #showFirstPage() {
+    const pages = this.getQxObject("pages");
+    if (!(this.getQxObject("text").getValue() ?? "")) {
+      pages.setSelection([pages.getChildren().find(page => page.getButton().getVisibility() === "visible")]);
+    }
+  }
+
+  /**
    * Shows which libraries can be searched. The one that is open is chosen, unless the user has chosen others
    *
    * @param {Array<{id: string, name: string}>} libraries
@@ -158,8 +226,13 @@ class QueryWindow extends bibliograph.Window {
     this.#showChosen(libraries);
   }
 
-  /** Tells that the server is working */
-  showWaiting() {
+  /**
+   * Tells that the server is working
+   *
+   * @param {string[]} libraries what it searches
+   */
+  showWaiting(libraries) {
+    this.#searched = libraries;
     this.getQxObject("run").setEnabled(false);
     this.#say(this.tr("Searching …"));
   }
@@ -218,12 +291,7 @@ class QueryWindow extends bibliograph.Window {
     if (!this.getQxObject("run").getEnabled() || !text.trim()) {
       return;
     }
-    if (!this.#chosen.size) {
-      this.showError(this.tr("Choose a library."));
-      return;
-    }
-    this.#searched = [...this.#chosen];
-    this.fireDataEvent("run", { libraries: [...this.#chosen], text });
+    this.fireDataEvent("run", text);
   }
 
   /**

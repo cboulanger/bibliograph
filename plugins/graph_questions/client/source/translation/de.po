@@ -1,0 +1,31 @@
+#: bibliograph/plugins/graph_questions/QuestionPage.js
+msgid "In your own words"
+msgstr "In eigenen Worten"
+
+#: bibliograph/plugins/graph_questions/QuestionPage.js
+msgid "For example: Who has cited works by Max Weber since 2000?"
+msgstr "Zum Beispiel: Wer hat seit 2000 Werke von Max Weber zitiert?"
+
+#: bibliograph/plugins/graph_questions/QuestionPage.js
+msgid "Ask"
+msgstr "Fragen"
+
+#: bibliograph/plugins/graph_questions/QuestionPage.js
+msgid "Ctrl+Enter"
+msgstr "Strg+Eingabe"
+
+#: bibliograph/plugins/graph_questions/QuestionPage.js
+msgid "A language model translates the question into a query. Only the question is sent to it, nothing from the library."
+msgstr "Ein Sprachmodell übersetzt die Frage in eine Abfrage. Es erhält nur die Frage und nichts aus der Bibliothek."
+
+#: bibliograph/plugins/graph_questions/Plugin.js
+msgid "Translating …"
+msgstr "Wird übersetzt …"
+
+#: bibliograph/plugins/graph_questions/Plugin.js
+msgid "%1 is translating the question …"
+msgstr "%1 übersetzt die Frage …"
+
+#: bibliograph/plugins/graph_questions/Plugin.js
+msgid "Language models make mistakes. The tab “SPARQL” shows the query."
+msgstr "Sprachmodelle machen Fehler. Der Reiter „SPARQL“ zeigt die Abfrage."

@@ -35,6 +35,8 @@ The menu with the name of the open library has the entry "Query the graph". It o
 
 A click on an item opens it, and a click on a person shows all items with this person. "Save as file" writes the results as CSV, with the addresses instead of the names. A query with `CONSTRUCT` returns triples as Turtle.
 
+If the plugin [Questions to the graph](../graph_questions/README.md) is switched on, you can also ask in your own words.
+
 The queries are in the language [SPARQL](https://www.w3.org/TR/sparql11-query/), and you can change them or write your own. It helps to know how the graph is made:
 
 - **Persons, organizations, journals, publishers and places** are nodes that all items share, if the name is linked with an authority file. All links of a name stand for the same person. Begin with `?person owl:sameAs? <address>`, and any of the addresses works.

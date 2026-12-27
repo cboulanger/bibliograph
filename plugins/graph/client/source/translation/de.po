@@ -54,7 +54,7 @@ msgstr "Das sind die ersten %1 Ergebnisse. Es gibt weitere."
 msgid "These are not all triples. There are more."
 msgstr "Das sind nicht alle Tripel. Es gibt weitere."
 
-#: bibliograph/plugins/graph/QueryWindow.js
+#: bibliograph/plugins/graph/Plugin.js
 msgid "Choose a library."
 msgstr "Wählen Sie eine Bibliothek."
 

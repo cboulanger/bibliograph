@@ -1,0 +1,9 @@
+id = "graph_questions"
+name = "Questions to the graph"
+version = "1.0.0"
+api = 1
+category = "library"
+description = "Lets you ask the knowledge graph in your own words. A language model translates the question into SPARQL."
+
+[dependencies]
+required = ["references", "graph", "inference"]
