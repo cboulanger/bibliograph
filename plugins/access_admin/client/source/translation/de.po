@@ -417,3 +417,7 @@ msgstr "Alle zurücksetzen"
 #: bibliograph/plugins/access_admin/SettingsForm.js
 msgid "Return all settings to their defaults, except passwords, keys and lists. It applies when you save."
 msgstr "Alle Einstellungen außer Passwörtern, Schlüsseln und Listen auf die Voreinstellung zurücksetzen. Das gilt, sobald Sie speichern."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "The plugin “%1” is not installed."
+msgstr "Das Plugin „%1“ ist nicht installiert."

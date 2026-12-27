@@ -33,7 +33,7 @@ class Plugin extends bibliograph.Plugin {
     ];
     const pane = new bibliograph.plugins.access_admin.PluginPane();
     pane.addListener("switchPlugin", event => this.#attempt(() => this.switchPlugin(event.getData()), this.plugins));
-    pane.addListener("openPlugin", event => this.plugins.select(event.getData()));
+    pane.addListener("openPlugin", event => this.#attempt(() => this.openPlugin(event.getData())));
     this.plugins = new Section(this.tr("Plugins"), (details, plugin) => this.#showPlugin(details, plugin), {
       groups: this.categories,
       pane
@@ -249,6 +249,18 @@ class Plugin extends bibliograph.Plugin {
         })
         .sort((a, b) => a.label.localeCompare(b.label))
     );
+  }
+
+  /**
+   * Selects a plugin
+   *
+   * @param {string} id also of one that is not installed, because a README can mention it
+   */
+  openPlugin(id) {
+    if (!this.context.get(bibliograph.plugins.access_admin.api.state.plugins).some(plugin => plugin.id === id)) {
+      throw new Error(this.tr("The plugin “%1” is not installed.", id).toString());
+    }
+    this.plugins.select(id);
   }
 
   /**

@@ -240,14 +240,13 @@ test("the plugin manager groups plugins by category and shows their README", asy
   await entry.click();
 
   // The tab stays when another plugin is selected, here with a link in the README
+  await other.click();
   await openTab(page, `${plugins}/details/tabs/info`);
   const readme = widget(page, `${plugins}/details/readme`);
+  await expect(readme.getByRole("heading", { level: 1 })).toHaveText("Preferences");
+  await readme.getByRole("link", { name: "Administration" }).first().click();
+  await expect(title).toHaveText("Administration");
   await expect(readme.getByRole("heading", { level: 1 })).toHaveText("Administration");
-  await readme.getByRole("link", { name: "library catalogues" }).click();
-  await expect(title).toHaveText("Library catalogues");
-  await expect(readme.getByRole("heading", { level: 1 })).toHaveText("Library catalogues");
-  const external = readme.locator('a[href^="https://"]').first();
-  await expect(external).toHaveAttribute("target", "_blank");
 });
 
 test("the plugin manager shows which plugins are off, and finds plugins", async ({ page }) => {
@@ -311,7 +310,7 @@ test("switching a plugin asks about those that belong to it", async ({ page }) =
     id, needs, name: id.toUpperCase(), version: "1", description: "", category: "other", optional: [], has_readme: false, error: "",
     repository: `https://example.org/${id}`, required: false, enabled: true, status: "running", ...values
   });
-  let all = [plugin("one", []), plugin("two", ["one"]), plugin("three", ["two", "one"]), plugin("four", ["gone"], { status: "blocked" })];
+  let all = [plugin("one", [], { has_readme: true }), plugin("two", ["one"]), plugin("three", ["two", "one"]), plugin("four", ["gone"], { status: "blocked" })];
   /** @type {Array<[string, Record<string, boolean>]>} */
   const requests = [];
   // Switching real plugins would disturb the tests that run at the same time
@@ -323,6 +322,8 @@ test("switching a plugin asks about those that belong to it", async ({ page }) =
     requests.push([route.request().url().split("/").at(-1), route.request().postDataJSON()]);
     await route.fulfill({ status: 204 });
   });
+  const html = '<p><a href="../gone/README.md">Gone</a> <a href="https://example.org/">Elsewhere</a></p>';
+  await page.route("**/api/v1/plugins/one/readme", route => route.fulfill({ json: { html } }));
   const reload = () =>
     page.evaluate(() => {
       const manager = window.qx.core.Init.getApplication().getManager();
@@ -341,6 +342,14 @@ test("switching a plugin asks about those that belong to it", async ({ page }) =
   await widget(page, `${details}/system/needed-by/three`).click();
   await expect(widget(page, `${details}/title`)).toHaveText("THREE");
   await widget(page, `${details}/system/needs/one`).click();
+
+  // A link in the README to a plugin that is not installed, and one to another site
+  await openTab(page, `${details}/tabs/info`);
+  await expect(widget(page, `${details}/readme`).getByText("Elsewhere")).toHaveAttribute("target", "_blank");
+  await widget(page, `${details}/readme`).getByText("Gone").click();
+  await expect(widget(page, `${DIALOG}/message`)).toContainText("gone");
+  await widget(page, `${DIALOG}/ok`).click();
+  await expect(widget(page, `${details}/title`)).toHaveText("ONE");
 
   // Nothing happens without a confirmation
   await toggle.click();
