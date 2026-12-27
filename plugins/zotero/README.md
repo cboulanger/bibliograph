@@ -58,5 +58,5 @@ Attached files of a library with a copy are stored in a directory on the server,
 
 - **Everybody who may use the library in Bibliograph uses it with this one key.** Zotero shows the owner of the key as the author of all changes.
 - The address of a library cannot be changed after the first synchronization.
-- Writing items, notes and relations was tested with the real Zotero in a small group, uploading files only with a simulated server. Try it with a group made for this first.
+- Writing items, notes and relations, and adding and changing files, was tested with the real Zotero in a small group. Try it with a group made for this first.
 - The plugin [Backup](../backup/README.md) does not save these libraries.

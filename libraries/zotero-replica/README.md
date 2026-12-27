@@ -80,4 +80,4 @@ with FakeZotero("groups/7") as zotero:
     remote = Remote(LibraryId("group", 7), zotero.key, endpoint=zotero.endpoint)
 ```
 
-Uploading files was tested only against this server. Downloading was also tried with public libraries on zotero.org, and writing items and notes with a small group there.
+Writing items and notes, and uploading and changing files, was also tried with a small group on zotero.org, and downloading with public libraries there.
