@@ -1,0 +1,47 @@
+{
+  "https://api.opencitations.net/index/v2/references/doi:10.5555/citing": [
+    {
+      "oci": "0611-0612",
+      "citing": "omid:br/0611 doi:10.5555/citing openalex:W1",
+      "cited": "omid:br/0612 doi:10.5555/cited",
+      "creation": "2020",
+      "timespan": "P1Y",
+      "journal_sc": "no",
+      "author_sc": "no"
+    },
+    {
+      "oci": "0611-0613",
+      "citing": "omid:br/0611 doi:10.5555/citing openalex:W1",
+      "cited": "omid:br/0613 pmid:77 doi:10.5555/elsewhere",
+      "creation": "2020",
+      "timespan": "P1Y",
+      "journal_sc": "no",
+      "author_sc": "no"
+    },
+    {
+      "oci": "0611-0614",
+      "citing": "omid:br/0611 doi:10.5555/citing openalex:W1",
+      "cited": "omid:br/0614",
+      "creation": "2020",
+      "timespan": "P1Y",
+      "journal_sc": "no",
+      "author_sc": "no"
+    }
+  ],
+  "https://api.opencitations.net/index/v2/citation-count/doi:10.5555/citing": [{ "count": "1" }],
+  "https://api.opencitations.net/index/v2/citations/doi:10.5555/citing": [
+    {
+      "oci": "0615-0611",
+      "citing": "omid:br/0615 doi:10.5555/later",
+      "cited": "omid:br/0611 doi:10.5555/citing openalex:W1"
+    }
+  ],
+  "https://api.opencitations.net/meta/v1/metadata/doi:10.5555/elsewhere": [
+    {
+      "id": "doi:10.5555/elsewhere pmid:77 omid:br/0613",
+      "title": "A Publication Elsewhere",
+      "author": "Carberry, Josiah [orcid:0000-0002-1825-0097 omid:ra/061]; Institute Of Findings [omid:ra/062]",
+      "pub_date": "2019-04-01"
+    }
+  ]
+}

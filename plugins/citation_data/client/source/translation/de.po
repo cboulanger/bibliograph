@@ -1,0 +1,91 @@
+#: bibliograph/plugins/citation_data/Window.js
+msgid "Citation data"
+msgstr "Zitationsdaten"
+
+#: bibliograph/plugins/citation_data/Window.js
+msgid "Finds out what the selected items cite, and what cites them. Nothing is stored until you add the relations."
+msgstr "Findet heraus, was die ausgewählten Einträge zitieren und wo sie zitiert werden. Gespeichert wird erst, wenn Sie die Beziehungen hinzufügen."
+
+#: bibliograph/plugins/citation_data/Window.js
+msgid "Publication"
+msgstr "Veröffentlichung"
+
+#: bibliograph/plugins/citation_data/Window.js
+msgid "Cited publication"
+msgstr "Zitierte Veröffentlichung"
+
+#: bibliograph/plugins/citation_data/Window.js
+msgid "In the library"
+msgstr "In der Bibliothek"
+
+#: bibliograph/plugins/citation_data/Window.js
+msgid "cites"
+msgstr "zitiert"
+
+#: bibliograph/plugins/citation_data/Window.js
+msgid "both"
+msgstr "beide"
+
+#: bibliograph/plugins/citation_data/Window.js
+msgid "only the first"
+msgstr "nur die erste"
+
+#: bibliograph/plugins/citation_data/Plugin.js
+msgid "Find citations"
+msgstr "Zitationen suchen"
+
+#: bibliograph/plugins/citation_data/Plugin.js
+msgid "Add the selected relations"
+msgstr "Ausgewählte Beziehungen hinzufügen"
+
+#: bibliograph/plugins/citation_data/Plugin.js
+msgid "Find citations …"
+msgstr "Zitationen suchen …"
+
+#: bibliograph/plugins/citation_data/Plugin.js
+msgid "%1 items are selected. Please select at most %2."
+msgstr "%1 Einträge sind ausgewählt. Bitte wählen Sie höchstens %2 aus."
+
+#: bibliograph/plugins/citation_data/Plugin.js
+msgid "Selected items: %1"
+msgstr "Ausgewählte Einträge: %1"
+
+#: bibliograph/plugins/citation_data/Plugin.js
+msgid "New citations between items of the library: %1."
+msgstr "Neue Zitationen zwischen Einträgen der Bibliothek: %1."
+
+#: bibliograph/plugins/citation_data/Plugin.js
+msgid "The library has %1 already."
+msgstr "%1 hat die Bibliothek schon."
+
+#: bibliograph/plugins/citation_data/Plugin.js
+msgid "Publications that are not in the library: %1 are cited, %2 cite."
+msgstr "Veröffentlichungen, die nicht in der Bibliothek sind: %1 werden zitiert, %2 zitieren."
+
+#: bibliograph/plugins/citation_data/Plugin.js
+msgid "Select those that you want to add with their address."
+msgstr "Wählen Sie die aus, die Sie mit ihrer Adresse hinzufügen möchten."
+
+#: bibliograph/plugins/citation_data/Plugin.js
+msgid "Items without a DOI or another suitable identifier: %1."
+msgstr "Einträge ohne DOI oder andere passende Kennung: %1."
+
+#: bibliograph/plugins/citation_data/Plugin.js
+msgid "Reading the library …"
+msgstr "Die Bibliothek wird gelesen …"
+
+#: bibliograph/plugins/citation_data/Plugin.js
+msgid "Asking the service: %1 of %2 items"
+msgstr "Der Dienst wird befragt: %1 von %2 Einträgen"
+
+#: bibliograph/plugins/citation_data/Plugin.js
+msgid "Adding the relations …"
+msgstr "Die Beziehungen werden hinzugefügt …"
+
+#: bibliograph/plugins/citation_data/Plugin.js
+msgid "Please select the relations that you want to add."
+msgstr "Bitte wählen Sie die Beziehungen aus, die Sie hinzufügen möchten."
+
+#: bibliograph/plugins/citation_data/Plugin.js
+msgid "Relations that were added: %1."
+msgstr "Hinzugefügte Beziehungen: %1."

@@ -1,10 +1,12 @@
-"""Adds Wikidata to the authority files with which names can be linked."""
+"""Adds Wikidata to the authority files with which names can be linked, and to the services with citations."""
 
 from collections.abc import Sequence
 
 from bibliograph.plugin_api import (
     AuthoritySource,
     AuthoritySources,
+    CitationSource,
+    CitationSources,
     NamesChanged,
     PluginSettings,
     SettingField,
@@ -14,12 +16,15 @@ from bibliograph.plugin_api import (
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
 
+from .citations import WikidataCitations
 from .source import LANGUAGES, Wikidata
 
 ADDRESS = "https://www.wikidata.org/w/api.php"
+GRAPHS = ("https://query-scholarly-next.wikidata.org", "https://query-next.wikidata.org")
+"""The query service since November 2026: scholarly articles, and everything else"""
 
 
-class Plugin(BasePlugin, AuthoritySources):
+class Plugin(BasePlugin, AuthoritySources, CitationSources):
     """The server side of the plugin. It has no client side."""
 
     @provides(PluginSettings)
@@ -56,6 +61,17 @@ class Plugin(BasePlugin, AuthoritySources):
     def authority_sources(self) -> Sequence[AuthoritySource]:
         """Only one."""
         return (self._wikidata,)
+
+    @provides(CitationSources)
+    def citations(self) -> CitationSources:
+        """The plugin `citation_data` asks for them, if it is there."""
+        graphs = [self.context.web("Wikidata", address) for address in GRAPHS]
+        self._citations = WikidataCitations(graphs, lambda: self._settings.text("language"))
+        return self
+
+    def citation_sources(self) -> Sequence[CitationSource]:
+        """Only one."""
+        return (self._citations,)
 
     @on_start
     def start(self) -> None:

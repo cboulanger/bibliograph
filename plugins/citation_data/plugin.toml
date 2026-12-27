@@ -1,0 +1,9 @@
+id = "citation_data"
+name = "Citation data"
+version = "1.0.0"
+api = 1
+category = "services"
+description = "Finds out which items cite each other, and adds these relations. Other plugins connect the services."
+
+[dependencies]
+required = ["references", "relations"]

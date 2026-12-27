@@ -35,6 +35,18 @@ from bibliograph.authority_facts import (
     node_fact,
     text_fact,
 )
+from bibliograph.citation_api import (
+    Citation,
+    CitationSource,
+    CitationSources,
+    Direction,
+    FoundCitations,
+    Work,
+    WorkId,
+    work_address,
+    work_id,
+    work_ids,
+)
 from bibliograph.core import current_user
 from bibliograph.database import Database, Migration, sql
 from bibliograph.errors import (
@@ -185,11 +197,15 @@ __all__ = [
     "AuthoritySources",
     "BibliographError",
     "Changes",
+    "Citation",
+    "CitationSource",
+    "CitationSources",
     "ClientEvent",
     "Conflict",
     "Creator",
     "CurrentUser",
     "Database",
+    "Direction",
     "Entity",
     "EntityKind",
     "Event",
@@ -202,6 +218,7 @@ __all__ = [
     "Folder",
     "FolderChange",
     "Forbidden",
+    "FoundCitations",
     "FoundItem",
     "FoundPage",
     "Group",
@@ -279,6 +296,8 @@ __all__ = [
     "Vocabulary",
     "WebService",
     "Words",
+    "Work",
+    "WorkId",
     "WriteResult",
     "Years",
     "arrange_statements",
@@ -312,5 +331,8 @@ __all__ = [
     "sql",
     "text_fact",
     "wikidata_pid",
+    "work_address",
+    "work_id",
+    "work_ids",
     "write_ntriples",
 ]
