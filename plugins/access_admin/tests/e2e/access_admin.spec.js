@@ -249,34 +249,43 @@ test("the plugin manager shows which plugins are off, and finds plugins", async 
   const search = widget(page, `${plugins}/search`);
   const header = widget(page, `${plugins}/list/group-administration`);
   const administration = list.getByText("Administration", { exact: true });
-  const preferences = list.getByText("Preferences", { exact: true });
-  const ldap = list.getByText(/^LDAP/);
+  const preferences = list.getByText(/^Preferences/);
   const color = locator => locator.evaluate(element => window.getComputedStyle(element).color);
+  // Other plugins can be missing, and these two cannot be switched off
+  await page.route("**/api/v1/plugins", async route => {
+    const response = await route.fetch();
+    const off = { enabled: false, status: "stopped" };
+    const json = (await response.json()).map(plugin => (plugin.id === "preferences" ? { ...plugin, ...off } : plugin));
+    await route.fulfill({ response, json });
+  });
   await login(page, "admin");
   await choose(page, ADMIN, "access_admin-plugins");
-  await expect(ldap).toBeVisible();
-  expect(await color(ldap)).not.toBe(await color(preferences));
-  expect(await color(administration)).toBe(await color(preferences));
+  await expect(preferences).toHaveText("Preferences –");
+  expect(await color(preferences)).not.toBe(await color(administration));
 
-  // By name, also in a closed group, and without the headers of groups in which nothing was found
-  await administration.click();
+  // By words of the description, in any order, also in a closed group. Headers of groups without a result are hidden, and
+  // the selected plugin keeps its details
+  await preferences.click();
   await header.click();
-  await search.fill("ldap");
-  await expect(ldap).toBeVisible();
   await expect(administration).toBeHidden();
-  await expect(widget(page, `${plugins}/list/group-interface`)).toBeHidden();
-  await expect(widget(page, `${plugins}/details/readme`)).toBeVisible();
-
-  // By words of the description, in any order. The filter stays when the list is loaded again
   await search.fill("PROJECTS users");
   await expect(administration).toBeVisible();
   await expect(preferences).toBeHidden();
+  await expect(widget(page, `${plugins}/list/group-interface`)).toBeHidden();
+  await expect(widget(page, `${plugins}/details/readme`)).toBeVisible();
+
+  // The filter stays when the list is loaded again
   await page.evaluate(() => {
     const manager = window.qx.core.Init.getApplication().getManager();
     return manager.call(window.bibliograph.plugins.access_admin.api.actions.reload);
   });
   await expect(administration).toBeVisible();
   await expect(preferences).toBeHidden();
+
+  // By name
+  await search.fill("prefer");
+  await expect(preferences).toBeVisible();
+  await expect(administration).toBeHidden();
 
   // Without a search, the group is closed as before
   await search.press("Escape");
