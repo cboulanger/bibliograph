@@ -2,13 +2,16 @@
  * A form for the settings that a plugin describes on the server, for the whole installation or for one library. Fields that
  * depend on a choice appear with it.
  *
- * Object IDs: `setting-<id>` for each field, `remove-<id>` for a password or key that is stored, `save` and `check`.
+ * Object IDs: `setting-<id>` for each field, `remove-<id>` for a password or key that is stored, `reset-<id>` for another
+ * setting that is stored, `save` and `check`.
  *
  * @typedef {{id: string, kind: "text"|"long"|"number"|"boolean"|"choice"|"secret", labels: Record<string, string>,
- *   help: Record<string, string>, options: Array<{value: string, labels: Record<string, string>}>,
+ *   help: Record<string, string>, default: string|number|boolean, options: Array<{value: string, labels: Record<string, string>}>,
  *   only_if: Record<string, string[]>}} Field
- * @typedef {{fields: Field[], values: Record<string, unknown>, stored?: string[], can_check: boolean}} Description `stored` has
- *   the IDs of passwords and keys whose value the server has, but does not tell
+ * @typedef {{fields: Field[], values: Record<string, unknown>, changed?: string[], stored?: string[], can_check: boolean}}
+ *   Description `changed` has the IDs of the settings that are stored; the others have their default. Without it, the form is
+ *   for something new, and all its values are changes. `stored` has the IDs of passwords and keys whose value the server has,
+ *   but does not tell
  */
 @qx.decorator.Class()
 class SettingsForm extends bibliograph.plugins.access_admin.Details {
@@ -20,6 +23,9 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
 
   /** @type {Set<string>} passwords and keys that will be deleted */
   #removed = new Set();
+
+  /** @type {Set<string>} other settings that will return to their default */
+  #reset = new Set();
 
   /**
    * @param {Description} settings
@@ -44,7 +50,8 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
   }
 
   /**
-   * What to store. Passwords and keys are missing if they stay as they are, and null if they are to be deleted.
+   * What to store. Settings are missing if they stay as they are, and null if they return to their default. For passwords
+   * and keys, null deletes them.
    *
    * @returns {Record<string, unknown>}
    */
@@ -58,16 +65,36 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
         } else if (this.#removed.has(id)) {
           changes[id] = null;
         }
+      } else if (this.#reset.has(id)) {
+        changes[id] = null;
       } else {
-        // Something that is no number becomes null, which the server refuses with the name of the field
-        changes[id] = kind === "number" ? Number(String(value ?? "").trim() || NaN) : value ?? "";
+        const text = String(value ?? "").trim();
+        // The server refuses a text that is no number, with the name of the field
+        const entered = kind === "number" && text && !Number.isNaN(Number(text)) ? Number(text) : value ?? "";
+        if (!this.#settings.changed || entered !== this.#settings.values[id]) {
+          changes[id] = entered;
+        }
       }
     }
     return changes;
   }
 
-  /** Call it when the changes are stored, so that passwords and keys disappear from the form */
-  settle() {
+  /**
+   * Call it when the changes are stored. Passwords and keys disappear from the form, and other fields can be reset.
+   *
+   * @param {Record<string, unknown>} changes what was stored
+   */
+  settle(changes) {
+    const values = { ...this.#settings.values };
+    const changed = new Set(this.#settings.changed);
+    for (const { id, kind, default: init } of this.#settings.fields) {
+      if (kind !== "secret" && id in changes) {
+        values[id] = changes[id] ?? init;
+        changed[changes[id] === null ? "delete" : "add"](id);
+      }
+    }
+    this.#settings = { ...this.#settings, values, changed: [...changed] };
+    this.#reset.clear();
     this.#settings.fields.filter(({ kind }) => kind === "secret").forEach(({ id }) => {
       if (this.#entered[id]) {
         this.#settings = { ...this.#settings, stored: [...(this.#settings.stored ?? []), id] };
@@ -118,27 +145,44 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
         this.#rebuild();
       });
       this.addRow([{ id: name, widget }, ...(isStored ? [{ id: `remove-${id}`, widget: remove }] : [])], label);
-    } else if (kind === "choice") {
+      return;
+    }
+    let widget;
+    if (kind === "choice") {
       const box = new qx.ui.form.SelectBox();
       field.options.forEach(({ value, labels }) => box.add(new qx.ui.form.ListItem(bibliograph.api.localize(labels), null, value)));
       box.setModelSelection([this.#entered[id]]);
       box.addListener("changeSelection", event => {
         this.#entered[id] = event.getData()[0].getModel();
+        this.#reset.delete(id);
         if (this.#settings.fields.some(({ only_if: conditions }) => id in conditions)) {
           this.#rebuild();
         }
       });
-      this.addField(name, label, box);
+      widget = box;
     } else {
-      const widget =
+      widget =
         kind === "boolean" ? new qx.ui.form.CheckBox() :
           kind === "long" ? new qx.ui.form.TextArea().set({ minimalLineHeight: 5, wrap: false }) :
             new qx.ui.form.TextField();
       const value = this.#entered[id];
       widget.setValue(kind === "boolean" ? value : String(value ?? ""));
       this.#watch(widget, id);
-      this.addField(name, label, widget);
     }
+    if (!this.#settings.changed?.includes(id) || this.#reset.has(id)) {
+      this.addField(name, label, widget);
+      return;
+    }
+    const reset = new qx.ui.form.Button(this.tr("Reset")).set({
+      allowGrowY: false,
+      toolTipText: this.tr("Return to the default. It applies when you save.")
+    });
+    reset.addListener("execute", () => {
+      this.#reset.add(id);
+      this.#entered[id] = field.default;
+      this.#rebuild();
+    });
+    this.addRow([{ id: name, widget, flex: kind === "text" || kind === "long" || kind === "number" ? 1 : 0 }, { id: `reset-${id}`, widget: reset }], label);
   }
 
   /**
@@ -150,6 +194,7 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
   #watch(widget, id) {
     widget.addListener("changeValue", event => {
       this.#entered[id] = event.getData();
+      this.#reset.delete(id);
     });
   }
 

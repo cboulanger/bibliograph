@@ -188,6 +188,8 @@ class SettingsInfo(BaseModel):
     plugin: str
     fields: list[SettingField]
     values: dict[str, JsonValue]
+    changed: list[str]
+    """The settings that are not at their default"""
     can_check: bool
     """Whether the plugin can try its settings"""
 
@@ -419,6 +421,7 @@ class Plugin(BasePlugin):
                 plugin=settings.plugin_id,
                 fields=list(settings.fields),
                 values=settings.values(),
+                changed=settings.stored(),
                 can_check=settings.check is not None,
             )
             for settings in self.context.services(PluginSettings)
@@ -426,7 +429,7 @@ class Plugin(BasePlugin):
 
     @put("/plugin-settings/{plugin}", Permission.ADMIN, status_code=204)
     def change_plugin_settings(self, plugin: str, values: dict[str, JsonValue]) -> None:
-        """Change settings of a plugin."""
+        """Change settings of a plugin. Null returns to the default."""
         self._settings_of(plugin).change(values)
 
     @post("/plugin-settings/{plugin}/check", Permission.ADMIN)
@@ -452,6 +455,7 @@ class Plugin(BasePlugin):
                         plugin=settings.plugin_id,
                         fields=list(settings.fields),
                         values=values.values(),
+                        changed=values.stored(),
                         stored=values.stored_secrets(),
                         can_check=settings.check is not None,
                     )
@@ -460,7 +464,7 @@ class Plugin(BasePlugin):
 
     @put("/library-settings/{library_id}/{plugin}", Permission.ADMIN, status_code=204)
     def change_library_settings(self, library_id: str, plugin: str, values: dict[str, JsonValue]) -> None:
-        """Change settings of a library. Null deletes a password or key."""
+        """Change settings of a library. Null returns to the default, and deletes a password or key."""
         self._library_settings_of(library_id, plugin).change(library_id, values)
         self.context.emit(AccessChanged())
 

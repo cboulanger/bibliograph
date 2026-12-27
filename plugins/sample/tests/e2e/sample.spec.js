@@ -94,6 +94,15 @@ test("administrators switch plugins and change their settings, users store their
   await setting.fill("500");
   await widget(page, `${section}/details/settings/save`).click();
   await expect(setting).toHaveValue("500");
+  const reset = widget(page, `${section}/details/settings/reset-longest_note`);
+  await reset.click();
+  await expect(reset).toHaveCount(0);
+  await expect(setting).not.toHaveValue("500");
+  await widget(page, `${section}/details/settings/save`).click();
+  await expect.poll(async () => {
+    const answer = await page.request.get("/api/v1/plugins/access_admin/plugin-settings");
+    return (await answer.json()).find(({ plugin }) => plugin === "sample").changed;
+  }).toEqual([]);
   await widget(page, `${section}/details/enabled`).click();
   await expect(widget(page, "application/statusbar")).toBeHidden();
   await expect(widget(page, `${section}/list`).getByText("Sample –", { exact: true })).toBeVisible();

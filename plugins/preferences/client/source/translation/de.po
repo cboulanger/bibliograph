@@ -85,3 +85,11 @@ msgstr "Ersetzen"
 #: bibliograph/plugins/preferences/Plugin.js
 msgid "Password or key for “%1”:"
 msgstr "Passwort oder Schlüssel für „%1“:"
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "Return to the default"
+msgstr "Zur Voreinstellung zurückkehren"

@@ -24,8 +24,10 @@ test("the language is a setting of the user", async ({ page }) => {
   await page.reload();
   await expect(table).toContainText("Titel");
   await choose(page, USER, "preferences");
-  await chooseLanguage(page, "auto");
+  const reset = widget(page, `${USER}/preferences/window/tabs/reset-preferences.language`);
+  await reset.click();
   await expect(table).toContainText("Title");
+  await expect(reset).toBeHidden();
 });
 
 /**

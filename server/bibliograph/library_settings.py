@@ -36,11 +36,19 @@ class LibrarySettingsStore:
         return self.all(library_id).get(name, default)
 
     def set(self, library_id: str, values: Mapping[str, JsonValue]) -> None:
-        """Store some values. The library has to exist."""
+        """Store some values. None removes one, so that the default applies again. The library has to exist."""
         with self._database.write() as connection:
             connection.executemany(
                 "INSERT OR REPLACE INTO library_settings (library_id, plugin, name, value) VALUES (?, ?, ?, ?)",
-                [(library_id, self._plugin_id, name, json.dumps(value)) for name, value in values.items()],
+                [
+                    (library_id, self._plugin_id, name, json.dumps(value))
+                    for name, value in values.items()
+                    if value is not None
+                ],
+            )
+            connection.executemany(
+                "DELETE FROM library_settings WHERE library_id = ? AND plugin = ? AND name = ?",
+                [(library_id, self._plugin_id, name) for name, value in values.items() if value is None],
             )
 
     def secret(self, library_id: str, name: str) -> str | None:
@@ -90,6 +98,10 @@ class LibraryValues:
         """All values except secrets."""
         return {field.id: self._value(field) for field in self._fields if field.kind != "secret"}
 
+    def stored(self) -> list[str]:
+        """The IDs of the settings that an administrator has changed, without secrets. The others have their default."""
+        return [field.id for field in self._fields if field.kind != "secret" and field.id in self._stored]
+
     def stored_secrets(self) -> list[str]:
         """The IDs of the secrets that are there."""
         return [
@@ -126,7 +138,8 @@ class LibrarySettings:
             store: `context.library_settings`
             fields: The settings in the order of the form
             kinds: The kinds of libraries that have these settings. None: all
-            validate: Receives the present values and those that shall change. Raises `InvalidRequest` if they make no
+            validate: Receives the present values and those that shall change, with the default for a setting that returns
+                to it. Raises `InvalidRequest` if they make no
                 sense
             changed: Called with the ID of a library after its settings were changed
             check: Tries the stored settings of a library, and returns a message for the administrator. The form has a
@@ -145,23 +158,28 @@ class LibrarySettings:
         return LibraryValues(library_id, self.fields, self._store)
 
     def change(self, library_id: str, values: Mapping[str, JsonValue]) -> None:
-        """Store new values. Settings that are missing keep theirs. For secrets, None deletes the present one.
+        """Store new values. Settings that are missing keep theirs, and None returns to the default. For secrets, it deletes the
+        present one.
 
         Raises:
             InvalidRequest: If a value is wrong. Then nothing is stored
         """
         secrets: dict[str, str | None] = {}
         others: dict[str, JsonValue] = {}
+        effective: dict[str, JsonValue] = {}
         for field_id, value in values.items():
             field = field_of(self.fields, field_id)
             if field.kind == "secret" and (value is None or isinstance(value, str) and value.strip()):
                 secrets[field_id] = value
+            elif field.kind != "secret" and value is None:
+                others[field_id] = None
+                effective[field_id] = field.default
             elif field.kind != "secret" and fits(field, value):
-                others[field_id] = value.strip() if isinstance(value, str) else value
+                others[field_id] = effective[field_id] = value.strip() if isinstance(value, str) else value
             else:
                 raise InvalidRequest(f"This is not a valid value for '{field.labels['en']}'")
         if self._validate:
-            self._validate(self.of(library_id), {**others, **secrets})
+            self._validate(self.of(library_id), {**effective, **secrets})
         self._store.set(library_id, others)
         for field_id, secret in secrets.items():
             self._store.set_secret(library_id, field_id, secret)

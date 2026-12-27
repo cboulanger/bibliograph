@@ -58,6 +58,10 @@ def test_settings_of_libraries(tmp_path: Path) -> None:
 
     settings.change("one", {"key": None, "mode": "slow"})
     assert not settings.of("one").stored_secrets()
+    assert settings.of("one").stored() == ["address", "mode"]
+    settings.change("one", {"address": None})
+    assert settings.of("one").values() == {"address": "", "mode": "slow"}
+    assert settings.of("one").stored() == ["mode"]
     settings.change("one", {"key": "another"})
     libraries.delete("one")
     libraries.add("one", "Another library with this ID")

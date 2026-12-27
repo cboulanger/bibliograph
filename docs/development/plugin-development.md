@@ -92,6 +92,7 @@ LibrarySettings(self.context.plugin_id, self.context.library_settings, FIELDS, k
 - Values of the kind `secret` go encrypted into the secret store, and the client learns only whether there is one. They exist only for libraries; keys for the whole installation belong into `context.secrets`.
 - Addresses in `help` that start with `https://` become links that open in a new tab.
 - `validate` receives the present values and the changes, and can refuse them. `changed` is called afterwards.
+- Only what an administrator has changed is stored. All other settings follow the `default` of the present version, and the form has a button "Reset" for those that are stored.
 - Settings and secrets are deleted with the library. If a plugin has other data of it, handle the event `LibraryDeleted`.
 
 **Services on the web:** send requests only through `context.web(label, address)`. It limits time and size, asks busy services again, and raises errors with a message for the user that contain no address, because the address can contain a key. The methods block. In tests, `app.core.web.answer_with(function)` takes the place of the real services. `web.get(Model, path, parameters)` reads JSON into a model; derive it from `Answer` and describe only what you use.

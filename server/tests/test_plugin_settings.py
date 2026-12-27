@@ -24,7 +24,7 @@ def test_settings(tmp_path: Path) -> None:
     store = SettingsStore(Database(tmp_path / "app.db", lambda: APP_MIGRATIONS), "example")
     settings = PluginSettings("example", store, FIELDS, validate=validate)
     assert settings.values() == {"url": "", "days": 7, "active": False}
-    for wrong in ({"days": 0}, {"days": "3"}, {"days": True}, {"active": 1}, {"url": None}, {"active": True}):
+    for wrong in ({"days": 0}, {"days": "3"}, {"days": True}, {"active": 1}, {"active": True}):
         with pytest.raises(InvalidRequest):
             settings.change({"days": 5, **wrong})
     with pytest.raises(NotFound):
@@ -36,3 +36,25 @@ def test_settings(tmp_path: Path) -> None:
     assert settings.flag("active")
     store.set("days", "from an earlier version")
     assert settings.number("days") == 7
+
+
+def test_return_to_the_default(tmp_path: Path) -> None:
+    def validate(values: Mapping[str, JsonValue]) -> None:
+        if values["active"] and not values["url"]:
+            raise InvalidRequest("The address is missing")
+
+    store = SettingsStore(Database(tmp_path / "app.db", lambda: APP_MIGRATIONS), "example")
+    settings = PluginSettings("example", store, FIELDS, validate=validate)
+    settings.change({"url": "https://example.org", "days": 7, "active": True})
+    assert settings.stored() == ["url", "days", "active"]
+    with pytest.raises(InvalidRequest):
+        settings.change({"url": None})
+    settings.change({"url": None, "active": None})
+    assert settings.values() == {"url": "", "days": 7, "active": False}
+    assert settings.stored() == ["days"]
+
+    newer = (FIELDS[0], FIELDS[1].model_copy(update={"default": 30}), FIELDS[2])
+    settings = PluginSettings("example", store, newer)
+    assert settings.number("days") == 7
+    settings.change({"days": None})
+    assert settings.number("days") == 30

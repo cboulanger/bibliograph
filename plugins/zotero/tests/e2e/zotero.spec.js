@@ -138,6 +138,9 @@ test("a library with a copy, from its settings to a conflict", async ({ page, br
   await expect(widget(page, `${form}/setting-api_key`)).toHaveValue("");
   await expect(widget(page, `${form}/setting-api_key`)).toHaveAttribute("placeholder", "Stored");
   await expect(widget(page, `${form}/remove-api_key`)).toBeVisible();
+  // What was changed can be reset
+  await expect(widget(page, `${form}/reset-address`)).toBeVisible();
+  await expect(widget(page, `${form}/reset-mode`)).toHaveCount(0);
   await share("zotero-group");
 
   // Ann edits it, and Zotero gets the change

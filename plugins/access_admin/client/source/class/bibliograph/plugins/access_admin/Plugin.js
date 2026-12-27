@@ -499,8 +499,9 @@ class Plugin extends bibliograph.Plugin {
   #addSettings(details, id, title, settings, operation, parameters) {
     const form = new bibliograph.plugins.access_admin.SettingsForm(settings);
     const save = async () => {
-      await this.#change(operation, { ...parameters, body: form.getChanges() });
-      form.settle();
+      const changes = form.getChanges();
+      await this.#change(operation, { ...parameters, body: changes });
+      form.settle(changes);
       await this.update();
     };
     const check = async () => {
