@@ -905,6 +905,8 @@ class Vocabulary(BaseModel):
     """Short form of the namespace, for example `cito`"""
     namespace: Iri
     label: str
+    acronym: str = ""
+    """Short name that users see beside each term, for example `CiTO`. Empty: the prefix"""
     terms: list[Term]
 
 

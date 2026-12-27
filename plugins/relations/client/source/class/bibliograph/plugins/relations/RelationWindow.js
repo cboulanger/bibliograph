@@ -1,7 +1,7 @@
 /**
  * A window in which users add a relation or edit one.
  *
- * Object IDs below `application/workspace/references/relation`: `predicate`, `address` (another predicate), `kind` (what the
+ * Object IDs below `application/workspace/references/relation`: `predicate` (see {@link bibliograph.plugins.relations.TermField}), `kind` (what the
  * item is related to), `qualifiers` (see {@link bibliograph.plugins.relations.QualifierList}), `message`, `cancel` and `save`. For items: `library`, `search`, `find` and `found`, the
  * list. For authority files: `entry-kind`, `entries` and `entry`. Otherwise: `iri`, or `text` and `language`.
  *
@@ -68,7 +68,7 @@ class RelationWindow extends bibliograph.Window {
    */
   ask() {
     this.open();
-    this.getQxObject("predicate").focus();
+    this.getQxObject("predicate").tabFocus();
     return this.#answer.promise;
   }
 
@@ -76,23 +76,15 @@ class RelationWindow extends bibliograph.Window {
 
   /** Adds the choice of the predicate */
   #addPredicate() {
-    const box = this.getQxObject("predicate");
-    this.#options.vocabulary.terms().forEach(({ iri, label, short, expects }) => {
-      const entry = new qx.ui.form.ListItem(label, null, iri).set({ toolTipText: short });
-      entry.setUserData("expects", expects);
-      box.add(entry);
-    });
-    box.add(new qx.ui.form.ListItem(this.tr("Other …"), null, ""));
-    this.#addRow(this.tr("This item"), [box, this.getQxObject("address")]);
-    const show = () => this.getQxObject("address").setVisibility(this.#modelOf("predicate") ? "excluded" : "visible");
-    box.addListener("changeSelection", event => {
-      show();
-      const expects = event.getData()[0]?.getUserData("expects");
+    const field = this.getQxObject("predicate");
+    this.#addRow(this.tr("This item"), [field]);
+    const terms = this.#options.vocabulary.terms();
+    field.addListener("changeIri", event => {
+      const expects = terms.find(({ iri }) => iri === event.getData())?.expects;
       if (expects && !this.#options.statement && !this.#options.items.length) {
         this.#select("kind", expects === "iri" && this.#options.findEntry ? "entry" : expects);
       }
     });
-    show();
   }
 
   /** Adds the choice of the object, with fields for each kind */
@@ -151,6 +143,7 @@ class RelationWindow extends bibliograph.Window {
     const { statement, name, items, library } = this.#options;
     this.#select("kind", "item");
     if (!statement) {
+      this.getQxObject("predicate").setIri(this.#options.vocabulary.terms()[0]?.iri ?? "");
       this.#showFound(items);
       if (items.length > 1) {
         // The relation is for all of them, so there is nothing to choose
@@ -163,11 +156,7 @@ class RelationWindow extends bibliograph.Window {
       return;
     }
     const { predicate, kind, object, language, qualifiers } = statement;
-    this.#select("predicate", predicate);
-    if (this.#modelOf("predicate") !== predicate) {
-      this.#select("predicate", "");
-      this.getQxObject("address").setValue(predicate);
-    }
+    this.getQxObject("predicate").setIri(predicate);
     this.#select("kind", kind);
     if (kind === "item") {
       const [key, other] = object.split("/").reverse();
@@ -180,16 +169,11 @@ class RelationWindow extends bibliograph.Window {
     this.getQxObject("qualifiers").setQualifiers(qualifiers);
   }
 
-  /** @returns {qx.ui.form.SelectBox} */
+  /** @returns {bibliograph.plugins.relations.TermField} */
   @qx.decorator.Object()
   predicate() {
-    return new qx.ui.form.SelectBox().set({ maxListHeight: 400, width: 200 });
-  }
-
-  /** @returns {qx.ui.form.TextField} a predicate that is not in the list */
-  @qx.decorator.Object()
-  address() {
-    return new qx.ui.form.TextField().set({ placeholder: this.tr("Address of the predicate, or a short form such as cito:cites") });
+    const { vocabulary } = this.#options;
+    return new bibliograph.plugins.relations.TermField(vocabulary, vocabulary.terms());
   }
 
   /** @returns {qx.ui.form.SelectBox} */
@@ -288,7 +272,7 @@ class RelationWindow extends bibliograph.Window {
   /** @returns {bibliograph.plugins.relations.QualifierList} */
   @qx.decorator.Object()
   qualifiers() {
-    return new bibliograph.plugins.relations.QualifierList(this.#options.vocabulary, () => this.#modelOf("predicate") || "");
+    return new bibliograph.plugins.relations.QualifierList(this.#options.vocabulary, () => this.getQxObject("predicate").getIri());
   }
 
   /** @returns {qx.ui.basic.Label} what is missing, or why something has failed */
@@ -431,10 +415,10 @@ class RelationWindow extends bibliograph.Window {
   /** Checks what the user has entered, and closes the window */
   #save() {
     const { statement, vocabulary } = this.#options;
-    const predicate = this.#modelOf("predicate") || vocabulary.expand(this.getQxObject("address").getValue() ?? "");
+    const predicate = this.getQxObject("predicate").getIri();
     const { isIri } = bibliograph.plugins.relations.Vocabulary;
     if (!isIri(predicate)) {
-      throw new Error(this.tr("Please enter the full address of the predicate.").toString());
+      throw new Error(this.tr("Please choose a kind of relation from the list, or enter its full address.").toString());
     }
     const objects = this.#objects();
     if (!objects.length) {
@@ -449,7 +433,7 @@ class RelationWindow extends bibliograph.Window {
       throw new Error(this.tr("Please enter dates as 1990, 1990-05 or 1990-05-03. Add ? if a date is uncertain, or ~ if it is approximate.").toString());
     }
     if (problem) {
-      throw new Error(this.tr("Please enter the full address of the predicate for each detail.").toString());
+      throw new Error(this.tr("Please choose the kind of each detail from the list, or enter its full address.").toString());
     }
     const { id = "", subject = "" } = statement ?? {};
     this.#answer.resolve(objects.map(object => ({ predicate, ...object, id, subject, qualifiers })));

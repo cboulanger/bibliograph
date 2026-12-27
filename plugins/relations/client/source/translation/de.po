@@ -11,10 +11,6 @@ msgid "Add relation"
 msgstr "Beziehung hinzufügen"
 
 #: bibliograph/plugins/relations/RelationWindow.js
-msgid "Other …"
-msgstr "Andere …"
-
-#: bibliograph/plugins/relations/RelationWindow.js
 msgid "This item"
 msgstr "Dieser Eintrag"
 
@@ -41,10 +37,6 @@ msgstr "Verknüpft mit"
 #: bibliograph/plugins/relations/RelationWindow.js
 msgid "Language"
 msgstr "Sprache"
-
-#: bibliograph/plugins/relations/RelationWindow.js
-msgid "Address of the predicate, or a short form such as cito:cites"
-msgstr "Adresse des Prädikats oder eine Kurzform wie cito:cites"
 
 #: bibliograph/plugins/relations/RelationWindow.js
 msgid "Person, title or year"
@@ -95,8 +87,8 @@ msgid "Save"
 msgstr "Speichern"
 
 #: bibliograph/plugins/relations/RelationWindow.js
-msgid "Please enter the full address of the predicate."
-msgstr "Bitte die vollständige Adresse des Prädikats eingeben."
+msgid "Please choose a kind of relation from the list, or enter its full address."
+msgstr "Bitte eine Art von Relation aus der Liste wählen oder ihre vollständige Adresse eingeben."
 
 #: bibliograph/plugins/relations/RelationWindow.js
 msgid "Please choose what this item is related to."
@@ -163,8 +155,8 @@ msgid "Please enter dates as 1990, 1990-05 or 1990-05-03. Add ? if a date is unc
 msgstr "Bitte Daten in der Form 1990, 1990-05 oder 1990-05-03 eingeben. Ein ? steht für unsichere, ein ~ für ungefähre Daten."
 
 #: bibliograph/plugins/relations/RelationWindow.js
-msgid "Please enter the full address of the predicate for each detail."
-msgstr "Bitte für jede Angabe die vollständige Adresse des Prädikats eingeben."
+msgid "Please choose the kind of each detail from the list, or enter its full address."
+msgstr "Bitte die Art jeder Angabe aus der Liste wählen oder ihre vollständige Adresse eingeben."
 
 #: bibliograph/plugins/relations/QualifierList.js
 msgid "Add detail"
@@ -179,13 +171,13 @@ msgid "For example a page, a period or a source"
 msgstr "Zum Beispiel eine Seite, ein Zeitraum oder eine Quelle"
 
 #: bibliograph/plugins/relations/QualifierList.js
-msgid "Address of the predicate"
-msgstr "Adresse des Prädikats"
-
-#: bibliograph/plugins/relations/QualifierList.js
 msgid "e.g. 1990, 1990-05 or 1990?"
 msgstr "z. B. 1990, 1990-05 oder 1990?"
 
 #: bibliograph/plugins/relations/QualifierList.js
 msgid "Text or address"
 msgstr "Text oder Adresse"
+
+#: bibliograph/plugins/relations/TermField.js
+msgid "Type to search, or enter an address"
+msgstr "Tippen zum Suchen, oder Adresse eingeben"

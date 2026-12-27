@@ -204,10 +204,8 @@ test("a library that is used directly in Zotero", async ({ page }) => {
   // Relations are stored in a note of the item, which is not among its notes
   await widget(page, `${EDITOR}/toolbar/relations`).click();
   await widget(page, `${RELATIONS}/add`).click();
-  await page.evaluate(name => {
-    const box = window.qx.core.Id.getQxObject(name);
-    box.setSelection([box.getChildren().find(item => item.getModel() === "http://purl.org/spar/cito/citesAsEvidence")]);
-  }, `${RELATION}/predicate`);
+  await widget(page, `${RELATION}/predicate`).locator("input").fill("evidence");
+  await widget(page, `${RELATION}/predicate`).locator("input").press("Enter");
   await widget(page, `${RELATION}/search`).fill("cited");
   await widget(page, `${RELATION}/find`).click();
   await widget(page, `${RELATION}/found`).getByText("Cited in Zotero").click();

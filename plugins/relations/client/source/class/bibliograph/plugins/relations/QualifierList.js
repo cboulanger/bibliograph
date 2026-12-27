@@ -1,8 +1,8 @@
 /**
  * The part of the window for a relation in which users say more about it, one line for each detail.
  *
- * Object IDs: `add`, and for each line `row-<number>-predicate`, `row-<number>-address` (another predicate), `row-<number>-value`
- * and `row-<number>-remove`. Numbers are not used again.
+ * Object IDs: `add`, and for each line `row-<number>-predicate` (see {@link bibliograph.plugins.relations.TermField}),
+ * `row-<number>-value` and `row-<number>-remove`. Numbers are not used again.
  *
  * @typedef {bibliograph.plugins.relations.Qualifiers.Entry} Entry
  * @typedef {bibliograph.plugins.references.Statements.Qualifier} Qualifier
@@ -14,7 +14,7 @@ class QualifierList extends qx.ui.container.Composite {
   #rows = new qx.ui.container.Composite(new qx.ui.layout.VBox(4));
   #scroll = new qx.ui.container.Scroll();
 
-  /** @type {Array<{predicate: qx.ui.form.SelectBox, address: qx.ui.form.TextField, value: qx.ui.form.TextField, original: Qualifier|null}>} */
+  /** @type {Array<{predicate: bibliograph.plugins.relations.TermField, value: qx.ui.form.TextField, original: Qualifier|null}>} */
   #lines = [];
 
   #number = 0;
@@ -61,8 +61,8 @@ class QualifierList extends qx.ui.container.Composite {
 
   /** @returns {Entry[]} */
   getEntries() {
-    return this.#lines.map(({ predicate, address, value, original }) => ({
-      predicate: predicate.getSelection()[0].getModel() || this.#vocabulary.expand(address.getValue() ?? ""),
+    return this.#lines.map(({ predicate, value, original }) => ({
+      predicate: predicate.getIri(),
       text: value.getValue() ?? "",
       original
     }));
@@ -78,27 +78,16 @@ class QualifierList extends qx.ui.container.Composite {
     const id = `row-${this.#number++}`;
     const row = new qx.ui.container.Composite(new qx.ui.layout.HBox(6));
     const terms = this.#vocabulary.qualifiers();
-    const predicate = new qx.ui.form.SelectBox().set({ width: 150 });
-    terms.forEach(({ iri: model, label, short }) => predicate.add(new qx.ui.form.ListItem(label, null, model).set({ toolTipText: short })));
-    predicate.add(new qx.ui.form.ListItem(this.tr("Other …"), null, ""));
-    const address = new qx.ui.form.TextField().set({ width: 150, placeholder: this.tr("Address of the predicate") });
+    const predicate = new bibliograph.plugins.relations.TermField(this.#vocabulary, terms).set({ width: 190 });
     const value = new qx.ui.form.TextField(text).set({ maxLength: 1000 });
     const remove = new qx.ui.form.Button(null, "@BootstrapIcons/x-lg/14").set({ toolTipText: this.tr("Remove detail") });
-    const update = () => {
-      const model = predicate.getSelection()[0]?.getModel();
-      address.setVisibility(model ? "excluded" : "visible");
-      const isDate = terms.some(term => term.iri === model && term.isDate);
+    predicate.addListener("changeIri", event => {
+      const isDate = terms.some(term => term.iri === event.getData() && term.isDate);
       value.setPlaceholder(isDate ? this.tr("e.g. 1990, 1990-05 or 1990?") : this.tr("Text or address"));
-    };
-    predicate.addListener("changeSelection", update);
-    const known = predicate.getChildren().find(each => each.getModel() === iri);
-    predicate.setSelection([known ?? predicate.getChildren().at(-1)]);
-    if (!known) {
-      address.setValue(iri);
-    }
-    update();
-    const line = { predicate, address, value, original };
-    const parts = { predicate, address, value, remove };
+    });
+    predicate.setIri(iri);
+    const line = { predicate, value, original };
+    const parts = { predicate, value, remove };
     Object.entries(parts).forEach(([part, widget]) => {
       row.add(widget, { flex: part === "value" ? 1 : 0 });
       this.addOwnedQxObject(widget, `${id}-${part}`);
