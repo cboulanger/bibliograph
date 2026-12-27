@@ -1,10 +1,11 @@
 """What the graph for queries knows about the entries that names are linked with: persons, journals, places and others."""
 
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass
 from itertools import pairwise
 
-from bibliograph.plugin_api import Authorities, Entity, EntityKind
-from pyoxigraph import Literal
+from bibliograph.plugin_api import Authorities, Entity, EntityKind, ObjectKind, Statement
+from pyoxigraph import Literal, NamedNode
 
 from .addresses import node
 from .describe import Use, term
@@ -19,6 +20,20 @@ TYPES = {
 }
 NAMED_BY = {EntityKind.JOURNAL: "dcterms:title", EntityKind.PLACE: "rdfs:label"}
 """The predicate for the name. All others have a `foaf:name`"""
+LABEL = term("rdfs:label")
+
+
+@dataclass(frozen=True)
+class Known:
+    """What the authority files know about an entry."""
+
+    entity: Entity | None = None
+    others: tuple[str, ...] = ()
+    """Other identifiers for the same"""
+    facts: tuple[Statement, ...] = ()
+
+
+NOTHING = Known()
 
 
 class Representatives:
@@ -51,7 +66,7 @@ class Entries:
 
     def __init__(self, authorities: Callable[[], Sequence[Authorities]]):
         self._authorities = authorities
-        self._known: dict[str, tuple[Entity | None, tuple[str, ...]]] = {}
+        self._known: dict[str, Known] = {}
 
     def forget(self, pids: Iterable[str]) -> None:
         """Ask again for some of them, or for all if none is named."""
@@ -61,21 +76,22 @@ class Entries:
         for pid in named:
             self._known.pop(pid, None)
 
-    def look_up(self, pids: Iterable[str]) -> Mapping[str, tuple[Entity | None, tuple[str, ...]]]:
-        """What the authority files know, with the other identifiers for the same."""
+    def look_up(self, pids: Iterable[str]) -> Mapping[str, Known]:
+        """What the authority files know."""
         missing = [pid for pid in pids if pid not in self._known]
         for service in self._authorities() if missing else ():
             names = service.names(missing)
+            facts = service.facts(missing)
             for pid in missing:
                 others = tuple(other for other in service.equivalents(pid) if other != pid)
-                self._known[pid] = (names.get(pid), others)
+                self._known[pid] = Known(names.get(pid), others, tuple(facts.get(pid, ())))
         return self._known
 
 
 def describe_entries(
     uses: Iterable[Use],
     own: Mapping[str, Entity],
-    known: Mapping[str, tuple[Entity | None, tuple[str, ...]]],
+    known: Mapping[str, Known],
     chosen: Representatives,
 ) -> Iterator[Fact]:
     """What is known about all entries that a library uses.
@@ -96,7 +112,7 @@ def describe_entries(
     for first, pids in sorted(members.items()):
         subject = node(first)
         ordered = sorted(pids)
-        entities = [entity for pid in ordered if (entity := known.get(pid, (None, ()))[0])]
+        entities = [entity for pid in ordered if (entity := known.get(pid, NOTHING).entity)]
         others = [own[pid] for pid in ordered if pid in own]
         for kind in dict.fromkeys(TYPES[entity.kind] for entity in (*entities, *others)):
             yield Fact(subject, term("rdf:type"), term(kind))
@@ -115,6 +131,20 @@ def describe_entries(
                 yield Fact(subject, term("bibo:issn"), Literal(pid.removeprefix("urn:issn:")))
             if pid != first:
                 yield Fact(subject, term("owl:sameAs"), node(pid))
-        said = {chosen(other) for pid in ordered for other in known.get(pid, (None, ()))[1]}
+        said = {chosen(other) for pid in ordered for other in known.get(pid, NOTHING).others}
         for other in sorted(said - {first}):
             yield Fact(subject, term("skos:exactMatch"), node(other))
+        for pid in ordered:
+            for stated in known.get(pid, NOTHING).facts:
+                about = chosen(stated.subject) if stated.subject else first
+                # An entry that items mention has its name already
+                if stated.subject and about in members and stated.predicate == LABEL.value:
+                    continue
+                yield Fact(node(about), NamedNode(stated.predicate), _object(stated, chosen))
+
+
+def _object(stated: Statement, chosen: Representatives) -> NamedNode | Literal:
+    if stated.kind is ObjectKind.IRI:
+        return node(chosen(stated.object))
+    datatype = NamedNode(stated.datatype) if stated.datatype else None
+    return Literal(stated.object, datatype=datatype, language=stated.language or None)

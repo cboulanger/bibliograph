@@ -218,11 +218,11 @@ Steps 1 to 3 belong together, step 4 can follow at any time. Everything stays in
 
 ## Limits of this check
 
-The times come from synthetic data and the present code of the export, not from a real library. The limit on connections was tested on Linux only. `schema:name` and `schema:position` were looked up at [schema.org](https://schema.org/position); the terms for facts from authority files are still to be chosen.
+The times come from synthetic data and the present code of the export, not from a real library. The limit on connections was tested on Linux only. `schema:name` and `schema:position` were looked up at [schema.org](https://schema.org/position). The terms for facts from authority files are described [below](#facts-from-authority-files).
 
 ## What was built
 
-Steps 1 to 3. The code is in the plugin `graph`: `describe.py` and `entries.py` make the triples, `copies.py` keeps them up to date, `process.py` and `worker.py` run the queries, and `queries.py` writes the results.
+Steps 1 to 3. Step 4 is described [below](#facts-from-authority-files). The code is in the plugin `graph`: `describe.py` and `entries.py` make the triples, `copies.py` keeps them up to date, `process.py` and `worker.py` run the queries, and `queries.py` writes the results.
 
 Decisions made while building:
 
@@ -248,3 +248,28 @@ Christian asked for it on 2026-12-27: if the plugin `inference` is switched on, 
 - `relations` now provides its vocabularies through the interface `Vocabularies`, so that other plugins see them too.
 
 Tried on 2026-12-27 with twelve questions in German and English about three synthetic items, on the service Chat AI of the GWDG. After changes to the description, a small model (`qwen3-30b-a3b-instruct-2507`) translated all ten questions that have an answer correctly in 2 to 5 seconds, and refused the two others. A large one (`mistral-large-4-1t-a52b`) gave correct answers to the eight questions that it finished in the time of the test, but needed 12 to 56 seconds. This is a small sample, and real libraries will show more cases.
+
+## Facts from authority files
+
+Step 4, built on 2026-12-27. An `AuthorityRecord` has a list `facts` with statements, `authorities` stores them, and `graph` adds them to its graph of the entries.
+
+| Fact | Predicate | From |
+| --- | --- | --- |
+| Born, died | `schema:birthDate`, `schema:deathDate` | GND, Wikidata |
+| Profession | `schema:hasOccupation`, an entry of the GND | GND |
+| Place of activity | `schema:workLocation`, an entry of the GND | GND |
+| Institution | `schema:affiliation`, a text | ORCID |
+| Seat of an organization | `schema:location`, an entry of GeoNames or the GND | ROR, GND |
+| Region and country | `schema:addressRegion`, `schema:addressCountry`, texts | GeoNames, ROR |
+
+- **The terms are those of schema.org,** because the graph uses it already for the details of authorship, and one vocabulary covers all facts. They were compared with the published list. schema.org intends the last two for a postal address, but accepts texts, and a query is much simpler if the place has them itself.
+- **Professions and places are nodes** with the address that the file states, and `rdfs:label` has their name. If items mention the same place, it is the same node, and keeps its name from there. A click on a profession in the results opens its entry, because no item mentions it.
+- **Dates** become values with a type only if they are a year, month or day. "ca. 1700" and years before the common era are left out; the note still has them where it did before.
+- **Wikidata's dates in the Julian calendar** are cut to the year, because the day would be wrong in the calendar that RDF expects.
+- **If two files disagree** about a person, both values are in the graph. The ready-made query therefore takes the earlier date.
+- **Entries that are stored already** are fetched once more in the background after the update. Until then, their facts are missing.
+- **Facts are not in the RDF export,** which contains what the library itself says.
+
+The answers of the GND were checked only against its [published list of fields](https://github.com/hbz/lobid-gnd/blob/master/conf/context.jsonld) and with test data, because the service cannot be reached from the environment in which this was built.
+
+The description for the language model contains the facts too. The names of professions in the GND are German, so it tells the model to search for the German word. The small model of the test above did this only after one of the examples showed it.

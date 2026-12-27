@@ -22,6 +22,7 @@ from bibliograph.plugin_api import (
     SecretService,
     ServiceUnavailable,
     ShortText,
+    Statement,
     get,
     on_start,
     post,
@@ -159,6 +160,10 @@ class Plugin(BasePlugin, Authorities):
     def equivalents(self, pid: str) -> list[str]:
         """Other identifiers for the same."""
         return self._records.equivalents(pid)
+
+    def facts(self, pids: Iterable[str]) -> dict[str, list[Statement]]:
+        """What the files say about entries, such as dates of life."""
+        return self._records.facts(pids)
 
     # Routes
 

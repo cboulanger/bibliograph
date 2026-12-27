@@ -5,7 +5,9 @@ from typing import Any
 import httpx2
 import pytest
 from bibliograph.access import Right
+from bibliograph.authority_facts import BORN, date_fact
 from bibliograph.config import ROOT
+from bibliograph.library_api import Authorities
 from bibliograph.testing import RunningApp
 from fastapi.testclient import TestClient
 
@@ -207,3 +209,70 @@ def test_services_that_do_not_answer(app: RunningApp, ann: TestClient) -> None:
     assert rows(ann, "local") == ["Printed, P."]
     parameters = {"source": "orcid", "kind": "person", "text": "x"}
     assert ann.get(f"{PLUGIN}/libraries/local/found", params=parameters).status_code == 502
+
+
+def test_facts(app: RunningApp, ann: TestClient) -> None:
+    [(_, authorities)] = app.core.services.all(Authorities)
+    university = "https://ror.org/05gq02987"
+    find(ann, "gnd", "person", "goethe")
+    find(ann, "orcid", "person", "Carberry")
+    find(ann, "ror", "organization", "brown")
+    facts = authorities.facts([GND, ORCID, university, "https://d-nb.info/gnd/11"])
+    shown = {
+        pid: [(fact.subject, fact.predicate.replace("#", "/").rpartition("/")[2], fact.object) for fact in found]
+        for pid, found in facts.items()
+    }
+    writer, weimar = "https://d-nb.info/gnd/4053309-8", "https://d-nb.info/gnd/4065105-8"
+    providence = "https://sws.geonames.org/5224151/"
+    assert shown == {
+        GND: [
+            ("", "birthDate", "1749-08-28"),
+            ("", "deathDate", "1832-03-22"),
+            ("", "hasOccupation", writer),
+            (writer, "label", "Schriftsteller"),
+            ("", "workLocation", weimar),
+            (weimar, "label", "Weimar"),
+        ],
+        ORCID: [("", "affiliation", "Brown University")],
+        university: [
+            ("", "location", providence),
+            (providence, "label", "Providence"),
+            (providence, "addressCountry", "United States"),
+        ],
+    }
+
+
+def test_entries_from_before_facts_are_fetched_again(app: RunningApp, ann: TestClient) -> None:
+    add(ann, "local", GND)
+    wait_for(ann, "local", ["Goethe, Johann Wolfgang von"])
+    [(_, authorities)] = app.core.services.all(Authorities)
+    file = authorities._records._database  # type: ignore[attr-defined]
+    with file.write() as connection:
+        connection.execute("UPDATE records SET facts = '[]', due = 0 WHERE pid = ?", (GND,))
+    assert authorities.facts([GND]) == {}
+    authorities.names([GND])
+    for _ in range(200):
+        if authorities.facts([GND]):
+            break
+        time.sleep(0.05)
+    assert authorities.facts([GND])
+
+
+@pytest.mark.parametrize(
+    ("text", "datatype"),
+    [
+        ("1749-08-28", "date"),
+        ("1749-08", "gYearMonth"),
+        ("1749", "gYear"),
+        ("1749-02-30", None),
+        ("0000", None),
+        ("-0427", None),
+        ("ca. 1700", None),
+        ("174", None),
+        ("1749-08-28-01", None),
+        ("", None),
+    ],
+)
+def test_dates(text: str, datatype: str | None) -> None:
+    found = [fact.datatype.rpartition("#")[2] for fact in date_fact(BORN, text)]
+    assert found == ([datatype] if datatype else [])

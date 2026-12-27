@@ -16,6 +16,8 @@ class Examples {
       { id: "citing", label: qx.locale.Manager.tr("Who cites a person?") },
       { id: "printed", label: qx.locale.Manager.tr("Printed names of a person") },
       { id: "coauthors", label: qx.locale.Manager.tr("Who has published together?") },
+      { id: "born", label: qx.locale.Manager.tr("Authors born before 1900") },
+      { id: "professions", label: qx.locale.Manager.tr("Professions of the authors") },
       { id: "cited", label: qx.locale.Manager.tr("What is cited most often?") },
       { id: "linkable", label: qx.locale.Manager.tr("Names that could be linked") }
     ];
@@ -54,6 +56,15 @@ class Examples {
   ?item dcterms:creator ?first , ?second .
   FILTER(isIRI(?first) && isIRI(?second) && STR(?first) < STR(?second))
 } GROUP BY ?first ?second ORDER BY DESC(?items) LIMIT 100`,
+      born: `SELECT ?person (MIN(STR(?date)) AS ?born) (COUNT(DISTINCT ?item) AS ?items) WHERE {
+  ?item dcterms:creator ?person .
+  ?person schema:birthDate ?date .
+  FILTER(STR(?date) < "1900")
+} GROUP BY ?person ORDER BY ?born`,
+      professions: `SELECT ?profession (COUNT(DISTINCT ?person) AS ?persons) WHERE {
+  ?item dcterms:creator ?person .
+  ?person schema:hasOccupation ?profession .
+} GROUP BY ?profession ORDER BY DESC(?persons)`,
       cited: `SELECT ?work (COUNT(DISTINCT ?item) AS ?items) WHERE {
   ?item cito:cites ?work .
 } GROUP BY ?work ORDER BY DESC(?items) LIMIT 100`,

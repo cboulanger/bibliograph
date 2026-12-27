@@ -106,6 +106,18 @@ test("ask the graph with a ready-made query", async ({ page }) => {
   await expect(widget(page, `${EDITOR}/title`)).toContainText(SECOND.fields.title);
 });
 
+test("the server understands all ready-made queries", async ({ page }) => {
+  await login(page, "ann");
+  await openLibrary(page, "books");
+  await openQueries(page);
+  for (const id of ["works", "about", "citing", "printed", "coauthors", "born", "professions", "cited", "linkable"]) {
+    await choose(page, `${QUERIES}/examples`, id);
+    const answer = page.waitForResponse((response) => response.url().endsWith("/graph/queries"));
+    await widget(page, `${QUERIES}/run`).click();
+    expect((await answer).status(), id).toBe(200);
+  }
+});
+
 test("mistakes and triples in the window with queries", async ({ page }) => {
   await login(page, "ann");
   await openLibrary(page, "books");

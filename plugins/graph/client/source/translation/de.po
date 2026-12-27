@@ -107,3 +107,11 @@ msgstr "Die Adresse steht für die Person. Jeder verknüpfte Eintrag ist möglic
 #: bibliograph/plugins/graph/Examples.js
 msgid "An authority file says that these entries are the same, but no name is linked with both."
 msgstr "Laut einer Normdatei sind diese Einträge gleich, aber kein Name ist mit beiden verknüpft."
+
+#: bibliograph/plugins/graph/Examples.js
+msgid "Authors born before 1900"
+msgstr "Vor 1900 geborene Autoren"
+
+#: bibliograph/plugins/graph/Examples.js
+msgid "Professions of the authors"
+msgstr "Berufe der Autoren"

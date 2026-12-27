@@ -43,6 +43,7 @@ The queries are in the language [SPARQL](https://www.w3.org/TR/sparql11-query/),
 - **Names without a link** are a node of their own in each item, because two persons can have the same name.
 - **What is true only for one item** is said about the connection: `?item dcterms:creator ?person {| schema:name ?printed ; schema:position ?number |}`. For persons who have only contributed, `schema:roleName` has the role.
 - **If only an authority file says** that two entries are the same, they are connected with `skos:exactMatch`.
+- **What authority files know** about persons, organizations and places is there too: `schema:birthDate`, `schema:deathDate`, `schema:hasOccupation` and `schema:workLocation` (GND, dates also Wikidata), `schema:affiliation` (ORCID), `schema:location` of organizations, and `schema:addressRegion` and `schema:addressCountry` of places. The names of professions and places are in `rdfs:label`. If two files disagree, both values are there.
 - **Relations** have the predicates that you see under "Edit as Turtle", and `<KEY>` is an item of the first library that you have chosen.
 - `GRAPH ?library { … }` tells in which library something is.
 

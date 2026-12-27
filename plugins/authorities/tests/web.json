@@ -54,6 +54,12 @@
           {
             "id": "https://viaf.org/viaf/24602065"
           }
+        ],
+        "placeOfActivity": [
+          {
+            "id": "https://d-nb.info/gnd/4065105-8",
+            "label": "Weimar"
+          }
         ]
       }
     ]
@@ -85,6 +91,12 @@
       {
         "id": "https://viaf.org/viaf/24602065"
       }
+    ],
+    "placeOfActivity": [
+      {
+        "id": "https://d-nb.info/gnd/4065105-8",
+        "label": "Weimar"
+      }
     ]
   },
   "https://api.ror.org/v2/organizations": {
@@ -114,7 +126,8 @@
             "geonames_details": {
               "name": "Providence",
               "country_name": "United States"
-            }
+            },
+            "geonames_id": 5224151
           }
         ]
       }
@@ -144,7 +157,8 @@
         "geonames_details": {
           "name": "Providence",
           "country_name": "United States"
-        }
+        },
+        "geonames_id": 5224151
       }
     ]
   },

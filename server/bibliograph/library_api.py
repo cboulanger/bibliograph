@@ -821,12 +821,18 @@ class Authorities(ABC):
     def equivalents(self, pid: str) -> list[str]:
         """This identifier and all others that stand for the same, for example an ORCID iD and a number of the GND."""
 
+    @abstractmethod
+    def facts(self, pids: Iterable[str]) -> dict[str, list[Statement]]:
+        """What the authority files say about entries, by identifier. Returns at once, as `names`."""
+
 
 class AuthorityRecord(Entity):
     """An entry in an authority file."""
 
     equivalents: list[str] = []
     """Identifiers in other files, or other numbers of the same journal"""
+    facts: list[Statement] = []
+    """What the file says about the entry, for questions to the knowledge graph. Use `date_fact` and the like"""
 
 
 class AuthoritySource(ABC):

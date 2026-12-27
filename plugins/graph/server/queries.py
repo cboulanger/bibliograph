@@ -93,7 +93,7 @@ def results(answer: Answer, prefixes: Mapping[str, str], find_item: Callable[[st
             return Cell(text=text, label=answer.labels.get(text, "") if value["type"] == "bnode" else "")
         library, _, key = (find_item(text) or "").rpartition("/")
         name = answer.labels.get(text, "")
-        pids = [text, *answer.aliases.get(text, [])] if name and not key else []
+        pids = [text, *answer.aliases[text]] if text in answer.aliases and not key else []
         return Cell(
             text=text, label=name or short_form(text, prefixes), address=text, pids=pids, library=library, key=key
         )
