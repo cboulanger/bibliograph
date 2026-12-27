@@ -243,6 +243,49 @@ test("the plugin manager groups plugins by category and links their README", asy
   await expect(readme.getByRole("heading", { level: 1 })).toHaveText("Administration");
 });
 
+test("the plugin manager shows which plugins are off, and finds plugins", async ({ page }) => {
+  const plugins = `${ADMIN}/access_admin-plugins/window/plugins`;
+  const list = widget(page, `${plugins}/list`);
+  const search = widget(page, `${plugins}/search`);
+  const header = widget(page, `${plugins}/list/group-administration`);
+  const administration = list.getByText("Administration", { exact: true });
+  const preferences = list.getByText("Preferences", { exact: true });
+  const ldap = list.getByText(/^LDAP/);
+  const color = locator => locator.evaluate(element => window.getComputedStyle(element).color);
+  await login(page, "admin");
+  await choose(page, ADMIN, "access_admin-plugins");
+  await expect(ldap).toBeVisible();
+  expect(await color(ldap)).not.toBe(await color(preferences));
+  expect(await color(administration)).toBe(await color(preferences));
+
+  // By name, also in a closed group, and without the headers of groups in which nothing was found
+  await administration.click();
+  await header.click();
+  await search.fill("ldap");
+  await expect(ldap).toBeVisible();
+  await expect(administration).toBeHidden();
+  await expect(widget(page, `${plugins}/list/group-interface`)).toBeHidden();
+  await expect(widget(page, `${plugins}/details/readme`)).toBeVisible();
+
+  // By words of the description, in any order. The filter stays when the list is loaded again
+  await search.fill("PROJECTS users");
+  await expect(administration).toBeVisible();
+  await expect(preferences).toBeHidden();
+  await page.evaluate(() => {
+    const manager = window.qx.core.Init.getApplication().getManager();
+    return manager.call(window.bibliograph.plugins.access_admin.api.actions.reload);
+  });
+  await expect(administration).toBeVisible();
+  await expect(preferences).toBeHidden();
+
+  // Without a search, the group is closed as before
+  await search.press("Escape");
+  await expect(search).toHaveValue("");
+  await expect(preferences).toBeVisible();
+  await expect(header).toHaveAttribute("aria-expanded", "false");
+  await expect(administration).toBeHidden();
+});
+
 test("write a message for the login page, and reset it", async ({ page }) => {
   const form = `${ADMIN}/access_admin-general/window/details/settings`;
   const message = widget(page, `${form}/setting-login_message`);

@@ -5,7 +5,7 @@
  * `projects`, `users` and `groups`, `access_admin-plugins/window` with `plugins`, `access_admin-libraries/window` with
  * `libraries`, and `access_admin-general/window/details/settings` with the settings of the core. For managers of projects, `application/toolbar/user/access_admin` opens the first of these windows. Each section
  * has `list` and `add`, and in `details` the fields of the selected entry.
- * In the section `plugins`, the headers of the groups are `list/group-<category>`, and `details/readme` is the link to the
+ * In the section `plugins`, `search` is the field that filters the list, the headers of the groups are `list/group-<category>`, and `details/readme` is the link to the
  * README of a plugin.
  * If there are several types of libraries, `libraries` has the menu button `add-menu` instead of `add`, with an entry for each
  * type, such as `add-menu/local`.
