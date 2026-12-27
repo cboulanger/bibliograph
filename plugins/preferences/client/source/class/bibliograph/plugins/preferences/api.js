@@ -22,12 +22,16 @@ class api {
    *   `{id, label}`
    * - `sections`: further tabs of the window, with the entries `id`, `label`, `widget` and `order`. They follow the tab
    *   "General"
+   * - `layout`: split panes and tables whose sizes and columns are remembered for each user. A contribution has the entries
+   *   `id` (the ID of the plugin, a dot and a name), `widget` (`qx.ui.splitpane.Pane` or `qx.ui.table.Table`), and for a
+   *   table `widths`, the original widths of its columns, as numbers or texts such as "2*". A table needs the column model
+   *   `qx.ui.table.columnmodel.Resize`
    */
-  static points = bibliograph.declare.points("preferences", ["settings", "sections"]);
+  static points = bibliograph.declare.points("preferences", ["settings", "sections", "layout"]);
 
   /**
    * - `set(values)`: changes settings, by their IDs. Null stands for the default. Values can be of any type that JSON
-   *   knows, and need no contribution, for example for the width of a column
+   *   knows, and need no contribution, for example for the citation style that was used last
    * - `reload()`: loads the settings again
    * - `changeSecret(service)`: lets the user enter or delete a password or key. The argument is an entry of `secrets`
    * - `reloadSecrets()`: loads the list of services again

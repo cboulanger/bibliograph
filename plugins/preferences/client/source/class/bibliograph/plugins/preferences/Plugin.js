@@ -1,5 +1,5 @@
 /**
- * The client side: the window with the settings, and the choice of the language.
+ * The client side: the window with the settings, the choice of the language, and the memory for the layout.
  *
  * @asset(qx/icon/${qx.icontheme}/16/categories/system.png)
  */
@@ -69,6 +69,34 @@ class Plugin extends bibliograph.Plugin {
     return [{ id: "secrets", label: this.tr("Passwords and keys"), widget: new qx.ui.container.Scroll(this.secrets) }];
   }
 
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.splitpane.Pane}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.preferences.api.points.layout)
+  sidebar() {
+    return [{ id: "preferences.sidebar", widget: qx.core.Id.getQxObject("application/panes") }];
+  }
+
+  /** Remembers the sizes of panes and the columns of tables */
+  @bibliograph.annotation.phase(bibliograph.api.phases.ready)
+  rememberLayout() {
+    const { points, actions } = bibliograph.plugins.preferences.api;
+    this.layout = new bibliograph.plugins.preferences.Layout();
+    this.layout.addListener("change", async event => {
+      try {
+        await this.context.call(actions.set, event.getData());
+      } catch (error) {
+        // Nobody wants a dialog because of the width of a column
+        this.layout.error("The layout could not be stored", error);
+      }
+    });
+    this.context.watch(points.layout, contributions => this.layout.show(contributions));
+    this.context.onStop(() => {
+      this.layout.stop();
+      this.layout.dispose();
+    });
+  }
+
   /** Shows the contributions of other plugins, which may come and go */
   @bibliograph.annotation.phase(bibliograph.api.phases.ready)
   watchContributions() {
@@ -105,7 +133,9 @@ class Plugin extends bibliograph.Plugin {
   @bibliograph.annotation.on(bibliograph.api.events.connected)
   @bibliograph.annotation.on(bibliograph.plugins.preferences.api.events.changed)
   async update() {
-    await this.context.call(bibliograph.plugins.preferences.api.actions.reload);
+    const { state, actions } = bibliograph.plugins.preferences.api;
+    await this.context.call(actions.reload);
+    this.layout.load(this.context.get(state.values));
   }
 
   /**

@@ -5,6 +5,9 @@
   events: { select: "qx.event.type.Data" }
 })
 class Table extends qx.ui.table.Table {
+  /** Original widths of the columns */
+  static WIDTHS = ["2*", "3*", 60, "2*", 110, 110];
+
   /** @type {string[]} */
   #selected = [];
 
@@ -24,7 +27,7 @@ class Table extends qx.ui.table.Table {
     });
     this.getSelectionModel().setSelectionMode(qx.ui.table.selection.Model.MULTIPLE_INTERVAL_SELECTION);
     const behavior = this.getTableColumnModel().getBehavior();
-    ["2*", "3*", 60, "2*", 110, 110].forEach((width, column) => behavior.setWidth(column, width));
+    Table.WIDTHS.forEach((width, column) => behavior.setWidth(column, width));
     this.getTableColumnModel().setColumnVisible(5, false);
 
     this.getSelectionModel().addListener("changeSelection", () => this.#notice());
