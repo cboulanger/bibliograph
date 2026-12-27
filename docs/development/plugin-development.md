@@ -151,6 +151,8 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 
 **Addresses of items:** in a knowledge graph, an item has the address `<base address>/id/<library>/<key>`, which the plugin `graph` answers. If another system gives its items addresses of their own, provide `ItemAddresses`, as `zotero` does.
 
+**The graph for queries** is a copy that [graph](../../plugins/graph/server/copies.py) calculates from the items. It follows the versions of the libraries, so nothing has to be announced. Statements and vocabularies of other plugins appear in it by themselves. Its form is described in the [README](../../plugins/graph/README.md) for users and in [describe.py](../../plugins/graph/server/describe.py).
+
 **Libraries of other systems:** a plugin provides a `LibraryProvider` with a `kind`. Libraries with this kind (`python -m bibliograph add-library --kind …`) belong to it. It delivers changes since a version and accepts writes, the store does the rest. [simulated_remote](../../tests/plugins/simulated_remote/server/__init__.py) is a complete example. A provider can return a `LibraryContent` instead, which answers everything itself, so that the store keeps no copy. The plugin [zotero](../../plugins/zotero/server/__init__.py) does both. Statements stay in the copy, unless the library sets `keeps_statements`: then it receives them with each item and supplies them with its changes. If a write changes other items as well, say so with `changed_others`, and the store reads them again. `label` is the name of the system for administrators, who find it in the menu "New" of the window "Libraries", and `LibrarySettings` are the place for its address and key.
 
 ## Client

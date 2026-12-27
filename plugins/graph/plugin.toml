@@ -3,7 +3,7 @@ name = "Knowledge graph"
 version = "1.0.0"
 api = 1
 category = "exchange"
-description = "Writes items and their relations as RDF, gives each item a permanent address, and lets you edit relations as text."
+description = "Writes items and their relations as RDF, gives each item a permanent address, lets you edit relations as text, and answers queries in SPARQL."
 
 [dependencies]
 required = ["references", "relations"]

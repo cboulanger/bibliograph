@@ -13,3 +13,97 @@ msgstr "Abbrechen"
 #: bibliograph/plugins/graph/TextWindow.xml
 msgid "Save"
 msgstr "Speichern"
+
+#: bibliograph/plugins/graph/Plugin.js bibliograph/plugins/graph/QueryWindow.js
+msgid "Query the graph"
+msgstr "Graph abfragen"
+
+#: bibliograph/plugins/graph/Plugin.js
+msgid "Replace your query?"
+msgstr "Ihre Abfrage ersetzen?"
+
+#: bibliograph/plugins/graph/QueryWindow.js
+msgid "Ready-made queries"
+msgstr "Fertige Abfragen"
+
+#: bibliograph/plugins/graph/QueryWindow.js
+msgid "A query in the language SPARQL. Choose a ready-made one to begin with."
+msgstr "Eine Abfrage in der Sprache SPARQL. Beginnen Sie mit einer fertigen."
+
+#: bibliograph/plugins/graph/QueryWindow.js
+msgid "Run"
+msgstr "Ausführen"
+
+#: bibliograph/plugins/graph/QueryWindow.js
+msgid "Ctrl+Enter"
+msgstr "Strg+Eingabe"
+
+#: bibliograph/plugins/graph/QueryWindow.js
+msgid "Save as file"
+msgstr "Als Datei speichern"
+
+#: bibliograph/plugins/graph/QueryWindow.js
+msgid "Searching …"
+msgstr "Suche läuft …"
+
+#: bibliograph/plugins/graph/QueryWindow.js
+msgid "These are the first %1 results. There are more."
+msgstr "Das sind die ersten %1 Ergebnisse. Es gibt weitere."
+
+#: bibliograph/plugins/graph/QueryWindow.js
+msgid "These are not all triples. There are more."
+msgstr "Das sind nicht alle Tripel. Es gibt weitere."
+
+#: bibliograph/plugins/graph/QueryWindow.js
+msgid "Choose a library."
+msgstr "Wählen Sie eine Bibliothek."
+
+#: bibliograph/plugins/graph/QueryWindow.js
+msgid "Choose a library"
+msgstr "Bibliothek wählen"
+
+#: bibliograph/plugins/graph/QueryWindow.js
+msgid "%1 libraries"
+msgstr "%1 Bibliotheken"
+
+#: bibliograph/plugins/graph/QueryWindow.js
+msgid "%1 result"
+msgid_plural "%1 results"
+msgstr[0] "%1 Ergebnis"
+msgstr[1] "%1 Ergebnisse"
+
+#: bibliograph/plugins/graph/Examples.js
+msgid "Works of a person"
+msgstr "Werke einer Person"
+
+#: bibliograph/plugins/graph/Examples.js
+msgid "Works by and about a person"
+msgstr "Werke von und über eine Person"
+
+#: bibliograph/plugins/graph/Examples.js
+msgid "Who cites a person?"
+msgstr "Wer zitiert eine Person?"
+
+#: bibliograph/plugins/graph/Examples.js
+msgid "Printed names of a person"
+msgstr "Gedruckte Namen einer Person"
+
+#: bibliograph/plugins/graph/Examples.js
+msgid "Who has published together?"
+msgstr "Wer hat gemeinsam veröffentlicht?"
+
+#: bibliograph/plugins/graph/Examples.js
+msgid "What is cited most often?"
+msgstr "Was wird am häufigsten zitiert?"
+
+#: bibliograph/plugins/graph/Examples.js
+msgid "Names that could be linked"
+msgstr "Namen, die verknüpft werden könnten"
+
+#: bibliograph/plugins/graph/Examples.js
+msgid "The address stands for the person. Every linked entry can be used."
+msgstr "Die Adresse steht für die Person. Jeder verknüpfte Eintrag ist möglich."
+
+#: bibliograph/plugins/graph/Examples.js
+msgid "An authority file says that these entries are the same, but no name is linked with both."
+msgstr "Laut einer Normdatei sind diese Einträge gleich, aber kein Name ist mit beiden verknüpft."

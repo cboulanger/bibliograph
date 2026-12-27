@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItems, EDITOR, enterCredentials, login, openLibrary, PASSWORD, row, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, choose, EDITOR, enterCredentials, login, openLibrary, PASSWORD, row, widget } from "../../../../tests/e2e/helpers.js";
 
 const PAGE = `${EDITOR}/relations`;
 const WINDOW = "application/workspace/references/relations-text";
@@ -55,4 +55,67 @@ test("the address of an item opens it after the login", async ({ page }) => {
 
   const answer = await page.request.get("/api/v1/plugins/graph/libraries/secret/items/GRAPH2");
   expect(answer.status()).toBe(404);
+});
+
+const QUERIES = "application/toolbar/library/graph/window";
+const PERSON = "https://d-nb.info/gnd/999999990";
+
+test.beforeAll(async ({ playwright, baseURL }) => {
+  const admin = await playwright.request.newContext({ baseURL });
+  await admin.post("/api/v1/session", { data: { username: "admin", password: PASSWORD } });
+  const data = { base: "https://library.example.org" };
+  expect((await admin.put("/api/v1/plugins/access_admin/plugin-settings/graph", { data })).ok()).toBe(true);
+  await admin.dispose();
+});
+
+/**
+ * Opens the window with queries.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @returns {Promise<void>}
+ */
+async function openQueries(page) {
+  await choose(page, "application/toolbar/library", "graph");
+  await expect(widget(page, QUERIES)).toBeVisible();
+}
+
+test("ask the graph with a ready-made query", async ({ page }) => {
+  await login(page, "ann");
+  await openLibrary(page, "books");
+  const statement = { predicate: "http://purl.org/spar/cito/cites", kind: "item", object: SECOND.key };
+  const author = { role: "author", family: "Asked", given: "Someone", pids: [PERSON] };
+  await addItems(page, "books", [{ ...FIRST, creators: [author], statements: [statement] }, SECOND]);
+  await row(page, FIRST.fields.title).click();
+  await expect(widget(page, `${EDITOR}/title`)).toContainText(FIRST.fields.title);
+
+  await openQueries(page);
+  await choose(page, `${QUERIES}/examples`, "works");
+  await expect(widget(page, `${QUERIES}/text`)).toHaveValue(new RegExp(PERSON));
+  await widget(page, `${QUERIES}/run`).click();
+  await expect(widget(page, `${QUERIES}/message`)).toHaveText("1 result");
+  const table = widget(page, `${QUERIES}/table`);
+  await expect(table.getByText(FIRST.fields.title)).toBeVisible();
+
+  const download = page.waitForEvent("download");
+  await widget(page, `${QUERIES}/save`).click();
+  expect((await download).suggestedFilename()).toBe("graph.csv");
+
+  await widget(page, `${QUERIES}/text`).fill("SELECT ?cited { ?item cito:cites ?cited ; dcterms:creator ?who ; dcterms:title 'Written as Turtle' }");
+  await widget(page, `${QUERIES}/text`).press("Control+Enter");
+  await table.getByText(SECOND.fields.title).click();
+  await expect(widget(page, `${EDITOR}/title`)).toContainText(SECOND.fields.title);
+});
+
+test("mistakes and triples in the window with queries", async ({ page }) => {
+  await login(page, "ann");
+  await openLibrary(page, "books");
+  await addItems(page, "books", [FIRST, SECOND]);
+  await openQueries(page);
+  const text = widget(page, `${QUERIES}/text`);
+  await text.fill("SELECT {");
+  await widget(page, `${QUERIES}/run`).click();
+  await expect(widget(page, `${QUERIES}/message`)).toContainText("not valid SPARQL");
+  await text.fill("CONSTRUCT { ?item foaf:name ?title } { VALUES ?item { <GRAPH1> } ?item dcterms:title ?title }");
+  await widget(page, `${QUERIES}/run`).click();
+  await expect(widget(page, `${QUERIES}/turtle`)).toHaveValue(/foaf:name "Written as Turtle"/);
 });
