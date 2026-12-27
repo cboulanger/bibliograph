@@ -2,17 +2,13 @@
 
 import html
 from collections.abc import Callable, Sequence
-from urllib.parse import quote
+from unicodedata import normalize
 
 from bibliograph.plugin_api import (
     AFFILIATION,
-    BORN,
     COUNTRY,
-    DIED,
     LOCATION,
-    OCCUPATION,
     REGION,
-    WORKPLACE,
     Answer,
     AuthorityRecord,
     AuthoritySource,
@@ -21,21 +17,17 @@ from bibliograph.plugin_api import (
     NotFound,
     Statement,
     WebService,
-    date_fact,
     geonames_pid,
-    gnd_pid,
     issn_pid,
     node_fact,
     orcid_pid,
     ror_pid,
     text_fact,
-    wikidata_pid,
 )
 from pydantic import Field
 
 ORCID = "https://orcid.org/"
 ROR = "https://ror.org/"
-GND = "https://d-nb.info/gnd/"
 GEONAMES = "https://sws.geonames.org/"
 ISSN = "urn:issn:"
 MAX_NOTE = 300
@@ -53,24 +45,13 @@ class Source(AuthoritySource):
 
 def words_of(text: str) -> list[str]:
     """Only words in lower case. The services give other characters a meaning, and words such as `OR`."""
-    return "".join(character if character.isalnum() else " " for character in text).lower().split()
+    letters = normalize("NFC", text)
+    return "".join(character if character.isalnum() else " " for character in letters).lower().split()
 
 
-def _note(*parts: str) -> str:
+def note_of(*parts: str) -> str:
+    """What helps to recognize an entry, in one line. Empty parts are left out."""
     return ", ".join(part for part in parts if part)[:MAX_NOTE]
-
-
-def _known_pids(addresses: list[str]) -> list[str]:
-    """Those addresses that belong to a file whose identifiers we know, in our form."""
-    found = []
-    for address in addresses:
-        if "orcid.org/" in address:
-            found.append(orcid_pid(address))
-        elif "d-nb.info/gnd/" in address:
-            found.append(gnd_pid(address))
-        else:
-            found += [recognize(address) for recognize in (geonames_pid, ror_pid, wikidata_pid)]
-    return list(dict.fromkeys(pid for pid in found if pid))
 
 
 # ORCID
@@ -143,7 +124,7 @@ class Orcid(Source):
             pid=pid,
             kind=EntityKind.PERSON,
             name=name,
-            note=_note(*institutions[:2]),
+            note=note_of(*institutions[:2]),
             facts=[fact for each in institutions[:MAX_FACTS] for fact in text_fact(AFFILIATION, each)],
         )
 
@@ -218,99 +199,7 @@ class Ror(Source):
                 facts += node_fact(LOCATION, there, location.geonames_details.name)
                 facts += text_fact(COUNTRY, location.geonames_details.country_name, there)
         return AuthorityRecord(
-            pid=pid, kind=kind, name=shown[0], note=_note(place.name, place.country_name), facts=facts
-        )
-
-
-# GND, through lobid
-
-
-class _Labelled(Answer):
-    id: str = ""
-    label: str = ""
-
-
-class _GndEntry(Answer):
-    id: str
-    type: list[str] = []
-    name: str = Field(default="", alias="preferredName")
-    born: list[str] = Field(default=[], alias="dateOfBirth")
-    died: list[str] = Field(default=[], alias="dateOfDeath")
-    professions: list[_Labelled] = Field(default=[], alias="professionOrOccupation")
-    places: list[_Labelled] = Field(default=[], alias="placeOfBusiness")
-    """Of an organisation"""
-    active_in: list[_Labelled] = Field(default=[], alias="placeOfActivity")
-    """Of a person"""
-    same: list[_Labelled] = Field(default=[], alias="sameAs")
-
-
-class _GndEntries(Answer):
-    member: list[_GndEntry] = []
-
-
-_GND_TYPES = {
-    EntityKind.PERSON: "Person",
-    EntityKind.ORGANIZATION: "CorporateBody",
-    EntityKind.PUBLISHER: "CorporateBody",
-    EntityKind.PLACE: "PlaceOrGeographicName",
-}
-
-
-class Gnd(Source):
-    """The authority file of the German-speaking libraries, through the service lobid."""
-
-    id = "gnd"
-    label = "GND"
-    kinds = frozenset(_GND_TYPES)
-    prefix = GND
-
-    def pid(self, text: str) -> str | None:
-        return gnd_pid(text)
-
-    def search(self, words: Sequence[str], kind: EntityKind, limit: int) -> list[AuthorityRecord]:
-        parameters: dict[str, str | int] = {
-            "q": " AND ".join(words),
-            "filter": f"type:{_GND_TYPES[kind]}",
-            "size": limit,
-            "format": "json",
-        }
-        found = self._web.get(_GndEntries, "/gnd/search", parameters).member
-        return [record for each in found if (record := self._record(each, kind))]
-
-    def fetch(self, pid: str) -> AuthorityRecord:
-        entry = self._web.get(_GndEntry, f"/gnd/{quote(pid.removeprefix(GND))}.json")
-        kind = next((kind for kind, name in _GND_TYPES.items() if name in entry.type), None)
-        record = self._record(entry, kind) if kind else None
-        if record is None:
-            raise NotFound("The entry has no name, or is neither a person, an organisation nor a place")
-        # An entry can have moved to another number
-        return record.model_copy(
-            update={"pid": pid, "equivalents": [each for each in (record.pid, *record.equivalents) if each != pid]}
-        )
-
-    @staticmethod
-    def _record(entry: _GndEntry, kind: EntityKind) -> AuthorityRecord | None:
-        pid = gnd_pid(entry.id)
-        if not pid or not entry.name:
-            return None
-        years = [date[:4] for dates in (entry.born, entry.died) for date in dates[:1]]
-        life = "–".join(years) if len(years) == 2 else f"* {years[0]}" if entry.born else ""
-        labels = [each.label for each in (*entry.professions[:2], *entry.places[:1])]
-        facts = [*date_fact(BORN, "".join(entry.born[:1])), *date_fact(DIED, "".join(entry.died[:1]))]
-        for predicate, others in (
-            (OCCUPATION, entry.professions),
-            (WORKPLACE, entry.active_in),
-            (LOCATION, entry.places),
-        ):
-            for other in others[:MAX_FACTS]:
-                facts += node_fact(predicate, gnd_pid(other.id), other.label)
-        return AuthorityRecord(
-            pid=pid,
-            kind=kind,
-            name=entry.name,
-            note=_note(life, *labels),
-            equivalents=_known_pids([each.id for each in entry.same]),
-            facts=facts,
+            pid=pid, kind=kind, name=shown[0], note=note_of(place.name, place.country_name), facts=facts
         )
 
 
@@ -372,7 +261,7 @@ class GeoNames(Source):
             pid=pid,
             kind=EntityKind.PLACE,
             name=place.name,
-            note=_note(place.region, place.country),
+            note=note_of(place.region, place.country),
             facts=[*text_fact(REGION, place.region), *text_fact(COUNTRY, place.country)],
         )
 
@@ -427,5 +316,5 @@ class Journals(Source):
         title = html.unescape(journal.title)
         if not pids or not title:
             return None
-        note = _note(" ".join(pid.removeprefix(ISSN) for pid in pids), html.unescape(journal.publisher))
+        note = note_of(" ".join(pid.removeprefix(ISSN) for pid in pids), html.unescape(journal.publisher))
         return AuthorityRecord(pid=pids[0], kind=EntityKind.JOURNAL, name=title, note=note, equivalents=pids[1:])

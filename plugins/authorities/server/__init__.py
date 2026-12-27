@@ -34,8 +34,9 @@ from bibliograph.plugin_api import Plugin as BasePlugin
 from pydantic import BaseModel, ValidationError
 
 from .fetcher import Fetcher
+from .gnd import Gnd
 from .records import Records
-from .sources import GeoNames, Gnd, Journals, Orcid, Ror, Source, words_of
+from .sources import GeoNames, Journals, Orcid, Ror, Source, words_of
 
 FOUND = 20
 USERNAME = "geonames"
@@ -113,7 +114,7 @@ class Plugin(BasePlugin, Authorities):
         web = self.context.web
         self._own_sources: tuple[Source, ...] = (
             Orcid(web("ORCID", "https://pub.orcid.org/v3.0")),
-            Gnd(web("GND", "https://lobid.org")),
+            Gnd(web("GND", "https://services.dnb.de")),
             Ror(web("ROR", "https://api.ror.org/v2")),
             GeoNames(web("GeoNames", "https://secure.geonames.org"), lambda: self.context.secrets.find(USERNAME, None)),
             Journals(web("Crossref", "https://api.crossref.org")),

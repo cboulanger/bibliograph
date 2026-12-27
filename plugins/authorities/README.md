@@ -21,7 +21,7 @@ Nothing is stored before you click "Save". If you can only view a library, you c
 | Service | Names of |
 | --- | --- |
 | [ORCID](https://orcid.org) | Persons in research |
-| [GND](https://www.dnb.de/gnd), through [lobid](https://lobid.org/gnd) | Persons, organizations and places |
+| [GND](https://www.dnb.de/gnd), from the [German National Library](https://www.dnb.de/sru) | Persons, organizations and places |
 | [ROR](https://ror.org) | Research organizations |
 | [GeoNames](https://www.geonames.org) | Places |
 | Journals of [Crossref](https://www.crossref.org) | Journals, by ISSN |

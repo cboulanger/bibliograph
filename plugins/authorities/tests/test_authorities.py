@@ -180,6 +180,74 @@ def test_search(ann: TestClient) -> None:
     assert find(ann, "gnd", "person", "https://d-nb.info/gnd/11") == []
 
 
+def marc(number: str, name: str, *fields: str, letter: str = "p", heading: str = "100") -> str:
+    """An entry of the GND. Without a name, it was merged into another one."""
+    named = field(heading, a=name) if name else ""
+    return f'<record xmlns="http://www.loc.gov/MARC21/slim">{field("035", a=f"(DE-588){number}")}{field("075", b=letter)}{named}{"".join(fields)}</record>'
+
+
+def field(tag: str, **parts: str) -> str:
+    """A field of an entry. The codes of its parts can be numbers, such as `_4`."""
+    inside = "".join(f'<subfield code="{code.strip("_")}">{text}</subfield>' for code, text in parts.items())
+    return f'<datafield tag="{tag}">{inside}</datafield>'
+
+
+def found_in_gnd(*entries: str, total: int = 1) -> httpx2.Response:
+    records = "".join(f"<record><recordData>{entry}</recordData></record>" for entry in entries)
+    return httpx2.Response(
+        200,
+        text=f'<searchRetrieveResponse xmlns="http://www.loc.gov/zing/srw/"><numberOfRecords>{total}</numberOfRecords><records>{records}</records></searchRetrieveResponse>',
+    )
+
+
+def test_known_people_come_first_in_the_gnd(app: RunningApp, ann: TestClient) -> None:
+    queries: list[str] = []
+    details = [field("670", a="Book")] * 5
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        queries.append(request.url.params["query"])
+        if queries[-1].endswith("COD=s"):
+            known = marc("118594893", "Plato", field("400", a="Platon"), *details)
+            return found_in_gnd(known, marc("22", "Mu\u0308ller, Platon", field("550", a="x")))
+        relative = marc("11", "Aristoteles", field("500", a="Platon"), *details, *details)
+        return found_in_gnd(relative, marc("22", "Mu\u0308ller, Platon"), marc("33", ""), total=300)
+
+    app.core.web.answer_with(answer)
+    names = [entry["name"] for entry in find(ann, "gnd", "person", "platon")]
+    assert names == ["Plato", "Müller, Platon", "Aristoteles"]
+    # Words of the query language are only words
+    find(ann, "gnd", "person", 'a" or BBG=* Mu\u0308ller')
+    assert queries[-2] == 'PER="a" and PER="or" and PER="bbg" and PER="müller" and BBG=Tp*'
+
+
+def test_entries_of_the_gnd(app: RunningApp, ann: TestClient) -> None:
+    entries = [
+        marc("12", ""),
+        marc("13", "Ludwig", field("035", z="(DE-588)12"), field("548", a="XX.09.1638-1715", _4="datl")),
+        marc("14", "Universität", field("551", a="Bonn", _4="orta"), letter="b", heading="110"),
+        marc("15", "Bonn", field("024", a="2946447", _2="geonames"), letter="g", heading="151"),
+        marc("16", "Old", field("548", a="ca. 1700-", _4="datl")),
+        marc("17", "Sociology", letter="s", heading="150"),
+    ]
+    app.core.web.answer_with(lambda request: found_in_gnd(*entries))
+    shown = {}
+    for number in ("12", "13", "14", "15", "16", "17", "18"):
+        entry = describe(ann, f"https://d-nb.info/gnd/{number}")
+        shown[number] = (entry["state"], entry.get("name"), entry.get("note"))
+    assert shown["12"] == shown["13"] == ("known", "Ludwig", "1638–1715")
+    assert shown["14"] == ("known", "Universität", "Bonn")
+    assert shown["15"] == ("known", "Bonn", "")
+    assert shown["16"] == ("known", "Old", "")
+    assert shown["17"][0] == shown["18"][0] == "missing"
+
+
+@pytest.mark.parametrize("text", ["<searchRetrieveResponse/>", "Access denied", ""])
+def test_the_gnd_answers_something_else(app: RunningApp, ann: TestClient, text: str) -> None:
+    app.core.web.answer_with(lambda request: httpx2.Response(200, text=text))
+    parameters = {"source": "gnd", "kind": "person", "text": "x"}
+    assert ann.get(f"{PLUGIN}/libraries/local/found", params=parameters).status_code == 502
+
+
 def test_places_need_a_key(app: RunningApp, ann: TestClient) -> None:
     parameters = {"source": "geonames", "kind": "place", "text": "Bonn"}
     assert "GeoNames" not in [source["label"] for source in ann.get(f"{PLUGIN}/sources").json()]
