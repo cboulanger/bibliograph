@@ -2,7 +2,13 @@
 
 Links names with items in [Wikidata](https://www.wikidata.org), the free knowledge base of Wikipedia. It has persons, organizations, publishers, places and journals, also many that no other authority file knows.
 
-The plugin adds Wikidata to the services of [Authorities](../authorities/README.md). In the editor, click `…` beside a name, choose `Wikidata`, and add the right item. You can also enter the number or the address of an item, such as `Q60025`.
+The plugin also knows citations, see below.
+
+It adds Wikidata to the services of [Authorities](../authorities/README.md). In the editor, click `…` beside a name, choose `Wikidata`, and add the right item. You can also enter the number or the address of an item, such as `Q60025`.
+
+## Citations
+
+If the plugin [Citation data](../citation_data/README.md) is switched on, you can choose Wikidata there. It then finds the publications that an item cites, and those that cite it, as far as somebody has entered this in Wikidata. The item needs a DOI, a PMID, or a line such as `QID: Q42` in the field "Extra". Wikidata has far fewer citations than [OpenCitations](../opencitations/README.md), but some that are missing there. A search is fast, also for hundreds of items.
 
 ## Settings
 

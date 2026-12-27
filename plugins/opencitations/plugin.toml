@@ -1,0 +1,9 @@
+id = "opencitations"
+name = "OpenCitations"
+version = "1.0.0"
+api = 1
+category = "services"
+description = "Citation data from OpenCitations, an open index of more than two billion citations."
+
+[dependencies]
+required = ["citation_data"]

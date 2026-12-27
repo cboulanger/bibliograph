@@ -95,7 +95,7 @@ LibrarySettings(self.context.plugin_id, self.context.library_settings, FIELDS, k
 - Only what an administrator has changed is stored. All other settings follow the `default` of the present version, and the form has a button "Reset" for those that are stored.
 - Settings and secrets are deleted with the library. If a plugin has other data of it, handle the event `LibraryDeleted`.
 
-**Services on the web:** send requests only through `context.web(label, address)`. It limits time and size, asks busy services again, and raises errors with a message for the user that contain no address, because the address can contain a key. The methods block. In tests, `app.core.web.answer_with(function)` takes the place of the real services. `web.get(Model, path, parameters)` reads JSON into a model; derive it from `Answer` and describe only what you use.
+**Services on the web:** send requests only through `context.web(label, address)`. It limits time and size, asks busy services again, and raises errors with a message for the user that contain no address, because the address can contain a key. The methods block. In tests, `app.core.web.answer_with(function)` takes the place of the real services. `web.get(Model, path, parameters)` reads JSON into a model, and `web.post()` does the same after sending a form; derive it from `Answer` and describe only what you use.
 
 **Language models:** a plugin that depends on `inference` gets the model of the user:
 
@@ -121,6 +121,8 @@ End-to-end tests reach no service either. The file `tests/web.json` of a plugin 
 **More kinds of relations:** provide `Vocabularies` with predicates and their labels, and the plugin `relations` offers them. Vocabularies only help users to choose and to read; statements with other predicates are valid too. Compare the terms with the published ontology. A term with `qualifies=True` says something about a relation, such as a page or a source, and appears under "Add detail"; with `is_date=True`, the client accepts only dates.
 
 **Services with items to import:** provide `ItemSources`. The plugin `sources` then offers your services in its search and adds the results to a library. Return items with the general names of Zotero's fields, such as `publicationTitle`: `sources` replaces them by those of the type and keeps the rest in `extra`. Add identifiers of persons and journals only if the service supplies them, never by comparing names. The functions `doi_of`, `isbn_of`, `issn_pid`, `orcid_pid` and `gnd_pid` recognize identifiers and write them in the one way that Bibliograph uses. `crossref` is an example.
+
+**Services with citation data:** provide `CitationSources`, and the plugin `citation_data` offers your service in its window, compares the answers with the library and adds the relations. No client code is necessary. `find()` receives the identifiers of the publications in the form of `work_id`, and returns what they cite and what cites them, with the address of the evidence. `describe()` adds titles, and is called only for what is shown. Report a publication for which the service fails in `problems`, so that the others are found all the same. [opencitations](../../plugins/opencitations/server/__init__.py) and [citations.py](../../plugins/wikidata/server/citations.py) of `wikidata` are examples.
 
 ### Content of libraries
 

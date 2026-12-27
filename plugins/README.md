@@ -28,12 +28,14 @@ One directory per feature, see [Plugin development](../docs/development/plugin-d
 | Plugin | Content |
 | --- | --- |
 | [authorities](authorities/README.md) | Links names with entries in ORCID, ROR, GND, GeoNames and the list of journals. |
+| [citation_data](citation_data/README.md) | Finds out which items cite each other, and adds these relations. Other plugins connect the services. |
 | [crossref](crossref/README.md) | Search in Crossref, which has the metadata of most publications with a DOI. |
 | [inference](inference/README.md) | Connects language models of several providers, which other plugins use. |
 | [library_catalogs](library_catalogs/README.md) | Search in the catalogues of libraries, such as K10plus and the German National Library. |
 | [openalex](openalex/README.md) | Search in OpenAlex, an open index of scholarly works of all kinds. |
+| [opencitations](opencitations/README.md) | Citation data from OpenCitations, an open index of more than two billion citations. |
 | [sources](sources/README.md) | Finds items in services such as Crossref and adds them to a library. Other plugins connect the services. |
-| [wikidata](wikidata/README.md) | Links names with items in Wikidata: persons, organizations, publishers, places and journals. |
+| [wikidata](wikidata/README.md) | Links names with items in Wikidata: persons, organizations, publishers, places and journals. Also has citation data. |
 
 ## Settings and appearance
 

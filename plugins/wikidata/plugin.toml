@@ -3,7 +3,7 @@ name = "Wikidata"
 version = "1.0.0"
 api = 1
 category = "services"
-description = "Links names with items in Wikidata: persons, organizations, publishers, places and journals."
+description = "Links names with items in Wikidata: persons, organizations, publishers, places and journals. Also has citation data."
 
 [dependencies]
 required = ["authorities"]

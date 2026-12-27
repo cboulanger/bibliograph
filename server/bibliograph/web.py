@@ -142,10 +142,7 @@ class WebService:
         headers: Mapping[str, str] | None = None,
     ) -> A:
         """Ask for JSON with the structure of a model, see `get_json`. Another structure is a `ServiceUnavailable`."""
-        try:
-            return model.model_validate(self.get_json(path, parameters, headers))
-        except ValidationError as error:
-            raise ServiceUnavailable(f"The answer of {self.label} cannot be read") from error
+        return self._read(model, self.get_json(path, parameters, headers))
 
     def get_bytes(self, path: str = "", parameters: Parameters | None = None) -> bytes:
         """Ask for something else, such as XML. The errors are those of `get_json`."""
@@ -157,6 +154,16 @@ class WebService:
             self.label, "POST", self._address + path, {}, {"Accept": "application/json"}, form
         )
         return self._json(content)
+
+    def post[A: Answer](self, model: type[A], path: str, form: Mapping[str, str]) -> A:
+        """Send a form, for example a long query, and read the JSON of the answer into a model, see `get`."""
+        return self._read(model, self.post_form(path, form))
+
+    def _read[A: Answer](self, model: type[A], answer: JsonValue) -> A:
+        try:
+            return model.model_validate(answer)
+        except ValidationError as error:
+            raise ServiceUnavailable(f"The answer of {self.label} cannot be read") from error
 
     def _json(self, content: bytes) -> JsonValue:
         try:
