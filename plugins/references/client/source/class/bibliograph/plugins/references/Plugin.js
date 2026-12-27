@@ -16,6 +16,15 @@ class Plugin extends bibliograph.Plugin {
   /** @type {{edit: Function, files: Function}|null} the same, if the open library can store the links */
   #offered = null;
 
+  /** @type {Map<string, bibliograph.plugins.references.Child>} notes and attachments that are shown, by library and key */
+  #children = new Map();
+
+  /** @type {Map<string, {native: qx.ui.window.NativeWindow, view: bibliograph.plugins.references.ChildView}>} the same for those in browser windows */
+  #windows = new Map();
+
+  /** @type {bibliograph.plugins.references.ChildView.Viewer[]} what other plugins contribute */
+  #viewers = [];
+
   /** Whether the window about the library is open */
   #hasInfo = false;
 
@@ -59,8 +68,9 @@ class Plugin extends bibliograph.Plugin {
     const page = new qx.ui.tabview.Page(this.tr("References"));
     page.setLayout(new qx.ui.layout.Grow());
     this.list = this.#createList();
-    this.notes = this.#createNotes();
-    this.editor = new Editor(this.notes);
+    this.notes = this.#createChildrenPage("note", parent => this.#addNote(parent));
+    this.attachments = this.#createChildrenPage("attachment", parent => this.attachFile(parent));
+    this.editor = new Editor({ notes: this.notes, attachments: this.attachments });
     this.editor.addListener("edited", event => this.#save(this.#draft, event.getData()));
     this.editor.addListener("convert", event => this.#convert(this.#draft, event.getData()));
     this.panes = new qx.ui.splitpane.Pane("vertical").set({ decorator: null });
@@ -80,6 +90,8 @@ class Plugin extends bibliograph.Plugin {
   layout() {
     return [
       { id: "references.panes", widget: this.panes },
+      { id: "references.notes", widget: this.notes.getPanes() },
+      { id: "references.attachments", widget: this.attachments.getPanes() },
       { id: "references.table", widget: this.table, widths: bibliograph.plugins.references.Table.WIDTHS }
     ];
   }
@@ -188,7 +200,7 @@ class Plugin extends bibliograph.Plugin {
   /**
    * @param {{item: bibliograph.plugins.references.Draft.Item|null}} state
    * @param {{signal: AbortSignal}} helpers
-   * @returns {Promise<{item: string, list: bibliograph.plugins.references.Notes.Child[]}>|null}
+   * @returns {Promise<{item: string, list: bibliograph.plugins.references.Draft.Item[]}>|null}
    */
   @bibliograph.annotation.loaded(bibliograph.plugins.references.api.state.children, [
     bibliograph.plugins.references.api.state.item,
@@ -286,7 +298,7 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{children: {item: string, list: bibliograph.plugins.references.Notes.Child[]}|null, editable: boolean,
+   * @param {{children: {item: string, list: bibliograph.plugins.references.Draft.Item[]}|null, editable: boolean,
    *   info: {can_add_files: boolean}|null}} state
    */
   @bibliograph.annotation.observe(
@@ -296,7 +308,16 @@ class Plugin extends bibliograph.Plugin {
   )
   showChildren({ children, editable, info }) {
     if (children && children.item === this.#draft?.item.key) {
-      this.notes.show(children.item, children.list, editable, Boolean(info?.can_add_files));
+      const shown = children.list.map(item => this.#getChild(item, editable));
+      const [notes, attachments] = ["note", "attachment"].map(kind => shown.filter(child => child.getKind() === kind));
+      this.notes.showChildren(notes, { canAdd: editable, canDelete: editable });
+      this.attachments.showChildren(attachments, { canAdd: editable && Boolean(info?.can_add_files), canDelete: false });
+      this.editor.showNumbers(notes.length, attachments.length);
+      for (const [id, child] of this.#children) {
+        if (!shown.includes(child) && !this.#windows.has(id)) {
+          this.#children.delete(id);
+        }
+      }
     }
   }
 
@@ -313,6 +334,11 @@ class Plugin extends bibliograph.Plugin {
     this.context.watch(points.editorPages, pages => {
       this.editor.setOtherPages(pages);
       this.#showDraft(this.#draft);
+    });
+    this.context.watch(points.viewers, viewers => {
+      this.#viewers = viewers;
+      const views = [...[this.notes, this.attachments].map(page => page.getQxObject("viewer")), ...[...this.#windows.values()].map(({ view }) => view)];
+      views.forEach(view => view.setViewers(viewers));
     });
     this.context.watch(points.names, ([linker]) => {
       this.#linker = linker ?? null;
@@ -456,6 +482,7 @@ class Plugin extends bibliograph.Plugin {
    */
   @bibliograph.annotation.on(bibliograph.plugins.references.api.events.changed)
   async noticeChange({ library, version, items, many, names }) {
+    this.#reloadWindows(child => child.getLibrary() === library && (many || items.includes(child.getKey())));
     if (library === this.context.get(bibliograph.api.state.library) && (items.length || many || names)) {
       const shown = this.#draft?.item;
       const item = Boolean(shown) && (names || many || (items.includes(shown.key) && shown.version < version));
@@ -470,6 +497,7 @@ class Plugin extends bibliograph.Plugin {
    */
   @bibliograph.annotation.on(bibliograph.api.events.connected)
   async reloadAll() {
+    this.#reloadWindows(() => true);
     await this.context.call(bibliograph.plugins.references.api.actions.reload, { item: true });
   }
 
@@ -519,7 +547,7 @@ class Plugin extends bibliograph.Plugin {
    * Lets the user choose a file, and attaches it to an item
    *
    * @param {string} parent key of the item
-   * @returns {Promise<void>}
+   * @returns {Promise<string|null>} key of the attachment, or null if the user has chosen no file
    */
   async attachFile(parent) {
     const library = this.context.get(bibliograph.api.state.library);
@@ -530,9 +558,11 @@ class Plugin extends bibliograph.Plugin {
       input.addEventListener("cancel", () => resolve(null));
       input.click();
     });
-    if (file) {
-      await this.context.request("add_file", { library, key: parent, name: file.name, body: file });
+    if (!file) {
+      return null;
     }
+    const { key } = await this.context.request("add_file", { library, key: parent, name: file.name, body: file });
+    return key;
   }
 
   /**
@@ -632,36 +662,146 @@ class Plugin extends bibliograph.Plugin {
     });
   }
 
+  // Notes and attachments
+
   /**
-   * @returns {bibliograph.plugins.references.Notes}
+   * @param {"note"|"attachment"} kind
+   * @param {(parent: string) => Promise<string|null>} add creates a new one for an item, and returns its key
+   * @returns {bibliograph.plugins.references.ChildrenPage}
    */
-  #createNotes() {
-    const { NoteText } = bibliograph.plugins.references;
-    const save = async changes => {
-      const library = this.context.get(bibliograph.api.state.library);
-      const [result] = await this.context.request("save_items", { library, body: [changes] });
+  #createChildrenPage(kind, add) {
+    const page = new bibliograph.plugins.references.ChildrenPage(kind);
+    let isAdding = false; // Large files take a while
+    page.addListener("add", async () => {
+      const parent = this.#draft?.item.key;
+      if (parent && !isAdding) {
+        isAdding = true;
+        const key = await this.#attempt(() => add(parent));
+        isAdding = false;
+        if (key && parent === this.#draft?.item.key) {
+          page.selectNext(key);
+        }
+      }
+    });
+    page.addListener("remove", event => this.#attempt(() => this.#removeNote(event.getData())));
+    page.addListener("detach", event => this.#openWindow(page, event.getData()));
+    return page;
+  }
+
+  /**
+   * @param {string} parent key of the item
+   * @returns {Promise<string>} key of the new note, which is empty
+   */
+  async #addNote(parent) {
+    const library = this.context.get(bibliograph.api.state.library);
+    const [result] = await this.context.request("save_items", { library, body: [{ type: "note", parent }] });
+    if (result.status !== "saved") {
+      throw new Error(result.message);
+    }
+    return result.key;
+  }
+
+  /**
+   * Deletes a note, after a question if there is something in it
+   *
+   * @param {bibliograph.plugins.references.Child} note
+   * @returns {Promise<void>}
+   */
+  async #removeNote(note) {
+    if (!note.getNote() || (await this.context.dialogs.confirm(this.tr("Delete this note? This cannot be undone.")))) {
+      const { key, version } = note.getItem();
+      const [result] = await this.context.request("delete_items", { library: note.getLibrary(), body: { [key]: version } });
       if (result.status !== "saved") {
         throw new Error(result.message);
       }
-      return result.key;
+    }
+  }
+
+  /**
+   * @param {bibliograph.plugins.references.Draft.Item} item a note or an attachment in the open library
+   * @param {boolean} editable
+   * @returns {bibliograph.plugins.references.Child} the same object for the same item, as long as it is shown
+   */
+  #getChild(item, editable) {
+    const library = this.context.get(bibliograph.api.state.library);
+    const id = `${library}/${item.key}`;
+    let child = this.#children.get(id);
+    if (child) {
+      child.update(item, editable);
+    } else {
+      child = new bibliograph.plugins.references.Child({
+        draft: this.#createDraft(item, bibliograph.plugins.references.NoteText.toText),
+        library,
+        editable,
+        save: async (draft, parts) => Boolean(await this.#attempt(() => draft.change(parts).then(() => true))),
+        getAddress: (library, key) => this.context.address("open_file", { library, key })
+      });
+      this.#children.set(id, child);
+    }
+    return child;
+  }
+
+  /**
+   * Shows a note or an attachment in a browser window. It stays open when the user goes to another item.
+   *
+   * @param {bibliograph.plugins.references.ChildrenPage} page
+   * @param {{child: bibliograph.plugins.references.Child, viewer: string|null}} shown
+   */
+  #openWindow(page, { child, viewer }) {
+    const id = `${child.getLibrary()}/${child.getKey()}`;
+    const present = this.#windows.get(id);
+    if (present) {
+      present.native.toFront();
+      return;
+    }
+    const view = new bibliograph.plugins.references.ChildView(false);
+    view.setViewers(this.#viewers);
+    const native = new qx.ui.window.NativeWindow(child.getTitle()).set({ width: 800, height: 900 });
+    native.add(view, { edge: 0 });
+    native.addOwnedQxObject(view, "viewer");
+    page.addOwnedQxObject(native, `window-${child.getKey()}`);
+    this.#windows.set(id, { native, view });
+    const showTitle = () => native.setCaption(child.getTitle());
+    child.addListener("change", showTitle);
+    const remove = () => {
+      this.#windows.delete(id);
+      child.removeListener("change", showTitle);
+      view.showChild(null);
+      page.removeOwnedQxObject(native);
+      // Not now, because the window is still being closed
+      qx.event.Timer.once(() => native.destroy(), this, 0);
     };
-    return new bibliograph.plugins.references.Notes({
-      createDraft: note => this.#createDraft(note, NoteText.toText),
-      save: async (draft, parts) => Boolean(await this.#attempt(() => draft.change(parts).then(() => true))),
-      create: parent => this.#attempt(() => save({ type: "note", parent })),
-      attach: parent => this.#attempt(() => this.attachFile(parent)),
-      getAddress: ({ key }) => this.context.address("open_file", { library: this.context.get(bibliograph.api.state.library), key }),
-      remove: (note, isEmpty) =>
-        this.#attempt(async () => {
-          if (isEmpty || (await this.context.dialogs.confirm(this.tr("Delete this note? This cannot be undone.")))) {
-            const library = this.context.get(bibliograph.api.state.library);
-            const [result] = await this.context.request("delete_items", { library, body: { [note.key]: note.version } });
-            if (result.status !== "saved") {
-              throw new Error(result.message);
+    view.showChild(child, { viewer: viewer ?? undefined });
+    if (native.open()) {
+      page.deselect(); // It is in the window now
+      view.focusViewer();
+      native.addListenerOnce("close", remove);
+      this.context.signal.addEventListener("abort", () => native.close(), { once: true });
+    } else {
+      remove();
+      this.context.dialogs.alert(this.tr("The browser has blocked the new window. Allow windows for this page, and try again."));
+    }
+  }
+
+  /**
+   * Loads what browser windows show. Windows of what does not exist any more are closed.
+   *
+   * @param {(child: bibliograph.plugins.references.Child) => boolean} test whether it can have changed
+   */
+  #reloadWindows(test) {
+    for (const { native, view } of this.#windows.values()) {
+      const child = view.getChild();
+      if (test(child)) {
+        this.context
+          .request("get_item", { library: child.getLibrary(), key: child.getKey() }, { signal: this.context.signal })
+          .then(item => child.update(item, child.isEditable()))
+          .catch(error => {
+            if (error.code === "not_found") {
+              native.close();
             }
-          }
-        })
-    });
+          });
+      }
+    }
   }
 
   /**

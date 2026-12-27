@@ -155,11 +155,11 @@ test("a library with a copy, from its settings to a conflict", async ({ page, br
   await expect.poll(async () => (await readFromZotero("groups/7/items/AAAA2222")).title).toBe("Changed by Ann");
 
   // A file goes to Zotero too, and can be opened
-  await widget(ann, `${EDITOR}/toolbar/about`).click();
+  await widget(ann, `${EDITOR}/toolbar/attachments`).click();
   const chooser = ann.waitForEvent("filechooser");
-  await widget(ann, `${EDITOR}/about/notes/attach`).click();
+  await widget(ann, `${EDITOR}/attachments/toolbar/add`).click();
   await (await chooser).setFiles({ name: "text.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") });
-  const link = widget(ann, `${EDITOR}/about/notes/attachment-0`).locator("a");
+  const link = widget(ann, `${EDITOR}/attachments/viewer/toolbar/link`).locator("a");
   await expect(link).toHaveText("text.pdf");
   const file = await ann.request.get(await link.getAttribute("href"));
   expect(file.headers()["content-type"]).toBe("application/pdf");
@@ -214,8 +214,7 @@ test("a library that is used directly in Zotero", async ({ page }) => {
   const children = await admin.get(`${endpoint}/groups/8/items/BBBB2222/children`, { headers: { "Zotero-API-Key": KEY } });
   const [note] = await children.json();
   expect(note.data.note).toContain('cites as evidence: <a href="http://zotero.org/groups/8/items/CCCC2222">Cited in Zotero</a>');
-  await widget(page, `${EDITOR}/toolbar/about`).click();
-  await expect(widget(page, `${EDITOR}/about/notes/note-0`)).toHaveCount(0);
+  await expect(widget(page, `${EDITOR}/toolbar/notes`)).toHaveText("Notes");
 
   // There is nothing to synchronize, so the menu of the library has no entry for it
   await widget(page, LIBRARY).click();

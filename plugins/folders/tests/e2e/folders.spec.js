@@ -66,11 +66,14 @@ async function addFolderElsewhere(page, library, name) {
  */
 async function toggleNode(page, library) {
   const id = await treeNode(page, library).getAttribute("data-qx-object-id");
-  const symbol = await page.evaluateHandle(
-    name => window.qx.core.Id.getQxObject(name).getChildControl("open").getContentElement().getDomElement(),
-    id
-  );
-  await symbol.asElement().click();
+  // The tree can be drawn again before the click, which then fails and has no effect
+  await expect(async () => {
+    const symbol = await page.evaluateHandle(
+      name => window.qx.core.Id.getQxObject(name).getChildControl("open").getContentElement().getDomElement(),
+      id
+    );
+    await symbol.asElement().click({ timeout: 2000 });
+  }).toPass();
 }
 
 for (const library of ["books", "remote"]) {

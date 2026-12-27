@@ -3,18 +3,23 @@
 The routes let tests act like somebody who uses the other system directly.
 """
 
+import tempfile
 import threading
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from pathlib import Path
 
 from bibliograph.plugin_api import (
     BibliographError,
     EntityKind,
     FieldInfo,
     ItemContent,
+    ItemFile,
     Labels,
     Library,
     LibraryProvider,
+    NotFound,
     Permission,
     RemoteChanges,
     RemoteFolder,
@@ -26,6 +31,7 @@ from bibliograph.plugin_api import (
     TypeInfo,
     User,
     get,
+    new_key,
     post,
     provides,
     put,
@@ -33,7 +39,7 @@ from bibliograph.plugin_api import (
 from bibliograph.plugin_api import Plugin as BasePlugin
 from pydantic import BaseModel
 
-_TYPES = {"book": "Book", "journalArticle": "Article", "note": "Note"}
+_TYPES = {"book": "Book", "journalArticle": "Article", "note": "Note", "attachment": "Attachment"}
 _FIELDS = {
     "title": "Title",
     "date": "Date",
@@ -41,6 +47,8 @@ _FIELDS = {
     "publisher": "Publisher",
     "remoteField": "Only here",
     "note": "Text",
+    "url": "Address",
+    "filename": "File name",
 }
 
 SCHEMA = Schema(
@@ -48,6 +56,7 @@ SCHEMA = Schema(
         "book": TypeInfo(fields=["title", "date", "publisher", "remoteField"], creators=["author", "editor"]),
         "journalArticle": TypeInfo(fields=["title", "publicationTitle", "date"], creators=["author"]),
         "note": TypeInfo(fields=["note"], creators=[]),
+        "attachment": TypeInfo(fields=["title", "url", "filename"], creators=[]),
     },
     fields={
         "title": FieldInfo(),
@@ -56,6 +65,8 @@ SCHEMA = Schema(
         "publisher": FieldInfo(names=EntityKind.PUBLISHER),
         "remoteField": FieldInfo(),
         "note": FieldInfo(kind="long"),
+        "url": FieldInfo(),
+        "filename": FieldInfo(),
     },
     labels={"en": Labels(types=_TYPES, fields=_FIELDS, creators={"author": "Author", "editor": "Editor"})},
 )
@@ -87,6 +98,8 @@ class RemoteState:
         self.items: dict[str, RemoteItem] = {}
         self.folders: dict[str, RemoteFolder] = {}
         self.deleted: dict[tuple[str, str], int] = {}
+        self.files: dict[str, tuple[bytes, str, str]] = {}
+        """Content, name and media type, by the keys of the attachments"""
 
 
 class Connection(RemoteLibrary):
@@ -138,6 +151,30 @@ class Connection(RemoteLibrary):
     def delete_folders(self, versions: Mapping[str, int]) -> list[RemoteResult]:
         """Delete folders and those in them."""
         return self._delete("folder", self._state.folders, versions)
+
+    def can_add_files(self) -> bool:
+        """Files are stored too."""
+        return self.can_edit()
+
+    @contextmanager
+    def open_file(self, key: str) -> Iterator[ItemFile]:
+        """The file of an attachment."""
+        self._call()
+        if key not in self._state.files:
+            raise NotFound("There is no such file")
+        content, name, media_type = self._state.files[key]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "file"
+            path.write_bytes(content)
+            yield ItemFile(path, name, media_type)
+
+    def add_file(self, source: Path, name: str, media_type: str, parent: str) -> str:
+        """Store a file, and create the attachment."""
+        key = new_key()
+        self._state.files[key] = (source.read_bytes(), name, media_type)
+        content = ItemContent(type="attachment", parent=parent, fields={"title": name, "filename": name})
+        self.write_items([RemoteItem(key=key, version=0, content=content)])
+        return key
 
     def _write[T: (RemoteItem, RemoteFolder)](self, objects: dict[str, T], changes: Sequence[T]) -> list[RemoteResult]:
         assert len(changes) <= self.batch_size

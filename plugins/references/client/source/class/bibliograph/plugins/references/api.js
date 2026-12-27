@@ -62,6 +62,16 @@ class api {
    *   Contributions have the entries `id`, `widget` and `order`, as those to the parts of the window, and also `label`,
    *   `show(item, editable)`, which is called whenever the editor shows an item or a new version of it, and with null when
    *   it shows none, and `isOffered(schema)`, which tells whether libraries with this schema have the page
+   * - `viewers`: ways to show or edit a note or an attachment, beside the list and in browser windows. A contribution has the
+   *   entries `id` (as those to the parts of the window), `label`, `kind` ("note" or "attachment"), `order`, and:
+   *   `accepts(child)` tells whether it can show this {@link bibliograph.plugins.references.Child}. If it returns a text, the user
+   *   sees the button disabled, with the text as the reason. The first one that returns true is used at first.
+   *   `create()` returns a new widget, because each window needs its own. The widget has the method `showChild(child)`, which is
+   *   called for another child, and again whenever the present one has changed. It can have the method `finish()`, which is
+   *   called before the child is replaced or the window is closed, and saves what the user has not finished. If it is `focusable`,
+   *   it gets the focus in a new window.
+   *   `isEditor` is true if the user can change the child in it, with `child.saveNote(from, to)`. New notes are opened with
+   *   the first editor
    */
   static points = bibliograph.declare.points("references", [
     "itemMenu",
@@ -69,7 +79,8 @@ class api {
     "location",
     "status",
     "names",
-    "editorPages"
+    "editorPages",
+    "viewers"
   ]);
 
   /**

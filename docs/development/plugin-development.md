@@ -186,7 +186,7 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 - `fill(point, owner, { container, frame })` shows the widgets that others contribute to an extension point of the plugin, and gives them object IDs below `owner`. For a menu, the `container` is the menu and the owner its button.
 - `dialogs` has `alert()`, `confirm()`, `prompt()` and `choose()`. The last one shows a button for each answer, with the object ID `application/dialog/choice-<id>`.
 
-**Limits of the compiler:** do not collect the rest of an object in a pattern (`const { a, ...rest } = b`). Babel then declares a global variable, and two such files break each other. Also avoid nested patterns with default values in declarations.
+**Limits of the compiler:** write the full name of a class of another library, `qxl.mdeditor.Text.toggleMark()`. After `const { Text } = qxl.mdeditor` the compiler does not see that the class is needed, and it can be missing in the application. Do not collect the rest of an object in a pattern (`const { a, ...rest } = b`). Babel then declares a global variable, and two such files break each other. Also avoid nested patterns with default values in declarations.
 
 ### Where things belong
 
@@ -198,7 +198,8 @@ The window follows version 3: a toolbar, the projects with their libraries and f
 | New items from elsewhere | `bibliograph.plugins.references.api.points.importMenu`, the menu "Import" |
 | Folders, or the whole library as a tree | `bibliograph.plugins.folders.api.points.menu`, the menu below the tree and context menu of the folders, and `entries` for nodes below the open library, such as the trash |
 | What the table shows | `bibliograph.plugins.references.api.points.location`, the line above the table |
-| A part of an item with a form of its own | `bibliograph.plugins.references.api.points.editorPages`, pages beside "Main" and "About" in the editor |
+| A part of an item with a form of its own | `bibliograph.plugins.references.api.points.editorPages`, pages beside "Main", "About", "Notes" and "Attachments" in the editor |
+| A way to show or edit notes or files | `bibliograph.plugins.references.api.points.viewers`, see [Notes and attachments](#notes-and-attachments) |
 | Another way to change relations | `bibliograph.plugins.relations.api.points.buttons`, beside "Add relation" |
 | Progress of work with items | `bibliograph.plugins.references.api.points.status`, beside the number of items |
 | The user | `bibliograph.api.points.userMenu`, the menu with the name of the user |
@@ -290,6 +291,24 @@ A plugin that requires `references` finds everything in `bibliograph.plugins.ref
 - **Items dropped on other libraries** are handled by the first contribution to the extension point `copying` of `folders`, which is that of `clipboard`.
 
 The editor saves a field when the user leaves it. `Draft` combines this with changes of others and asks the user only if both have changed the same field. Statements of an item are combined one by one, without a question. A page that another plugin adds to the editor saves with the action `edit({ key, parts })`, so that the same happens there. [relations](../../plugins/relations/client/source/class/bibliograph/plugins/relations/Plugin.js) is an example.
+
+### Notes and attachments
+
+The pages "Notes" and "Attachments" of the editor have a list at the left. What the user selects is shown at the right, or in a browser window of its own, by a viewer. Viewers are contributions to `bibliograph.plugins.references.api.points.viewers`:
+
+```javascript
+@bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.viewers)
+viewers() {
+  return [{ id: "sample", label: this.tr("Sample"), kind: "attachment", order: 50, accepts: child => /\.txt$/i.test(child.getFileName()), create: () => new TextView() }];
+}
+```
+
+- `accepts(child)` decides without loading the file. If it returns a text instead of `false`, the button of the viewer is disabled and shows the text as the reason.
+- `create()` is called for the page and again for each window, so a viewer must not share widgets.
+- The widget has `showChild(child)`, which is called again when the child has changed, and optionally `finish()`, which saves what is not finished. The child has the methods of the class [Child](../../plugins/references/client/source/class/bibliograph/plugins/references/Child.js), such as `getNote()` and `getFileAddress()`.
+- The widget can be in another browser window. The global `document` is that of the main window, and `requestAnimationFrame` of the main window stops while that window is hidden. `PdfView` in `pdf_viewer` shows what to do.
+- An editor has `isEditor: true` and calls `child.saveNote(from, to)` with the HTML before and after the change. Conflicts with changes of others are handled there. New notes are opened in the first editor. A WYSIWYG editor would be one more contribution of this kind, with a lower `order` than `markdown_editor`; the core and `references` stay as they are.
+- Notes are HTML that others have written. Show them only as `NoteView` in `note_viewer` does: cleaned, and in a frame without scripts.
 
 ### Files
 

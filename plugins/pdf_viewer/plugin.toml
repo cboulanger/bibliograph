@@ -1,0 +1,9 @@
+id = "pdf_viewer"
+name = "PDF files"
+version = "1.0.0"
+api = 1
+category = "library"
+description = "Shows PDF files that are attached to items, page by page."
+
+[dependencies]
+required = ["references"]

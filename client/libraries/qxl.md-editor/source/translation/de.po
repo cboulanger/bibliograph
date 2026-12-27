@@ -1,0 +1,39 @@
+#: qxl/mdeditor/Editor.js
+msgid "Bold"
+msgstr "Fett"
+
+#: qxl/mdeditor/Editor.js
+msgid "Italic"
+msgstr "Kursiv"
+
+#: qxl/mdeditor/Editor.js
+msgid "Struck out"
+msgstr "Durchgestrichen"
+
+#: qxl/mdeditor/Editor.js
+msgid "Heading"
+msgstr "Überschrift"
+
+#: qxl/mdeditor/Editor.js
+msgid "List"
+msgstr "Liste"
+
+#: qxl/mdeditor/Editor.js
+msgid "Numbered list"
+msgstr "Nummerierte Liste"
+
+#: qxl/mdeditor/Editor.js
+msgid "Quotation"
+msgstr "Zitat"
+
+#: qxl/mdeditor/Editor.js
+msgid "Code"
+msgstr "Code"
+
+#: qxl/mdeditor/Editor.js
+msgid "Link"
+msgstr "Link"
+
+#: qxl/mdeditor/Editor.js
+msgid "Preview"
+msgstr "Vorschau"
