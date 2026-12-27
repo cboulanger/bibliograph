@@ -100,9 +100,9 @@ class SecretInfo(BaseModel):
     """A service that needs a secret. The value is never part of an answer."""
 
     id: str
-    label: str
+    labels: dict[str, str]
     scope: SecretScope
-    description: str
+    description: dict[str, str]
     help_url: str
     stored: bool
 
@@ -111,6 +111,12 @@ class SecretValue(BaseModel):
     """A new secret."""
 
     value: str = Field(max_length=10_000, repr=False)
+
+
+class SecretsDeleted(BaseModel):
+    """How many secrets were deleted."""
+
+    deleted: int
 
 
 class PluginsChanged(ClientEvent, name="core.plugins_changed"):
@@ -263,7 +269,7 @@ def core_router(core: Core) -> APIRouter:
         return [
             SecretInfo(
                 id=service.id,
-                label=service.label,
+                labels=service.labels,
                 scope=service.scope,
                 description=service.description,
                 help_url=service.help_url,
@@ -276,6 +282,11 @@ def core_router(core: Core) -> APIRouter:
     def store_secret(service: str, secret: SecretValue, user: SessionUser) -> None:
         """Store or replace a secret."""
         core.secrets.set(service, user, secret.value)
+
+    @router.delete("/secrets")
+    def delete_secrets(user: SessionUser) -> SecretsDeleted:
+        """Delete all secrets of the user, also those for services that are not offered any more."""
+        return SecretsDeleted(deleted=core.secrets.delete_all(user))
 
     @router.delete("/secrets/{service}", status_code=204)
     def delete_secret(service: str, user: SessionUser) -> None:

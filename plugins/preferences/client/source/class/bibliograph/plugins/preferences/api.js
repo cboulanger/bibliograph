@@ -2,14 +2,15 @@
  * What the plugin offers to extensions and to plugins that require it.
  *
  * **Object IDs** that others may use: `application/toolbar/user/preferences`, and below it `window` with `tabs`. In `tabs`,
- * each setting has its ID, and each section too.
+ * each setting has its ID, and each section too. `application/toolbar/user/preferences-keys` has the window with the keys of the
+ * user, see {@link bibliograph.plugins.preferences.Keys}.
  */
 @qx.decorator.Class({ type: "static" })
 class api {
   /**
    * - `values`: what the user has changed, by the IDs of the settings. Settings that are missing have their default
-   * - `secrets`: services that need a password or key, as `{id, label, scope, description, help_url, stored}`. The ID starts
-   *   with that of the plugin and a dot. The `scope` is "user", or "installation" if only administrators can change it
+   * - `secrets`: services that need a password or key, as `{id, labels, scope, description, help_url, stored}`, with
+   *   `labels` and `description` by language. The ID starts with that of the plugin and a dot. The `scope` is "user", or "installation" if only administrators can change it
    */
   static state = bibliograph.declare.state("preferences", {
     values: { check: "Object", init: Object.freeze({}) },

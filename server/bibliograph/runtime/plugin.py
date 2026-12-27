@@ -37,6 +37,14 @@ class PluginSecrets:
         self._store.register(service)
         self._on_stop(lambda: self._store.unregister(service.id))
 
+    def unregister(self, service_id: str) -> None:
+        """Do not offer a service any more, for example because it is switched off. Its secrets stay stored."""
+        self._store.unregister(f"{self._plugin_id}.{service_id}")
+
+    def forget(self, service_id: str) -> None:
+        """Remove a service for good, with the secrets of all users. A new service with the same ID starts without any."""
+        self._store.forget(f"{self._plugin_id}.{service_id}")
+
     def get(self, service_id: str, user: User | None) -> str:
         """The secret for a service.
 

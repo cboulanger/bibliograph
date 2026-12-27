@@ -447,7 +447,7 @@ class Plugin extends bibliograph.Plugin {
   /**
    * @param {bibliograph.plugins.access_admin.Details} details
    * @param {{id: string, name: string, description: string, readme: string|null, required: boolean, enabled: boolean, status: string,
-   *   error: string, secrets: Array<{id: string, label: string, stored: boolean}>,
+   *   error: string, secrets: Array<{id: string, labels: Record<string, string>, stored: boolean}>,
    *   settings: bibliograph.plugins.access_admin.SettingsForm.Description|null}} plugin
    */
   #buildPlugin(details, plugin) {
@@ -479,9 +479,9 @@ class Plugin extends bibliograph.Plugin {
       const state = new qx.ui.basic.Label(service.stored ? this.tr("Stored") : this.tr("Not stored"));
       details.addRow(
         [{ widget: state }, { id: `secret-${service.id}`, widget: this.#button(this.tr("Change …"), change) }],
-        service.label
+        bibliograph.api.localize(service.labels)
       );
-      details.addText(service.description);
+      details.addText(bibliograph.api.localize(service.description));
     }
   }
 

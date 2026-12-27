@@ -124,9 +124,12 @@ class Plugin(BasePlugin, LoginProvider):
         self.context.secrets.register(
             SecretService(
                 PASSWORD,
-                "LDAP",
+                {"en": "LDAP"},
                 SecretScope.INSTALLATION,
-                description="Password of the user who searches for others on the LDAP server.",
+                description={
+                    "en": "Password of the user who searches for others on the LDAP server.",
+                    "de": "Passwort des Benutzers, der auf dem LDAP-Server nach anderen sucht.",
+                },
             )
         )
 

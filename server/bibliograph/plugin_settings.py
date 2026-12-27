@@ -50,6 +50,7 @@ class PluginSettings:
         fields: Sequence[SettingField],
         *,
         validate: Callable[[Mapping[str, JsonValue]], None] | None = None,
+        changed: Callable[[], None] | None = None,
         check: Callable[[], str] | None = None,
     ):
         """
@@ -58,6 +59,7 @@ class PluginSettings:
             store: `context.settings`
             fields: The settings in the order of the form
             validate: Raises `InvalidRequest` if the new values make no sense. It receives all values
+            changed: Called after new values were stored
             check: Tries the settings that are stored, and returns a message for the administrator. The form has a
                 button for it. It may block
         """
@@ -68,6 +70,7 @@ class PluginSettings:
         self.check = check
         self._store = store
         self._validate = validate
+        self._changed = changed
 
     def text(self, field_id: str) -> str:
         """The value of a text."""
@@ -102,6 +105,8 @@ class PluginSettings:
             self._validate({**self.values(), **values})
         for field_id, value in values.items():
             self._store.set(field_id, value)
+        if self._changed:
+            self._changed()
 
     def _value(self, field_id: str) -> JsonValue:
         field = field_of(self.fields, field_id)
