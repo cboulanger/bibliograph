@@ -1,0 +1,9 @@
+id = "markdown_editor"
+name = "Markdown editor"
+version = "1.0.0"
+api = 1
+category = "library"
+description = "Edits notes as text in the format Markdown, with buttons and a preview."
+
+[dependencies]
+required = ["references"]

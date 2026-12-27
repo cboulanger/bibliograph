@@ -1,0 +1,47 @@
+#: bibliograph/plugins/pdf_viewer/Plugin.js
+msgid "PDF"
+msgstr "PDF"
+
+#: bibliograph/plugins/pdf_viewer/PdfView.js
+msgid "Previous page"
+msgstr "Vorige Seite"
+
+#: bibliograph/plugins/pdf_viewer/PdfView.js
+msgid "Page"
+msgstr "Seite"
+
+#: bibliograph/plugins/pdf_viewer/PdfView.js
+msgid "Next page"
+msgstr "Nächste Seite"
+
+#: bibliograph/plugins/pdf_viewer/PdfView.js
+msgid "Smaller"
+msgstr "Kleiner"
+
+#: bibliograph/plugins/pdf_viewer/PdfView.js
+msgid "Larger"
+msgstr "Größer"
+
+#: bibliograph/plugins/pdf_viewer/PdfView.js
+msgid "Fit to width"
+msgstr "An die Breite anpassen"
+
+#: bibliograph/plugins/pdf_viewer/PdfView.js
+msgid "Whole page"
+msgstr "Ganze Seite"
+
+#: bibliograph/plugins/pdf_viewer/PdfView.js
+msgid "The file is being loaded …"
+msgstr "Die Datei wird geladen …"
+
+#: bibliograph/plugins/pdf_viewer/PdfView.js
+msgid "This file is protected with a password. Open it with the link above."
+msgstr "Diese Datei ist mit einem Passwort geschützt. Öffnen Sie sie mit dem Link oben."
+
+#: bibliograph/plugins/pdf_viewer/PdfView.js
+msgid "This file is damaged, or no PDF file."
+msgstr "Diese Datei ist beschädigt oder keine PDF-Datei."
+
+#: bibliograph/plugins/pdf_viewer/PdfView.js
+msgid "The file cannot be shown: %1"
+msgstr "Die Datei kann nicht angezeigt werden: %1"

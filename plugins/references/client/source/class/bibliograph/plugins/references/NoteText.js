@@ -1,14 +1,11 @@
 /* global DOMParser */
 /**
- * Turns notes into plain text and back. Notes are HTML, as in Zotero, but the editor has only plain text.
+ * Turns notes into plain text, for lists and questions. Notes are HTML, as in Zotero.
  *
  * @ignore(DOMParser)
  */
 @qx.decorator.Class({ type: "static" })
 class NoteText {
-  /** Elements that plain text can stand for */
-  static #PLAIN = ["P", "DIV", "BR"];
-
   static #BLOCKS = ["P", "DIV", "LI", "UL", "OL", "H1", "H2", "H3", "H4", "H5", "H6", "BLOCKQUOTE", "PRE", "TR"];
 
   static #HIDDEN = ["SCRIPT", "STYLE", "TEMPLATE"];
@@ -40,27 +37,6 @@ class NoteText {
     read(NoteText.#parse(html));
     const lines = parts.join("").split("\n").map(line => line.split(/[ \t]+/).join(" ").trim());
     return lines.filter(Boolean).join("\n");
-  }
-
-  /**
-   * A note with a paragraph for each line
-   *
-   * @param {string} text
-   * @returns {string}
-   */
-  static toHtml(text) {
-    const escape = line => line.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-    return text.split("\n").map(line => line.trim()).filter(Boolean).map(line => `<p>${escape(line)}</p>`).join("");
-  }
-
-  /**
-   * Whether plain text can stand for a note without losing anything
-   *
-   * @param {string} html
-   * @returns {boolean}
-   */
-  static isPlain(html) {
-    return [...NoteText.#parse(html).querySelectorAll("*")].every(({ nodeName }) => NoteText.#PLAIN.includes(nodeName));
   }
 
   /**

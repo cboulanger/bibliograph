@@ -150,31 +150,19 @@ msgstr "Andere Fassung behalten"
 msgid "Keep my version"
 msgstr "Meine Fassung behalten"
 
-#: bibliograph/plugins/references/Notes.js
+#: bibliograph/plugins/references/ChildrenPage.js
 msgid "Add note"
 msgstr "Notiz hinzufügen"
 
-#: bibliograph/plugins/references/Notes.js
+#: bibliograph/plugins/references/ChildrenPage.js
 msgid "Delete note"
 msgstr "Notiz löschen"
-
-#: bibliograph/plugins/references/Notes.js
-msgid "Notes"
-msgstr "Notizen"
-
-#: bibliograph/plugins/references/Notes.js
-msgid "Attachments"
-msgstr "Anhänge"
-
-#: bibliograph/plugins/references/Notes.js
-msgid "This note has a format that cannot be edited here."
-msgstr "Diese Notiz hat eine Formatierung, die hier nicht bearbeitet werden kann."
 
 #: bibliograph/plugins/references/Plugin.js
 msgid "Delete this note? This cannot be undone."
 msgstr "Diese Notiz löschen? Das lässt sich nicht rückgängig machen."
 
-#: bibliograph/plugins/references/Notes.js
+#: bibliograph/plugins/references/ChildrenPage.js
 msgid "Attach file …"
 msgstr "Datei anhängen …"
 
@@ -193,3 +181,59 @@ msgstr "Verknüpfungen dieses Namens"
 #: bibliograph/plugins/references/Plugin.js
 msgid "This item is not open any more, so the change was not saved."
 msgstr "Dieser Eintrag ist nicht mehr geöffnet, die Änderung wurde deshalb nicht gespeichert."
+
+#: bibliograph/plugins/references/Editor.js
+msgid "Notes"
+msgstr "Notizen"
+
+#: bibliograph/plugins/references/Editor.js
+msgid "Notes (%1)"
+msgstr "Notizen (%1)"
+
+#: bibliograph/plugins/references/Editor.js
+msgid "Attachments"
+msgstr "Anhänge"
+
+#: bibliograph/plugins/references/Editor.js
+msgid "Attachments (%1)"
+msgstr "Anhänge (%1)"
+
+#: bibliograph/plugins/references/ChildrenPage.js
+msgid "Empty note"
+msgstr "Leere Notiz"
+
+#: bibliograph/plugins/references/ChildrenPage.js
+msgid "Select a note to see it here."
+msgstr "Wählen Sie eine Notiz aus, um sie hier zu sehen."
+
+#: bibliograph/plugins/references/ChildrenPage.js
+msgid "This item has no notes."
+msgstr "Dieser Titel hat keine Notizen."
+
+#: bibliograph/plugins/references/ChildrenPage.js
+msgid "Select an attachment to see it here."
+msgstr "Wählen Sie einen Anhang aus, um ihn hier zu sehen."
+
+#: bibliograph/plugins/references/ChildrenPage.js
+msgid "This item has no attachments."
+msgstr "Dieser Titel hat keine Anhänge."
+
+#: bibliograph/plugins/references/ChildView.js
+msgid "Open in a new window"
+msgstr "In einem neuen Fenster öffnen"
+
+#: bibliograph/plugins/references/ChildView.js
+msgid "There is no plugin that shows notes."
+msgstr "Es gibt kein Plugin, das Notizen anzeigt."
+
+#: bibliograph/plugins/references/ChildView.js
+msgid "This kind of file cannot be shown here. Use the link above to open it."
+msgstr "Diese Art von Datei kann hier nicht angezeigt werden. Öffnen Sie sie mit dem Link oben."
+
+#: bibliograph/plugins/references/ChildView.js
+msgid "This attachment has no file here, only a link."
+msgstr "Dieser Anhang hat hier keine Datei, nur einen Link."
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "The browser has blocked the new window. Allow windows for this page, and try again."
+msgstr "Der Browser hat das neue Fenster blockiert. Erlauben Sie Fenster für diese Seite, und versuchen Sie es noch einmal."

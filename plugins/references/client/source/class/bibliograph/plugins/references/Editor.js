@@ -7,8 +7,9 @@
  * - `message`: what is selected, and whether saving was successful
  * - `main`: the page with the fields `type`, `creators` and `field-<name>`. `linked-field-<name>` replaces a field with a
  *   linked name, see {@link bibliograph.plugins.references.LinkedName}, and `links-field-<name>` is the button to edit links
- * - `about`: the page with long texts, also `field-<name>`, `tags`, and `notes`, see {@link bibliograph.plugins.references.Notes}
- * - `toolbar`: below the form, with `reload`, and `main` and `about`, which show the pages
+ * - `about`: the page with long texts, also `field-<name>`, and `tags`
+ * - `notes`, `attachments`: pages with a list, see {@link bibliograph.plugins.references.ChildrenPage}
+ * - `toolbar`: below the form, with `reload`, and `main`, `about`, `notes` and `attachments`, which show the pages
  * - the pages of other plugins have the ID of the contribution, and so have their buttons below `toolbar`
  *
  * @asset(qx/icon/${qx.icontheme}/16/actions/view-refresh.png)
@@ -42,8 +43,8 @@ class Editor extends qx.ui.container.Composite {
   /** @type {qx.ui.container.Composite} the tags on the page `about` */
   #tags;
 
-  /** @type {bibliograph.plugins.references.Notes} */
-  #notes;
+  /** @type {{notes: bibliograph.plugins.references.ChildrenPage, attachments: bibliograph.plugins.references.ChildrenPage}} */
+  #children;
 
   /** @type {qx.ui.container.Stack} */
   #pages = new qx.ui.container.Stack();
@@ -71,18 +72,23 @@ class Editor extends qx.ui.container.Composite {
   #filling = false;
 
   /**
-   * @param {bibliograph.plugins.references.Notes} notes shown on the page `about`
+   * @param {{notes: bibliograph.plugins.references.ChildrenPage, attachments: bibliograph.plugins.references.ChildrenPage}} children
+   *   pages that this one then owns
    */
-  constructor(notes) {
+  constructor(children) {
     super(new qx.ui.layout.VBox());
     this.set({ minWidth: 300, minHeight: 100 });
-    this.#notes = notes;
+    this.#children = children;
     const header = new qx.ui.toolbar.ToolBar();
     header.add(this.getQxObject("title"), { flex: 1 });
     this.add(header);
     this.add(this.getQxObject("message"));
     this.#pages.add(this.getQxObject("main"));
     this.#pages.add(this.getQxObject("about"));
+    for (const [id, page] of Object.entries(children)) {
+      this.#pages.add(page);
+      this.addOwnedQxObject(page, id);
+    }
     this.add(this.#pages, { flex: 1 });
     this.add(this.getQxObject("toolbar"));
     this.clear();
@@ -111,14 +117,12 @@ class Editor extends qx.ui.container.Composite {
     this.#texts = new qx.ui.container.Composite(new qx.ui.layout.VBox(4));
     this.#tags = new qx.ui.container.Composite(new qx.ui.layout.VBox(4));
     const columns = new qx.ui.container.Composite(new qx.ui.layout.HBox(10)).set({ padding: 10 });
-    // Texts and notes get more space than tags
-    [[this.#texts, 2], [this.#tags, 1], [this.#notes, 2]].forEach(([column, flex]) => {
+    // Texts get more space than tags
+    [[this.#texts, 2], [this.#tags, 1]].forEach(([column, flex]) => {
       column.setWidth(100 * flex);
       columns.add(column, { flex });
     });
-    const page = new qx.ui.container.Scroll(columns);
-    page.addOwnedQxObject(this.#notes, "notes");
-    return page;
+    return new qx.ui.container.Scroll(columns);
   }
 
   /** @returns {qx.ui.toolbar.ToolBar} */
@@ -133,6 +137,8 @@ class Editor extends qx.ui.container.Composite {
     toolbar.add(new qx.ui.toolbar.Separator());
     this.#addPageButton(toolbar, "main", this.tr("Main"));
     this.#addPageButton(toolbar, "about", this.tr("About"));
+    this.#addPageButton(toolbar, "notes", this.tr("Notes"));
+    this.#addPageButton(toolbar, "attachments", this.tr("Attachments"));
     this.#buttons.addListener("changeSelection", event =>
       this.#pages.setSelection([this.getQxObject(event.getData()[0].getModel())])
     );
@@ -198,13 +204,41 @@ class Editor extends qx.ui.container.Composite {
   #showOthers(item, schema, editable) {
     for (const { id, isOffered, show } of this.#others) {
       const offered = isOffered(schema);
-      const button = this.getQxObject("toolbar").getQxObject(id);
-      button.setVisibility(offered ? "visible" : "excluded");
-      if (!offered) {
-        this.#showMain(button);
-      }
+      this.#offer(id, offered);
       show(offered ? item : null, editable);
     }
+  }
+
+  /**
+   * Shows the button of a page, or hides it if the library does not have the page
+   *
+   * @param {string} id
+   * @param {boolean} offered
+   */
+  #offer(id, offered) {
+    const button = this.getQxObject("toolbar").getQxObject(id);
+    button.setVisibility(offered ? "visible" : "excluded");
+    if (!offered) {
+      this.#showMain(button);
+    }
+  }
+
+  /**
+   * Shows beside the names of the pages how many notes and attachments the item has
+   *
+   * @param {number} notes
+   * @param {number} attachments
+   */
+  showNumbers(notes, attachments) {
+    const toolbar = this.getQxObject("toolbar");
+    toolbar.getQxObject("notes").setLabel(notes ? this.tr("Notes (%1)", notes) : this.tr("Notes"));
+    toolbar.getQxObject("attachments").setLabel(attachments ? this.tr("Attachments (%1)", attachments) : this.tr("Attachments"));
+  }
+
+  /** Removes the notes and attachments, which are loaded separately */
+  #clearChildren() {
+    Object.values(this.#children).forEach(page => page.clear());
+    this.showNumbers(0, 0);
   }
 
   /** @returns {qx.ui.basic.Label} what is selected, and whether saving was successful */
@@ -256,7 +290,7 @@ class Editor extends qx.ui.container.Composite {
   clear() {
     this.#item = null;
     this.getQxObject("title").setValue("");
-    this.#notes.clear();
+    this.#clearChildren();
     this.#others.forEach(({ show }) => show(null, false));
     this.#pages.exclude();
     this.getQxObject("toolbar").exclude();
@@ -291,13 +325,15 @@ class Editor extends qx.ui.container.Composite {
     }
     this.#filling = false;
     this.#showLinks(item, editable);
+    this.#offer("notes", Boolean(schema.types.note));
+    this.#offer("attachments", Boolean(schema.types.attachment));
     this.#showOthers(item, schema, editable);
     this.getQxObject("title").setValue(bibliograph.plugins.references.Schema.describe(schema, item));
     this.#pages.show();
     this.getQxObject("toolbar").show();
     if (other) {
       // They are loaded separately
-      this.#notes.clear();
+      this.#clearChildren();
       this.#pages.getChildren().forEach(page => page.scrollToY?.(0));
     }
   }
