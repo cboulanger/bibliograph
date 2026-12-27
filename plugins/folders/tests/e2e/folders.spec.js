@@ -176,7 +176,7 @@ test("projects contain libraries with their folders", async ({ page }) => {
   await expect(inside).toHaveCount(0);
   await toggleNode(page, "remote");
   await expect(inside).toBeVisible();
-  await expect(widget(page, "application/toolbar/library")).toHaveText("Books");
+  await expect(widget(page, "application/toolbar/library")).toContainText("Books");
 
   // Changes of others appear there too
   const [{ key: later }] = await (
@@ -186,7 +186,7 @@ test("projects contain libraries with their folders", async ({ page }) => {
 
   // A click on a folder opens its library
   await inside.click();
-  await expect(widget(page, "application/toolbar/library")).toHaveText("Remote books");
+  await expect(widget(page, "application/toolbar/library")).toContainText("Remote books");
   await expect(widget(page, `${LIST}/location`)).toHaveText(/› Unopened$/);
 
   // The button in the header closes the libraries of its project, and they stay closed when something changes

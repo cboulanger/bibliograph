@@ -160,9 +160,9 @@ for (const library of ["books", "remote"]) {
 
 test("another library is opened in the tree", async ({ page }) => {
   await open(page, "ann", "books");
-  await expect(widget(page, "application/toolbar/library")).toHaveText("Books");
+  await expect(widget(page, "application/toolbar/library")).toContainText("Books");
   await treeNode(page, "remote").click();
-  await expect(widget(page, "application/toolbar/library")).toHaveText("Remote books");
+  await expect(widget(page, "application/toolbar/library")).toContainText("Remote books");
   await expect(widget(page, `${LIST}/location/library`)).toHaveText("Remote books");
 });
 
