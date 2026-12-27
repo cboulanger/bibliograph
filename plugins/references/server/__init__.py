@@ -4,8 +4,8 @@ import sqlite3
 import tempfile
 import threading
 from collections import defaultdict
-from collections.abc import Iterator, Sequence
-from contextlib import ExitStack
+from collections.abc import AsyncIterator, Iterator, Sequence
+from contextlib import ExitStack, asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import quote
@@ -42,6 +42,7 @@ from bibliograph.plugin_api import (
     User,
     WriteResult,
     delete,
+    file_version,
     get,
     migration,
     on,
@@ -73,6 +74,13 @@ class NewFile(BaseModel):
 
     key: str
     """Key of the attachment"""
+
+
+class FileVersion(BaseModel):
+    """A file that was changed."""
+
+    version: str
+    """The new version, which `ETag` contains too when the file is opened"""
 
 
 class LibraryDescription(BaseModel):
@@ -316,15 +324,7 @@ class Plugin(BasePlugin):
         self, library: str, key: str, name: Annotated[str, Query(max_length=1000)], request: Request, user: CurrentUser
     ) -> NewFile:
         """Attach a file to an item. The body is the content of the file, and its media type is that of the request."""
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "file"
-            size = 0
-            with path.open("wb") as file:
-                async for part in request.stream():
-                    size += len(part)
-                    if size > MAX_FILE_SIZE:
-                        raise InvalidRequest(f"A file can have at most {MAX_FILE_SIZE // 1_000_000} MB")
-                    file.write(part)
+        async with _received(request) as path:
             media_type = request.headers.get("Content-Type", "").partition(";")[0].strip()
 
             def add() -> str:
@@ -333,6 +333,19 @@ class Plugin(BasePlugin):
                 )
 
             return NewFile(key=await run_in_threadpool(add))
+
+    @put("/libraries/{library}/items/{key}/file", Permission.EDIT)
+    async def replace_file(
+        self, library: str, key: str, seen: Annotated[str, Query(max_length=100)], request: Request, user: CurrentUser
+    ) -> FileVersion:
+        """Change the content of a file. The body is the new content, and `seen` the `ETag` of the file that it is based on."""
+        async with _received(request) as path:
+
+            def change() -> str:
+                self._store.open(library, user).replace_file(key, path, seen)
+                return file_version(path)
+
+            return FileVersion(version=await run_in_threadpool(change))
 
     @get("/libraries/{library}/entities", Permission.VIEW)
     def list_entities(self, library: str, user: CurrentUser, kind: EntityKind | None = None) -> list[Entity]:
@@ -358,7 +371,23 @@ def file_headers(file: ItemFile) -> dict[str, str]:
         "Content-Length": str(file.path.stat().st_size),
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-cache",
+        "ETag": f'"{file_version(file.path)}"',
     }
+
+
+@asynccontextmanager
+async def _received(request: Request) -> AsyncIterator[Path]:
+    """The body of a request, as a file that exists only as long as the context."""
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "file"
+        size = 0
+        with path.open("wb") as file:
+            async for part in request.stream():
+                size += len(part)
+                if size > MAX_FILE_SIZE:
+                    raise InvalidRequest(f"A file can have at most {MAX_FILE_SIZE // 1_000_000} MB")
+                file.write(part)
+        yield path
 
 
 def _read(file: ItemFile, stack: ExitStack) -> Iterator[bytes]:

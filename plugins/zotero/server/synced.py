@@ -230,6 +230,12 @@ class SyncedLibrary(RemoteLibrary):
         self._service.changed(self._library_id)
         return stored.key
 
+    def replace_file(self, key: str, source: Path, seen: str) -> None:
+        """Change a file in the storage. The next synchronization sends it to Zotero."""
+        with translated(), self._connection.remote() as remote:
+            self._files().replace(key, source, seen, lambda: remote)
+        self._service.changed(self._library_id)
+
     def _files(self) -> Files:
         if self._connection.files is None:
             raise NotFound("The files of this library are only in Zotero. An administrator can change that")

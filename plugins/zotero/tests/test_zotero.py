@@ -285,6 +285,18 @@ def test_files(setup: Setup, tmp_path: Path) -> None:
     setup.sync()
     assert setup.library.files[mine] == b"mine"
     assert setup.library.objects["items"][mine]["parentItem"] == key
+
+    # Changing what is in the file
+    opened = setup.ann.get(f"{ITEMS}/items/{mine}/file")
+    file, seen = f"{ITEMS}/items/{mine}/file", opened.headers["etag"].strip('"')
+    changed = setup.ann.put(file, params={"seen": seen}, content=b"changed")
+    assert changed.status_code == 200, changed.text
+    assert setup.ann.get(file).content == b"changed"
+    assert setup.ann.put(file, params={"seen": seen}, content=b"late").status_code == 409
+    setup.sync()
+    assert setup.library.files[mine] == b"changed"
+    assert setup.library.objects["items"][mine]["filename"] == "_mine.txt"
+    assert setup.ann.get(file).content == b"changed"
     for parent in ("MISSING2", "../../7"):
         response = setup.ann.post(f"{ITEMS}/items/{parent}/files", params={"name": "a"}, content=b"")
         assert response.status_code in (400, 404, 405), response.text

@@ -15,6 +15,7 @@ The core does not use this module. It is here because plugins share it, and plug
 - `RestoreStep` changes older content before it comes back.
 """
 
+import hashlib
 import html
 import re
 import secrets
@@ -557,6 +558,26 @@ class Files:
             parent: Key of the item that it belongs to
         """
         raise InvalidRequest("This library cannot store files")
+
+    def replace_file(self, key: str, source: Path, seen: str) -> None:
+        """Change the content of the file of an attachment. Whoever can add files can do this too.
+
+        Args:
+            key: Key of the attachment
+            source: The new file. It is copied
+            seen: The version that the change is based on, see `file_version`
+
+        Raises:
+            NotFound: If there is no file
+            Conflict: If it is another file now
+        """
+        raise InvalidRequest("This library cannot store files")
+
+
+def file_version(path: Path) -> str:
+    """The version of a file: its MD5 checksum, by which Zotero recognizes files too."""
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, lambda: hashlib.md5(usedforsecurity=False)).hexdigest()
 
 
 class LibraryContent(Files, ABC):

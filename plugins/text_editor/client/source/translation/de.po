@@ -1,0 +1,23 @@
+#: bibliograph/plugins/text_editor/Plugin.js
+msgid "Text"
+msgstr "Text"
+
+#: bibliograph/plugins/text_editor/TextView.js
+msgid "The file is being loaded …"
+msgstr "Die Datei wird geladen …"
+
+#: bibliograph/plugins/text_editor/TextView.js
+msgid "The file cannot be shown: %1"
+msgstr "Die Datei kann nicht angezeigt werden: %1"
+
+#: bibliograph/plugins/text_editor/TextView.js
+msgid "This is no text file. Use the link above to open it."
+msgstr "Dies ist keine Textdatei. Öffnen Sie sie mit dem Link oben."
+
+#: bibliograph/plugins/text_editor/TextView.js
+msgid "This file is too large to be shown here. Use the link above to open it."
+msgstr "Diese Datei ist zu groß, um sie hier anzuzeigen. Öffnen Sie sie mit dem Link oben."
+
+#: bibliograph/plugins/text_editor/TextView.js
+msgid "This file does not have the character encoding UTF-8, so it can only be read here."
+msgstr "Diese Datei hat nicht die Zeichenkodierung UTF-8, deshalb kann sie hier nur gelesen werden."

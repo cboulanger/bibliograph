@@ -308,10 +308,11 @@ class Plugin extends bibliograph.Plugin {
   )
   showChildren({ children, editable, info }) {
     if (children && children.item === this.#draft?.item.key) {
-      const shown = children.list.map(item => this.#getChild(item, editable));
+      const canSaveFiles = editable && Boolean(info?.can_add_files);
+      const shown = children.list.map(item => this.#getChild(item, editable, canSaveFiles));
       const [notes, attachments] = ["note", "attachment"].map(kind => shown.filter(child => child.getKind() === kind));
       this.notes.showChildren(notes, { canAdd: editable, canDelete: editable });
-      this.attachments.showChildren(attachments, { canAdd: editable && Boolean(info?.can_add_files), canDelete: false });
+      this.attachments.showChildren(attachments, { canAdd: canSaveFiles, canDelete: false });
       this.editor.showNumbers(notes.length, attachments.length);
       for (const [id, child] of this.#children) {
         if (!shown.includes(child) && !this.#windows.has(id)) {
@@ -720,25 +721,81 @@ class Plugin extends bibliograph.Plugin {
   /**
    * @param {bibliograph.plugins.references.Draft.Item} item a note or an attachment in the open library
    * @param {boolean} editable
+   * @param {boolean} canSaveFile
    * @returns {bibliograph.plugins.references.Child} the same object for the same item, as long as it is shown
    */
-  #getChild(item, editable) {
+  #getChild(item, editable, canSaveFile) {
     const library = this.context.get(bibliograph.api.state.library);
     const id = `${library}/${item.key}`;
     let child = this.#children.get(id);
     if (child) {
-      child.update(item, editable);
+      child.update(item, editable, canSaveFile);
     } else {
       child = new bibliograph.plugins.references.Child({
         draft: this.#createDraft(item, bibliograph.plugins.references.NoteText.toText),
         library,
         editable,
+        canSaveFile,
         save: async (draft, parts) => Boolean(await this.#attempt(() => draft.change(parts).then(() => true))),
-        getAddress: (library, key) => this.context.address("open_file", { library, key })
+        getAddress: (library, key) => this.context.address("open_file", { library, key }),
+        readFile: (child, maxSize, signal) => this.#readFile(child, maxSize, signal),
+        saveFile: (child, content, version) => this.#attempt(() => this.#saveFile(child, content, version))
       });
       this.#children.set(id, child);
     }
     return child;
+  }
+
+  /**
+   * Reads the file of an attachment
+   *
+   * @param {bibliograph.plugins.references.Child} child
+   * @param {number} maxSize in bytes. Of larger files, only the version is returned
+   * @param {AbortSignal} [signal]
+   * @returns {Promise<bibliograph.plugins.references.Child.FileContent>}
+   */
+  async #readFile(child, maxSize, signal) {
+    const response = await window.fetch(await child.getFileAddress(), { cache: "no-store", signal });
+    if (!response.ok) {
+      const { message } = await response.json().catch(() => ({}));
+      throw new Error(message ?? this.tr("The server has answered with the error %1", response.status));
+    }
+    // Proxies that compress the answer mark the version as weak
+    const version = (response.headers.get("ETag") ?? "").replace(/^W\//, "").replaceAll("\"", "");
+    if (Number(response.headers.get("Content-Length") ?? 0) > maxSize) {
+      await response.body?.cancel();
+      return { bytes: null, version };
+    }
+    const bytes = await response.arrayBuffer();
+    return { bytes: bytes.byteLength > maxSize ? null : bytes, version };
+  }
+
+  /**
+   * Changes the file of an attachment, after a question if somebody else has changed it too
+   *
+   * @param {bibliograph.plugins.references.Child} child
+   * @param {Blob} content
+   * @param {string} version what the user has started from
+   * @returns {Promise<{version: string, isMine: boolean}>}
+   */
+  async #saveFile(child, content, version) {
+    const target = { library: child.getLibrary(), key: child.getKey() };
+    let seen = version;
+    for (;;) {
+      try {
+        const saved = await this.context.request("replace_file", { ...target, seen, body: content });
+        return { version: saved.version, isMine: true };
+      } catch (error) {
+        if (error.code !== "conflict") {
+          throw new Error(this.tr("“%1” was not saved: %2", child.getFileName(), error.message));
+        }
+      }
+      ({ version: seen } = await this.#readFile(child, 0));
+      const question = this.tr("Somebody else has changed the file “%1” in the meantime.", child.getFileName());
+      if ((await this.#chooseVersion(question)) === "theirs") {
+        return { version: seen, isMine: false };
+      }
+    }
   }
 
   /**
@@ -794,7 +851,7 @@ class Plugin extends bibliograph.Plugin {
       if (test(child)) {
         this.context
           .request("get_item", { library: child.getLibrary(), key: child.getKey() }, { signal: this.context.signal })
-          .then(item => child.update(item, child.isEditable()))
+          .then(item => child.update(item, child.isEditable(), child.canSaveFile()))
           .catch(error => {
             if (error.code === "not_found") {
               native.close();
@@ -898,7 +955,15 @@ class Plugin extends bibliograph.Plugin {
       this.tr("Your version: %1", show(mine)),
       this.tr("Other version: %1", show(theirs))
     ];
-    return this.context.dialogs.choose(lines.join("\n"), [
+    return this.#chooseVersion(lines.join("\n"));
+  }
+
+  /**
+   * @param {string} question
+   * @returns {Promise<"mine"|"theirs">}
+   */
+  #chooseVersion(question) {
+    return this.context.dialogs.choose(String(question), [
       { id: "theirs", label: this.tr("Keep the other version") },
       { id: "mine", label: this.tr("Keep my version") }
     ]);

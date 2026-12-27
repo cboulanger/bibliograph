@@ -1,0 +1,9 @@
+id = "text_editor"
+name = "Text files"
+version = "1.0.0"
+api = 1
+category = "library"
+description = "Shows and edits text files that are attached to items, such as .txt."
+
+[dependencies]
+required = ["references"]

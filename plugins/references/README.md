@@ -22,5 +22,5 @@ Changes of others appear at once, so there is no button to reload. If you and so
 
 - If the system that a library belongs to cannot be reached, the reason appears below the table. Click on it to try again.
 - If you change the type of an item, fields that the new type does not have are lost. Bibliograph asks before.
-- Notes and files are shown by other plugins: [Notes](../note_viewer/README.md), [Markdown editor](../markdown_editor/README.md) and [PDF files](../pdf_viewer/README.md). Other files open in the browser.
+- Notes and files are shown by other plugins: [Notes](../note_viewer/README.md), [Markdown editor](../markdown_editor/README.md), [PDF files](../pdf_viewer/README.md) and [Text files](../text_editor/README.md). Other files open in the browser.
 - Files can be attached only in libraries of other systems, such as [Zotero](../zotero/README.md) with a local copy.

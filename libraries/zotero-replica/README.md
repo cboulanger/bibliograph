@@ -28,7 +28,8 @@ Synchronizer(replica, remote, files).run()
   `changes(since)` for what is new.
 - `Remote` is a library in Zotero. An application that needs no copy can use it alone.
 - `Synchronizer` can be stopped at any time and continues with the next run.
-- `Files` keeps the files of attachments in a `Storage`. It downloads all of them, or each when it is opened.
+- `Files` keeps the files of attachments in a `Storage`. It downloads all of them, or each when it is opened. `add()` creates
+  an attachment, and `replace()` changes the content of a file.
 
 The errors are subclasses of `ReplicaError`. Their messages can be shown to users, and contain no addresses and keys.
 
@@ -52,6 +53,7 @@ for the libraries of users, not for those of groups.
 | Changed | The same property changed differently | A conflict, see below. For folders, Zotero's version stays |
 | Changed | Deleted | A conflict. Folders are created again |
 | Deleted | Changed | The object comes back |
+| File changed | File changed | Both are kept: the one from here becomes a new attachment, with "conflict" in its name |
 
 A conflict (`Replica.conflicts()`) stops only the upload of this item and of the notes and files below it, until `Replica.resolve()` says which version
 to keep.
