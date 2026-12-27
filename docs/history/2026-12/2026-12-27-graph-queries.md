@@ -270,6 +270,6 @@ Step 4, built on 2026-12-27. An `AuthorityRecord` has a list `facts` with statem
 - **Entries that are stored already** are fetched once more in the background after the update. Until then, their facts are missing.
 - **Facts are not in the RDF export,** which contains what the library itself says.
 
-The answers of the GND were checked only against its [published list of fields](https://github.com/hbz/lobid-gnd/blob/master/conf/context.jsonld) and with test data, because the service cannot be reached from the environment in which this was built.
+The answers of the GND were checked only against its [published list of fields](https://github.com/hbz/lobid-gnd/blob/master/conf/context.jsonld) and with test data, because the service cannot be reached from the environment in which this was built. It was replaced on the same day, see [GND from the German National Library](2026-12-27-gnd.md).
 
 The description for the language model contains the facts too. The names of professions in the GND are German, so it tells the model to search for the German word. The small model of the test above did this only after one of the examples showed it.

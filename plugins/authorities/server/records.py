@@ -44,6 +44,9 @@ UPDATE records SET due = 0 WHERE name <> '' AND pid NOT LIKE 'urn:%'
 """
 """Entries were fetched without facts before. Journals have none"""
 
+_ASK_GND_AGAIN = "UPDATE records SET due = 0, attempts = 0 WHERE pid LIKE 'https://d-nb.info/gnd/%'"
+"""The service that was asked before did not answer"""
+
 _STATEMENTS = TypeAdapter(list[Statement])
 
 _LIST = "(SELECT value FROM json_each(?))"
@@ -59,6 +62,7 @@ class Records:
                 sql("authorities", 1, _TABLES),
                 sql("authorities", 2, _RENEW_NOTES),
                 sql("authorities", 3, _FACTS),
+                sql("authorities", 4, _ASK_GND_AGAIN),
             ],
         )
 
@@ -154,6 +158,14 @@ class Records:
         with self._database.write() as connection:
             attempts = connection.execute("SELECT attempts FROM records WHERE pid = ?", (pid,)).fetchone()["attempts"]
             self._postpone(connection, pid, min(FIRST_RETRY * 2 ** min(attempts, 20), LAST_RETRY), attempts + 1)
+
+    def retry_now(self, prefix: str) -> None:
+        """Do not wait any longer with identifiers that begin like this, because another service is asked now."""
+        with self._database.write() as connection:
+            connection.execute(
+                "UPDATE records SET due = 0, attempts = 0 WHERE attempts AND substr(pid, 1, length(:prefix)) = :prefix",
+                {"prefix": prefix},
+            )
 
     def equivalents(self, pid: str) -> list[str]:
         """The identifier and those that a record connects with it directly.

@@ -21,7 +21,7 @@ Nothing is stored before you click "Save". If you can only view a library, you c
 | Service | Names of |
 | --- | --- |
 | [ORCID](https://orcid.org) | Persons in research |
-| [GND](https://www.dnb.de/gnd), through [lobid](https://lobid.org/gnd) | Persons, organizations and places |
+| [GND](https://www.dnb.de/gnd), from the [German National Library](https://www.dnb.de/sru) or [lobid](https://lobid.org/gnd) | Persons, organizations and places |
 | [ROR](https://ror.org) | Research organizations |
 | [GeoNames](https://www.geonames.org) | Places |
 | Journals of [Crossref](https://www.crossref.org) | Journals, by ISSN |
@@ -31,6 +31,8 @@ Other plugins can add services, such as [Wikidata](../wikidata/README.md).
 ## Settings
 
 GeoNames needs the name of a user of GeoNames whose account allows web services. Enter it as a key in the plugin manager. Until then, GeoNames is not offered.
+
+**Service for the GND**: the German National Library is asked by default. You can choose lobid instead, which has the same entries, sorts results by relevance and also finds professions. Its protection against bots can block a server, so check after saving whether it answers.
 
 ## Good to know
 

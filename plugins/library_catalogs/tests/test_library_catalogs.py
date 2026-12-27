@@ -3,26 +3,12 @@ from typing import Any
 
 import httpx2
 from bibliograph.access import Right
+from sru_marc.testing import answer, field
 
 from conftest import StartApp
 
 SOURCES = "/api/v1/plugins/sources/sources"
 SETTINGS = "/api/v1/plugins/access_admin/plugin-settings/library_catalogs"
-
-
-def answer(*records: str, total: int | None = None) -> str:
-    data = "".join(
-        f'<recordData><record xmlns="http://www.loc.gov/MARC21/slim">{record}</record></recordData>'
-        for record in records
-    )
-    count = len(records) if total is None else total
-    return f'<searchRetrieveResponse xmlns="http://www.loc.gov/zing/srw/"><numberOfRecords>{count}</numberOfRecords><records>{data}</records></searchRetrieveResponse>'
-
-
-def field(tag: str, second: str = " ", **parts: str) -> str:
-    """Names of parts start with an underscore, and can have a number to occur several times."""
-    inner = "".join(f'<subfield code="{name[1]}">{text}</subfield>' for name, text in parts.items())
-    return f'<datafield tag="{tag}" ind1="1" ind2="{second}">{inner}</datafield>'
 
 
 BOOK = (

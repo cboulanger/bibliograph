@@ -216,6 +216,7 @@ dependencies = [
     { name = "pte-plugin-kisski" },
     { name = "pyoxigraph" },
     { name = "pypdf" },
+    { name = "sru-marc" },
     { name = "uvicorn", extra = ["standard"] },
     { name = "zotero-replica", extra = ["s3", "webdav"] },
 ]
@@ -247,6 +248,7 @@ requires-dist = [
     { name = "pte-plugin-kisski", git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Fkisski&rev=506667d94669e463b75befbb8bd233d0f739b243" },
     { name = "pyoxigraph", specifier = ">=0.5.14" },
     { name = "pypdf", specifier = ">=6.0.0" },
+    { name = "sru-marc", editable = "libraries/sru-marc" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.36.0" },
     { name = "zotero-replica", extras = ["s3", "webdav"], editable = "libraries/zotero-replica" },
 ]
@@ -1816,6 +1818,11 @@ sdist = { url = "https://files.pythonhosted.org/packages/a2/87/a6771e1546d97e7e0
 wheels = [
     { url = "https://files.pythonhosted.org/packages/e9/44/75a9c9421471a6c4805dbf2356f7c181a29c1879239abab1ea2cc8f38b40/sniffio-1.3.1-py3-none-any.whl", hash = "sha256:2f6da418d1f1e0fddd844478f41680e794e6051915791a034ff65e5f100525a2", size = 10235, upload-time = "2024-02-25T23:20:01.196Z" },
 ]
+
+[[package]]
+name = "sru-marc"
+version = "0.1.0"
+source = { editable = "libraries/sru-marc" }
 
 [[package]]
 name = "starlette"

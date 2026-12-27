@@ -95,7 +95,7 @@ LibrarySettings(self.context.plugin_id, self.context.library_settings, FIELDS, k
 - Only what an administrator has changed is stored. All other settings follow the `default` of the present version, and the form has a button "Reset" for those that are stored.
 - Settings and secrets are deleted with the library. If a plugin has other data of it, handle the event `LibraryDeleted`.
 
-**Services on the web:** send requests only through `context.web(label, address)`. It limits time and size, asks busy services again, and raises errors with a message for the user that contain no address, because the address can contain a key. The methods block. In tests, `app.core.web.answer_with(function)` takes the place of the real services. `web.get(Model, path, parameters)` reads JSON into a model, and `web.post()` does the same after sending a form; derive it from `Answer` and describe only what you use.
+**Services on the web:** send requests only through `context.web(label, address)`. It limits time and size, asks busy services again, and raises errors with a message for the user that contain no address, because the address can contain a key. The methods block. In tests, `app.core.web.answer_with(function)` takes the place of the real services. `web.get(Model, path, parameters)` reads JSON into a model, and `web.post()` does the same after sending a form; derive it from `Answer` and describe only what you use. Libraries often offer SRU with MARC 21: use the package [sru-marc](../../libraries/sru-marc/README.md) with `web.get_bytes`, as [library_catalogs](../../plugins/library_catalogs/server/sru.py) and [authorities](../../plugins/authorities/server/gnd.py) do.
 
 **Language models:** a plugin that depends on `inference` gets the model of the user:
 

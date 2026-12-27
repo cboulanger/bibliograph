@@ -18,9 +18,12 @@ from bibliograph.plugin_api import (
     NotFound,
     Permission,
     Pid,
+    PluginSettings,
     SecretScope,
     SecretService,
     ServiceUnavailable,
+    SettingField,
+    SettingOption,
     ShortText,
     Statement,
     get,
@@ -34,11 +37,14 @@ from bibliograph.plugin_api import Plugin as BasePlugin
 from pydantic import BaseModel, ValidationError
 
 from .fetcher import Fetcher
+from .gnd import GND, Gnd
+from .lobid import Lobid
 from .records import Records
-from .sources import GeoNames, Gnd, Journals, Orcid, Ror, Source, words_of
+from .sources import GeoNames, Journals, Orcid, Ror, Source, words_of
 
 FOUND = 20
 USERNAME = "geonames"
+LOBID = "lobid"
 OWN = "library"
 """Stands for the entries of the library itself, as a source"""
 OWN_PREFIX = "urn:uuid:"
@@ -106,6 +112,47 @@ class NewName(BaseModel):
 class Plugin(BasePlugin, Authorities):
     """The server side of the plugin."""
 
+    @provides(PluginSettings)
+    def settings(self) -> PluginSettings:
+        """Which service is asked for the GND."""
+        self._settings = PluginSettings(
+            self.context.plugin_id,
+            self.context.settings,
+            [
+                SettingField(
+                    id="gnd",
+                    kind="choice",
+                    default="dnb",
+                    labels={"en": "Service for the GND", "de": "Dienst für die GND"},
+                    help={
+                        "en": "Both have the same entries. lobid sorts results by relevance and also finds professions, but its protection against bots can block this server. After saving, the button for checking tells whether the service answers.",
+                        "de": "Beide haben dieselben Einträge. lobid sortiert Treffer nach Relevanz und findet auch Berufe, aber sein Schutz vor Bots kann diesen Server aussperren. Nach dem Speichern zeigt der Knopf zum Prüfen, ob der Dienst antwortet.",
+                    },
+                    options=[
+                        SettingOption(
+                            value="dnb",
+                            labels={"en": "German National Library", "de": "Deutsche Nationalbibliothek"},
+                        ),
+                        SettingOption(value=LOBID, labels={"en": "lobid (hbz)", "de": "lobid (hbz)"}),
+                    ],
+                )
+            ],
+            changed=self._gnd_changed,
+            check=self._check_gnd,
+        )
+        return self._settings
+
+    def _gnd_changed(self) -> None:
+        """Do not wait with entries for which the other service did not answer."""
+        self._records.retry_now(GND)
+        self._fetcher.wake()
+
+    def _check_gnd(self) -> str:
+        """Search for somebody who is certainly there."""
+        gnd = next(source for source in self._own_sources if source.prefix == GND and source.is_ready())
+        found = gnd.search(["goethe"], EntityKind.PERSON, 1)
+        return f"The service for the GND answers, for example with {found[0].name}" if found else "Nothing was found"
+
     @provides(Authorities)
     def authorities(self) -> Authorities:
         """The plugin that stores items asks for names."""
@@ -113,7 +160,8 @@ class Plugin(BasePlugin, Authorities):
         web = self.context.web
         self._own_sources: tuple[Source, ...] = (
             Orcid(web("ORCID", "https://pub.orcid.org/v3.0")),
-            Gnd(web("GND", "https://lobid.org")),
+            Gnd(web("GND", "https://services.dnb.de"), lambda: self._settings.text("gnd") != LOBID),
+            Lobid(web("GND", "https://lobid.org"), lambda: self._settings.text("gnd") == LOBID),
             Ror(web("ROR", "https://api.ror.org/v2")),
             GeoNames(web("GeoNames", "https://secure.geonames.org"), lambda: self.context.secrets.find(USERNAME, None)),
             Journals(web("Crossref", "https://api.crossref.org")),
