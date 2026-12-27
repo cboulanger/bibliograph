@@ -4,7 +4,7 @@ The terms were compared with the published ontologies on 2026-12-26: DCMI Metada
 opposite of each term, and Dublin Core has pairs of terms. The labels are our own.
 """
 
-from bibliograph.plugin_api import ObjectKind, Term, Vocabulary
+from bibliograph.plugin_api import SAME_RECORD, ObjectKind, Term, Vocabulary
 
 DC = "http://purl.org/dc/elements/1.1/"
 DCTERMS = "http://purl.org/dc/terms/"
@@ -44,6 +44,15 @@ _DCTERMS_ABOUT: dict[str, _Labels] = {
 _SCHEMA: dict[str, _Labels] = {
     "translationOfWork": ("is a translation of", "ist eine Übersetzung von", "is translated as", "ist übersetzt als"),
     "workTranslation": ("is translated as", "ist übersetzt als", "is a translation of", "ist eine Übersetzung von"),
+}
+
+_SCHEMA_RECORD: dict[str, _Labels] = {
+    SAME_RECORD.removeprefix(SCHEMA): (
+        "has the record",
+        "hat den Datensatz",
+        "is the record of",
+        "ist der Datensatz von",
+    ),
 }
 
 _CITO: dict[str, _Labels] = {
@@ -167,6 +176,7 @@ VOCABULARIES = (
         acronym="Schema.org",
         terms=[
             *_terms(SCHEMA, _SCHEMA),
+            *_terms(SCHEMA, _SCHEMA_RECORD, ObjectKind.IRI),
             *_qualifiers(SCHEMA, {"startDate": ("from", "von"), "endDate": ("until", "bis")}, is_date=True),
         ],
     ),

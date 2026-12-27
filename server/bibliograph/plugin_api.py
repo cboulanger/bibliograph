@@ -22,6 +22,7 @@ from bibliograph.access import (
     Right,
     User,
 )
+from bibliograph.adapting import adapt, title_of
 from bibliograph.authority_facts import (
     AFFILIATION,
     BORN,
@@ -75,6 +76,7 @@ from bibliograph.inference_api import Inference, LanguageModel
 from bibliograph.libraries import LOCAL, Library, LibraryDeleted
 from bibliograph.library_api import (
     KEY_LETTERS,
+    SAME_RECORD,
     AllOf,
     AnyOf,
     Authorities,
@@ -199,6 +201,7 @@ __all__ = [
     "OCCUPATION",
     "PLUGIN_API_VERSION",
     "REGION",
+    "SAME_RECORD",
     "WORKPLACE",
     "Access",
     "Account",
@@ -322,6 +325,7 @@ __all__ = [
     "WorkId",
     "WriteResult",
     "Years",
+    "adapt",
     "arrange_statements",
     "date_fact",
     "delete",
@@ -354,6 +358,7 @@ __all__ = [
     "split_name",
     "sql",
     "text_fact",
+    "title_of",
     "wikidata_pid",
     "work_address",
     "work_id",

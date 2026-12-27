@@ -45,6 +45,7 @@ The queries are in the language [SPARQL](https://www.w3.org/TR/sparql11-query/),
 - **If only an authority file says** that two entries are the same, they are connected with `skos:exactMatch`.
 - **What authority files know** about persons, organizations and places is there too: `schema:birthDate`, `schema:deathDate`, `schema:hasOccupation` and `schema:workLocation` (GND, dates also Wikidata), `schema:affiliation` (ORCID), `schema:location` of organizations, and `schema:addressRegion` and `schema:addressCountry` of places. The names of professions and places are in `rdfs:label`. If two files disagree, both values are there.
 - **Relations** have the predicates that you see under "Edit as Turtle", and `<KEY>` is an item of the first library that you have chosen.
+- **Records in databases** are connected with `schema:sameAs`, and so is the DOI as `https://doi.org/…` in lower case. If another item cites this address, a query can go from one item to the other.
 - `GRAPH ?library { … }` tells in which library something is.
 
 A query sees the present state of the libraries, can only read, and is stopped after 10 seconds. It returns 10,000 results at most. The first query to a large library takes longer, about 4 seconds for 10,000 items, because the graph is built then. It needs the base address, see above.

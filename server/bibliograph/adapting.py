@@ -1,6 +1,6 @@
 """Adapts items from other services to the types and fields of a library."""
 
-from bibliograph.plugin_api import Creator, ItemChange, Schema
+from bibliograph.library_api import Creator, ItemChange, Schema
 
 
 def title_of(item: ItemChange) -> str:
@@ -46,4 +46,11 @@ def adapt(item: ItemChange, schema: Schema) -> ItemChange | None:
         for creator in item.creators or []
         if info.creators
     ]
-    return ItemChange(type=kind, fields=fields, pids=pids, creators=creators, tags=item.tags or [])
+    return ItemChange(
+        type=kind,
+        fields=fields,
+        pids=pids,
+        creators=creators,
+        tags=item.tags or [],
+        statements=item.statements if schema.statements else None,
+    )

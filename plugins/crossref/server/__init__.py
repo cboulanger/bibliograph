@@ -1,7 +1,7 @@
 """Connects Crossref, see https://www.crossref.org/documentation/retrieve-metadata/rest-api/."""
 
 from collections.abc import Sequence
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 from bibliograph.plugin_api import (
     Answer,
@@ -23,6 +23,7 @@ from pydantic import Field
 from .convert import Work, convert
 
 ADDRESS = "https://api.crossref.org"
+RECORDS = f"{ADDRESS}/works/"
 MAX_OFFSET = 10_000
 """Crossref refuses higher ones"""
 
@@ -51,6 +52,7 @@ class Crossref(ItemSource):
 
     id = "crossref"
     label = "Crossref"
+    has_records = True
 
     def __init__(self, web: WebService, settings: PluginSettings):
         self._web = web
@@ -58,27 +60,48 @@ class Crossref(ItemSource):
 
     def search(self, text: str, offset: int, limit: int) -> FoundPage:
         """A DOI finds exactly this publication, an ISBN the book with its chapters."""
-        parameters: dict[str, str | int] = {}
-        email = self._settings.text("email")
-        if email:
-            parameters["mailto"] = email
         doi = doi_of(text)
         if doi:
             try:
-                work = self._web.get(WorkAnswer, f"/works/{quote(doi, safe='')}", parameters).message
+                found_item = self._work(doi)
             except NotFound:
                 return FoundPage(total=0, items=[])
-            return FoundPage(total=1, items=[_found(work)] if offset == 0 else [])
+            return FoundPage(total=1, items=[found_item] if offset == 0 else [])
         if offset + limit > MAX_OFFSET:
             return FoundPage(total=0, items=[])
         isbn = isbn_of(text)
         query = {"filter": f"isbn:{isbn}"} if isbn else {"query.bibliographic": text}
-        found = self._web.get(WorksAnswer, "/works", {**parameters, **query, "rows": limit, "offset": offset}).message
+        found = self._web.get(
+            WorksAnswer, "/works", {**self._parameters(), **query, "rows": limit, "offset": offset}
+        ).message
         return FoundPage(total=min(found.total, MAX_OFFSET), items=[_found(work) for work in found.items])
+
+    def record_address(self, text: str) -> str | None:
+        """The address at which Crossref itself supplies its data, not that of the DOI, which leads to the publisher."""
+        before, start, encoded = text.strip().partition(RECORDS)
+        doi = doi_of(unquote(encoded)) if start and not before else None
+        return _address(doi) if doi else None
+
+    def fetch(self, address: str) -> FoundItem:
+        """What Crossref knows about the DOI in the address."""
+        return self._work(unquote(address.removeprefix(RECORDS)))
+
+    def _work(self, doi: str) -> FoundItem:
+        return _found(self._web.get(WorkAnswer, f"/works/{quote(doi, safe='')}", self._parameters()).message)
+
+    def _parameters(self) -> dict[str, str | int]:
+        email = self._settings.text("email")
+        return {"mailto": email} if email else {}
+
+
+def _address(doi: str) -> str:
+    # Capital letters make no difference in a DOI
+    return RECORDS + quote(doi.lower(), safe="/")
 
 
 def _found(work: Work) -> FoundItem:
-    return FoundItem(id=work.DOI, item=convert(work), url=f"https://doi.org/{quote(work.DOI, safe='/')}")
+    page = f"https://doi.org/{quote(work.DOI, safe='/')}"
+    return FoundItem(id=work.DOI, item=convert(work), url=page, record=_address(work.DOI))
 
 
 class Plugin(BasePlugin, ItemSources):

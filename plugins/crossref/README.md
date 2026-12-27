@@ -2,7 +2,7 @@
 
 Finds publications in [Crossref](https://www.crossref.org), which has the metadata of most publications with a DOI: articles, books, chapters and conference papers.
 
-The plugin adds Crossref to the window of [Search in other services](../sources/README.md). Search there with words from the title, names, or a DOI.
+The plugin adds Crossref to the window of [Search in other services](../sources/README.md). Search there with words from the title, names, or a DOI. Items can also be linked and compared with their [records](../records/README.md) in Crossref.
 
 ## Settings
 

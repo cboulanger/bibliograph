@@ -145,6 +145,7 @@ def test_export(ann: TestClient, format: str) -> None:
         f'{article} dcterms:issued "2001-05"^^<http://www.w3.org/2001/XMLSchema#gYearMonth>',
         f'{article} dcterms:isPartOf <urn:issn:1234-5679> . <urn:issn:1234-5679> a bibo:Journal ; dcterms:title "Pots"',
         f"{article} foaf:page <https://example.org/a%5B1%5D>",
+        f"{article} <http://schema.org/sameAs> <https://doi.org/10.1000/182>",
         f'{article} dcterms:creator <{GND}> . <{GND}> owl:sameAs <{ORCID}> ; foaf:name "Josiah Carberry"',
         f'{article} bibo:translator [ foaf:familyName "Smith" ]',
         f'{article} bibo:authorList/rdf:first <{GND}> ; bibo:authorList/rdf:rest/rdf:first [ foaf:name "Pot Society" ]',

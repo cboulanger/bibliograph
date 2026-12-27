@@ -21,6 +21,7 @@ from bibliograph.plugin_api import Plugin as BasePlugin
 from .convert import Work, convert
 
 ADDRESS = "https://api.openalex.org"
+RECORDS = "https://openalex.org/"
 KEY = "api-key"
 MAX_FOUND = 10_000
 """OpenAlex lets us look at no more"""
@@ -44,6 +45,7 @@ class OpenAlex(ItemSource):
 
     id = "openalex"
     label = "OpenAlex"
+    has_records = True
 
     def __init__(self, web: WebService, context: PluginContext):
         self._web = web
@@ -62,14 +64,30 @@ class OpenAlex(ItemSource):
             parameters["filter"] = f"doi:{doi}"
         else:
             parameters["search"] = text
-        key = self._context.secrets.find(KEY, None)
-        if key:
-            parameters["api_key"] = key
-        works = self._web.get(Works, "/works", parameters)
+        works = self._web.get(Works, "/works", parameters | self._key())
         return FoundPage(
             total=min(works.meta.count, MAX_FOUND),
-            items=[FoundItem(id=work.id, item=convert(work), url=work.id) for work in works.results],
+            items=[_found(work) for work in works.results],
         )
+
+    def record_address(self, text: str) -> str | None:
+        """The address of a work, such as `https://openalex.org/W1`."""
+        address, _, number = text.strip().rpartition("/")
+        digits = number.upper().removeprefix("W")
+        is_work = digits != number.upper() and digits.isascii() and digits.isdecimal()
+        return f"{RECORDS}W{digits}" if is_work and f"{address}/" in (RECORDS, f"{RECORDS}works/") else None
+
+    def fetch(self, address: str) -> FoundItem:
+        """The work. OpenAlex forwards the number of one that was joined with another."""
+        return _found(self._web.get(Work, f"/works/{address.removeprefix(RECORDS)}", self._key()))
+
+    def _key(self) -> dict[str, str | int]:
+        key = self._context.secrets.find(KEY, None)
+        return {"api_key": key} if key else {}
+
+
+def _found(work: Work) -> FoundItem:
+    return FoundItem(id=work.id, item=convert(work), url=work.id, record=work.id)
 
 
 class Plugin(BasePlugin, ItemSources):

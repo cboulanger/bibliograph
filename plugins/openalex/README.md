@@ -2,7 +2,7 @@
 
 Finds publications in [OpenAlex](https://openalex.org), an open index of scholarly works of all kinds, also of many without a DOI.
 
-The plugin adds OpenAlex to the window of [Search in other services](../sources/README.md). Search there with words from the title, names, or a DOI.
+The plugin adds OpenAlex to the window of [Search in other services](../sources/README.md). Search there with words from the title, names, or a DOI. Items can also be linked and compared with their [records](../records/README.md) in OpenAlex.
 
 ## Settings
 
