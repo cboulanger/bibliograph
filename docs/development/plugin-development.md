@@ -78,9 +78,9 @@ Every plugin has a `README.md` in English, which the plugin manager links with "
 
 **Events for the client:** subclasses of `LibraryEvent` reach everybody who can see the library. Subclasses of `ClientEvent` decide themselves who receives them. Other events stay on the server.
 
-**Secrets:** register a service with `context.secrets.register()`, then call `context.secrets.get()`. If the secret is missing, the client asks the user for it and repeats the request. If the service also works without a secret, use `find()`, which returns None. Secrets with the scope `INSTALLATION` appear in the menu "Admin", "Plugins", those of the users in "Settings".
+**Secrets:** register a service with `context.secrets.register()`, then call `context.secrets.get()`. If the secret is missing, the client asks the user for it and repeats the request. If the service also works without a secret, use `find()`, which returns None. If a service disappears for good, `forget()` also deletes the secrets of all users for it. Secrets with the scope `INSTALLATION` appear in the menu "Admin", "Plugins", those of the users in "Settings".
 
-**Settings for the installation:** return a `PluginSettings` from a method with `@provides(PluginSettings)`. It lists the fields with their labels in all languages, and administrators get a form for them in the menu "Admin", "Plugins". No client code is necessary. With `check`, the form has a button that tries the settings.
+**Settings for the installation:** return a `PluginSettings` from a method with `@provides(PluginSettings)`. It lists the fields with their labels in all languages, and administrators get a form for them in the menu "Admin", "Plugins". No client code is necessary. With `check`, the form has a button that tries the settings. `changed` is called after a change.
 
 **Settings of single libraries:** return a `LibrarySettings` from a method with `@provides(LibrarySettings)`. Its fields appear in the menu "Admin", "Libraries", for the kinds of libraries that you name, for example to connect a library with another system. No client code is necessary. `settings.of(library_id)` reads the values.
 
@@ -95,6 +95,19 @@ LibrarySettings(self.context.plugin_id, self.context.library_settings, FIELDS, k
 - Settings and secrets are deleted with the library. If a plugin has other data of it, handle the event `LibraryDeleted`.
 
 **Services on the web:** send requests only through `context.web(label, address)`. It limits time and size, asks busy services again, and raises errors with a message for the user that contain no address, because the address can contain a key. The methods block. In tests, `app.core.web.answer_with(function)` takes the place of the real services. `web.get(Model, path, parameters)` reads JSON into a model; derive it from `Answer` and describe only what you use.
+
+**Language models:** a plugin that depends on `inference` gets the model of the user:
+
+```python
+model = self.context.service(Inference).model(user, library, "text_import")  # in the route
+references = model.ask_for_list(INSTRUCTIONS, text)  # in a job
+```
+
+- `model()` checks whether an administrator allows it for the library, which model the user has chosen, and whether there is a key. Call it in the route, because the client can ask for a missing key only then. Users without the permission should not see the function: its state is `bibliograph.plugins.inference.api.state.allowed`.
+- Answers take minutes, so ask in a job. Send long texts in parts, because providers end requests after some minutes.
+- Do not trust the answer. Check what can be checked, as [reading.py](../../plugins/text_import/server/reading.py) does with identifiers, and let the user decide before something is stored.
+- The providers come from packages in [pte-plugins](https://github.com/mpilhlt/pte-plugins), which PDF-TEI-Editor uses too, see the [README of `inference-kit`](https://github.com/mpilhlt/pte-plugins/tree/main/packages/inference-kit). To add one, write a connector there and add the package to `pyproject.toml`. Nothing in Bibliograph names a provider. All of these packages have the same commit in `pyproject.toml`; change them together.
+- In tests, `inference_kit.testing.FakeService` is a server that answers what you want. Add it as a service of an administrator, see [test_text_import.py](../../plugins/text_import/tests/test_text_import.py). End-to-end tests use [service.js](../../plugins/inference/tests/e2e/service.js).
 
 End-to-end tests reach no service either. The file `tests/web.json` of a plugin contains the answers, by address without parameters.
 

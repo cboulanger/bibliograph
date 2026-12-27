@@ -15,6 +15,9 @@ class Plugin extends bibliograph.Plugin {
   /** @type {Map<string, {setting: Record<string, unknown>, widget: qx.ui.core.Widget}>} fields by the IDs of the settings */
   #fields = new Map();
 
+  /** @type {qx.ui.form.Button[]} the buttons to change a password or key */
+  #secretButtons = [];
+
   /** Whether the program is filling in the fields */
   #filling = false;
 
@@ -66,7 +69,9 @@ class Plugin extends bibliograph.Plugin {
   @bibliograph.annotation.contributes(bibliograph.plugins.preferences.api.points.sections)
   secretsSection() {
     this.secrets = new qx.ui.container.Composite(new qx.ui.layout.VBox(12)).set({ padding: 5 });
-    return [{ id: "secrets", label: this.tr("Passwords and keys"), widget: new qx.ui.container.Scroll(this.secrets) }];
+    // It has the object ID, so it owns the buttons
+    this.secretsPane = new qx.ui.container.Scroll(this.secrets);
+    return [{ id: "secrets", label: this.tr("Passwords and keys"), widget: this.secretsPane }];
   }
 
   /** Shows the contributions of other plugins, which may come and go */
@@ -123,7 +128,8 @@ class Plugin extends bibliograph.Plugin {
    */
   @bibliograph.annotation.observe(bibliograph.plugins.preferences.api.state.secrets)
   showSecrets({ secrets }) {
-    this.secrets.getOwnedQxObjects().forEach(button => this.secrets.removeOwnedQxObject(button));
+    this.#secretButtons.forEach(button => this.secretsPane.removeOwnedQxObject(button));
+    this.#secretButtons = [];
     this.secrets.removeAll().forEach(widget => widget.destroy());
     const own = secrets.filter(({ scope }) => scope === "user");
     if (!own.length) {
@@ -145,7 +151,8 @@ class Plugin extends bibliograph.Plugin {
       });
       const button = new qx.ui.form.Button(null, null, change).set({ alignY: "top", allowGrowY: false });
       row.add(button);
-      this.secrets.addOwnedQxObject(button, id);
+      this.secretsPane.addOwnedQxObject(button, id);
+      this.#secretButtons.push(button);
       this.secrets.add(row);
     }
   }

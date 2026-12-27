@@ -274,7 +274,7 @@ def test_only_reading(setup: Setup) -> None:
 
 
 def test_settings(setup: Setup) -> None:
-    [shown] = setup.admin.get(f"{ADMIN}/library-settings").json()
+    [shown] = [each for each in setup.admin.get(f"{ADMIN}/library-settings").json() if each["plugin"] == "zotero"]
     assert shown["stored"] == ["api_key"] and KEY not in str(shown)
     assert setup.ann.get(f"{ADMIN}/library-settings").status_code == 403
     assert KEY.encode() not in (setup.app.core.settings.data_dir / "app.db").read_bytes()

@@ -12,9 +12,15 @@ dependencies = [
     "fastapi>=0.119.0",
     "fastapi-jobqueue",
     "httpx2>=2.18.1",
+    "inference-kit",
     "ldap3>=2.9.1",
     "markdown-it-py>=4.0.0",
+    "pte-plugin-anthropic-llm",
+    "pte-plugin-google-llm",
+    "pte-plugin-inference-endpoints",
+    "pte-plugin-kisski",
     "pyoxigraph>=0.5.14",
+    "pypdf>=6.0.0",
     "uvicorn[standard]>=0.36.0",
     "zotero-replica[s3,webdav]",
 ]
@@ -35,6 +41,12 @@ package = false
 
 [tool.uv.sources]
 fastapi-jobqueue = { git = "https://github.com/cboulanger/fastapi-jobqueue", rev = "v0.4.1" }
+# The library and the connectors for language models are shared with PDF-TEI-Editor. All have the same commit
+inference-kit = { git = "https://github.com/mpilhlt/pte-plugins", rev = "c36154f0189ef2706c578e24bb8e6d69a2be2bae", subdirectory = "packages/inference-kit" }
+pte-plugin-anthropic-llm = { git = "https://github.com/mpilhlt/pte-plugins", rev = "c36154f0189ef2706c578e24bb8e6d69a2be2bae", subdirectory = "plugins/anthropic-llm" }
+pte-plugin-google-llm = { git = "https://github.com/mpilhlt/pte-plugins", rev = "c36154f0189ef2706c578e24bb8e6d69a2be2bae", subdirectory = "plugins/google-llm" }
+pte-plugin-inference-endpoints = { git = "https://github.com/mpilhlt/pte-plugins", rev = "c36154f0189ef2706c578e24bb8e6d69a2be2bae", subdirectory = "plugins/inference-endpoints" }
+pte-plugin-kisski = { git = "https://github.com/mpilhlt/pte-plugins", rev = "c36154f0189ef2706c578e24bb8e6d69a2be2bae", subdirectory = "plugins/kisski" }
 zotero-replica = { path = "libraries/zotero-replica", editable = true }
 
 [tool.pytest.ini_options]

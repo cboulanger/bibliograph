@@ -68,6 +68,12 @@ class SecretStore:
         """Forget a service. Its secrets stay stored."""
         self._services.pop(service_id, None)
 
+    def forget(self, service_id: str) -> None:
+        """Forget a service together with the secrets of all users, because it does not exist any more."""
+        self.unregister(service_id)
+        with self._database.write() as connection:
+            connection.execute("DELETE FROM secrets WHERE service = ?", (service_id,))
+
     def services(self) -> list[SecretService]:
         """All services, sorted by label."""
         return sorted(self._services.values(), key=lambda service: service.label.casefold())
