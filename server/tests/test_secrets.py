@@ -14,8 +14,8 @@ ADMIN = User("2", "admin", "Admin", "", is_admin=True)
 
 def make_store(directory: Path, key: str = "") -> SecretStore:
     store = SecretStore(Database(directory / "app.db", lambda: APP_MIGRATIONS), directory, key)
-    store.register(SecretService("own", "Own"))
-    store.register(SecretService("shared", "Shared", SecretScope.INSTALLATION))
+    store.register(SecretService("own", {"en": "Own"}))
+    store.register(SecretService("shared", {"en": "Shared"}, SecretScope.INSTALLATION))
     return store
 
 
@@ -56,3 +56,21 @@ def test_values_are_encrypted(tmp_path: Path) -> None:
 def test_key_from_the_environment(tmp_path: Path) -> None:
     make_store(tmp_path, Fernet.generate_key().decode()).set("own", ANN, "value")
     assert not (tmp_path / "secrets.key").exists()
+
+
+def test_delete_all_secrets_of_a_user(tmp_path: Path) -> None:
+    store = make_store(tmp_path)
+    store.register(SecretService("gone", {"en": "Gone"}))
+    for service in ("own", "gone"):
+        store.set(service, ANN, "ann's key")
+        store.set(service, ADMIN, "admin's key")
+    store.set("shared", ADMIN, "shared key")
+    store.set_for_library("own", "books", "library's key")
+    store.unregister("gone")
+    assert store.delete_all(ANN) == 2
+    assert store.delete_all(ANN) == 0
+    store.register(SecretService("gone", {"en": "Gone"}))
+    assert not store.has("own", ANN) and not store.has("gone", ANN)
+    assert store.get("own", ADMIN) == store.get("gone", ADMIN) == "admin's key"
+    assert store.get("shared", ANN) == "shared key"
+    assert store.get_for_library("own", "books") == "library's key"

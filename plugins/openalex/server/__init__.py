@@ -81,9 +81,12 @@ class Plugin(BasePlugin, ItemSources):
         self.context.secrets.register(
             SecretService(
                 KEY,
-                "OpenAlex",
+                {"en": "OpenAlex"},
                 SecretScope.INSTALLATION,
-                description="Optional. A free key allows ten times as many searches each day.",
+                description={
+                    "en": "Optional. A free key allows ten times as many searches each day.",
+                    "de": "Optional. Ein kostenloser Schlüssel erlaubt zehnmal so viele Suchen am Tag.",
+                },
                 help_url="https://openalex.org/settings/api",
             )
         )

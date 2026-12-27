@@ -107,7 +107,7 @@ class Models extends qx.ui.container.Composite {
         this.tr("No model is chosen, so functions that need one do not work.")
     );
     const lines = problems.map(({ provider, message, needs_key: needsKey }) =>
-      needsKey ? this.tr("%1: store your key on the page “Passwords and keys”.", provider) : `${provider}: ${message}`
+      needsKey ? this.tr("%1: store your key under “API keys” in your menu.", provider) : `${provider}: ${message}`
     );
     this.getQxObject("problems").set({
       value: lines.map(line => qx.bom.String.escape(String(line))).join("<br>"),
