@@ -6,7 +6,7 @@
  */
 @qx.decorator.Class()
 class Plugin extends bibliograph.Plugin {
-  /** The ready-made query that was put into the window */
+  /** The query that was put into the window and not written by the user */
   #example = "";
 
   /**
@@ -28,7 +28,7 @@ class Plugin extends bibliograph.Plugin {
     this.context.onStop(() => queries.destroy());
     const handlers = {
       example: id => this.showExample(id),
-      run: query => this.runQuery(query),
+      run: text => this.#run(text).catch(() => {}), // The window shows the error
       openItem: ({ library, key }) => this.#openItem(library, key),
       openEntry: ({ pids, libraries }) => this.#showEntry(pids, libraries),
       // The address comes from data that others have entered
@@ -104,23 +104,54 @@ class Plugin extends bibliograph.Plugin {
     }
     const item = this.context.get(bibliograph.plugins.references.api.state.item);
     const person = item?.creators.find(({ pids }) => pids.length)?.pids[0];
-    field.setValue(bibliograph.plugins.graph.Examples.get(id, person));
-    this.#example = field.getValue().trim();
+    const query = bibliograph.plugins.graph.Examples.get(id, person);
+    this.queries.showText(query);
+    this.queries.showQuery();
+    this.#example = query.trim();
+  }
+
+  /** Shows the pages of other plugins in the window */
+  @bibliograph.annotation.phase(bibliograph.api.phases.ready)
+  watchPages() {
+    const { points } = bibliograph.plugins.graph.api;
+    this.context.fill(points.queryPages, this.queries, { container: this.queries.getQxObject("pages") });
+    this.context.watch(points.queryPages, pages => this.queries.watchPages(pages));
   }
 
   /**
-   * @param {{libraries: string[], text: string}} query
-   * @returns {Promise<void>}
+   * @param {string} text
+   * @returns {Promise<{count: number}>}
    */
-  async runQuery(query) {
-    this.queries.showWaiting();
+  @bibliograph.annotation.handles(bibliograph.plugins.graph.api.actions.ask)
+  async ask(text) {
+    this.queries.showText(text);
+    this.#example = text.trim();
+    const { rows } = await this.#run(text);
+    return { count: rows.length };
+  }
+
+  /**
+   * Shows the answer to a query in the window
+   *
+   * @param {string} text
+   * @returns {Promise<bibliograph.plugins.graph.QueryWindow.Results>}
+   * @throws {Error} if the query is wrong or needs too much. The window shows the message too
+   */
+  async #run(text) {
+    const libraries = this.queries.getLibraries();
     try {
-      const results = await this.context.request("query", { body: query }, { signal: this.context.signal });
+      if (!libraries.length) {
+        throw new Error(this.tr("Choose a library."));
+      }
+      this.queries.showWaiting(libraries);
+      const results = await this.context.request("query", { body: { libraries, text } }, { signal: this.context.signal });
       this.queries.showResults(results);
+      return results;
     } catch (error) {
       if (!this.context.signal.aborted) {
         this.queries.showError(error.message);
       }
+      throw error;
     }
   }
 

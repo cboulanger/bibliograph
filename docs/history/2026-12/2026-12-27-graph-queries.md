@@ -211,7 +211,7 @@ Steps 1 to 3 belong together, step 4 can follow at any time. Everything stays in
 
 ## Later
 
-- **Questions in normal language** that a language model turns into SPARQL, through the plugin `inference`.
+- **Questions in normal language** that a language model turns into SPARQL. This was added on the same day, see [below](#questions-in-natural-language).
 - **Folders** in the graph, to limit a query to one of them.
 - **A picture of the graph** around an item or a person.
 - **Queries that include Wikidata itself.** This needs a controlled exception from the ban on connections.
@@ -235,3 +235,16 @@ Decisions made while building:
 - **Results are never cut silently:** the window says so, and programs get the header `X-Results-Cut`.
 
 Measured with the real code and 10,000 synthetic items with 187,000 triples: 3.9 seconds for the first query, 0.1 seconds for later ones, and 0.2 seconds after somebody has changed the links of an item.
+
+## Questions in natural language
+
+Christian asked for it on 2026-12-27: if the plugin `inference` is switched on, the window has a page that translates questions into SPARQL. It is the plugin `graph_questions`.
+
+- **A plugin of its own,** as `text_import`, because it needs `inference` and `graph` works without. `graph` has the extension point `queryPages` and the action `ask` for it. The page appears only in libraries for which an administrator allows language models.
+- **Only the question is sent,** with a description of the graph, the predicates of the installation and examples. The model therefore does not know which names there are, and compares words of names.
+- **The query runs at once,** because it can only read. The model says in one sentence how it has understood the question, and the query is on the page "SPARQL".
+- **Mistakes:** if the server refuses the query, the model gets the message and can correct it once. Small models sometimes write only the sentence, and are asked a second time.
+- **The examples are tested** against the real graph, so the description cannot become wrong unnoticed.
+- `relations` now provides its vocabularies through the interface `Vocabularies`, so that other plugins see them too.
+
+Tried on 2026-12-27 with twelve questions in German and English about three synthetic items, on the service Chat AI of the GWDG. After changes to the description, a small model (`qwen3-30b-a3b-instruct-2507`) translated all ten questions that have an answer correctly in 2 to 5 seconds, and refused the two others. A large one (`mistral-large-4-1t-a52b`) gave correct answers to the eight questions that it finished in the time of the test, but needed 12 to 56 seconds. This is a small sample, and real libraries will show more cases.

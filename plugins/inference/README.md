@@ -1,6 +1,6 @@
 # Language models
 
-Connects Bibliograph with language models, which other plugins use, such as [References from text](../text_import/README.md). By itself, it sends nothing.
+Connects Bibliograph with language models, which other plugins use, such as [References from text](../text_import/README.md) and [Questions to the graph](../graph_questions/README.md). By itself, it sends nothing.
 
 Providers are [Anthropic](https://platform.claude.com), [Google](https://aistudio.google.com), [KISSKI](https://kisski.gwdg.de), and servers of your own that speak the format of OpenAI, such as Ollama or vLLM.
 

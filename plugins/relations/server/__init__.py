@@ -4,7 +4,7 @@ The statements themselves are part of the items, see `Statement` in the plugin A
 """
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from enum import StrEnum
 from typing import Annotated
 
@@ -26,6 +26,7 @@ from bibliograph.plugin_api import (
     Vocabularies,
     Vocabulary,
     get,
+    provides,
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
 from fastapi import Query
@@ -79,13 +80,23 @@ class Links(BaseModel):
     incoming: list[Incoming]
 
 
-class Plugin(BasePlugin):
+class Plugin(BasePlugin, Vocabularies):
     """The server side of the plugin."""
+
+    @provides(Vocabularies)
+    def own_vocabularies(self) -> Vocabularies:
+        """Other plugins can use the predicates too."""
+        return self
+
+    def vocabularies(self) -> Sequence[Vocabulary]:
+        """Those that every installation offers."""
+        return VOCABULARIES
 
     @get("/vocabularies")
     def list_vocabularies(self) -> list[Vocabulary]:
         """The predicates that are offered."""
-        others = [each for plugin in self.context.services(Vocabularies) for each in plugin.vocabularies()]
+        services = [plugin for plugin in self.context.services(Vocabularies) if plugin is not self]
+        others = [each for plugin in services for each in plugin.vocabularies()]
         offered: set[str] = set()
         result = []
         for vocabulary in [*VOCABULARIES, *others]:
