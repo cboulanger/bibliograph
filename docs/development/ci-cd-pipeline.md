@@ -33,7 +33,7 @@ The [Dockerfile](../../Dockerfile) builds the client, installs the server, and p
 - **Test:** [test.sh](../../tests/deploy/test.sh) creates two deployments, and tests backup, restore and update. To run it on your computer:
 
   ```bash
-  podman build -t localhost/bibliograph:test . && ENGINE=podman tests/deploy/test.sh
+  podman build -t localhost/bibliograph:test --build-arg COMMIT=$(git rev-parse HEAD) --build-arg COMMIT_DATE=$(git log -1 --format=%cs) . && ENGINE=podman tests/deploy/test.sh
   ```
 
 - **New programs:** if a plugin needs a program that is not a Python package, install it in the last stage of the `Dockerfile`, and check it in `test.sh`.

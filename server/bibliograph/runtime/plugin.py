@@ -11,6 +11,7 @@ from pydantic import BaseModel
 
 from bibliograph.access import Access, User
 from bibliograph.database import Database
+from bibliograph.documentation import Documentation
 from bibliograph.errors import SecretRequired
 from bibliograph.events import Event
 from bibliograph.libraries import Libraries
@@ -84,6 +85,11 @@ class PluginContext:
         directory = self._core.settings.data_dir / "plugins" / self.plugin_id
         directory.mkdir(parents=True, exist_ok=True)
         return directory
+
+    @property
+    def documentation(self) -> Documentation:
+        """The version of the application, and the files that explain it."""
+        return self._core.documentation
 
     def web(self, label: str, address: str) -> WebService:
         """A service on the web.

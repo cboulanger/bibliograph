@@ -25,6 +25,9 @@ COPY libraries libraries
 RUN uv sync --locked --no-dev --no-editable
 COPY server/bibliograph server/bibliograph
 COPY plugins plugins
+# The manual, and the number of the version
+COPY docs docs
+COPY package.json ./
 # The clients of the plugins are part of the compiled client
 RUN rm -rf plugins/*/client plugins/*/tests
 
@@ -42,6 +45,9 @@ COPY --from=server /app ./
 COPY --from=client /src/client/compiled/build client/compiled/build
 ENV PATH=/app/.venv/bin:$PATH PYTHONPATH=/app/server PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
     BIBLIOGRAPH_DATA_DIR=/data BIBLIOGRAPH_SECRETS_KEY_FILE=/keys/secrets.key
+# What the image was built from. Last, because it changes with each build
+ARG COMMIT="" COMMIT_DATE=""
+ENV BIBLIOGRAPH_COMMIT=$COMMIT BIBLIOGRAPH_COMMIT_DATE=$COMMIT_DATE
 USER bibliograph
 VOLUME ["/data", "/keys"]
 EXPOSE 8000

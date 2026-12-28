@@ -1,0 +1,13 @@
+id = "manual"
+name = "Manual"
+version = "1.0.0"
+api = 1
+category = "interface"
+description = "Shows the manual of the installed version in a window, with table of contents and search."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/manual"
+
+[dependencies]
+required = ["preferences"]
+
+[packages]
+python = ["markdown-it-py>=4.0.0"]

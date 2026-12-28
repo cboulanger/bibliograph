@@ -5,7 +5,8 @@ The core contains only what all plugins need. Every feature is a plugin: a direc
 | Path in `plugins/<id>/` | Content |
 | --- | --- |
 | `plugin.toml` | Manifest. The only file that is necessary |
-| `README.md` | Explains the plugin to administrators, see [README](#readme) |
+| `README.md` | Explains the plugin to administrators and users, see [README](#readme) |
+| `docs/` | Optional: pages for the manual, which replace the README there, see [Manual](#manual) |
 | `server/__init__.py` | Class `Plugin` with the server side |
 | `client/` | qooxdoo library with the client side, compiled together with the core |
 | `extensions/*.js` | Client code that is not compiled, loaded when the application starts |
@@ -55,6 +56,28 @@ If you add a category, add its label in the plugin `access_admin` too.
 ### README
 
 Every plugin has a `README.md` in English, which the plugin manager shows in the tab "Info". It is written for administrators and users, not for developers: what the plugin does, where to find it in the interface, its settings, and what may surprise. The heading is the name in the manifest. HTML and images are not shown. Links go to the README of another plugin (`../search/README.md`) or to a complete address: the plugin manager selects that plugin, or opens a new tab of the browser. `server/tests/test_readmes.py` checks the category, the address of the source code, the heading and the links.
+
+### Manual
+
+The plugin [manual](../../plugins/manual/README.md) shows these files of the installed version, by the paths that they have in the repository:
+
+| Files | Readers |
+| --- | --- |
+| `docs/user-manual/*.md` | Everybody |
+| `docs/administration/*.md` | Administrators |
+| `plugins/<id>/docs/**/*.md`, or `plugins/<id>/README.md` if there are none | Everybody if the plugin runs, except for the category `development`; administrators in any case |
+
+- **What the pages are for:** `docs/user-manual` describes tasks that involve several plugins, such as getting items into a library. The details of one plugin are only in its own pages, and the others link to them.
+- **Table of contents:** the headings in [index.md](../user-manual/index.md) are the groups, and the links in its lists are the pages. Its link to `plugins/README.md` stands for the pages of all plugins.
+- **Pages of a plugin:** if one page is not enough, write several in its directory `docs`. The manual then shows these *instead of* the README, so they have to contain everything that users need. `docs/index.md` comes first, then the pages that its lists link to, then all others by name. Links to the README lead to the first page. The plugin manager still shows the README.
+- **Links** are relative, so they work on GitHub too, also with the anchors of GitHub. The manual follows links to its own pages itself, and leads to GitHub at the installed commit for other files. A link to a plugin that is switched off is marked as such.
+- **Images** are PNG, JPEG, GIF or WebP files in the directories of the manual, or in `images` or `docs` of a plugin. Images from elsewhere are not shown.
+- **Boxes** such as `> [!NOTE]` work as on GitHub. HTML is shown as text.
+- **Translations** have the language in their name, such as `searching.de.md`, and are beside the original. Without one, the English page appears.
+
+If a change alters what users see, change these pages too. `plugins/manual/tests/test_manual.py` checks all links, anchors and images, and that every page is in the table of contents.
+
+On the server, `context.documentation` has the version of the application, the plugins with their pages, and `file(path)`. On the client, other plugins open a page with the action `open({ page, anchor })` of `manual`.
 
 ## Rules
 

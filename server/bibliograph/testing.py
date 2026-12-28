@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import httpx2
@@ -85,13 +85,16 @@ def recorded_answers(plugin_dirs: Iterable[Path]) -> Callable[[httpx2.Request], 
     return answer
 
 
-def make_app(data_dir: Path, *plugins: str, plugin_dirs: tuple[Path, ...] | None = None) -> FastAPI:
+def make_app(
+    data_dir: Path, *plugins: str, plugin_dirs: tuple[Path, ...] | None = None, docs_dir: Path | None = None
+) -> FastAPI:
     """Create an application without a compiled client.
 
     Args:
         data_dir: Directory for the data
         plugins: Optional plugins to switch on
         plugin_dirs: Where plugins are, by default those of the repository
+        docs_dir: Where the documentation is, by default that of the repository
     """
     settings = Settings(
         data_dir=data_dir,
@@ -100,7 +103,9 @@ def make_app(data_dir: Path, *plugins: str, plugin_dirs: tuple[Path, ...] | None
         admin_password=PASSWORD,
     )
     if plugin_dirs is not None:
-        settings = Settings(**{**settings.__dict__, "plugin_dirs": plugin_dirs})
+        settings = replace(settings, plugin_dirs=plugin_dirs)
+    if docs_dir is not None:
+        settings = replace(settings, docs_dir=docs_dir)
     app = create_app(settings)
     # No test depends on services in the internet
     app.state.core.web.answer_with(recorded_answers(settings.plugin_dirs))

@@ -50,6 +50,7 @@ One directory per feature, see [Plugin development](../docs/development/plugin-d
 | Plugin | Content |
 | --- | --- |
 | [color_scheme](color_scheme/README.md) | Lets users choose the light or the dark version of the theme. Without it, the setting of the operating system applies. |
+| [manual](manual/README.md) | Shows the manual of the installed version in a window, with a table of contents and a search. |
 | [preferences](preferences/README.md) | Required. Settings of each user, also for other plugins. |
 
 ## Users and maintenance

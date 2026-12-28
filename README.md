@@ -21,6 +21,8 @@ With Podman or Docker, see [Installing Bibliograph on a server](docs/administrat
 
 ## Development
 
+The [manual](docs/user-manual/index.md) explains how to use Bibliograph. The application shows it too, with the question mark in the toolbar.
+
 See [Contributing](docs/development/contributing.md), [Plugin development](docs/development/plugin-development.md) and [CI/CD pipeline](docs/development/ci-cd-pipeline.md). There are no releases yet.
 
 ## Structure

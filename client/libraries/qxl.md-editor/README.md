@@ -22,6 +22,7 @@ The constructor accepts icons for the buttons: `new qxl.mdeditor.Editor({ bold: 
 | --- | --- |
 | `qxl.mdeditor.Editor` | The widget |
 | `qxl.mdeditor.Html` | `fromMarkdown()`, `toMarkdown()`, and `isLossless()`, which tells whether Markdown can express everything in an HTML text |
+| `qxl.mdeditor.Page` | A widget that shows a page such as a README: scrolls to headings with the attribute `data-anchor`, tells which section is visible, highlights words, and passes on clicks on links |
 | `qxl.mdeditor.Text` | What the buttons do with the text, without a widget |
 
 ## Supported Markdown
