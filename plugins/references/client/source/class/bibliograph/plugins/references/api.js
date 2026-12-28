@@ -60,8 +60,9 @@ class api {
    *   `files()` returns a promise of `{prefix, label}` for each authority file: how its identifiers begin, and its name
    * - `editorPages`: pages of the editor beside "Main" and "About", for a part of the item or what belongs to it.
    *   Contributions have the entries `id`, `widget` and `order`, as those to the parts of the window, and also `label`,
-   *   `show(item, editable)`, which is called whenever the editor shows an item or a new version of it, and with null when
-   *   it shows none, and `isOffered(schema)`, which tells whether libraries with this schema have the page
+   *   `show(item, editable, setNumber)`, which is called whenever the editor shows an item or a new version of it, and with
+   *   null when it shows none, and `isOffered(schema)`, which tells whether libraries with this schema have the page. `show` can
+   *   call `setNumber(number)`, also later, and the number then appears beside the label
    * - `viewers`: ways to show or edit a note or an attachment, beside the list and in browser windows. A contribution has the
    *   entries `id` (as those to the parts of the window), `label`, `kind` ("note" or "attachment"), `order`, and:
    *   `accepts(child)` tells whether it can show this {@link bibliograph.plugins.references.Child}. If it returns a text, the user
@@ -90,6 +91,7 @@ class api {
    * - `edit({key, parts})`: saves a change of the item in the editor. `parts` has the parts of the item with the value that
    *   the user has seen before and the new one, for example `{statements: {from, to}}`. Changes of others are kept, see
    *   {@link bibliograph.plugins.references.Draft}. The editor shows the result or the problem
+   * - `showPage(id)`: shows a page of the editor, for example `main` or a contribution to `editorPages`
    * - `discard(keys)`: the user wants to delete items. A plugin that has a trash handles it and returns true. If it returns
    *   something else, or if there is no such plugin, the items are deleted for good after a question
    * - `remove(versions)`: deletes items for good; the argument has the versions by the keys
@@ -102,6 +104,7 @@ class api {
     select: {},
     add: {},
     edit: {},
+    showPage: {},
     discard: { optional: true },
     remove: {},
     reload: {},

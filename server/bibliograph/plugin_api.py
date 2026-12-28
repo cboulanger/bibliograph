@@ -37,6 +37,7 @@ from bibliograph.authority_facts import (
     text_fact,
 )
 from bibliograph.citation_api import (
+    CITES,
     Citation,
     CitationSource,
     CitationSources,
@@ -44,6 +45,9 @@ from bibliograph.citation_api import (
     FoundCitations,
     Work,
     WorkId,
+    add_citation,
+    cites,
+    is_citation,
     work_address,
     work_id,
     work_ids,
@@ -146,6 +150,7 @@ from bibliograph.library_api import (
     sort_text,
 )
 from bibliograph.library_settings import LibrarySettings, LibraryValues
+from bibliograph.linked_items import Incoming, LinkedItems, Target, TargetState, one_line, short_list
 from bibliograph.plugin_settings import (
     EntryField,
     EntryFunctions,
@@ -193,6 +198,7 @@ CurrentUser = Annotated[User, Depends(current_user)]
 __all__ = [
     "AFFILIATION",
     "BORN",
+    "CITES",
     "COUNTRY",
     "DIED",
     "KEY_LETTERS",
@@ -243,6 +249,7 @@ __all__ = [
     "FoundItem",
     "FoundPage",
     "Group",
+    "Incoming",
     "Inference",
     "InvalidRequest",
     "Iri",
@@ -272,6 +279,7 @@ __all__ = [
     "LibraryStore",
     "LibraryUnavailable",
     "LibraryValues",
+    "LinkedItems",
     "LoginProvider",
     "LookUp",
     "Member",
@@ -311,6 +319,8 @@ __all__ = [
     "SortKey",
     "Statement",
     "Status",
+    "Target",
+    "TargetState",
     "Term",
     "Trial",
     "TrialResult",
@@ -326,7 +336,9 @@ __all__ = [
     "WriteResult",
     "Years",
     "adapt",
+    "add_citation",
     "arrange_statements",
+    "cites",
     "date_fact",
     "delete",
     "doi_of",
@@ -335,6 +347,7 @@ __all__ = [
     "geonames_pid",
     "get",
     "gnd_pid",
+    "is_citation",
     "isbn_of",
     "issn_pid",
     "job",
@@ -345,6 +358,7 @@ __all__ = [
     "note_text",
     "on",
     "on_start",
+    "one_line",
     "orcid_pid",
     "parse_line",
     "patch",
@@ -354,6 +368,7 @@ __all__ = [
     "put",
     "read_ntriples",
     "ror_pid",
+    "short_list",
     "sort_text",
     "split_name",
     "sql",

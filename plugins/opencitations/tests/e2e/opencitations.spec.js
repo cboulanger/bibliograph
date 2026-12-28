@@ -49,10 +49,18 @@ test("find citations of an item and add them as relations", async ({ page }) => 
   await expect(table.getByText("A Publication Elsewhere")).toHaveCount(0);
   await page.evaluate(id => window.qx.core.Id.getQxObject(id).close(), WINDOW);
 
+  // "Relations" folds the citations and leads to the page with the list
   await widget(page, `${EDITOR}/toolbar/relations`).click();
+  await expect(widget(page, `${PAGE}/heading-0`)).toContainText("cites");
+  await expect(widget(page, `${PAGE}/relation-0`)).toHaveCount(0);
+  await widget(page, `${PAGE}/heading-0`).click();
   await expect(widget(page, `${PAGE}/relation-0/target`)).toContainText("Zitrone cited");
   await expect(widget(page, `${PAGE}/relation-1/target`)).toContainText("https://doi.org/10.5555/elsewhere");
+  await widget(page, `${PAGE}/elsewhere-0`).click();
+  const list = widget(page, `${EDITOR}/citation_links-citing/table`);
+  await expect(list.getByText("Zitrone cited")).toBeVisible();
+  await expect(list.getByText("https://doi.org/10.5555/elsewhere")).toBeVisible();
   // The page opens the same window
-  await widget(page, `${PAGE}/citation_data`).click();
+  await widget(page, `${EDITOR}/citation_links-citing/citation_data`).click();
   await expect(widget(page, `${WINDOW}/subject`)).toBeVisible();
 });

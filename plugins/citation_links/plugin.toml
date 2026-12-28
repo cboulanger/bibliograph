@@ -1,0 +1,10 @@
+id = "citation_links"
+name = "Citations between items"
+version = "1.0.0"
+api = 1
+category = "library"
+description = "Lists what an item cites, and what cites it, on pages of their own."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/citation_links"
+
+[dependencies]
+required = ["references", "relations"]

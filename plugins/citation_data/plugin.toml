@@ -7,4 +7,4 @@ description = "Finds out which items cite each other, and adds these relations. 
 repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/citation_data"
 
 [dependencies]
-required = ["references", "relations"]
+required = ["references", "citation_links"]

@@ -68,6 +68,6 @@ test("drag to a folder of another library", async ({ page }) => {
   await item.click();
   await widget(page, `${EDITOR}/toolbar/relations`).click();
   const relations = `${EDITOR}/relations`;
-  await expect(widget(page, `${relations}/heading-0`)).toHaveText("is the same as");
+  await expect(widget(page, `${relations}/heading-0`)).toContainText("is the same as");
   await expect(widget(page, `${relations}/relation-0/target`)).toHaveText("Dragged elsewhere");
 });

@@ -93,6 +93,9 @@ def test_both_ends(ann: TestClient, library: str) -> None:
         "library": library,
         "library_name": "",
         "key": "B",
+        "creators": "Author of Two",
+        "year": "1999",
+        "title": "Two",
         "label": "Author of Two (1999): Two",
     }
     assert found["items"]["GONE"]["state"] == "missing"
@@ -116,6 +119,16 @@ def test_related_items_are_one_relation(ann: TestClient) -> None:
     save(ann, "local", item("A", "One", to("B"), to("C")), item("B", "Two", to("A")), item("C", "Three"))
     assert links(ann, "local", "A")["incoming"] == links(ann, "local", "B")["incoming"] == []
     assert len(links(ann, "local", "C")["incoming"]) == 1
+
+
+def test_closed_kinds_are_only_counted(ann: TestClient) -> None:
+    subject = {"predicate": SUBJECT, "kind": "iri", "object": GND}
+    save(ann, "local", item("A", "One", to_item("B"), subject), item("B", "Two"), item("C", "Three", to_item("A")))
+    url = f"{RELATIONS}/libraries/local/items/A/links"
+    found = ann.get(url, params={"closed": [CITES, SUBJECT]}).json()
+    assert (found["items"], found["incoming"], found["closed"]) == ({}, [], {CITES: 1})
+    found = ann.get(url, params={"closed": [SUBJECT]}).json()
+    assert (list(found["items"]), len(found["incoming"]), found["closed"]) == (["B"], 1, {})
 
 
 def test_between_libraries(app: RunningApp, ann: TestClient) -> None:

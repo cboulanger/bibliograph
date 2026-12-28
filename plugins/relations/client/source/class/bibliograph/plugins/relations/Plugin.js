@@ -33,6 +33,7 @@ class Plugin extends bibliograph.Plugin {
     this.page.addListener("add", event => this.#attempt(() => this.#add(event.getData())));
     this.page.addListener("edit", event => this.#attempt(() => this.#edit(event.getData())));
     this.page.addListener("remove", event => this.#attempt(() => this.#replace(event.getData(), [])));
+    this.page.addListener("fold", () => this.#load());
     this.page.addListener("open", event => this.#attempt(() => this.#open(event.getData())));
     return [
       {
@@ -58,6 +59,15 @@ class Plugin extends bibliograph.Plugin {
     this.context.fill(sections, this.page, { container: this.page.getSections() });
     this.context.watch(sections, contributions => {
       this.#sections = contributions;
+      this.#load();
+    });
+  }
+
+  /** Folds the kinds of relations that other plugins show elsewhere */
+  @bibliograph.annotation.phase(bibliograph.api.phases.ready)
+  watchFolded() {
+    this.context.watch(bibliograph.plugins.relations.api.points.folded, contributions => {
+      this.page.setFolded(contributions);
       this.#load();
     });
   }
@@ -122,7 +132,7 @@ class Plugin extends bibliograph.Plugin {
     };
     refresh();
     try {
-      const links = await this.context.request("describe_links", { library, key }, { signal: this.context.signal });
+      const links = await this.context.request("describe_links", { library, key, closed: this.page.getClosed() }, { signal: this.context.signal });
       if (number === this.#requests) {
         this.#links = links;
       }

@@ -34,6 +34,7 @@ test("edit relations as Turtle", async ({ page }) => {
   await expect(widget(page, `${WINDOW}/message`)).toContainText("without an address");
   await text.fill('<> cito:cites <GRAPH2> {| schema:startDate "1990"^^xsd:gYear |} .');
   await widget(page, `${WINDOW}/save`).click();
+  await widget(page, `${PAGE}/heading-0`).click(); // Citations are folded at first
   await expect(widget(page, `${PAGE}/relation-0/target`)).toHaveText(`(1888): ${SECOND.fields.title}`);
   await expect(widget(page, `${PAGE}/relation-0/note`)).toHaveText("from 1990");
 

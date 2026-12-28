@@ -4,7 +4,7 @@ Finds out which publications cite each other, and adds this to your library as r
 
 ## What you can do
 
-Select one or more items and choose "Find citations …" in the menu below the table. For a single item, there is also a button on the page "Relations" of the editor.
+Select one or more items and choose "Find citations …" in the menu below the table. For a single item, there is also a button on the pages "Citing" and "Cited by" of the editor.
 
 Choose a service and click "Find citations". The window then lists citations that your library does not have yet:
 
@@ -13,7 +13,7 @@ Choose a service and click "Find citations". The window then lists citations tha
 
 Click on a row to select it or to leave it out, then click "Add the selected relations". Nothing is stored before that.
 
-Each new relation is of the kind "cites" and has the detail "source", which leads to the entry in the service. You can change and remove it like any other, see [Relations](../relations/README.md).
+Each new relation is of the kind "cites" and has the detail "source", which leads to the entry in the service. It appears on the pages "Citing" and "Cited by", see [Citations between items](../citation_links/README.md). You can change and remove it like any other, see [Relations](../relations/README.md).
 
 ## Good to know
 
