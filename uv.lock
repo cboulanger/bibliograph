@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.13.*"
 
 [[package]]
@@ -258,7 +258,7 @@ requires-dist = [
     { name = "reference-matching", editable = "libraries/reference-matching" },
     { name = "sru-marc", editable = "libraries/sru-marc" },
     { name = "tei-references", editable = "libraries/tei-references" },
-    { name = "uvicorn", extras = ["standard"], specifier = ">=0.36.0" },
+    { name = "uvicorn", extras = ["standard"], specifier = ">=0.58.0" },
     { name = "zotero-replica", extras = ["s3", "webdav"], editable = "libraries/zotero-replica" },
     { name = "zotero-storage", extras = ["s3", "webdav"], editable = "libraries/zotero-storage" },
 ]
