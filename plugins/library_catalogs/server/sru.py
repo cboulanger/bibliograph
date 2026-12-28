@@ -19,6 +19,9 @@ from sru_marc import Record, Sru, SruError, all_words
 from . import marc, unimarc
 
 MAX_NUMBER = 50
+MAX_WORDS = 8
+"""Words of a title or a search. More seldom change what is found, and the Library of Congress refuses addresses with more
+than about 500 characters"""
 LCCN = "lccn"
 ARK = "ark"
 WITHOUT_ACCENTS = "without accents"
@@ -158,7 +161,7 @@ class SruSource(ItemSource):
         if self._catalog.letters == WITHOUT_ACCENTS:
             parts = unicodedata.normalize("NFKD", text.replace("ß", "ss"))
             text = "".join(part for part in parts if not unicodedata.combining(part))
-        return all_words(condition, text)
+        return all_words(condition, text, MAX_WORDS)
 
 
 def _other_isbn(isbn: str) -> str:

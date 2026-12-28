@@ -8,8 +8,11 @@ from enum import Enum
 __all__ = ["Index", "Match", "Work", "comparable", "main_title", "match"]
 
 _UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss", "ø": "oe", "æ": "ae", "å": "aa", "œ": "oe"})
-_SUBTITLE = (":", ". ", " - ", " – ", " — ", " , ", "? ", "! ")
-"""What can stand between title and subtitle. Old records of the French national library have a comma between spaces"""
+_SUBTITLE = (":", ". ", " -", " – ", " — ", " , ", "? ", "! ")
+"""What can stand between title and subtitle. Old records of the French national library have a comma between spaces, and
+GROBID leaves out the space after a dash"""
+_LONG_TITLE = 25
+"""With so many letters, a title is not one that a journal uses again and again, as "Editorial" is"""
 _ABBREVIATION = 4
 """A word with so many letters and a full stop, such as "Dr." or "Hrsg.", can be an abbreviation"""
 
@@ -154,7 +157,7 @@ def _match(wanted: _Entry, found: _Entry, is_complete: bool) -> Match:
     author = comparable(one.author)
     if not wanted.title or not has_same_title or not author or author != comparable(other.author):
         return Match.NONE
-    if len(years) > 1:
+    if len(years) > 1 and not _is_published_online_first(wanted, found):
         return Match.OTHER_EDITION
     if not comparable(one.year) or not comparable(other.year) or not is_complete or _differs(one, other):
         return Match.PROBABLE
@@ -165,10 +168,38 @@ def _match(wanted: _Entry, found: _Entry, is_complete: bool) -> Match:
 
 def _is_same_place(one: Work, other: Work) -> bool:
     """Whether two parts have appeared at the same place. Names of journals are often abbreviated."""
-    container, volume, page = comparable(one.container), comparable(one.volume), comparable(one.first_page)
-    if container and container == comparable(other.container):
+    volume, page = comparable(one.volume), comparable(one.first_page)
+    if _has_same_container(one, other):
         return True
     return bool(volume and page) and (volume, page) == (comparable(other.volume), comparable(other.first_page))
+
+
+def _has_same_container(one: Work, other: Work) -> bool:
+    container = _comparable_container(one.container)
+    return bool(container) and container == _comparable_container(other.container)
+
+
+def _comparable_container(name: str) -> str:
+    """Without an article, and without a volume before the name, as in "(2017) 105 Energy Policy"."""
+    words = name.replace("&", " and ").split()
+    while words and (not comparable(words[0]) or comparable(words[0]).isdecimal()):
+        words.pop(0)
+    if len(words) > 1 and words[0].casefold() == "the":
+        words.pop(0)
+    return comparable(" ".join(words))
+
+
+def _is_published_online_first(wanted: _Entry, found: _Entry) -> bool:
+    """Whether the years differ only because an article was online before its issue appeared, or the other way round."""
+    one, other = wanted.work, found.work
+    years = one.year.strip(), other.year.strip()
+    if not all(len(year) == 4 and year.isascii() and year.isdecimal() for year in years):
+        return False
+    is_long = min(len(wanted.title), len(found.title)) >= _LONG_TITLE
+    is_near = abs(int(years[0]) - int(years[1])) == 1
+    if len({comparable(one.volume), comparable(other.volume)} - {""}) > 1:
+        return False
+    return is_near and is_long and one.is_part and other.is_part and _has_same_container(one, other)
 
 
 def _differs(one: Work, other: Work) -> bool:

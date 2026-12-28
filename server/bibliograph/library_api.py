@@ -812,7 +812,8 @@ class ItemSource(ABC):
         """Records that could describe a publication. Blocks.
 
         Override it if the service can search for title and author separately, which finds more. The caller compares the
-        records with the publication.
+        records with the publication, and calls one certain only if `total` says that it has seen all of them. A service
+        that sorts by similarity instead of leaving out what does not fit returns the number of records as `total`.
 
         Raises:
             ServiceUnavailable: If the service does not answer

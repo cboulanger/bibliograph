@@ -80,8 +80,13 @@ class Crossref(ItemSource):
         return FoundPage(total=min(found.total, MAX_OFFSET), items=[_found(work) for work in found.items])
 
     def find_work(self, work: WantedWork, limit: int) -> FoundPage:
-        """Crossref compares the whole text, so the year moves the right edition to the top and excludes nothing."""
-        return self.search(" ".join(filter(None, [work.title, work.author, work.year])), 0, limit)
+        """Crossref compares the whole text, so the year moves the right edition to the top and excludes nothing.
+
+        It finds hundreds of thousands of works that share some word. All with this title are among the first ones, so these
+        count as everything that was found. Otherwise no record would ever be certain.
+        """
+        items = self.search(" ".join(filter(None, [work.title, work.author, work.year])), 0, limit).items
+        return FoundPage(total=len(items), items=items)
 
     def record_address(self, text: str) -> str | None:
         """The address at which Crossref itself supplies its data, not that of the DOI, which leads to the publisher."""
