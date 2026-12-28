@@ -33,6 +33,8 @@ step "Two deployments"
 ./setup.sh production $one 18001
 ./setup.sh development $two 18002
 grep -q "server_name $one;" $one/nginx.conf || fail "nginx.conf"
+grep -q X-Robots-Tag $two/nginx.conf || fail "Search engines may read the development site"
+! grep -q X-Robots-Tag $one/nginx.conf || fail "Search engines may not read the production site"
 grep -q "import bibliograph 18002" proxy/sites/$two.caddy || fail "Caddyfile"
 curl -fsS "http://127.0.0.1:18001/" | grep -q '<title>Bibliograph</title>' || fail "There is no client"
 

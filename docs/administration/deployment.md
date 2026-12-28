@@ -60,6 +60,27 @@ systemctl enable podman-restart.service                                         
 systemctl --user enable podman-restart.service && loginctl enable-linger         # Podman as a normal user
 ```
 
+Older versions of Podman, such as 3.4 in Ubuntu 22.04, have no such service for normal users. Then write one yourself, `~/.config/systemd/user/bibliograph.service`, with a line `ExecStart` for each container. `podman ps` shows their names:
+
+```ini
+[Unit]
+Description=Start the Bibliograph containers after a reboot
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# "-": if one container cannot be started, go on with the next one
+ExecStart=-/usr/bin/podman start bibliographexampleorg_app_1
+# Stopping this service must not end the containers
+KillMode=process
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target
+```
+
+Switch it on with `systemctl --user daemon-reload && systemctl --user enable bibliograph.service && loginctl enable-linger`. After `manage.sh stop`, a deployment stays off until `manage.sh start`, also after a reboot, because `stop` removes the container.
+
 On a Mac, start the machine of Podman and then Bibliograph: `podman machine start; bibliograph-local/manage.sh start`
 
 ## Everyday tasks
@@ -138,6 +159,14 @@ services:
   grobid:
     image: docker.io/grobid/grobid:0.9.0-crf
     restart: always
+```
+
+Podman 3.4 may report `plugin firewall does not support config version "1.0.0"` for the networks that Compose creates. This addition avoids them. It is a precaution, and works only as long as `app` is the only service:
+
+```yaml
+services:
+  app:
+    network_mode: slirp4netns
 ```
 
 In the container, `localhost` is the container itself. Other programs on the server have the address `host.containers.internal` with Podman, and `host.docker.internal` with Docker, which needs this:

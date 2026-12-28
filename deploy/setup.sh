@@ -41,8 +41,11 @@ case "$engine" in
     *) usage ;;
 esac
 
+# cron does not look in directories such as ~/.local/bin
+bin=$(dirname "$(command -v "${compose%% *}")")
+
 fill() {
-    sed -e "s/@DOMAIN@/$domain/g" -e "s/@PORT@/$port/g" -e "s/@ENGINE@/$engine/g" -e "s/@COMPOSE@/$compose/g" "$1"
+    sed -e "s/@DOMAIN@/$domain/g" -e "s/@PORT@/$port/g" -e "s/@ENGINE@/$engine/g" -e "s/@COMPOSE@/$compose/g" -e "s|@BIN@|$bin|g" "$1"
 }
 
 target=$here/$domain
@@ -62,7 +65,10 @@ echo
 echo "Bibliograph runs on http://127.0.0.1:$port. Its files are in $target"
 if [ "$type" != local ]; then
     mkdir -p "$here/proxy/sites"
-    fill "$here/nginx.conf" >"$target/nginx.conf"
+    # Search engines stay away from what is only for tests
+    if [ "$type" = development ]; then fill "$here/nginx.conf" >"$target/nginx.conf"
+    else fill "$here/nginx.conf" | grep -v X-Robots-Tag >"$target/nginx.conf"
+    fi
     fill "$here/proxy/$type.caddy" >"$here/proxy/sites/$domain.caddy"
     echo "
 To make it available as https://$domain, use one of these:
@@ -80,6 +86,8 @@ if [ "$engine" = podman ]; then
 To start it again after a reboot:"
     if [ "$(uname)" = Darwin ]; then echo "    podman machine start; $target/manage.sh start"
     elif [ "$(id -u)" = 0 ]; then echo "    systemctl enable podman-restart.service"
+    elif ! systemctl --user cat podman-restart.service >/dev/null 2>&1; then
+        echo "    This version of Podman has no service for it, see https://github.com/cboulanger/bibliograph/blob/main/docs/administration/deployment.md#after-a-reboot"
     else echo "    systemctl --user enable podman-restart.service && loginctl enable-linger"
     fi
 fi
