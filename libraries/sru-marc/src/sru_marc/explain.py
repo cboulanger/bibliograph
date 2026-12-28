@@ -26,6 +26,7 @@ class Schema:
     """For `Sru`"""
     title: str
     is_marc21: bool
+    is_unimarc: bool = False
 
 
 @dataclass(frozen=True)
@@ -76,7 +77,7 @@ def _schema(element: ElementTree.Element, name: str) -> Schema:
     # Servers write the namespace, the address of the XML schema, or the name in the register of SRU
     marks = f"{element.get('identifier', '')} {element.get('location', '')}".lower()
     is_marc21 = any(mark in marks for mark in ("marc21/slim", "marc21slim", "info:srw/schema/1/marcxml"))
-    return Schema(name, _title(element), is_marc21)
+    return Schema(name, _title(element), is_marc21, "unimarc" in f"{marks} {name.lower()}")
 
 
 def _title(element: ElementTree.Element) -> str:

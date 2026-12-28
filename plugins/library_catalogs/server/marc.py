@@ -43,7 +43,7 @@ def convert(record: Record, catalog: str) -> ItemChange:
     date = published.get("c") or record.control("008")[7:11].strip()
     fields = {
         "title": _title(record),
-        "date": _date(date),
+        "date": plain_date(date),
         "place": "; ".join(_trimmed(place).strip("[]") for place in published.all("a")[:3]),
         "publisher": "; ".join(_trimmed(name).strip("[]") for name in published.all("b")[:3]),
         "edition": _trimmed(record.text("250", "a")),
@@ -183,7 +183,7 @@ def _tags(record: Record) -> list[str]:
     return list(dict.fromkeys(_trimmed(tag) for tag in tags if tag))[:MAX_TAGS]
 
 
-def _date(text: str) -> str:
+def plain_date(text: str) -> str:
     """Without brackets, and without the sign for copyright, which older records write as "c1991"."""
     date = text.strip(" /:;,=.[]()©")
     return date[1:] if date[:1] == "c" and date[1:5].isdecimal() else date

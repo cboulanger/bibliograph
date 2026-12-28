@@ -1,4 +1,4 @@
-"""Records in MARC 21, see https://www.loc.gov/marc/."""
+"""Records in MARC 21, see https://www.loc.gov/marc/, and in UNIMARC, which has other numbers for the same things."""
 
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -29,7 +29,7 @@ class Field:
 
 
 class Record:
-    """A record, read from MARCXML."""
+    """A record, read from MARCXML or MarcXchange."""
 
     def __init__(self, element: ElementTree.Element):
         self.leader = ""
@@ -55,6 +55,12 @@ class Record:
     def id(self) -> str:
         """Number in the catalogue."""
         return self._control.get("001", "").strip()
+
+    @property
+    def is_unimarc(self) -> bool:
+        """Whether the title is where UNIMARC has it. MARC 21 has no field 200."""
+        tags = {each.tag for each in self._fields}
+        return "200" in tags and "245" not in tags
 
     def control(self, tag: str) -> str:
         """A field without parts."""
