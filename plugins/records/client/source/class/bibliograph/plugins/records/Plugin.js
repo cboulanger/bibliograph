@@ -1,8 +1,14 @@
 /**
- * The client side: a section on the page "Relations" of the editor, with windows to find records and to compare them.
+ * The client side: a section on the page "Relations" of the editor, with windows to find records and to compare them, and an
+ * entry in the menu of the table to find the records of many items.
  */
 @qx.decorator.Class()
 class Plugin extends bibliograph.Plugin {
+  static state = bibliograph.plugins.records.api.state;
+
+  /** The server looks up no more items at once */
+  static MAX_ITEMS = 1000;
+
   /** The predicate of the links */
   static SAME_RECORD = "http://schema.org/sameAs";
 
@@ -31,6 +37,145 @@ class Plugin extends bibliograph.Plugin {
     this.section.addListener("remove", event => this.#attempt(() => this.#remove(event.getData())));
     return [{ id: "records", widget: this.section, show: (item, editable) => this.#show(item, editable) }];
   }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, order: number}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.itemMenu)
+  itemActions() {
+    const { selection, info, editable } = bibliograph.plugins.references.api.state;
+    const { searching } = bibliograph.plugins.records.api.state;
+    const command = this.context.command({
+      label: this.tr("Find records …"),
+      when: {
+        keys: [selection, info, editable, searching],
+        test: values =>
+          values.selection.length > 0 && values.editable && Boolean(values.info?.schema.statements) && !values.searching
+      },
+      execute: () => this.linkSelected()
+    });
+    return [{ id: "records", widget: new qx.ui.menu.Button(null, null, command), order: 21 }];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.core.Widget}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.status)
+  status() {
+    this.searchStatus = new bibliograph.plugins.records.SearchStatus();
+    const { cancel } = bibliograph.plugins.records.api.actions;
+    this.searchStatus.addListener("cancel", () => this.#attempt(() => this.context.call(cancel)));
+    return [{ id: "records", widget: this.searchStatus }];
+  }
+
+  /**
+   * @param {{searching: {done: number, total: number}|null}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.plugins.records.api.state.searching)
+  showSearching({ searching }) {
+    this.searchStatus.showSearching(searching);
+  }
+
+  // Many items
+
+  /**
+   * @param {string[]} items
+   * @param {{set: Function}} helpers
+   * @returns {Promise<{linked: number, suggested: string[], missing: number, present: number, unsearchable: number,
+   *   problems: string[]}>}
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.records.api.actions.link)
+  async link(items, { set }) {
+    const library = this.context.get(bibliograph.api.state.library);
+    const searching = { library, job: "", done: 0, total: 0 };
+    set({ searching });
+    try {
+      const { job } = await this.context.request("link_items", { library, body: { items } });
+      set({ searching: { ...searching, job } });
+      return await this.context.waitForJob(job, ({ done, total }) =>
+        set({ searching: { ...searching, job, done: done ?? 0, total: total ?? 0 } })
+      );
+    } finally {
+      if (!this.context.signal.aborted) {
+        set({ searching: null });
+      }
+    }
+  }
+
+  /**
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.records.api.actions.cancel)
+  async cancel() {
+    const job = this.context.get(bibliograph.plugins.records.api.state.searching)?.job;
+    if (job) {
+      this.#isCancelled = true;
+      await this.context.request("core.cancel_job", { job_id: job });
+    }
+  }
+
+  /** Whether the user has stopped the search */
+  #isCancelled = false;
+
+  /**
+   * Looks up the selected items after a question, and tells about the result
+   *
+   * @returns {Promise<void>}
+   */
+  async linkSelected() {
+    const { dialogs } = this.context;
+    const caption = this.tr("Find records").toString();
+    const library = this.context.get(bibliograph.api.state.library);
+    const keys = this.context.get(bibliograph.plugins.references.api.state.selection);
+    if (keys.length > Plugin.MAX_ITEMS) {
+      await dialogs.alert(this.tr("%1 items are selected. Please select at most %2.", keys.length, Plugin.MAX_ITEMS), caption);
+      return;
+    }
+    const databases = await this.context.request("list_ticked_databases");
+    if (!databases.length) {
+      await dialogs.alert(this.tr("No database is switched on. Administrators can switch on plugins such as Crossref."), caption);
+      return;
+    }
+    const question = [
+      this.tr("Look up the selected items (%1) in: %2?", keys.length, databases.map(({ label }) => label).join(", ")),
+      this.tr("Identifiers, or title, author and year are sent there."),
+      this.tr("Items get a link to their record if the match is certain. Nothing else is changed.")
+    ];
+    if (!(await dialogs.confirm(question.join(" "), caption))) {
+      return;
+    }
+    this.#isCancelled = false;
+    let result;
+    try {
+      result = await this.context.call(bibliograph.plugins.records.api.actions.link, keys);
+    } catch (error) {
+      if (this.#isCancelled) {
+        return;
+      }
+      throw error;
+    }
+    const { linked, suggested, missing, present, unsearchable, problems } = result;
+    const text = [
+      this.tr("New links: %1.", linked),
+      present && this.tr("Linked before: %1.", present),
+      missing && this.tr("Not found: %1.", missing),
+      unsearchable && this.tr("Without identifier, or title and author: %1.", unsearchable),
+      ...problems
+    ].filter(Boolean).join(" ");
+    if (!suggested.length || library !== this.context.get(bibliograph.api.state.library)) {
+      await dialogs.alert(text, caption);
+      return;
+    }
+    const more = this.tr(
+      "Items with records that could be right: %1. Select these items, so that you can go through them with “Find records …” on the page “Relations”?",
+      suggested.length
+    );
+    if (await dialogs.confirm(`${text} ${more}`, caption)) {
+      await this.context.call(bibliograph.plugins.references.api.actions.select, suggested);
+    }
+  }
+
+  // One item
 
   /** Notices whether a plugin knows authority files */
   @bibliograph.annotation.phase(bibliograph.api.phases.ready)

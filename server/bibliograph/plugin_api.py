@@ -192,7 +192,7 @@ from bibliograph.plugin_settings import (
     TrialResult,
     entries_of,
 )
-from bibliograph.record_api import RecordDatabase, RecordFinder, RecordSuggestion
+from bibliograph.record_api import RecordDatabase, RecordFinder, RecordKeeper, RecordSuggestion
 from bibliograph.runtime.annotations import (
     File,
     Permission,
@@ -338,6 +338,7 @@ __all__ = [
     "ReadStatements",
     "RecordDatabase",
     "RecordFinder",
+    "RecordKeeper",
     "RecordState",
     "RecordSuggestion",
     "ReferenceExtractor",

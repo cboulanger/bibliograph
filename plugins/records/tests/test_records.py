@@ -1,3 +1,4 @@
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -369,3 +370,64 @@ def test_large_items_take_no_long_time(app: RunningApp, ann: TestClient) -> None
     compared(ann, key, CROSSREF)
     ask(ann, key, "records")
     assert time.monotonic() - start < 5
+
+
+def link_many(app: RunningApp, client: TestClient, library: str, *keys: str) -> Json:
+    response = client.post(f"{RECORDS}/libraries/{library}/searches", json={"items": list(keys)})
+    assert response.status_code == 200, response.text
+    for _ in range(400):
+        job: Json = client.get(f"/api/v1/jobs/{response.json()['job']}").json()
+        if job["status"] in ("done", "error", "cancelled"):
+            break
+        time.sleep(0.02)
+    assert job["status"] == "done", job
+    result: Json = job["result"]
+    return result
+
+
+@pytest.mark.parametrize("library", ["local", "remote"])
+def test_link_many_items(app: RunningApp, ann: TestClient, library: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys.modules["bibliograph_plugins.records.many"], "PAUSE", 0.01)
+    admin = app.login("admin")
+    ticks = {"openalex": False, "library_catalogs-k10plus": False}
+    body = {"databases": {"own": [], "enabled": ticks}}
+    assert admin.put("/api/v1/plugins/access_admin/plugin-settings/records", json=body).status_code == 204
+    assert [each["id"] for each in ann.get(f"{RECORDS}/ticked-databases").json()] == [
+        "library_catalogs-dnb",
+        "crossref",
+    ]
+
+    book = "<controlfield tag='001'>1</controlfield>" + field("100", _a="Hart, X.") + field("245", _a="Law")
+    first, second = (
+        book.replace(">1<", f">{number}<") + field("264", _c=year) for number, year in ((1, "1961"), (2, "1994"))
+    )
+
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        if request.url.host == "api.crossref.org":
+            return httpx2.Response(500)
+        asked = str(request.url.params.get("query"))
+        return httpx2.Response(200, text=answer(first, second) if "Law" in asked else answer())
+
+    app.core.web.answer_with(respond)
+    hart = [{"role": "author", "family": "Hart", "given": "X."}]
+    certain = save(ann, library, "book", fields={"title": "Law", "date": "1961"}, creators=hart)
+    other = save(ann, library, "book", fields={"title": "Law", "date": "1970"}, creators=hart)
+    missing = save(ann, library, "book", fields={"title": "Morality", "date": "1970"}, creators=hart)
+    linked = save(ann, library, "book", fields={"title": "Law", "date": "1961"}, statements=[link(DNB)])
+    unknown = save(ann, library, "book", fields={"title": "Law"})
+    before = ann.get(f"{ITEMS}/{library}/items/{certain}").json()
+
+    result = link_many(app, ann, library, certain, other, missing, linked, unknown)
+    [problem] = result.pop("problems")
+    assert "Crossref" in problem
+    assert result == {"linked": 1, "suggested": [other], "missing": 1, "present": 1, "unsearchable": 1}
+    after = ann.get(f"{ITEMS}/{library}/items/{certain}").json()
+    assert [each["object"] for each in after["statements"]] == ["https://d-nb.info/1"]
+    assert [after[name] for name in ("fields", "creators")] == [before[name] for name in ("fields", "creators")]
+    assert not ann.get(f"{ITEMS}/{library}/items/{other}").json()["statements"]
+    assert link_many(app, ann, library, certain)["present"] == 1
+
+
+def test_who_can_link_many_items(app: RunningApp) -> None:
+    bob = member(app, "bob", Right.VIEW)
+    assert bob.post(f"{RECORDS}/libraries/local/searches", json={"items": ["A"]}).status_code == 403

@@ -11,6 +11,7 @@ from bibliograph.plugin_api import (
     ItemSource,
     RecordDatabase,
     RecordFinder,
+    RecordKeeper,
     RecordSuggestion,
     Schema,
     ServiceUnavailable,
@@ -19,6 +20,7 @@ from bibliograph.plugin_api import (
 from pydantic import ValidationError
 from reference_matching import Match
 
+from .many import Search
 from .searching import can_look_up, look_up, plain
 
 SHOWN_CREATORS = 3
@@ -65,6 +67,16 @@ class Finder(RecordFinder):
             finally:
                 turn.free_at = time.monotonic() + source.pace
         return [_suggestion(found, fits) for found, fits in records[:SUGGESTED]]
+
+    def find_all(
+        self,
+        items: Sequence[Item],
+        schema: Schema,
+        keeper: RecordKeeper,
+        stopped: threading.Event,
+        progress: Callable[[int], None],
+    ) -> list[str]:
+        return Search(self, schema, keeper, stopped, progress).run(items)
 
 
 def unreadable(source: ItemSource) -> ServiceUnavailable:

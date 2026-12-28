@@ -93,3 +93,47 @@ msgstr "Markieren Sie mit einem Häkchen die Datensätze, die diesen Eintrag bes
 #: bibliograph/plugins/records/FindWindow.js
 msgid "Waiting for %1 …"
 msgstr "Warten auf %1 …"
+
+#: bibliograph/plugins/records/SearchStatus.js
+msgid "Finding records: %1 of %2"
+msgstr "Datensätze werden gesucht: %1 von %2"
+
+#: bibliograph/plugins/records/SearchStatus.js
+msgid "Finding records …"
+msgstr "Datensätze werden gesucht …"
+
+#: bibliograph/plugins/records/Plugin.js
+msgid "%1 items are selected. Please select at most %2."
+msgstr "%1 Einträge sind ausgewählt. Bitte wählen Sie höchstens %2 aus."
+
+#: bibliograph/plugins/records/Plugin.js
+msgid "Look up the selected items (%1) in: %2?"
+msgstr "Die ausgewählten Einträge (%1) suchen in: %2?"
+
+#: bibliograph/plugins/records/Plugin.js
+msgid "Identifiers, or title, author and year are sent there."
+msgstr "Kennungen oder Titel, Autor und Jahr werden dorthin gesendet."
+
+#: bibliograph/plugins/records/Plugin.js
+msgid "Items get a link to their record if the match is certain. Nothing else is changed."
+msgstr "Einträge bekommen einen Link zu ihrem Datensatz, wenn die Zuordnung sicher ist. Sonst wird nichts geändert."
+
+#: bibliograph/plugins/records/Plugin.js
+msgid "New links: %1."
+msgstr "Neue Links: %1."
+
+#: bibliograph/plugins/records/Plugin.js
+msgid "Linked before: %1."
+msgstr "Schon vorher verlinkt: %1."
+
+#: bibliograph/plugins/records/Plugin.js
+msgid "Not found: %1."
+msgstr "Nicht gefunden: %1."
+
+#: bibliograph/plugins/records/Plugin.js
+msgid "Without identifier, or title and author: %1."
+msgstr "Ohne Kennung oder Titel und Autor: %1."
+
+#: bibliograph/plugins/records/Plugin.js
+msgid "Items with records that could be right: %1. Select these items, so that you can go through them with “Find records …” on the page “Relations”?"
+msgstr "Einträge mit Datensätzen, die richtig sein könnten: %1. Diese Einträge auswählen, damit Sie sie auf der Seite „Beziehungen“ mit „Datensätze finden …“ durchgehen können?"

@@ -70,7 +70,6 @@ from .indexes import Indexes
 from .pdf import MAX_SIZE, check_pdf, describe_damage
 from .records import Record, Records, copy_of, suggestions
 from .references import References
-from .searching import Search, Stopped
 from .tables import create, create_for_records
 
 FILE_NAME = "filename"
@@ -273,6 +272,10 @@ class Waiting:
     def pdf(self) -> Path:
         """The file."""
         return Path(self.directory.name) / "document.pdf"
+
+
+class Stopped(Exception):
+    """The user has cancelled the job."""
 
 
 class Plugin(BasePlugin):
@@ -559,19 +562,19 @@ class Plugin(BasePlugin):
                 self.context.emit(ReferencesChanged(library=params.library, item=params.item))
 
         context.report_threadsafe(done=0, total=len(entries))
-        search = Search(self._records, finder, archive.schema, stopped, progress)
+        keeper = self._records.keeper()
         try:
-            result = search.run(list(entries.values()))
+            problems = finder.find_all(list(entries.values()), archive.schema, keeper, stopped, progress)
         finally:
-            self._emit_changes(params.library, params.item, search.changed)
-        remaining, _ = self._archive.entries([*entries, *search.changed])
+            self._emit_changes(params.library, params.item, keeper.changed)
+        remaining, _ = self._archive.entries([*entries, *keeper.changed])
         states = [state for state, _ in self._records.states(remaining, archive.schema).values()]
         return Searched(
             searched=len(entries),
             found=states.count(RecordState.FOUND),
             suggested=states.count(RecordState.SUGGESTED),
             missing=states.count(RecordState.MISSING),
-            problems=result,
+            problems=problems,
         )
 
     def _emit_changes(self, library: str, item: str, entries: Iterable[str]) -> None:

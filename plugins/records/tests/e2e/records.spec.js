@@ -98,3 +98,38 @@ test("link an item with its records, and take over what is missing", async ({ pa
   const { version } = await (await page.request.get(`${URL}/items/${KEY}`)).json();
   await page.request.post(`${URL}/deleted-items`, { data: { [KEY]: version } });
 });
+
+test("link the selected items with their records", async ({ page }) => {
+  const LIST_VIEW = "application/workspace/references/list";
+  const KEYS = ["RECORDS2", "RECORDS3"];
+  await login(page, "ann");
+  await openLibrary(page, "books");
+  const creators = [{ role: "author", family: "Carberry", given: "Josiah" }];
+  const fields = { title: "The first finding", DOI: "10.1000/first", date: "2008" };
+  await addItems(page, "books", [
+    { key: KEYS[0], type: "journalArticle", fields, creators },
+    { key: KEYS[1], type: "journalArticle", fields: { title: "The first finding", date: "1950" }, creators }
+  ]);
+  await page.evaluate(async ([search, keys]) => {
+    const manager = window.qx.core.Init.getApplication().getManager();
+    const { actions } = window.bibliograph.plugins.references.api;
+    await manager.call(actions.show, { search });
+    await manager.call(actions.select, keys);
+  }, ["first finding", KEYS]);
+  await widget(page, `${LIST_VIEW}/toolbar/menu`).click();
+  await widget(page, `${LIST_VIEW}/toolbar/menu/records`).click();
+  const dialog = widget(page, "application/dialog");
+  await expect(dialog).toContainText("OpenAlex");
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/question.png` });
+  await widget(page, "application/dialog/ok").click();
+  await expect(dialog).toContainText("New links: 1.", { timeout: 30_000 });
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/result.png` });
+  await widget(page, "application/dialog/ok").click();
+  await expect(widget(page, `${LIST_VIEW}/toolbar/status/records`)).toBeHidden();
+  const items = await Promise.all(KEYS.map(async key => (await page.request.get(`${URL}/items/${key}`)).json()));
+  expect(items.map(({ statements }) => statements.map(({ object }) => object))).toEqual([["https://openalex.org/W1000"], []]);
+  // Only the item that needs a decision is selected
+  await expect(widget(page, `${EDITOR}/title`)).toContainText("1950");
+  const versions = Object.fromEntries(items.map(({ key, version }) => [key, version]));
+  await page.request.post(`${URL}/deleted-items`, { data: versions });
+});

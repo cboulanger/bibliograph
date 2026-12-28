@@ -18,6 +18,7 @@ from bibliograph.plugin_api import (
     PluginContext,
     RecordDatabase,
     RecordFinder,
+    RecordKeeper,
     RecordState,
     RecordSuggestion,
     Schema,
@@ -202,6 +203,10 @@ class Records:
                 connection.execute("DELETE FROM reference_extraction_records WHERE entry = ?", (entry,))
             self.reject(entry, [row["address"]])
 
+    def keeper(self) -> "Keeper":
+        """For one search of `RecordFinder`."""
+        return Keeper(self)
+
     def _twin(self, entry: str, change: ItemChange, content: LibraryContent) -> str | None:
         """Another entry with an identifier of the record."""
         work = work_of(as_item(change), content.schema)
@@ -209,6 +214,29 @@ class Records:
 
     def _write(self) -> AbstractContextManager[sqlite3.Connection]:
         return self._context.libraries.open(self._archive.library).write()
+
+
+class Keeper(RecordKeeper):
+    """Gives entries the data of their records during a search."""
+
+    def __init__(self, records: Records):
+        self._records = records
+        self.changed: set[str] = set()
+        """Entries that have got the data of a record"""
+
+    def known(self, key: str) -> Mapping[str, list[RecordSuggestion]]:
+        return self._records.known([key])[key].found
+
+    def remember(self, key: str, database: RecordDatabase, found: list[RecordSuggestion]) -> None:
+        self._records.remember(key, database.id, found)
+
+    def accept(self, key: str, database: RecordDatabase, suggestion: RecordSuggestion) -> bool:
+        if suggestion.address in self._records.known([key])[key].rejected:
+            return False
+        changed = self._records.accept(key, database.label, suggestion)
+        if changed:
+            self.changed.add(changed)
+        return bool(changed)
 
 
 def suggestions(known: Known, databases: Sequence[RecordDatabase]) -> list[tuple[RecordDatabase, RecordSuggestion]]:
