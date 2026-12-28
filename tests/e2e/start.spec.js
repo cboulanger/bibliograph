@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { enterCredentials, login, logout, PASSWORD, widget } from "./helpers.js";
+import { enterCredentials, login, logout, openAlternatives, PASSWORD, widget } from "./helpers.js";
 
 /** @type {string[]} */
 let errors;
@@ -43,6 +43,40 @@ test("only administrators have the menu Admin, with a heading for each section",
   for (const heading of ["Users and access", "System", "Data"]) {
     await expect(page.getByText(heading, { exact: true })).toBeVisible();
   }
+});
+
+test("only administrators see which plugin adds an entry to a menu", async ({ page }) => {
+  const button = "application/toolbar/references-import";
+  const open = async () => {
+    await openAlternatives(page, button);
+    const entry = widget(page, `${button}/import_export`);
+    await expect(entry).toBeVisible();
+    const text = await entry.innerText();
+    await page.keyboard.press("Escape");
+    return text;
+  };
+  const plugin = "import_export";
+  await login(page, "ann");
+  expect(await open()).not.toContain(plugin);
+  await logout(page);
+  await enterCredentials(page, "admin", PASSWORD);
+  expect(await open()).toContain(plugin);
+  await logout(page);
+  await enterCredentials(page, "ann", PASSWORD);
+  expect(await open()).not.toContain(plugin);
+});
+
+test("a narrow window shows the buttons of the toolbar without their labels", async ({ page }) => {
+  await login(page, "ann");
+  const features = () => page.evaluate(() => window.qx.core.Id.getQxObject("application/toolbar/library").getShowFeatures());
+  const tooltip = () => page.evaluate(() => window.qx.core.Id.getQxObject("application/toolbar/library").getToolTipText()?.toString() ?? null);
+  await expect(widget(page, "application/toolbar/library")).toContainText("Library");
+  await page.setViewportSize({ width: 800, height: 900 });
+  await expect.poll(features).toBe("icon");
+  expect(await tooltip()).toBe("Library");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect.poll(features).toBe("both");
+  expect(await tooltip()).toBeNull();
 });
 
 test("all documented object IDs exist", async ({ page }) => {

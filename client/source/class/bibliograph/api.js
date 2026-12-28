@@ -42,15 +42,16 @@ class api {
   /**
    * Parts of the window.
    *
-   * - `toolbar`: buttons for what concerns the whole application. Those for items and folders are below their lists, see the
-   *   extension points of the plugins that show them
+   * - `toolbar`: buttons for actions that most users need every day. Everything else is an entry in the menu of one of these
+   *   buttons, see the extension points of the plugins that add them. Sections: `add` for ways to get new items, `output` for
+   *   what leaves the library, `more` for menus with several actions
    * - `userMenu`: entries of the menu with the name of the user, for what concerns this user. Sections: `user` for what
    *   belongs to the user, `account` for settings, `session`, which has the entry to log out
    * - `adminMenu`: entries of the menu "Admin", for configuration and maintenance of the whole application. Only
    *   administrators see it. Sections: `access` for users and rights, `system`, `data`
-   * - `libraryMenu`: entries of the menu with the name of the open library, for what concerns this library. It is also the
+   * - `libraryMenu`: entries of the menu "Library", for what concerns the open library, whose name is above them. It is also the
    *   context menu of the libraries in the sidebar: a right click opens the library first. No sections
-   * - `toolbarEnd`: widgets in the toolbar, between the name of the library and the menus "Admin" and of the user
+   * - `toolbarEnd`: widgets in the toolbar, before the menus "Admin" and of the user
    * - `sidebar`: panels at the left edge
    * - `workspace`: pages. They have tabs only if there are several
    * - `statusbar`: short information at the lower edge
@@ -60,7 +61,7 @@ class api {
    * - `id`: becomes the object ID below the part. It is the ID of the plugin, or starts with it and a hyphen
    * - `widget`: the widget; for `workspace` a `qx.ui.tabview.Page`, for menus a `qx.ui.menu.Button`. It is destroyed when
    *   the plugin stops
-   * - `section`: only for menus with sections, where it is required
+   * - `section`: only for the toolbar and menus with sections, where it is required
    * - `order`: a number, 0 by default; smaller ones come first, in menus within their section
    *
    * An entry of a menu that the user cannot use at all should be excluded. A section without visible entries has no heading,

@@ -109,7 +109,7 @@ test("from a new user to a shared library", async ({ page, browser }) => {
   await expect(widget(page, `${details}/read-only-doras-bucher`)).toBeVisible();
 
   // The library appears without a reload. As a manager, she can administrate the project
-  await expect(widget(dora, "application/toolbar/library")).toContainText("Döras Bücher");
+  await expect(widget(dora, "application/workspace/references/list/location/library")).toContainText("Döras Bücher");
   await expectNoAdministration(dora);
   await page.evaluate(id => window.qx.core.Id.getQxObject(id).setModelSelection(["manager"]), `${details}/role-dora`);
   await choose(dora, USER, "access_admin");

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItems, chooseItemAction, detachWindow, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, chooseAlternative, chooseItemAction, detachWindow, LIST, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
 
 const WINDOW = "application/workspace/references/citations";
 
@@ -67,4 +67,28 @@ test("copy a bibliography from a browser window of its own", async ({ page, cont
 
   await Promise.all([popup.waitForEvent("close"), popup.keyboard.press("Escape").catch(() => {})]);
   await expect(widget(page, WINDOW)).toHaveCount(0);
+});
+
+test("copy a bibliography with the button in the toolbar", async ({ page, context }) => {
+  const button = "application/toolbar/citations";
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await login(page, "ann");
+  await openLibrary(page, "books");
+  await addItems(page, "books", [{ type: "book", fields: { title: "Amusing ourselves", date: "1985" }, creators: [{ role: "author", family: "Zipf", given: "Neil" }] }]);
+  const isPossible = () => page.evaluate(id => ["button", "arrow"].map(part => window.qx.core.Id.getQxObject(`${id}/${part}`).getEnabled()), button);
+  expect(await isPossible()).toEqual([false, false]);
+  await row(page, "Zipf, Neil").click();
+  await expect.poll(isPossible).toEqual([true, true]);
+
+  await chooseAlternative(page, button, "citations-bibliography");
+  await expect(widget(page, `${LIST}/toolbar/status/citations`)).toHaveText("Copied.");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/amusing ourselves/i);
+  await page.evaluate(() => Object.defineProperty(navigator.clipboard, "write", { value: undefined }));
+  await chooseAlternative(page, button, "citations-references");
+  // A reference begins with the given name, a bibliography with the family name
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("Neil Zipf");
+
+  // A click does the same as the first entry
+  await widget(page, `${button}/button`).click();
+  await expect(widget(page, `${WINDOW}/bibliography`)).toContainText(/amusing ourselves/i);
 });

@@ -1,7 +1,7 @@
 /**
  * What the plugin offers to extensions and to plugins that require it.
  *
- * **Object IDs** that others may use: `application/toolbar/library/graph/window`, see
+ * **Object IDs** that others may use: `application/toolbar/references-tools/graph/window`, see
  * {@link bibliograph.plugins.graph.QueryWindow}.
  */
 @qx.decorator.Class({ type: "static" })

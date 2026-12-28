@@ -6,7 +6,7 @@ An administrator connects the library, see [Setting up a library](../../plugins/
 
 ## What is different
 
-- **Changes** arrive in Zotero and come from there. The state is shown below the table. "Synchronization with Zotero", in the menu with the name of the library, starts it by hand.
+- **Changes** arrive in Zotero and come from there. The state is shown below the table. "Synchronization with Zotero", in the menu "Library", starts it by hand.
 - **Conflicts:** if the same field was changed here and in Zotero, an editor decides which version to keep.
 - **The author of changes** in Zotero is always the person whose key the administrator has entered.
 - **Relations** that Zotero does not know are kept in a note with the title "Relations (Bibliograph)". Please do not change it.

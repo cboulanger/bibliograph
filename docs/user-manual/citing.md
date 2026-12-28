@@ -3,7 +3,7 @@
 To put references into your text:
 
 1. Select the items in the table, up to 100.
-2. Choose "Cite" in the menu below the table.
+2. Press "Cite" in the toolbar. The arrow beside it also copies the bibliography or the references at once, in the style that you have used last.
 3. Choose a style, such as APA, Chicago or MLA.
 4. Copy the bibliography or the references, and paste them into your text.
 

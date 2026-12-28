@@ -43,6 +43,19 @@ class Plugin extends bibliograph.Plugin {
    */
   @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.itemMenu)
   itemActions() {
+    return [{ id: "records", widget: this.#createMenuButton(), order: 21 }];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, section: string, order: number}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.toolsMenu)
+  tools() {
+    return [{ id: "records", widget: this.#createMenuButton(), section: "items", order: 10 }];
+  }
+
+  /** @returns {qx.ui.menu.Button} finds records for the selected items */
+  #createMenuButton() {
     const { selection, info, editable } = bibliograph.plugins.references.api.state;
     const { searching } = bibliograph.plugins.records.api.state;
     const command = this.context.command({
@@ -54,7 +67,7 @@ class Plugin extends bibliograph.Plugin {
       },
       execute: () => this.linkSelected()
     });
-    return [{ id: "records", widget: new qx.ui.menu.Button(null, null, command), order: 21 }];
+    return new qx.ui.menu.Button(null, null, command);
   }
 
   /**

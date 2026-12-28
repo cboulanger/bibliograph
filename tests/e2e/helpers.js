@@ -87,6 +87,19 @@ export async function choose(page, button, entry) {
 }
 
 /**
+ * Opens the menu of a button in the toolbar with its arrow, and chooses an entry.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} button object ID of the button
+ * @param {string} entry object ID below that of the button
+ * @returns {Promise<void>}
+ */
+export async function chooseAlternative(page, button, entry) {
+  await openAlternatives(page, button);
+  await widget(page, `${button}/${entry}`).click();
+}
+
+/**
  * Chooses an entry of the menu below the table of items.
  *
  * @param {import("@playwright/test").Page} page
@@ -246,4 +259,16 @@ export async function drag(page, source, target, beforeDrop) {
 export async function expectDropTarget(page, target, action) {
   await expect(target).toHaveCSS("outline-style", action ? "solid" : "none");
   await expect.poll(() => page.evaluate(() => window.qx.ui.core.DragDropCursor.getInstance().getAction())).toBe(action);
+}
+
+/**
+ * Opens the menu of a button in the toolbar that has an arrow. While plugins are still loading, the menu is empty and the
+ * arrow is disabled
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} button object ID
+ */
+export async function openAlternatives(page, button) {
+  await page.waitForFunction(id => window.qx.core.Id.getQxObject(id)?.getEnabled(), `${button}/arrow`);
+  await widget(page, `${button}/arrow`).click();
 }

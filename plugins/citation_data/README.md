@@ -4,7 +4,7 @@ Finds out which publications cite each other, and adds this to your library as r
 
 ## What you can do
 
-Select one or more items and choose "Find citations …" in the menu below the table. For a single item, there is also a button on the pages "Citing" and "Cited by" of the editor.
+Select one or more items and choose "Find citations …" in the menu "Tools" or in the menu below the table. For a single item, there is also a button on the pages "Citing" and "Cited by" of the editor.
 
 Choose a service and click "Find citations". The window then lists citations that your library does not have yet:
 

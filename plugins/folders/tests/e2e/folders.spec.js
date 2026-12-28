@@ -158,7 +158,7 @@ test("projects contain libraries with their folders", async ({ page }) => {
   await expect(inside).toHaveCount(0);
   await toggleNode(page, "remote");
   await expect(inside).toBeVisible();
-  await expect(widget(page, "application/toolbar/library")).toContainText("Books");
+  await expect(widget(page, "application/workspace/references/list/location/library")).toContainText("Books");
 
   // Changes of others appear there too
   const [{ key: later }] = await (
@@ -168,7 +168,7 @@ test("projects contain libraries with their folders", async ({ page }) => {
 
   // A click on a folder opens its library
   await inside.click();
-  await expect(widget(page, "application/toolbar/library")).toContainText("Remote books");
+  await expect(widget(page, "application/workspace/references/list/location/library")).toContainText("Remote books");
   await expect(widget(page, `${LIST}/location`)).toHaveText(/› Unopened$/);
 
   // The button in the header closes the libraries of its project, and they stay closed when something changes
@@ -210,10 +210,10 @@ test("a right click opens a folder or library with its menu", async ({ page }) =
   await page.keyboard.press("Escape");
   await expect(rename).toBeHidden();
 
-  // A library has the menu that is also under its name
+  // A library has the menu that is also in the toolbar
   const button = "application/toolbar/library";
   await treeNode(page, "books").click({ button: "right" });
-  await expect(widget(page, button)).toContainText("Books");
+  await expect(widget(page, "application/workspace/references/list/location/library")).toContainText("Books");
   await widget(page, `${button}/references-info`).click();
   const info = `${button}/references-info/window`;
   await expect(widget(page, `${info}/type`)).toHaveText("Bibliograph");

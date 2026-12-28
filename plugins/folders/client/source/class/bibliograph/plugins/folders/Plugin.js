@@ -92,6 +92,19 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, section: string}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.newMenu)
+  newEntries() {
+    const command = this.context.command({
+      label: this.tr("Folder …"),
+      when: { keys: [bibliograph.plugins.references.api.state.editable], test: ({ editable }) => editable },
+      execute: () => this.askForFolder()
+    });
+    return [{ id: "folders", widget: new qx.ui.menu.Button(null, null, command), section: "other" }];
+  }
+
+  /**
    * @returns {Array<{id: string, widget: qx.ui.menu.Button}>}
    */
   @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.itemMenu)
@@ -309,8 +322,7 @@ class Plugin extends bibliograph.Plugin {
       return;
     }
     const button = isLibrary ? qx.core.Id.getQxObject("application/toolbar/library") : this.panel.getQxObject("toolbar/menu");
-    // Without entries, the name of the library has no menu
-    button.getMenu()?.openAtPoint({ left, top });
+    button.getMenu().openAtPoint({ left, top });
   }
 
   /**

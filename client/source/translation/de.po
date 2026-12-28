@@ -57,3 +57,7 @@ msgstr "Der Auftrag wurde abgebrochen"
 #: bibliograph/CorePlugin.js
 msgid "Administration"
 msgstr "Verwaltung"
+
+#: bibliograph/ui/Toolbar.js
+msgid "Library"
+msgstr "Bibliothek"

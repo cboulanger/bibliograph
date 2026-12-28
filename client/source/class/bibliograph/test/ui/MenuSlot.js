@@ -4,8 +4,11 @@ class MenuSlot extends qx.dev.unit.TestCase {
   /** @type {qx.ui.toolbar.MenuButton} */
   #owner;
 
-  /** @type {boolean[]} what the slot has reported */
+  /** @type {number[]} how many visible entries the slot has reported */
   #reports;
+
+  /** Whether entries tell which plugin they come from */
+  #isAdmin = false;
 
   setUp() {
     this.#owner = new qx.ui.toolbar.MenuButton("Menu", null, new qx.ui.menu.Menu());
@@ -40,11 +43,11 @@ class MenuSlot extends qx.dev.unit.TestCase {
     this.assertEquals("B,y", this.#visible());
     first.widget.show();
     this.assertEquals("A,x,-,B,y", this.#visible());
-    this.assertTrue(this.#reports.at(-1));
+    this.assertEquals(2, this.#reports.at(-1));
     first.widget.exclude();
     second.widget.exclude();
     this.assertEquals("", this.#visible());
-    this.assertFalse(this.#reports.at(-1));
+    this.assertEquals(0, this.#reports.at(-1));
   }
 
   "test refuses wrong sections and IDs, and stays as it is"() {
@@ -62,6 +65,42 @@ class MenuSlot extends qx.dev.unit.TestCase {
     this.assertEquals("x,y", this.#visible());
   }
 
+  "test shows own entries with the contributions, in their order"() {
+    const slot = this.#createSlot();
+    slot.show([{ ...this.#entry("x"), order: 5 }]);
+    const own = this.#entry("o");
+    slot.setOwn([own, { ...this.#entry("o-2"), order: 10 }]);
+    this.assertEquals("o,x,o-2", this.#visible());
+    slot.setOwn([own]);
+    this.assertEquals("o,x", this.#visible());
+    slot.show([]);
+    this.assertEquals("o", this.#visible());
+  }
+
+  "test changes a heading"() {
+    const slot = this.#createSlot([{ id: undefined, label: " " }]);
+    slot.show([this.#entry("x")]);
+    slot.setHeading(undefined, "Books");
+    this.assertEquals("Books,x", this.#visible());
+  }
+
+  "test tells only administrators which plugin an entry comes from"() {
+    const slot = this.#createSlot();
+    const entries = [this.#entry("x"), { ...this.#entry("y"), source: "z/extension.js" }];
+    slot.show(entries);
+    const menu = this.#owner.getMenu();
+    const open = isAdmin => {
+      this.#isAdmin = isAdmin;
+      menu.exclude();
+      menu.show();
+      return entries.map(({ widget }) => widget.getChildControl("shortcut").getValue()).join();
+    };
+    this.assertEquals(",", open(false));
+    this.assertEquals("x,z", open(true));
+    this.assertEquals(",", open(false));
+    menu.exclude();
+  }
+
   /**
    * @param {Array<{id: string, label?: string}>} [sections]
    * @returns {bibliograph.ui.MenuSlot}
@@ -69,7 +108,8 @@ class MenuSlot extends qx.dev.unit.TestCase {
   #createSlot(sections) {
     return new bibliograph.ui.MenuSlot(this.#owner, this.#owner.getMenu(), {
       sections,
-      onChange: isFilled => this.#reports.push(isFilled)
+      onChange: ({ length }) => this.#reports.push(length),
+      showsSources: () => this.#isAdmin
     });
   }
 

@@ -47,6 +47,8 @@ class FormatInfo(BaseModel):
     extensions: list[str]
     can_read: bool
     """Whether files can be imported"""
+    plugin: str
+    """ID of the plugin that has added the format"""
 
 
 class File(BaseModel):
@@ -135,8 +137,11 @@ class Plugin(BasePlugin):
     def list_formats(self) -> list[FormatInfo]:
         """All formats."""
         return [
-            FormatInfo(id=each.id, label=each.label, extensions=list(each.extensions), can_read=each.can_read)
-            for each in self._formats().values()
+            FormatInfo(
+                id=each.id, label=each.label, extensions=list(each.extensions), can_read=each.can_read, plugin=plugin_id
+            )
+            for plugin_id, provider in self.context.providers(FileFormats)
+            for each in provider.formats()
         ]
 
     @post("/libraries/{library}/imports", Permission.EDIT)

@@ -53,3 +53,11 @@ msgstr "… und %1 weitere"
 #: bibliograph/plugins/import_export/Plugin.js
 msgid "From a file …"
 msgstr "Aus einer Datei …"
+
+#: bibliograph/plugins/import_export/Plugin.js
+msgid "Selected items"
+msgstr "Ausgewählte Einträge"
+
+#: bibliograph/plugins/import_export/Plugin.js
+msgid "All items in the table"
+msgstr "Alle Einträge in der Tabelle"

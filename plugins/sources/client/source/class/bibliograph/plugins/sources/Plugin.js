@@ -35,10 +35,11 @@ class Plugin extends bibliograph.Plugin {
     this.window.addOwnedQxObject(this.summary, "summary");
     this.window.add(this.#createTable(), { flex: 1 });
     this.window.add(this.#createButtons());
-    const open = this.context.command({ label: this.tr("From other services …"), execute: () => this.window.open() });
+    const open = this.context.command({ label: this.tr("From catalogues and databases …"), execute: () => this.window.open() });
     const button = new qx.ui.menu.Button(null, null, open);
     button.addOwnedQxObject(this.window, "window");
-    return [{ id: "sources", widget: button }];
+    // A click on "Import" opens it
+    return [{ id: "sources", widget: button, order: -20 }];
   }
 
   /**

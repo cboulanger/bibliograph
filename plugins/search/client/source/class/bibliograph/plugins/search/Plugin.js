@@ -62,12 +62,6 @@ class Plugin extends bibliograph.Plugin {
   folderActions() {
     const { state, actions } = bibliograph.plugins.search.api;
     const { query } = bibliograph.plugins.references.api.state;
-    const save = this.context.command({
-      label: this.tr("Save search"),
-      right: "edit",
-      when: { keys: [query], test: values => Boolean(values.query.search) },
-      execute: () => this.askForName()
-    });
     const remove = this.context.command({
       label: this.tr("Delete search"),
       right: "edit",
@@ -80,7 +74,7 @@ class Plugin extends bibliograph.Plugin {
       }
     });
     return [
-      { id: "search-save", widget: new qx.ui.menu.Button(null, null, save) },
+      { id: "search-save", widget: this.#createSaveButton() },
       { id: "search-delete", widget: new qx.ui.menu.Button(null, null, remove) }
     ];
   }
@@ -94,7 +88,29 @@ class Plugin extends bibliograph.Plugin {
     return [{ id: "search", widget: this.label, order: 100 }];
   }
 
+  /** Fills the menu beside the search field */
+  @bibliograph.annotation.phase(bibliograph.api.phases.ready)
+  createSearchMenu() {
+    const { searchMenu } = bibliograph.plugins.search.api.points;
+    const menu = this.context.fillMenu(searchMenu, this.box.getQxObject("find"), { sections: [{ id: "scope" }, { id: "saved" }] });
+    const here = this.context.command({ label: this.tr("In this library"), right: "view", execute: () => this.box.search() });
+    const all = this.context.command({ label: this.tr("In all libraries"), execute: () => this.box.searchInAll() });
+    menu.setOwn([
+      { id: "search-here", widget: new qx.ui.menu.Button(null, null, here), section: "scope" },
+      { id: "search-all", widget: new qx.ui.menu.Button(null, null, all), section: "scope" },
+      { id: "search-save", widget: this.#createSaveButton(), section: "saved" }
+    ]);
+  }
+
   // State
+
+  /**
+   * @param {{libraries: Array<{id: string, name: string}>, library: string|null}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.api.state.libraries, bibliograph.api.state.library)
+  showLibrary({ libraries, library }) {
+    this.box.showLibrary(libraries.find(({ id }) => id === library)?.name ?? null);
+  }
 
   /**
    * @param {{library: string|null}} state
@@ -241,6 +257,18 @@ class Plugin extends bibliograph.Plugin {
   }
 
   // Helpers
+
+  /** @returns {qx.ui.menu.Button} saves the search that the table shows */
+  #createSaveButton() {
+    const { query } = bibliograph.plugins.references.api.state;
+    const command = this.context.command({
+      label: this.tr("Save search"),
+      right: "edit",
+      when: { keys: [query], test: values => Boolean(values.query.search) },
+      execute: () => this.askForName()
+    });
+    return new qx.ui.menu.Button(null, null, command);
+  }
 
   /**
    * @returns {Promise<void>}

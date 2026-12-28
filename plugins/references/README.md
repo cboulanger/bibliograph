@@ -5,7 +5,7 @@ The heart of Bibliograph: stores the items of the libraries, and shows them in t
 ## What you can do
 
 - **Browse:** a click on the title of a column sorts the table.
-- **Create an item** with "New" below the table, and choose its type, such as book or article.
+- **Create an item** with "New" in the toolbar. A click uses the type that you have chosen last, and the arrow beside it lets you choose another one, such as book or article. The plus sign below the table has all types too.
 - **Edit:** select an item, and change its fields, persons and tags in the editor. A field is saved when you leave it.
 - **Do something with items:** a right click shows the same menu as the button with the gear below the table. If several items are selected, it is for all of them.
 - **Tag an item:** on the page "About" of the editor, type a tag and press Enter. The `×` on a tag deletes it from the item.

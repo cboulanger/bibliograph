@@ -6,15 +6,15 @@ class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.sample.api.state;
 
   /**
-   * @returns {Array<{id: string, widget: qx.ui.core.Widget}>}
+   * @returns {Array<{id: string, widget: qx.ui.core.Widget, section: string}>}
    */
   @bibliograph.annotation.contributes(bibliograph.api.points.toolbar)
   buttons() {
     const add = this.context.command({ label: this.tr("Add note"), right: "edit", execute: () => this.askForNote() });
     const sign = this.context.command({ label: this.tr("Sign"), execute: () => this.showSignature() });
     return [
-      { id: "sample-add", widget: new qx.ui.toolbar.Button(null, null, add) },
-      { id: "sample-sign", widget: new qx.ui.toolbar.Button(null, null, sign) }
+      { id: "sample-add", widget: new qx.ui.toolbar.Button(null, null, add), section: "add" },
+      { id: "sample-sign", widget: new qx.ui.toolbar.Button(null, null, sign), section: "more" }
     ];
   }
 

@@ -4,7 +4,7 @@ Finds items in other services and adds them to your library, so that you need no
 
 ## What you can do
 
-Choose "From other services …" in the menu "Import". Choose a service, and enter words from the title, names, a DOI or an ISBN. Select what you need and press "Add to the library". "Open page" shows the entry on the website of the service.
+Choose "From catalogues and databases …" in the menu "Import", or press this button. Choose a service, and enter words from the title, names, a DOI or an ISBN. Select what you need and press "Add to the library". "Open page" shows the entry on the website of the service.
 
 ## Services
 

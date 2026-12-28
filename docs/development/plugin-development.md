@@ -253,8 +253,13 @@ The window follows version 3: a toolbar, the projects with their libraries and f
 
 | What it concerns | Extension point |
 | --- | --- |
-| The selected items | `bibliograph.plugins.references.api.points.itemMenu`, the menu below the table, and context menu of the items |
+| The selected items | `bibliograph.plugins.references.api.points.itemMenu`, the menu below the table, and context menu of the items. If users should find it easily, also `toolsMenu`, section `items`, with the same command |
+| New objects | `bibliograph.plugins.references.api.points.newMenu`, the menu "New" |
 | New items from elsewhere | `bibliograph.plugins.references.api.points.importMenu`, the menu "Import" |
+| Another way to cite | `bibliograph.plugins.citations.api.points.citeMenu`, the menu "Cite" |
+| Another way to export | a file format on the server, see [Import and export](../../plugins/import_export/README.md), otherwise `bibliograph.plugins.import_export.api.points.exportMenu`, the menu "Export" |
+| Another way to search | `bibliograph.plugins.search.api.points.searchMenu`, the menu beside the search field |
+| Work with all libraries, or what is not needed every day | `bibliograph.plugins.references.api.points.toolsMenu`, section `all` |
 | Folders, or the whole library as a tree | `bibliograph.plugins.folders.api.points.menu`, the menu below the tree and context menu of the folders, and `entries` for nodes below the open library, such as the trash |
 | What the table shows | `bibliograph.plugins.references.api.points.location`, the line above the table |
 | A part of an item with a form of its own | `bibliograph.plugins.references.api.points.editorPages`, pages beside "Main", "About", "Notes" and "Attachments" in the editor. The action `showPage` brings one to the front |
@@ -268,13 +273,35 @@ The window follows version 3: a toolbar, the projects with their libraries and f
 | Progress of work with items | `bibliograph.plugins.references.api.points.status`, beside the number of items |
 | The user | `bibliograph.api.points.userMenu`, the menu with the name of the user |
 | Settings of the user | a setting or a tab in the window "Settings", see [Settings of the user](#settings-of-the-user) |
-| The open library as a whole, such as its backups | `bibliograph.api.points.libraryMenu`, the menu with the name of the library, and context menu of the libraries |
+| The open library as a whole, such as its backups | `bibliograph.api.points.libraryMenu`, the menu "Library", and context menu of the libraries |
 | Configuration and maintenance of the whole application | `bibliograph.api.points.adminMenu`, the menu "Admin", which only administrators see |
 | The whole application | `bibliograph.api.points.toolbar`, `toolbarEnd`, `sidebar`, `workspace` and `statusbar` |
 
-**Context menus** have no extension points of their own. A right click on an item, a folder or a library opens the same menu as the button with the gear or the name of the library, so a contribution to `itemMenu`, `menu` or `libraryMenu` is in both. The right click first selects the item, or opens the folder or library. Commands therefore always concern the present state, and never need to know what was clicked.
+**Context menus** have no extension points of their own. A right click on an item, a folder or a library opens the same menu as the button with the gear or "Library", so a contribution to `itemMenu`, `menu` or `libraryMenu` is in both. The right click first selects the item, or opens the folder or library. Commands therefore always concern the present state, and never need to know what was clicked.
 
-**Menus of the toolbar:** a contribution to `userMenu` or `adminMenu` names its `section`. The sections are listed in [api.js](../../client/source/class/bibliograph/api.js), and `order` applies within a section:
+**Buttons of the toolbar:** plugins add entries to the menus of the toolbar, and no buttons of their own. A new button is only for an action that most users need often, and that fits in none of the menus. It is a contribution to `toolbar` with one of the sections `add`, `output` and `more`. For an action with alternatives, use `bibliograph.SplitButton`, and let the context fill its menu:
+
+```javascript
+@bibliograph.annotation.contributes(bibliograph.api.points.toolbar)
+toolbarButton() {
+  this.button = new bibliograph.SplitButton(this.tr("Cite"), "@BootstrapIcons/quote/16");
+  return [{ id: "citations", section: "output", widget: this.button }];
+}
+
+@bibliograph.annotation.phase(bibliograph.api.phases.ready)
+createMenu() {
+  const menu = this.context.fillMenu(bibliograph.plugins.citations.api.points.citeMenu, this.button);
+  const command = this.context.command({ label: this.tr("Bibliography and references …"), execute: () => … });
+  menu.setOwn([{ id: "citations-window", widget: new qx.ui.menu.Button(null, null, command) }]);
+}
+```
+
+- **A click does the first visible entry.** So the entry with the lowest `order` is the most common action. `setMainCommand()` is for the exception that a click must do something else.
+- **A button without entries disappears,** and is grey if its entries are.
+- **`fillMenu()` also shows administrators which plugin an entry comes from.** Other users never see it. If a plugin creates entries for others, `source` names the other plugin.
+- **In a narrow window the buttons lose their labels,** so each needs an icon.
+
+**Sections of menus:** a contribution to `userMenu` or `adminMenu` names its `section`. The sections are listed in [api.js](../../client/source/class/bibliograph/api.js), and `order` applies within a section:
 
 ```javascript
 @bibliograph.annotation.contributes(bibliograph.api.points.adminMenu)

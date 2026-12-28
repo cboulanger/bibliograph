@@ -50,14 +50,14 @@ test("go through the folders of an item and of its copy", async ({ page }) => {
 
   // The folder of the copy, and back with the keyboard
   await widget(page, `${PAGE}/line-2`).click();
-  await expect(widget(page, "application/toolbar/library")).toContainText("Remote books");
+  await expect(widget(page, "application/workspace/references/list/location/library")).toContainText("Remote books");
   await expect(widget(page, `${PAGE}/group-1/name`)).toHaveText("Books");
   await expect(widget(page, `${PAGE}/group-1/relation`)).toHaveText("is the same as");
   await expect(widget(page, `${PAGE}/line-0/note`)).toHaveText("Open now");
   await expect(row(page, title)).toBeVisible();
   await widget(page, `${PAGE}/line-2`).focus();
   await page.keyboard.press("Enter");
-  await expect(widget(page, "application/toolbar/library")).toHaveText(/^Books/);
+  await expect(widget(page, "application/workspace/references/list/location/library")).toHaveText(/^Books/);
   await expect(widget(page, `${PAGE}/line-1/note`)).toHaveText("Open now");
 
   // The relation is folded on "Relations", with a link to this page

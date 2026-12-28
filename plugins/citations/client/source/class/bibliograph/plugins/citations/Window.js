@@ -1,11 +1,8 @@
-/* global Blob */
 /**
  * A window with a bibliography and the references for the text. Object IDs: `style`, `bibliography`, `references`,
  * `message`, `copy-bibliography`, `copy-references` and `close`, below `application/workspace/references/citations`.
  *
  * @typedef {{key: string, html: string, text: string, citation_html: string, citation_text: string}} Entry
- *
- * @ignore(Blob)
  */
 @qx.decorator.Class()
 class Window extends bibliograph.Window {
@@ -111,18 +108,13 @@ class Window extends bibliograph.Window {
   /** @returns {qx.ui.form.Button} */
   @qx.decorator.Object("copy-bibliography")
   copyBibliography() {
-    return this.#button(this.tr("Copy bibliography"), () =>
-      this.#copy(this.#entries.map(({ html }) => html), this.#entries.map(({ text }) => text))
-    );
+    return this.#button(this.tr("Copy bibliography"), () => this.#copy("bibliography"));
   }
 
   /** @returns {qx.ui.form.Button} */
   @qx.decorator.Object("copy-references")
   copyReferences() {
-    return this.#button(this.tr("Copy references"), () => {
-      const html = this.#entries.map(entry => entry.citation_html);
-      return this.#copy(html, this.#entries.map(entry => entry.citation_text));
-    });
+    return this.#button(this.tr("Copy references"), () => this.#copy("references"));
   }
 
   /** @returns {qx.ui.form.Button} */
@@ -152,41 +144,26 @@ class Window extends bibliograph.Window {
         return;
       }
       this.#entries = entries;
+      const { Clipboard } = bibliograph.plugins.citations;
       // The server has escaped everything that comes from the items
-      this.getQxObject("bibliography").setValue(Window.#paragraphs(entries.map(({ html }) => html)));
-      this.getQxObject("references").setValue(Window.#paragraphs(entries.map(entry => entry.citation_html)));
+      this.getQxObject("bibliography").setValue(Clipboard.format(entries, "bibliography").html);
+      this.getQxObject("references").setValue(Clipboard.format(entries, "references").html);
       buttons.forEach(button => button.setEnabled(entries.length > 0));
       this.#report(entries.length ? "" : this.tr("There is nothing to cite."));
     });
   }
 
   /**
-   * Copies formatted text, and plain text for programs that know nothing else
+   * Copies parts of all entries
    *
-   * @param {string[]} html
-   * @param {string[]} text
+   * @param {"bibliography"|"references"} part
    * @returns {Promise<void>}
    */
-  async #copy(html, text) {
+  async #copy(part) {
     // The content can be in a native window of its own, and only the window with the focus may use the clipboard
-    const { document, navigator, ClipboardItem } = qx.dom.Node.getWindow(this.getQxObject("message").getContentElement().getDomElement());
-    const formats = { "text/html": Window.#paragraphs(html), "text/plain": text.join("\n") };
-    if (navigator.clipboard?.write) {
-      const blobs = Object.entries(formats).map(([type, content]) => [type, new Blob([content], { type })]);
-      await navigator.clipboard.write([new ClipboardItem(Object.fromEntries(blobs))]);
-    } else {
-      // Browsers offer the clipboard only for addresses with HTTPS
-      const fill = event => {
-        event.preventDefault();
-        Object.entries(formats).forEach(([type, content]) => event.clipboardData.setData(type, content));
-      };
-      document.addEventListener("copy", fill, { capture: true, once: true });
-      const done = document.execCommand("copy");
-      document.removeEventListener("copy", fill, { capture: true });
-      if (!done) {
-        throw new Error(this.tr("The browser does not allow this. Please select the text and copy it.").toString());
-      }
-    }
+    const browserWindow = qx.dom.Node.getWindow(this.getQxObject("message").getContentElement().getDomElement());
+    const { Clipboard } = bibliograph.plugins.citations;
+    await Clipboard.copy(browserWindow, Clipboard.format(this.#entries, part));
     this.#report(this.tr("Copied."));
   }
 
@@ -223,14 +200,6 @@ class Window extends bibliograph.Window {
     if (!this.isDisposed()) {
       this.getQxObject("message").set({ value: text, textColor: isError ? "invalid" : null });
     }
-  }
-
-  /**
-   * @param {string[]} parts HTML
-   * @returns {string}
-   */
-  static #paragraphs(parts) {
-    return parts.map(part => `<p style="margin: 0 0 0.6em 0">${part}</p>`).join("");
   }
 
   /**

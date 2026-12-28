@@ -28,7 +28,7 @@ Connects libraries with [Zotero](https://www.zotero.org), so that you can work w
 
 ## Synchronization
 
-A library with a copy is synchronized when somebody opens or changes it, and every 15 minutes, which can be changed. The state is shown below the table. "Synchronization with Zotero", in the menu with the name of the library, shows problems and starts it by hand.
+A library with a copy is synchronized when somebody opens or changes it, and every 15 minutes, which can be changed. The state is shown below the table. "Synchronization with Zotero", in the menu "Library" of the toolbar, shows problems and starts it by hand.
 
 If the same field was changed here and in Zotero, an editor decides which version to keep. Everything else goes on.
 

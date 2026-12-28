@@ -241,11 +241,15 @@ class Application extends qx.application.Standalone {
    * @returns {Promise<void>}
    */
   async #start() {
-    const { actions, points, state } = bibliograph.api;
+    const { actions, points } = bibliograph.api;
     await this.#manager.update([this.#coreDefinition()]);
     const toolbar = this.getQxObject("toolbar");
     const [sidebar, statusbar] = ["sidebar", "statusbar"].map(id => this.getQxObject(id));
-    this.#fill(points.toolbar, toolbar, { container: toolbar.getButtons() });
+    const buttons = new bibliograph.ui.MenuSlot(toolbar, toolbar.getButtons(), {
+      sections: [{ id: "add" }, { id: "output" }, { id: "more" }],
+      createSeparator: () => new qx.ui.toolbar.Separator()
+    });
+    this.#manager.watch(points.toolbar, contributions => buttons.show(contributions));
     this.#fill(points.toolbarEnd, this.getQxObject("toolbar/end"));
     this.#fill(points.sidebar, sidebar, { frame: sidebar });
     this.#fill(points.statusbar, statusbar, { frame: statusbar });
@@ -255,11 +259,6 @@ class Application extends qx.application.Standalone {
       workspace.getChildControl("bar").setVisibility(length > 1 ? "visible" : "excluded");
     });
     this.#fillMenus();
-    const showLibrary = () => {
-      const library = this.#store.get(state.libraries).find(({ id }) => id === this.#store.get(state.library));
-      this.getQxObject("toolbar/library").setLabel(library?.name ?? "");
-    };
-    [state.libraries, state.library].forEach(key => this.getStateValue(key).addListener("changeValue", showLibrary));
     try {
       await this.#manager.call(actions.login);
     } catch (error) {
@@ -280,6 +279,11 @@ class Application extends qx.application.Standalone {
     this.#manager.watch(point, contributions => slot.show(contributions));
   }
 
+  /** @returns {boolean} whether the user is an administrator */
+  isAdmin() {
+    return Boolean(this.#store.get(bibliograph.api.state.user)?.is_admin);
+  }
+
   /** Shows the name of the user, and the contributions to the menus of the toolbar. Their sections are documented in the API */
   #fillMenus() {
     const { points, state } = bibliograph.api;
@@ -287,6 +291,7 @@ class Application extends qx.application.Standalone {
     const fill = (point, button, options) => {
       const slot = new bibliograph.ui.MenuSlot(button, button.getMenu(), options);
       this.#manager.watch(point, contributions => slot.show(contributions));
+      return slot;
     };
 
     fill(points.userMenu, user, { sections: [{ id: "user" }, { id: "account" }, { id: "session" }] });
@@ -299,25 +304,33 @@ class Application extends qx.application.Standalone {
         { id: "system", label: this.tr("System") },
         { id: "data", label: this.tr("Data") }
       ],
-      onChange: isFilled => {
-        hasEntries = isFilled;
+      onChange: ({ length }) => {
+        hasEntries = length > 0;
         showAdmin();
       }
     });
     const showUser = () => {
       const current = this.#store.get(state.user);
       user.setLabel(current?.name ?? "");
-      isAdmin = Boolean(current?.is_admin);
+      isAdmin = this.isAdmin();
       showAdmin();
     };
     this.getStateValue(state.user).addListener("changeValue", showUser);
     showUser();
 
-    // Without entries, the button only shows the name
-    const menu = library.getMenu();
-    fill(points.libraryMenu, library, {
-      onChange: isFilled => library.set({ menu: isFilled ? menu : null, showArrow: isFilled })
+    // The heading is the name of the open library
+    const slot = fill(points.libraryMenu, library, {
+      sections: [{ id: undefined, label: " " }],
+      showsSources: () => this.isAdmin(),
+      onChange: ({ length }) => library.setVisibility(length ? "visible" : "excluded")
     });
+    const showLibrary = () => {
+      const open = this.#store.get(state.libraries).find(({ id }) => id === this.#store.get(state.library));
+      slot.setHeading(undefined, open?.name ?? "");
+      library.setEnabled(Boolean(open));
+    };
+    [state.libraries, state.library].forEach(key => this.getStateValue(key).addListener("changeValue", showLibrary));
+    showLibrary();
   }
 
   /**

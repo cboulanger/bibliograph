@@ -58,7 +58,7 @@ test("the address of an item opens it after the login", async ({ page }) => {
   expect(answer.status()).toBe(404);
 });
 
-const QUERIES = "application/toolbar/library/graph/window";
+const QUERIES = "application/toolbar/references-tools/graph/window";
 const PERSON = "https://d-nb.info/gnd/999999990";
 
 test.beforeAll(async ({ playwright, baseURL }) => {
@@ -76,7 +76,7 @@ test.beforeAll(async ({ playwright, baseURL }) => {
  * @returns {Promise<void>}
  */
 async function openQueries(page) {
-  await choose(page, "application/toolbar/library", "graph");
+  await choose(page, "application/toolbar/references-tools", "graph");
   await expect(widget(page, QUERIES)).toBeVisible();
 }
 

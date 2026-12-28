@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItems, choose, EDITOR, login, openLibrary, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, chooseAlternative, EDITOR, login, openAlternatives, openLibrary, widget } from "../../../../tests/e2e/helpers.js";
 import { startService } from "../../../inference/tests/e2e/service.js";
 
 const IMPORT = "application/toolbar/references-import";
@@ -49,13 +49,13 @@ test("import references from a text into a library that allows it", async ({ pag
     const ann = await context.newPage();
     await login(ann, "ann");
     await openLibrary(ann, "books");
-    await widget(ann, IMPORT).click();
+    await openAlternatives(ann, IMPORT);
     await expect(widget(ann, `${IMPORT}/sources`)).toBeVisible();
     await expect(widget(ann, `${IMPORT}/text_import`)).toBeHidden();
     await ann.keyboard.press("Escape");
 
     await change("put", "access_admin/library-settings/books/inference", { allowed: true });
-    await choose(ann, IMPORT, "text_import");
+    await chooseAlternative(ann, IMPORT, "text_import");
     await widget(ann, `${WINDOW}/text`).fill(TEXT);
     await widget(ann, `${WINDOW}/read`).click();
     await expect(widget(ann, `${WINDOW}/message`)).toContainText("2 references were found");
