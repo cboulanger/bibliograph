@@ -23,6 +23,7 @@ An environment file contains the options of the deployment, the settings of the 
 - `podman-compose` 1.0.6, the version in Ubuntu 24.04, keeps a container that exists, even if the image is new. So `start` removes it first. It also prefers `.env` to the environment, unlike Docker.
 - Podman builds images in a format without health checks, so the check is in `compose.yaml`.
 - The service that starts Podman's containers after a reboot looked only for the policy `always` in earlier versions, not for `unless-stopped`.
+- On a Mac (Apple silicon, Podman 6.2 with Docker Compose), setup, backup, restore and restart of the variant "local" work. The test led to these changes: `start` also works without a connection if the image is there, `show-key` replaces a command that differs between the versions of Compose, and the variant "local" is called `bibliograph-local`, because Compose names volumes after the directory.
 - The scripts are tested by [test.sh](../../../tests/deploy/test.sh), which the workflow runs with both engines.
 
 ## Not included

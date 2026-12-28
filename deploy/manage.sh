@@ -13,9 +13,10 @@ usage() {
   update            save the data, and start the newest image of the version in .env
   backup            save the data in the directory backups
   restore FILE      replace the data with those of a backup
-  start             download the image and start it, also after changes in .env
+  start             start it, with the newest image if it can be downloaded, also after changes in .env
   stop              stop it
   logs              show the messages of the server
+  show-key          show the key for stored secrets, to keep it in a safe place
   add-user NAME …   and other commands of Bibliograph, see: $0 --help-commands" >&2
     exit 2
 }
@@ -45,6 +46,14 @@ pull() {
     case "$(setting IMAGE)" in localhost/*) ;; *) $compose pull ;; esac
 }
 
+# Without a connection, the image that is there will do. Without any image, what runs now goes on running
+pull_or_keep() {
+    image=$(setting IMAGE)
+    image=${image:-ghcr.io/cboulanger/bibliograph}:$(setting VERSION)
+    pull || echo "The image could not be downloaded" >&2
+    $engine image inspect "$image" >/dev/null 2>&1 || { echo "There is no image $image on this computer" >&2; exit 1; }
+}
+
 start() {
     # Older versions of podman-compose keep a container that exists, even if the image or .env is new
     $compose down
@@ -63,10 +72,11 @@ command=${1:-}
 case "$command" in
     '' | -h | --help) usage ;;
     --help-commands) bibliograph --help ;;
-    start) pull; start ;;
+    start) pull_or_keep; start ;;
     stop) $compose down ;;
     logs) $compose logs app ;;
     backup) save backup ;;
+    show-key) $compose exec -T app cat /keys/secrets.key || { echo "There is no key yet, or Bibliograph does not run" >&2; exit 1; } ;;
     update)
         save update
         # Keep the last seven of them

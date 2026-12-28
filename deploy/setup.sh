@@ -17,7 +17,8 @@ type=${1:-}
 case "$type" in
     production) domain=${2:-} port=${3:-8001} ;;
     development) domain=${2:-} port=${3:-8002} ;;
-    local) domain=local port=${2:-8000} ;;
+    # The name of the directory is also that of the containers and volumes, so it has to be unique
+    local) domain=bibliograph-local port=${2:-8000} ;;
     *) usage ;;
 esac
 # Both go into other files, so allow nothing else
@@ -77,7 +78,8 @@ fi
 if [ "$engine" = podman ]; then
     echo "
 To start it again after a reboot:"
-    if [ "$(id -u)" = 0 ]; then echo "    systemctl enable podman-restart.service"
+    if [ "$(uname)" = Darwin ]; then echo "    podman machine start; $target/manage.sh start"
+    elif [ "$(id -u)" = 0 ]; then echo "    systemctl enable podman-restart.service"
     else echo "    systemctl --user enable podman-restart.service && loginctl enable-linger"
     fi
 fi
