@@ -24,7 +24,8 @@ function title(page) {
 }
 
 test("contents, links and history", async ({ page }) => {
-  await login(page, "ann");
+  // The manual opens where the user has left it, so no other test uses this one
+  await login(page, "mia");
   await page.keyboard.press("F1");
   await expect(title(page)).toContainText("Manual of Bibliograph");
   await expect(part(page, "version")).toContainText("development copy");

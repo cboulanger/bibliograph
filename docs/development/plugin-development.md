@@ -71,7 +71,7 @@ The plugin [manual](../../plugins/manual/README.md) shows these files of the ins
 - **Table of contents:** the headings in [index.md](../user-manual/index.md) are the groups, and the links in its lists are the pages. Its link to `plugins/README.md` stands for the pages of all plugins.
 - **Pages of a plugin:** if one page is not enough, write several in its directory `docs`. The manual then shows these *instead of* the README, so they have to contain everything that users need. `docs/index.md` comes first, then the pages that its lists link to, then all others by name. Links to the README lead to the first page. The plugin manager still shows the README.
 - **Links** are relative, so they work on GitHub too, also with the anchors of GitHub. The manual follows links to its own pages itself, and leads to GitHub at the installed commit for other files. A link to a plugin that is switched off is marked as such.
-- **Images** are PNG, JPEG, GIF or WebP files in the directories of the manual, or in `images` or `docs` of a plugin. Images from elsewhere are not shown.
+- **Images** are PNG, JPEG, GIF or WebP files in the directories of the manual, or in `images` or `docs` of a plugin. Images from elsewhere are not shown. Screenshots of `docs/user-manual/images` are taken by `npm run build && npx playwright test --config plugins/manual/tests/screenshots`, with a small library of its own. Repeat this when the interface has changed, and add new ones to `take.js` there.
 - **Boxes** such as `> [!NOTE]` work as on GitHub. HTML is shown as text.
 - **Translations** have the language in their name, such as `searching.de.md`, and are beside the original. Without one, the English page appears.
 

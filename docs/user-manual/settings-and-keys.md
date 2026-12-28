@@ -1,0 +1,18 @@
+# Your settings and keys
+
+Both are in the menu with your name, and belong to your account. So they are the same on every computer.
+
+## Settings
+
+- **Language** of the interface
+- **Colors:** light, dark, or as in the operating system
+- **Language model** for functions that use one, if your installation has some
+- **Password**, if you log in with a password of Bibliograph
+
+"Reset" beside a setting returns to the default. See [Preferences](../../plugins/preferences/README.md).
+
+## API keys
+
+Some services need a key of your own, for example those with language models. "API keys" lists them, with a link to the page where you get a key.
+
+Bibliograph encrypts a key, never shows it again, and uses it only for what you do yourself. If a key is missing when you need it, Bibliograph asks for it.

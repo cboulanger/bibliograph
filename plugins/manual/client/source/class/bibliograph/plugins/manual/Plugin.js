@@ -90,6 +90,11 @@ class Plugin extends bibliograph.Plugin {
   @bibliograph.annotation.handles(bibliograph.plugins.manual.api.actions.open)
   async open({ page, anchor = "" } = {}) {
     if (!this.window.isVisible() && !this.window.isDetached()) {
+      const { state, actions } = bibliograph.plugins.preferences.api;
+      if (!this.context.get(state.loaded)) {
+        // Otherwise nobody knows yet where the window was
+        await this.context.call(actions.reload);
+      }
       this.#placeWindow();
       // Plugins may have been switched on or off since
       await this.#loadContents();
