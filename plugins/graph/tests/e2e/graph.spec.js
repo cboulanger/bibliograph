@@ -107,6 +107,21 @@ test("ask the graph with a ready-made query", async ({ page }) => {
   await expect(widget(page, `${EDITOR}/title`)).toContainText(SECOND.fields.title);
 });
 
+test("the list of libraries follows the open library", async ({ page }) => {
+  await login(page, "ann");
+  await openLibrary(page, "books");
+  await openQueries(page);
+  const button = widget(page, `${QUERIES}/libraries`);
+  await expect(button).toContainText("Books");
+  await openLibrary(page, "remote");
+  await expect(button).toContainText("Remote books");
+
+  await button.click();
+  await expect(widget(page, `${QUERIES}/libraries/remote`)).toBeVisible();
+  await widget(page, `${QUERIES}/libraries/books`).click();
+  await expect(button).toContainText("Books, Remote books");
+});
+
 test("the server understands all ready-made queries", async ({ page }) => {
   await login(page, "ann");
   await openLibrary(page, "books");
