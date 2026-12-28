@@ -378,7 +378,7 @@ def test_info_for_users(set_up: SetUp, kind: str, system: str) -> None:
         "web_page": "",
         "items": 1,
         "can_edit": True,
-        "can_add_files": kind == "remote",
+        "can_add_files": True,
         "has_identifiers": True,
     }
     assert setup.app.add_user("eve").get(f"{BASE}/info").status_code == 404
@@ -391,19 +391,8 @@ def test_provider_is_missing(set_up: SetUp) -> None:
     assert library.ann.get(f"{BASE}/info").status_code == 503
 
 
-def test_libraries_without_files(set_up: SetUp) -> None:
-    setup = set_up("local")
-    item = setup.add(fields={"title": "Title"})
-    assert not setup.ann.get(BASE).json()["can_add_files"]
-    assert setup.ann.get(f"{BASE}/items/{item['key']}/file").status_code == 404
-    response = setup.ann.post(f"{BASE}/items/{item['key']}/files", params={"name": "a.txt"}, content=b"text")
-    assert response.status_code == 400, response.text
-    response = setup.ann.put(f"{BASE}/items/{item['key']}/file", params={"seen": "0"}, content=b"text")
-    assert response.status_code == 400, response.text
-
-
-def test_libraries_with_files(set_up: SetUp) -> None:
-    setup = set_up("remote")
+def test_files_of_attachments(library: Setup) -> None:
+    setup = library
     item = setup.add(fields={"title": "Title"})
     assert setup.ann.get(BASE).json()["can_add_files"]
     assert setup.ann.get(f"{BASE}/items/{item['key']}/file").status_code == 404
@@ -425,6 +414,11 @@ def test_libraries_with_files(set_up: SetUp) -> None:
     assert after["version"] > child["version"] and after["fields"] == child["fields"]
     late = setup.ann.put(file, params={"seen": seen}, content=b"late")
     assert (late.status_code, late.json()["code"]) == (409, "conflict")
+    assert setup.ann.get(file).content == b"new"
+    # The name of the file cannot be changed, but the title
+    changes = {"title": "Appendix", "filename": "b.txt"}
+    [renamed] = setup.save({"key": child["key"], "version": after["version"], "fields": changes})
+    assert renamed["current"]["fields"] == {"title": "Appendix", "filename": "a.txt"}
     assert setup.ann.get(file).content == b"new"
     missing = setup.ann.put(f"{BASE}/items/{item['key']}/file", params={"seen": seen}, content=b"x")
     assert missing.status_code == 404

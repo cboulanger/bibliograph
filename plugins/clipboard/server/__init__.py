@@ -6,6 +6,7 @@ from itertools import batched
 
 from bibliograph.plugin_api import (
     KEY_LETTERS,
+    BibliographError,
     CurrentUser,
     InvalidRequest,
     Item,
@@ -20,6 +21,7 @@ from bibliograph.plugin_api import (
     Right,
     Statement,
     Status,
+    WriteResult,
     job,
     post,
 )
@@ -30,6 +32,7 @@ from .convert import convert
 
 BATCH_SIZE = 100
 LISTED_PROBLEMS = 50
+FILE_NAME = "filename"
 SAME_AS = "http://www.w3.org/2002/07/owl#sameAs"
 """Zotero too relates a copy with this predicate to the original, and stores it at the copy"""
 
@@ -102,8 +105,12 @@ class Plugin(BasePlugin):
             changes = _changes(everything, context.job_id, params, source, target, problems)
             present = {item.key for item in target.get([change.key for change in changes if change.key])}
             _copy_names(everything, source, target)
-            results = target.save([change for change in changes if change.key not in present])
+            files = _files(everything, context.job_id, target)
+            results = target.save([change for change in changes if change.key not in present | files.keys()])
             saved = {result.key for result in results if result.status is Status.SAVED} | present
+            for change in changes:
+                if change.key in files and change.key not in present and change.parent in saved:
+                    results += _copy_file(files[change.key], change, source, target, problems)
             problems += [result.message for result in results if result.status is not Status.SAVED]
             copied += len(saved & {_new_key(context.job_id, item.key) for item in items})
         return Copied(
@@ -130,6 +137,8 @@ def _changes(
         if change is None:
             problems.append(f"{title or item.type}: the library has no type '{item.type}'")
             continue
+        if item.parent and target.can_add_files() and FILE_NAME in lost:
+            lost.remove(FILE_NAME)  # The file is copied
         if lost:
             problems.append(f"{title or item.type}: the library has no fields for {', '.join(lost)}")
         change.key = _new_key(job_id, item.key)
@@ -146,6 +155,27 @@ def _changes(
             problems.append(f"{title or item.type}: the library cannot store relations")
         changes.append(change)
     return changes
+
+
+def _files(items: list[Item], job_id: str, target: LibraryContent) -> dict[str, Item]:
+    """The attachments whose files have to be copied, by the keys of the copies. A file always belongs to an item."""
+    if not target.can_add_files():
+        return {}
+    return {_new_key(job_id, item.key): item for item in items if item.parent and item.fields.get(FILE_NAME)}
+
+
+def _copy_file(
+    item: Item, change: ItemChange, source: LibraryContent, target: LibraryContent, problems: list[str]
+) -> list[WriteResult[Item]]:
+    """Copy an attachment with its file. If there is no file, the attachment is copied without it."""
+    assert change.key and change.parent
+    try:
+        with source.open_file(item.key) as file:
+            target.add_file(file.path, file.name, file.media_type, change.parent, change.key)
+        change.version = target.get([change.key])[0].version
+    except BibliographError as error:
+        problems.append(f"{item.fields[FILE_NAME]}: the file was not copied. {error}")
+    return target.save([change])
 
 
 def _copy_statement(statement: Statement, job_id: str, params: CopyJob, copied: set[str]) -> Statement:

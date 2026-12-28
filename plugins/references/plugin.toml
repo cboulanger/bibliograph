@@ -7,5 +7,8 @@ description = "Items of libraries with their fields, persons and names: storage,
 repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/references"
 required = true
 
+[packages]
+python = ["zotero-storage[s3,webdav]"]
+
 [dependencies]
 required = ["preferences"]

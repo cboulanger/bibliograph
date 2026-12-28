@@ -231,8 +231,8 @@ The files with `.zotero` in their names exist only in the local directory. The Z
 | `.zotero-reader-state`, `.zotero-pdf-state` | Where the owner of the app was reading | Left alone, because many people use a library here |
 
 - **Compatible means the same format, not a shared directory.** The Zotero app shows only files whose items are in its own database.
-- **A native library never uses the WebDAV directory of a Zotero app.** The app regularly deletes files there whose keys it does not know. The directory is therefore named after the library, and `zotero` is refused.
-- **Attachments get the fields of Zotero:** `filename`, `contentType`, `md5` and `mtime`.
+- **A native library never uses the WebDAV directory of a Zotero app.** The app regularly deletes files there whose keys it does not know. The directory is therefore named after the library.
+- **For each attachment**, name, media type, checksum and time are stored, as in Zotero.
 - **Deleting:** the trash keeps the files. After the final deletion they stay as long as a snapshot of the library knows them, so that going back works. The snapshots do not contain files, so administrators have to copy the directory too.
 - **Copying** items between libraries takes their files along if the target can store files.
 
@@ -303,7 +303,8 @@ Each step is a pull request with tests for local libraries and those of other sy
 | Step | State |
 | --- | --- |
 | 1. Pages | Built, 2026-12-28 |
-| 2 to 6 | Not begun |
+| 2. Files | Built, 2026-12-28 |
+| 3 to 6 | Not begun |
 
 ## Decided while building
 
@@ -319,3 +320,14 @@ Each step is a pull request with tests for local libraries and those of other sy
 - **States, checkboxes and filters** of the visual concept come with step 3, because without kept references every line would have the same state.
 - **Object IDs** are `citation_links-citing` and `citation_links-cited_by`, because contributions have to begin with the ID of their plugin.
 - `LinkCell` moved from `graph` to `references`, because two plugins use it now.
+
+### Step 2: files
+
+- **What is known about a file is in a table,** `references_files`, and not in the fields `contentType`, `md5` and `mtime`. Users could change fields, and the editor would show them. Only `filename` is a field, as in Zotero libraries. It cannot be changed.
+- **The settings for a storage are in the plugin API** (`storage_fields`, `StorageSettings`), because they work on types of the plugin API. The storages themselves are in `zotero-storage`.
+- **The directory of a library** has its ID and a random part as its name, so that another library with the same ID later never sees the files. On a WebDAV server, `bibliograph-` stands before it. It can therefore never be `zotero`, and nothing has to be refused.
+- **Another storage is accepted only if the files are there.** Otherwise a wrong setting would make all files of a library disappear. Moving files from one kind of storage to another is not included yet.
+- **Deleting:** the plugin `backup` announces `SnapshotsChanged` after regular snapshots and when one is deleted. Then `references` compares the storage with the library and all snapshots, and deletes what none of them knows. It compares the whole storage, because a list of deleted files would itself go back in time with a snapshot. Without the plugin `backup`, nothing is deleted.
+- **A replaced file is not kept for snapshots.** After going back, the attachment has the later file.
+- **`.zotero-ft-cache`** is deleted when the file changes. Nothing writes or reads it yet, because nothing needs the text before steps 3 and 5.
+- **Copying items to another library** takes the files along. `add_file()` accepts a key for this, so that the job can be repeated. An attachment without an item above it is copied without its file.

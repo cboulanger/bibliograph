@@ -261,8 +261,6 @@ test("notes and attachments of an item", async ({ page }) => {
   await expect(widget(page, `${NOTES}/list/item-0`)).toContainText("An important note");
 
   await widget(page, `${EDITOR}/toolbar/attachments`).click();
-  // Libraries of Bibliograph itself have no files
-  await expect.poll(() => page.evaluate(id => window.qx.core.Id.getQxObject(id).getEnabled(), `${ATTACHMENTS}/toolbar/add`)).toBe(false);
   const link = widget(page, `${ATTACHMENTS}/viewer/toolbar/link`);
   await widget(page, `${ATTACHMENTS}/list/item-0`).click();
   await expect(link.locator("a")).toHaveAttribute("href", "https://example.org/a.pdf");
@@ -286,20 +284,22 @@ test("notes and attachments of an item", async ({ page }) => {
   await closed;
 });
 
-test("files are attached and opened", async ({ page }) => {
-  await open(page, "ann", "remote");
-  await addBook(page, "With a file");
-  await widget(page, `${EDITOR}/toolbar/attachments`).click();
-  const chooser = page.waitForEvent("filechooser");
-  await widget(page, `${ATTACHMENTS}/toolbar/add`).click();
-  await (await chooser).setFiles({ name: "data.bin", mimeType: "application/octet-stream", buffer: Buffer.from("content") });
-  await expect(widget(page, `${ATTACHMENTS}/list/item-0`)).toContainText("data.bin");
-  // It is selected at once
-  const link = widget(page, `${ATTACHMENTS}/viewer/toolbar/link`).locator("a");
-  await expect(link).toHaveText("data.bin");
-  await expect(widget(page, `${ATTACHMENTS}/viewer/message`)).toContainText("This kind of file cannot be shown here.");
-  expect(await (await page.request.get(await link.getAttribute("href"))).text()).toBe("content");
-});
+for (const library of ["books", "remote"]) {
+  test(`files are attached and opened in the library ${library}`, async ({ page }) => {
+    await open(page, "ann", library);
+    await addBook(page, "With a file");
+    await widget(page, `${EDITOR}/toolbar/attachments`).click();
+    const chooser = page.waitForEvent("filechooser");
+    await widget(page, `${ATTACHMENTS}/toolbar/add`).click();
+    await (await chooser).setFiles({ name: "data.bin", mimeType: "application/octet-stream", buffer: Buffer.from("content") });
+    await expect(widget(page, `${ATTACHMENTS}/list/item-0`)).toContainText("data.bin");
+    // It is selected at once
+    const link = widget(page, `${ATTACHMENTS}/viewer/toolbar/link`).locator("a");
+    await expect(link).toHaveText("data.bin");
+    await expect(widget(page, `${ATTACHMENTS}/viewer/message`)).toContainText("This kind of file cannot be shown here.");
+    expect(await (await page.request.get(await link.getAttribute("href"))).text()).toBe("content");
+  });
+}
 
 test("a right click on items opens their menu", async ({ page }) => {
   await login(page, "ann");

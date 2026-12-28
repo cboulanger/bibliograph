@@ -2,7 +2,8 @@
 
 import hashlib
 import os
-from collections.abc import Callable
+import sqlite3
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
@@ -51,6 +52,16 @@ class Snapshots:
         if all(snapshot.id != snapshot_id for snapshot in self.list()):
             raise NotFound("This snapshot does not exist any more")
         return self._directory / f"{snapshot_id}.db"
+
+    def read_all(self) -> Iterator[sqlite3.Connection]:
+        """Open all snapshots one after the other, to read."""
+        for snapshot in self.list():
+            file = self._directory / f"{snapshot.id}.db"
+            connection = sqlite3.connect(f"{file.absolute().as_uri()}?mode=ro&immutable=1", uri=True)
+            try:
+                yield connection
+            finally:
+                connection.close()
 
     def create(self, database: Database, reason: Reason, *, only_changed: bool = False) -> Snapshot | None:
         """Copy a database.

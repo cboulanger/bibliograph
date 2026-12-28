@@ -1,20 +1,22 @@
 """Errors of this library. Their messages are for users and contain neither addresses nor keys."""
 
+from zotero_storage import NotFound, Unavailable
+from zotero_storage import StorageError as ReplicaError
 
-class ReplicaError(Exception):
-    """Base class of all errors."""
-
-
-class Unavailable(ReplicaError):
-    """Zotero or a storage for files cannot be reached, or answers with an error. Try again later."""
+__all__ = [
+    "AccessDenied",
+    "Cancelled",
+    "LibraryChanged",
+    "NotFound",
+    "ObjectChanged",
+    "Refused",
+    "ReplicaError",
+    "Unavailable",
+]
 
 
 class AccessDenied(ReplicaError):
     """The key does not exist, or does not allow this."""
-
-
-class NotFound(ReplicaError):
-    """There is no such library, object or file."""
 
 
 class LibraryChanged(ReplicaError):

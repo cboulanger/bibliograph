@@ -514,9 +514,9 @@ class DirectLibrary(LibraryContent):
             file = opened_file(target, data)
             yield ItemFile(file.path, file.name, file.content_type)
 
-    def add_file(self, source: Path, name: str, media_type: str, parent: str) -> str:
+    def add_file(self, source: Path, name: str, media_type: str, parent: str, key: str = "") -> str:
         self._check_writable([])
-        key = new_key()
+        key = key or new_key()
         name = safe_name(name, key)
         with self._remote() as remote:
             data = {**new_attachment(name, media_type, _safe(parent)), "key": key, "version": 0}

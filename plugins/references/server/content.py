@@ -3,7 +3,7 @@
 import threading
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager, contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from itertools import batched
 from pathlib import Path
@@ -11,6 +11,7 @@ from pathlib import Path
 from bibliograph.plugin_api import (
     Authorities,
     Changes,
+    Conflict,
     Creator,
     Database,
     Entity,
@@ -38,17 +39,21 @@ from bibliograph.plugin_api import (
     Status,
     WriteResult,
     arrange_statements,
+    file_version,
     new_key,
     problem_of_statements,
 )
+from zotero_storage import safe_name
 
-from .copy import Copy, Stored
+from .copy import Copy, FileRecord, Stored
+from .files import LibraryFiles
 
 BATCH_SIZE = 500
 LISTED_ITEMS = 100
 """An event lists at most this number of items"""
 
 DELETED = "This does not exist any more"
+FILE_NAME = "filename"
 CHANGED = "Somebody else has changed this in the meantime"
 
 
@@ -80,6 +85,7 @@ class Content(LibraryContent):
         lock: threading.RLock,
         emit: Callable[[LibraryChanged], None],
         authorities: Authorities | None,
+        files: Callable[[], LibraryFiles],
     ):
         """
         Args:
@@ -91,6 +97,7 @@ class Content(LibraryContent):
             lock: Held while something is written, the same for all users of the library
             emit: Announces changes
             authorities: Knows names from authority files
+            files: Returns the files of a library of our own
         """
         self._library_id = library_id
         self._database = database
@@ -100,6 +107,7 @@ class Content(LibraryContent):
         self._lock = lock
         self._emit = emit
         self._authorities = authorities
+        self._files = files
 
     # Reading
 
@@ -204,6 +212,8 @@ class Content(LibraryContent):
         if "parent" in change.model_fields_set:
             content.parent = change.parent
         content.fields = _merged(content.fields, {name: value.strip() for name, value in change.fields.items()})
+        if before and FILE_NAME in before.fields:
+            content.fields[FILE_NAME] = before.fields[FILE_NAME]  # Files cannot be renamed
         # An identifier belongs to a printed name, and goes with it
         content.pids = {
             name: pids for name, pids in _merged(content.pids, change.pids).items() if name in content.fields
@@ -338,28 +348,79 @@ class Content(LibraryContent):
     # Files
 
     def can_add_files(self) -> bool:
-        return self._remote is not None and self._remote.can_add_files()
+        return self._remote is None or self._remote.can_add_files()
 
     def open_file(self, key: str) -> AbstractContextManager[ItemFile]:
-        return self._remote.open_file(key) if self._remote else super().open_file(key)
+        return self._remote.open_file(key) if self._remote else self._open_own_file(key)
 
-    def add_file(self, source: Path, name: str, media_type: str, parent: str) -> str:
-        if self._remote is None:
-            return super().add_file(source, name, media_type, parent)
+    @contextmanager
+    def _open_own_file(self, key: str) -> Iterator[ItemFile]:
+        file = self._own_file(key)
+        with self._files().read(key, file.name) as path:
+            yield ItemFile(path, file.name, file.media_type)
+
+    def _own_file(self, key: str) -> FileRecord:
+        with self._reading() as copy:
+            file = copy.file(key)
+        if file is None:
+            raise NotFound("There is no such file")
+        return file
+
+    def add_file(self, source: Path, name: str, media_type: str, parent: str, key: str = "") -> str:
         self._check_writable([])
         if not any(item.parent is None for item in self.get([parent])):
             raise NotFound("There is no item that this could belong to")
-        key = self._remote.add_file(source, name, media_type, parent)
+        if self._remote is None:
+            return self._add_own_file(source, name, media_type, parent, key or new_key())
+        key = self._remote.add_file(source, name, media_type, parent, key)
         self.refresh()
         return key
 
+    def _add_own_file(self, source: Path, name: str, media_type: str, parent: str, key: str) -> str:
+        name = safe_name(name, key)
+        content = ItemContent(type="attachment", parent=parent, fields={"title": name, FILE_NAME: name})
+        file = FileRecord(name, media_type, file_version(source), _milliseconds())
+        # Storing can take long, so others can write in the meantime
+        with self._files().adding(key, source, file), self._lock, self._writing() as copy:
+            present = copy.items([key, parent])
+            if parent not in present:
+                raise NotFound("There is no item that this could belong to")
+            if key in present:
+                raise Conflict("There is an attachment with this key already")
+            version = copy.next_version()
+            now = _now()
+            copy.put_item(key, content, version, 0, now, now)
+            copy.put_file(key, file)
+        self._announce(version, [key], [])
+        return key
+
     def replace_file(self, key: str, source: Path, seen: str) -> None:
-        if self._remote is None:
-            return super().replace_file(key, source, seen)
         self._check_writable([])
+        if self._remote is None:
+            self._replace_own_file(key, source, seen)
+            return
         with self._lock:
             self._remote.replace_file(key, source, seen)
         self.refresh()
+
+    def _replace_own_file(self, key: str, source: Path, seen: str) -> None:
+        with self._lock:
+            old = self._own_file(key)
+            # After a return to a snapshot, the storage can have a later file than the one that is noted
+            with self._files().read(key, old.name) as path:
+                if file_version(path) != seen:
+                    raise Conflict("Somebody else has changed the file")
+            file = replace(old, md5=file_version(source), mtime=_milliseconds())
+            if file.md5 == seen:
+                return
+            self._files().put(key, source, file)
+            with self._writing() as copy:
+                stored = copy.items([key])[key]
+                version = copy.next_version()
+                item = stored.current
+                copy.put_item(key, _content(item), version, stored.remote_version, item.created, _now())
+                copy.put_file(key, file)
+        self._announce(version, [key], [])
 
     # Entities
 
@@ -643,6 +704,10 @@ def _with_own_parts(content: ItemContent, old: Item, *, statements: bool) -> Ite
 
 def _by_key(keys: Sequence[str], results: Sequence[RemoteResult]) -> dict[str, RemoteResult]:
     return dict(zip(keys, results, strict=True))
+
+
+def _milliseconds() -> int:
+    return int(datetime.now(UTC).timestamp() * 1000)
 
 
 def _now() -> str:

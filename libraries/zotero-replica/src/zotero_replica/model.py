@@ -3,7 +3,6 @@
 Objects are the JSON objects of Zotero's web API (the part `data`), so nothing that Zotero knows is lost.
 """
 
-import re
 import secrets
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -11,12 +10,11 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from itertools import pairwise
 
+from zotero_storage import KEY_LETTERS
+
 type Json = str | int | float | bool | None | list[Json] | dict[str, Json]
 type Data = dict[str, Json]
 """The part `data` of an object in Zotero's web API, with `key`, but without `version`"""
-
-KEY_LETTERS = "23456789ABCDEFGHIJKLMNPQRSTUVWXYZ"
-_KEY = re.compile(r"[0-9A-Z]{8}")
 
 FILE_LINK_MODES = frozenset({"imported_file", "imported_url", "embedded_image"})
 """Kinds of attachments whose file belongs to the library. Others are links"""
@@ -61,11 +59,6 @@ class LibraryId:
     def path(self) -> str:
         """The library in addresses of the web API."""
         return f"{self.kind}s/{self.number}"
-
-
-def is_key(text: str) -> bool:
-    """Whether this can be the key of an object. Keys become parts of paths, so check those from outside."""
-    return bool(_KEY.fullmatch(text))
 
 
 def new_key() -> str:

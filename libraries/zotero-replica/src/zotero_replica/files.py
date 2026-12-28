@@ -10,11 +10,12 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path
 
+from zotero_storage import FileInfo, Storage, safe_name
+
 from .errors import AccessDenied, LibraryChanged, NotFound, ObjectChanged, Refused, ReplicaError, Unavailable
 from .model import Data, Kind, has_file, new_key, now, text_of
 from .remote import Remote, md5_in_archive, md5_of
 from .replica import FileRecord, FileState, Replica, Stored
-from .storage import FileInfo, Storage, safe_name
 
 RETRY_AFTER = 24 * 3600
 """Seconds after which a file that Zotero does not have is asked for again"""
@@ -80,7 +81,7 @@ class Files:
                 self._download(connect(), item.data, target)
             yield opened_file(target, item.data)
 
-    def add(self, source: Path, name: str, content_type: str, parent: str | None) -> Stored:
+    def add(self, source: Path, name: str, content_type: str, parent: str | None, key: str = "") -> Stored:
         """Create an attachment with a file.
 
         Args:
@@ -88,8 +89,9 @@ class Files:
             name: Its name
             content_type: Media type, for example `application/pdf`
             parent: Key of the item that it belongs to
+            key: For the attachment. Empty: a random one
         """
-        key = new_key()
+        key = key or new_key()
         name = safe_name(name, key)
         info = FileInfo(name, md5_of(source), int(time.time() * 1000))
         self._storage.put(key, source, info)

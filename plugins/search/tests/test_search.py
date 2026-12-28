@@ -136,7 +136,7 @@ def test_old_libraries_get_an_index(app: RunningApp, ann: TestClient) -> None:
         connection.execute(
             "INSERT INTO references_pids SELECT item, place, pid FROM references_links WHERE place NOT LIKE ':%'"
         )
-        for table in ("search", "texts", "links", "qualifiers", "statements"):
+        for table in ("files", "search", "texts", "links", "qualifiers", "statements"):
             connection.execute(f"DROP TABLE references_{table}")
         connection.execute("ALTER TABLE references_items DROP COLUMN trashed")
         connection.execute("ALTER TABLE references_entities DROP COLUMN own")

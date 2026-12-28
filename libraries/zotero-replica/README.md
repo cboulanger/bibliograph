@@ -35,11 +35,8 @@ The errors are subclasses of `ReplicaError`. Their messages can be shown to user
 
 ## Storages for files
 
-| Class | Place | Extra to install |
-| --- | --- | --- |
-| `LocalStorage` | A directory | |
-| `WebDavStorage` | A WebDAV server, in the format of the Zotero app | `zotero-replica[webdav]` |
-| `S3Storage` | Amazon S3, or a service with the same interface | `zotero-replica[s3]` |
+They come from the package [zotero-storage](../zotero-storage/README.md): a directory, a WebDAV server in the format of the Zotero
+app, or S3. The extras `webdav` and `s3` install what the last two need.
 
 With `Files(shared=True)`, the Zotero apps use the same WebDAV server instead of Zotero's own storage. Zotero allows this only
 for the libraries of users, not for those of groups.
