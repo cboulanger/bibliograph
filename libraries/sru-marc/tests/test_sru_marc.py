@@ -1,7 +1,8 @@
 import time
+from xml.etree import ElementTree
 
 import pytest
-from sru_marc import Index, NoSruServer, Schema, Sru, SruError, all_words, explain
+from sru_marc import Index, NoSruServer, Record, Schema, Sru, SruError, all_words, explain
 from sru_marc.testing import answer, explanation, field, index, schema
 
 
@@ -126,3 +127,12 @@ def test_servers_that_support_only_a_newer_version() -> None:
     assert asked == ["1.1", "1.2"] * 2
     with pytest.raises(SruError, match="Version non"):
         Sru(lambda parameters: refusal.encode(), "marcxml").search("x")
+
+
+def test_unimarc() -> None:
+    def record(tag: str) -> Record:
+        content = f'<m:datafield tag="{tag}" ind1=" " ind2=" "><m:subfield code="a">Titre</m:subfield></m:datafield>'
+        return Record(ElementTree.fromstring(f'<m:record xmlns:m="info:lc/xmlns/marcxchange-v2">{content}</m:record>'))
+
+    assert record("200").is_unimarc and record("200").text("200", "a") == "Titre"
+    assert not record("245").is_unimarc

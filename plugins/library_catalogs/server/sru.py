@@ -1,5 +1,6 @@
 """Catalogues as services with items to import."""
 
+import unicodedata
 from dataclasses import dataclass
 from urllib.parse import quote
 
@@ -15,9 +16,12 @@ from bibliograph.plugin_api import (
 )
 from sru_marc import Record, Sru, SruError, all_words
 
-from .marc import convert
+from . import marc, unimarc
 
 MAX_NUMBER = 50
+LCCN = "lccn"
+ARK = "ark"
+WITHOUT_ACCENTS = "without accents"
 PARTS = frozenset(
     (
         "bookSection",
@@ -43,7 +47,8 @@ class Catalog:
     words: str
     """Condition for one word, with the placeholder `{word}`"""
     isbn: str = ""
-    """Condition for an ISBN, with the placeholder `{isbn}`"""
+    """Condition for an ISBN, with the placeholder `{isbn}`. `{other_isbn}` is the same one with 10 instead of 13 digits, or the
+    other way round, for servers that do not convert them"""
     page: str = ""
     """Address of a page about a title, with the placeholder `{id}`"""
     record: str = ""
@@ -52,6 +57,11 @@ class Catalog:
     """Condition for a word of the title, with the placeholder `{word}`"""
     author: str = ""
     """Condition for a word of a person's name, with the placeholder `{word}`"""
+    number: str = ""
+    """Which number the pages have in their address if it is not that of the catalogue: `LCCN`, the control number of the
+    Library of Congress, or `ARK`, the last part of the permanent address"""
+    letters: str = ""
+    """`WITHOUT_ACCENTS` if the server finds nothing for words with accents and umlauts"""
 
 
 class SruSource(ItemSource):
@@ -75,8 +85,8 @@ class SruSource(ItemSource):
         if work.type in PARTS:
             return FoundPage(total=0, items=[])
         catalog = self._catalog
-        title = all_words(catalog.title or catalog.words, work.main_title)
-        author = all_words(catalog.author or catalog.words, work.author)
+        title = self._words(catalog.title or catalog.words, work.main_title)
+        author = self._words(catalog.author or catalog.words, work.author)
         if not title or not author:
             return FoundPage(total=0, items=[])
         return self._ask(f"{title} and {author}", 0, limit)
@@ -114,7 +124,13 @@ class SruSource(ItemSource):
         return self._found(records[0])
 
     def _found(self, record: Record) -> FoundItem:
-        page = self._page(record.id)
+        number = record.id
+        if self._catalog.number == LCCN:
+            number = "".join(record.text("010", "a").split())
+        elif self._catalog.number == ARK:
+            number = record.control("003").strip().rpartition("/")[2]
+        page = self._page(number)
+        convert = unimarc.convert if record.is_unimarc else marc.convert
         return FoundItem(
             id=record.id, item=convert(record, self.label), url=page, record=self.record_address(page) or ""
         )
@@ -135,5 +151,22 @@ class SruSource(ItemSource):
     def _query(self, text: str) -> str:
         isbn = isbn_of(text)
         if isbn and self._catalog.isbn:
-            return self._catalog.isbn.replace("{isbn}", isbn)
-        return all_words(self._catalog.words, text)
+            return self._catalog.isbn.replace("{isbn}", isbn).replace("{other_isbn}", _other_isbn(isbn))
+        return self._words(self._catalog.words, text)
+
+    def _words(self, condition: str, text: str) -> str:
+        if self._catalog.letters == WITHOUT_ACCENTS:
+            parts = unicodedata.normalize("NFKD", text.replace("ß", "ss"))
+            text = "".join(part for part in parts if not unicodedata.combining(part))
+        return all_words(condition, text)
+
+
+def _other_isbn(isbn: str) -> str:
+    """An ISBN with 10 digits for one with 13, and the other way round. Nothing if there is none, as for those with 979."""
+    if len(isbn) == 13:
+        if not isbn.startswith("978"):
+            return ""
+        check = -sum(int(digit) * (10 - place) for place, digit in enumerate(isbn[3:12])) % 11
+        return isbn[3:12] + ("X" if check == 10 else str(check))
+    start = f"978{isbn[:9]}"
+    return start + str(-sum(int(digit) * (1 + place % 2 * 2) for place, digit in enumerate(start)) % 10)

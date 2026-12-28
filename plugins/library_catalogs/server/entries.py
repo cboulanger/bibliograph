@@ -1,6 +1,7 @@
 """The list of catalogues in the settings: what administrators enter, and how they get help with it."""
 
 from collections.abc import Mapping, Sequence
+from dataclasses import fields
 from urllib.parse import urlsplit
 
 from bibliograph.plugin_api import (
@@ -21,7 +22,7 @@ from bibliograph.plugin_api import (
 from pydantic import JsonValue
 from sru_marc import Explanation, Index, NoSruServer, SruError, explain
 
-from .sru import Catalog, SruSource
+from .sru import ARK, LCCN, WITHOUT_ACCENTS, Catalog, SruSource
 
 KNOWN = [
     SettingEntry(
@@ -50,9 +51,58 @@ KNOWN = [
             "author": 'PER="{word}"',
         },
     ),
+    SettingEntry(
+        id="loc",
+        values={
+            "name": "Library of Congress",
+            "address": "https://lx2.loc.gov/sru/lcdb",
+            "schema": "marcxml",
+            "words": 'cql.anywhere="{word}"',
+            "isbn": 'bath.isbn="{isbn}"',
+            "page": "https://lccn.loc.gov/{id}",
+            "record": 'bath.lccn="{id}"',
+            "title": 'dc.title="{word}"',
+            "author": 'dc.creator="{word}"',
+            "number": LCCN,
+            "letters": WITHOUT_ACCENTS,
+        },
+        enabled=False,
+    ),
+    SettingEntry(
+        id="bl",
+        values={
+            "name": "British Library",
+            "address": "https://eu06.alma.exlibrisgroup.com/view/sru/44BL_MAIN",
+            "schema": "marcxml",
+            "words": 'alma.all_for_ui="{word}"',
+            "isbn": 'alma.isbn="{isbn}"',
+            "page": "https://catalogue.bl.uk/nde/fulldisplay?context=L&vid=44BL_MAIN:BLL01_NDE&search_scope=MyInst_and_CI&docid=alma{id}",
+            "record": 'alma.mms_id="{id}"',
+            "title": 'alma.title="{word}"',
+            "author": 'alma.creator="{word}"',
+        },
+        enabled=False,
+    ),
+    SettingEntry(
+        id="bnf",
+        values={
+            "name": "Bibliothèque nationale de France",
+            "address": "https://catalogue.bnf.fr/api/SRU",
+            "schema": "unimarcXchange",
+            "words": 'bib.anywhere all "{word}"',
+            "isbn": 'bib.isbn any "{isbn} {other_isbn}"',
+            "page": "https://catalogue.bnf.fr/ark:/12148/{id}",
+            "record": 'bib.persistentid any "ark:/12148/{id}"',
+            "title": 'bib.title all "{word}"',
+            "author": 'bib.author all "{word}"',
+            "number": ARK,
+        },
+        enabled=False,
+    ),
 ]
+"""Catalogues that the plugin brings along. Further ones are switched off at first, so that no search takes longer unasked"""
 
-PLACES = {"dnb": 20, "k10plus": 40}
+PLACES = {"dnb": 20, "loc": 30, "k10plus": 40, "bl": 50, "bnf": 60}
 """Where catalogues stand among all databases at first, see `ItemSource.suggested_place`"""
 
 ENTRIES = EntryList(
@@ -92,7 +142,10 @@ ENTRIES = EntryList(
         EntryField(
             id="schema",
             labels={"en": "Record format", "de": "Datensatzformat"},
-            example={"en": "Name of MARC 21 on this server", "de": "Name von MARC 21 auf diesem Server"},
+            example={
+                "en": "Name of MARC 21 or UNIMARC on this server",
+                "de": "Name von MARC 21 oder UNIMARC auf diesem Server",
+            },
             required=True,
         ),
         EntryField(
@@ -157,12 +210,7 @@ MIN_ID = 4
 
 def catalog_of(values: Mapping[str, str]) -> Catalog:
     """The catalogue that an entry describes."""
-    return Catalog(
-        **{
-            name: values.get(name, "").strip()
-            for name in ("name", "address", "schema", "words", "isbn", "page", "record", "title", "author")
-        }
-    )
+    return Catalog(**{field.name: values.get(field.name, "").strip() for field in fields(Catalog)})
 
 
 def check(catalog: Catalog) -> tuple[str, dict[str, str]] | None:
@@ -287,7 +335,7 @@ def convert_text(text: str) -> dict[str, JsonValue]:
         What the setting contains now. Lines that are not complete are left out
     """
     own: list[JsonValue] = []
-    enabled: dict[str, JsonValue] = {entry.id: False for entry in KNOWN}
+    enabled: dict[str, JsonValue] = {entry.id: False for entry in KNOWN if entry.enabled}
     for line in text.splitlines():
         names = ("name", "address", "schema", "words", "isbn", "page")
         values = dict(zip(names, (part.strip() for part in line.split("|")), strict=False))
@@ -303,20 +351,20 @@ def convert_text(text: str) -> dict[str, JsonValue]:
 
 def _complete(description: Explanation, found: dict[str, str], host: str) -> LookUp:
     name = description.title or host
-    schemas = [schema for schema in description.schemas if schema.is_marc21]
+    schemas = [schema for schema in description.schemas if schema.is_marc21 or schema.is_unimarc]
     if description.schemas and not schemas:
         others = ", ".join(schema.title or schema.name for schema in description.schemas[:5])
         return LookUp(
             message={
-                "en": f"{name} answers, but supplies no MARC 21, only {others}. This catalogue cannot be used.",
-                "de": f"{name} antwortet, liefert aber kein MARC 21, nur {others}. Dieser Katalog kann nicht verwendet werden.",
+                "en": f"{name} answers, but supplies neither MARC 21 nor UNIMARC, only {others}. This catalogue cannot be used.",
+                "de": f"{name} antwortet, liefert aber weder MARC 21 noch UNIMARC, nur {others}. Dieser Katalog kann nicht verwendet werden.",
             },
             is_complete=False,
             is_usable=False,
             values=found,
         )
     # Variants for special purposes have longer names, such as "MARC21plus-xml" beside "MARC21-xml"
-    schemas.sort(key=lambda schema: len(schema.name))
+    schemas.sort(key=lambda schema: (not schema.is_marc21, len(schema.name)))
     words = _find(description.indexes, WORD_INDEXES)
     isbn = _find(description.indexes, ISBN_INDEXES)
     record = _find(description.indexes, RECORD_INDEXES)
@@ -341,7 +389,8 @@ def _complete(description: Explanation, found: dict[str, str], host: str) -> Loo
             "en": "It does not tell everything, so fill in the empty fields. Then try a search.",
             "de": "Er teilt nicht alles mit, füllen Sie deshalb die leeren Felder aus. Probieren Sie dann eine Suche aus.",
         }
-    supplies = {"en": " and supplies MARC 21", "de": " und liefert MARC 21"} if schemas else {"en": "", "de": ""}
+    known = "MARC 21" if schemas and schemas[0].is_marc21 else "UNIMARC"
+    supplies = {"en": f" and supplies {known}", "de": f" und liefert {known}"} if schemas else {"en": "", "de": ""}
     return LookUp(
         message={
             "en": f"{name} answers{supplies['en']}. {rest['en']}",

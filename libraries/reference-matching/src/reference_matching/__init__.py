@@ -8,8 +8,8 @@ from enum import Enum
 __all__ = ["Index", "Match", "Work", "comparable", "main_title", "match"]
 
 _UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss", "ø": "oe", "æ": "ae", "å": "aa", "œ": "oe"})
-_SUBTITLE = (":", ". ", " - ", " – ", " — ", "? ", "! ")
-"""What can stand between title and subtitle"""
+_SUBTITLE = (":", ". ", " - ", " – ", " — ", " , ", "? ", "! ")
+"""What can stand between title and subtitle. Old records of the French national library have a comma between spaces"""
 _ABBREVIATION = 4
 """A word with so many letters and a full stop, such as "Dr." or "Hrsg.", can be an abbreviation"""
 

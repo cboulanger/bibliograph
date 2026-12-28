@@ -73,6 +73,8 @@ def test_long_titles_take_no_time() -> None:
         ("Wirtschaft und Gesellschaft. Grundriss der Soziologie", "Wirtschaft und Gesellschaft"),
         ("What is Law? An Introduction", "What is Law"),
         ("Dr. Strangelove. A Film", "Dr. Strangelove"),
+        ("Kritik und Krise , ein Beitrag", "Kritik und Krise"),
+        ("Law, Culture and Society", "Law, Culture and Society"),
         ("Zu Art. 5 GG", "Zu Art. 5 GG"),
         (" Law ", "Law"),
         ("", ""),

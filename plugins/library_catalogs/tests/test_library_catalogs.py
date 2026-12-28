@@ -129,6 +129,15 @@ def labels(client: TestClient) -> list[str]:
     return [source["label"] for source in client.get(SOURCES).json()]
 
 
+@pytest.mark.parametrize(
+    ("printed", "date"),
+    [("c1991.", "1991"), ("[1999]", "1999"), ("©2004", "2004"), ("1961.", "1961"), ("ca. 1900", "ca. 1900")],
+)
+def test_dates(start_app: StartApp, printed: str, date: str) -> None:
+    [item] = items(start_app, field("245", _a="Titel") + field("260", _c=printed))
+    assert item["fields"]["date"] == date
+
+
 def test_own_catalogs(start_app: StartApp) -> None:
     app = start_app()
     admin = app.login("admin")
@@ -150,6 +159,122 @@ def test_own_catalogs(start_app: StartApp) -> None:
     ):
         value = {"own": [{"id": "mine", "values": MINE | wrong}]}
         assert admin.put(SETTINGS, json={"catalogs": value}).status_code == 400, wrong
+
+
+def test_national_libraries(start_app: StartApp) -> None:
+    app = start_app()
+    admin = app.login("admin")
+    ann = app.add_user("ann", "books", Right.EDIT)
+    names = {"Library of Congress", "British Library"}
+    assert not names & set(labels(ann)), "An administrator switches them on"
+    settings = {"catalogs": {"enabled": {"loc": True, "bl": True}}}
+    assert admin.put(SETTINGS, json=settings).status_code < 300
+    assert names <= set(labels(ann))
+    requests: list[httpx2.Request] = []
+    title = field("245", _a="Titel")
+    records = [
+        "<controlfield tag='001'>990011</controlfield>" + field("010", _a="agr 25000003 ") + title,
+        "<controlfield tag='001'>990022</controlfield>" + title,
+    ]
+
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        requests.append(request)
+        return httpx2.Response(200, text=answer(*records))
+
+    app.core.web.answer_with(respond)
+
+    def search(catalog: str, text: str) -> tuple[str, list[str]]:
+        page = ann.get(f"{SOURCES}/library_catalogs-{catalog}/items", params={"text": text}).json()
+        return requests[-1].url.params["query"], [found["url"] for found in page["items"]]
+
+    # The Library of Congress finds nothing for words with accents, and its pages have a number of their own
+    assert search("loc", "Größe é") == (
+        'cql.anywhere="Grosse" and cql.anywhere="e"',
+        ["https://lccn.loc.gov/agr25000003", ""],
+    )
+    query, urls = search("bl", "Größe")
+    assert query == 'alma.all_for_ui="Größe"'
+    assert [url.rpartition("=")[2] for url in urls] == ["alma990011", "alma990022"]
+
+
+UNIMARC = (
+    "<leader>     cam  22        450 </leader><controlfield tag='001'>FRBNF1</controlfield>"
+    "<controlfield tag='003'>http://catalogue.bnf.fr/ark:/12148/cb35418179f</controlfield>"
+    + field("010", _a="2-275-00816-0", _b="br.")
+    + field("100", _a="19910916d1988    m  y0frey50      ba")
+    + field("101", _a="fre")
+    + field("200", _a="Flexible droit", _b="Texte imprimé", _e="pour une sociologie", _h="Tome 2", _f="Jean Carbonnier")
+    + field("205", _a="6e éd.")
+    + field("214", "3", _c="Impr. Bosc")
+    + field("214", "0", _a="Paris", _c="LGDJ", _d="cop. 1988")
+    + field("215", _a="1 vol. (XII-382 p.)")
+    + field("225", _a="Tirés à part", _v="7")
+    + field("606", _3="1", _a="Sociologie juridique", _2="rameau")
+    + field("700", _a="Carbonnier", _b="Jean", _f="1908-2003", _4="070")
+    + field("702", _a="Israël", _b="Liora", _4="080")
+    + field("702", _a="Muster", _b="Eva", _4="340")
+    + field("702", _a="Prüfer", _b="Pia", _4="727")
+    + field("712", _a="Université", _b="Institut")
+)
+
+
+def test_unimarc(start_app: StartApp) -> None:
+    article = (
+        "<leader>     caa  22        450 </leader>"
+        + field("200", _a="Article")
+        + field("100", _a="19910916d2001    ")
+        + field("463", _t="Revue", _x="0378-5955", _v="12")
+    )
+    thesis = field("200", _a="Droit ?", _e="une thèse") + field("328", _b="Thèse de doctorat", _e="Paris 2", _d="1998")
+    book, part, work = items(start_app, UNIMARC, article, thesis)
+    assert book["type"] == "book"
+    assert book["fields"] == {
+        "title": "Flexible droit: pour une sociologie. Tome 2",
+        "date": "1988",
+        "place": "Paris",
+        "publisher": "LGDJ",
+        "edition": "6e éd.",
+        "ISBN": "2-275-00816-0",
+        "language": "fre",
+        "libraryCatalog": "K10plus",
+        "numPages": "382",
+        "series": "Tirés à part",
+        "seriesNumber": "7",
+    }
+    assert [(name["role"], name["family"], name["given"]) for name in book["creators"]] == [
+        ("author", "Carbonnier", "Jean"),
+        ("contributor", "Israël", "Liora"),
+        ("editor", "Muster", "Eva"),
+        ("contributor", "Université. Institut", None),
+    ]
+    assert book["tags"] == ["Sociologie juridique"]
+    assert part["type"] == "journalArticle" and part["pids"] == {"publicationTitle": ["urn:issn:0378-5955"]}
+    assert [part["fields"][name] for name in ("publicationTitle", "volume", "date")] == ["Revue", "12", "2001"]
+    assert (work["type"], work["fields"]["title"], work["fields"]["date"]) == ("thesis", "Droit ? une thèse", "1998")
+
+
+def test_the_french_national_library(start_app: StartApp) -> None:
+    app = start_app()
+    assert app.login("admin").put(SETTINGS, json={"catalogs": {"enabled": {"bnf": True}}}).status_code < 300
+    requests: list[httpx2.Request] = []
+
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        requests.append(request)
+        return httpx2.Response(200, text=answer(UNIMARC))
+
+    app.core.web.answer_with(respond)
+    ann = app.add_user("ann")
+
+    def query(text: str) -> str:
+        page = ann.get(f"{SOURCES}/library_catalogs-bnf/items", params={"text": text}).json()
+        assert page["items"][0]["url"] == "https://catalogue.bnf.fr/ark:/12148/cb35418179f"
+        return requests[-1].url.params["query"]
+
+    # The server does not know that these are the same
+    assert query("978-2-275-02234-5") == 'bib.isbn any "9782275022345 2275022341"'
+    assert query("2-275-02234-1") == 'bib.isbn any "2275022341 9782275022345"'
+    assert query("9780804429573") == 'bib.isbn any "9780804429573 080442957X"'
+    assert query("979-10-351-0038-4") == 'bib.isbn any "9791035100384 "'
 
 
 def test_convert_the_text_of_the_first_version(start_app: StartApp) -> None:
