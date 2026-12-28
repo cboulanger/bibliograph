@@ -169,3 +169,12 @@ def test_main_titles_of_long_texts_take_no_time() -> None:
     start = time.monotonic()
     assert main_title("a. " * 100_000 + "x")
     assert time.monotonic() - start < 2
+
+
+def test_same_can_leave_out_publications() -> None:
+    index = Index()
+    work = Work(ids=("doi:10.1000/x",))
+    index.put("A", work)
+    assert index.same(work, but_not=["A"]) is None
+    index.put("B", work)
+    assert index.same(work, but_not=["A"]) == "B"

@@ -31,6 +31,8 @@ Each database is connected by another plugin, which can be switched off separate
 
 Administrators set the order of the databases in the menu "Admin", "Plugins", "Records in databases": drag an entry, or use its arrows. "Find records" shows the records in this order.
 
+The order and the ticks also apply when many references from a PDF are looked up at once, see [References from PDFs](../reference_extraction/README.md). Then the databases are asked one after the other, until one has a certain match. Those without a tick are left out there, but still asked for single items.
+
 ## Good to know
 
 - A link is a [relation](../relations/README.md) "has the record", so it is part of the [knowledge graph](../graph/README.md), of the export and of the note in Zotero libraries.

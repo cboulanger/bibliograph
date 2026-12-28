@@ -118,7 +118,7 @@ OpenAlex allows about 1,000 searches a day with a free key, and about 100 withou
 | 1. Search, rules and order: `find_work`, the rules, the setting "Databases". "Find records …" for single items improves at once | Built on 2026-12-28 |
 | 2. National libraries: first the Library of Congress and the British Library, then UNIMARC and the BnF | Built on 2026-12-28 |
 | 3. Measurement with about 100 references that GROBID has extracted. At least 98 percent of the certain matches have to be right, otherwise the rules become stricter | Done on 2026-12-28, with more references, see below. The rules stay as strict as they are |
-| 4. Many references: the job, the column "Record", suggestions and decisions | Open |
+| 4. Many references: the job, the column "Record", suggestions and decisions | Built on 2026-12-28 |
 | 5. Many items of a library: the same job for the items selected in the table | Open |
 
 ## Decisions while building
@@ -131,7 +131,7 @@ OpenAlex allows about 1,000 searches a day with a free key, and about 100 withou
 - **A DOI with another title** is no longer ticked in "Find records …", as the rules demand.
 - **"Find records …" shows more than the job will.** Records with another title or author come last instead of being left out, and if the search by author and title finds nothing, the database is asked for one line of text. The user looks at each record, so something that fits less is better than nothing. Catalogues are asked for articles only in this way.
 - **K10plus has no conditions for title and author yet.** Its server cannot be reached from the cloud, and no documentation of their names was found. It is asked for all words, as before. Somebody who can reach the server has to supply the names.
-- **The setting "Databases" has no ticks yet.** They would have no effect before the job exists, so they come with step 4, as does `ItemSource.pace`. `EntryList.can_switch` turns them on.
+- **The setting "Databases" got its ticks only with step 4,** as did `ItemSource.pace`, because they have no effect without the job.
 - **`WantedWork` also has the main title,** because OpenAlex and catalogues find more without the subtitle. A full stop ends the main title only after a word of more than four letters, so that "Dr." and "Art." do not.
 - **"Undo" in lists of settings** could forget that an entry was switched off, if it was removed at once after that. This older mistake is corrected.
 
@@ -158,3 +158,18 @@ OpenAlex allows about 1,000 searches a day with a free key, and about 100 withou
 - **Years of articles may differ by one** if title and journal are the same, the title is long and the volumes do not differ. OpenAlex has the year in which an article was online, and footnotes that of the issue.
 - **Catalogues are asked for the first eight words.** The Library of Congress refuses addresses with more than about 500 characters, and also parentheses in a word.
 - **The Library of Congress answers with errors for some seconds from time to time.** The job has to try such references again.
+
+**Step 4**
+
+- **"Find records" looks up all open references that are not in the library,** and not the ticked ones as planned. What the library has already is ticked by itself, so the ticks would usually select exactly the references that need no record. A single reference can be looked up in its details.
+- **The button is below the list,** beside "Add the selected", because it is useful only if there are references.
+- **References that need a user's decision about a similar item** are looked up too. A record can add the identifier that decides the question.
+- **Suggestions have the same title and author,** or the same identifier. Everything else is left out, see step 3. At most five records of a database are stored.
+- **If an identifier leads to nothing that fits,** title and author are used, because services misread identifiers in PDFs.
+- **Only one request at a time goes to a database,** from the whole installation. A job looks up four references at the same time, so that a slow database does not hold up the others.
+- **A database that does not answer** is asked once more after three seconds. After three references in a row without an answer, the job leaves it out. The result names each database that has not answered, and the references concerned stay open.
+- **Answers are stored at once,** so nothing is lost if the user cancels or the server stops.
+- **Entries become one** if a record has an identifier that another entry has. Everything that cites one of them then cites the other.
+- **"Undo the match" also rejects the record,** so that the next search does not bring it back. Rejections stay when the databases are asked again.
+- **"After each extraction"** is a setting of `reference_extraction`, and switched off at first, as decided.
+- **Not included:** names that GROBID has read wrongly ("See K Dupuy") are not repaired. The search finds nothing for them, or only suggestions by identifier.

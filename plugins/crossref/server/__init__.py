@@ -55,6 +55,7 @@ class Crossref(ItemSource):
     label = "Crossref"
     has_records = True
     suggested_place = 90
+    pace = 1.0
     """It is slow, and OpenAlex has most of its records"""
 
     def __init__(self, web: WebService, settings: PluginSettings):

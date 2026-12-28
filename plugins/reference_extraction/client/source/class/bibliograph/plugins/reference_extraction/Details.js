@@ -1,7 +1,8 @@
 /**
  * What is known about the selected reference, beside the list "Citing".
  *
- * Object IDs: `text`, `similar`, `same`, `different`, `origin` and `forget`.
+ * Object IDs: `text`, `similar`, `same`, `different`, `origin`, `forget` and `record`, see
+ * {@link bibliograph.plugins.reference_extraction.RecordPane}.
  *
  * @typedef {bibliograph.plugins.citation_links.CitationsPage.Reference} Reference
  */
@@ -29,6 +30,7 @@ class Details extends qx.ui.container.Scroll {
     ["same", "different"].forEach(id => buttons.add(this.getQxObject(id)));
     this.#question.add(buttons);
     this.#box.add(this.#question);
+    this.#box.add(this.getQxObject("record"));
     this.#box.add(heading(this.tr("Extracted")));
     this.#box.add(this.getQxObject("origin"));
     this.#box.add(this.getQxObject("forget"));
@@ -51,6 +53,12 @@ class Details extends qx.ui.container.Scroll {
   @qx.decorator.Object()
   origin() {
     return Details.#label();
+  }
+
+  /** @returns {bibliograph.plugins.reference_extraction.RecordPane} */
+  @qx.decorator.Object()
+  record() {
+    return new bibliograph.plugins.reference_extraction.RecordPane();
   }
 
   /** @returns {qx.ui.form.Button} */

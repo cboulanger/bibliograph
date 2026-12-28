@@ -109,6 +109,21 @@ class ReferenceState(StrEnum):
     UNKNOWN = "unknown"
 
 
+class RecordState(StrEnum):
+    """What databases know about a reference, see `RecordFinder`."""
+
+    OPEN = ""
+    """Not all databases were asked yet"""
+    FOUND = "found"
+    """The reference has the data of a record"""
+    SUGGESTED = "suggested"
+    """Records could be right, and a user has to decide"""
+    MISSING = "missing"
+    """No database has it"""
+    UNSEARCHABLE = "unsearchable"
+    """Too little is known about it"""
+
+
 class KeptReference(BaseModel):
     """A reference that was found in the PDF of an item."""
 
@@ -130,6 +145,11 @@ class KeptReference(BaseModel):
     """Name of the service that has found it"""
     found: str = ""
     """Date and time, in ISO 8601"""
+    record: RecordState = RecordState.OPEN
+    database: str = ""
+    """Name of the database that has the record"""
+    record_page: str = ""
+    """Page about the record"""
 
 
 class KeptReferences(ABC):

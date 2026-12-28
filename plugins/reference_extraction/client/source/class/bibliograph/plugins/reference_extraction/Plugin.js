@@ -37,6 +37,12 @@ class Plugin extends bibliograph.Plugin {
     this.detailsPane.addListener("remove", () =>
       this.#attempt(() => this.context.call(actions.remove, [this.context.get(reference).id]))
     );
+    const record = this.detailsPane.getQxObject("record");
+    const act = (action, prepare) => event =>
+      this.#attempt(() => this.context.call(action, prepare(this.context.get(reference).id, event)));
+    record.addListener("choose", act(actions.chooseRecord, (id, event) => ({ reference: id, address: event.getData() })));
+    record.addListener("undo", act(actions.undoRecord, id => id));
+    record.addListener("searchAgain", () => this.#attempt(() => this.findRecords({ reference: this.context.get(reference).id })));
     return [{ id: "reference_extraction-details", widget: this.detailsPane }];
   }
 
@@ -52,6 +58,9 @@ class Plugin extends bibliograph.Plugin {
       execute: () => this.addTicked()
     });
     this.actionBar = new bibliograph.plugins.reference_extraction.Actions(add);
+    const { cancelSearch } = bibliograph.plugins.reference_extraction.api.actions;
+    this.actionBar.addListener("search", () => this.#attempt(() => this.findRecords()));
+    this.actionBar.addListener("cancel", () => this.#attempt(() => this.context.call(cancelSearch)));
     return [{ id: "reference_extraction-actions", widget: this.actionBar }];
   }
 
@@ -69,6 +78,37 @@ class Plugin extends bibliograph.Plugin {
   ])
   loadServices({ library, editable }, { signal }) {
     return library && editable ? this.context.request("list_services", { library }, { signal }) : [];
+  }
+
+  /**
+   * @param {{library: string|null, editable: boolean}} state
+   * @param {{signal: AbortSignal}} helpers
+   * @returns {Promise<Array<{id: string, label: string}>>|Array<never>}
+   */
+  @bibliograph.annotation.loaded(bibliograph.plugins.reference_extraction.api.state.databases, [
+    bibliograph.api.state.library,
+    bibliograph.plugins.references.api.state.editable,
+    bibliograph.plugins.reference_extraction.api.state.revision
+  ])
+  loadDatabases({ library, editable }, { signal }) {
+    return library && editable ? this.context.request("list_databases", { library }, { signal }) : [];
+  }
+
+  /**
+   * @param {{databases: Array<{id: string, label: string}>}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.plugins.reference_extraction.api.state.databases)
+  showDatabases({ databases }) {
+    this.actionBar.showDatabases(databases.map(({ label }) => label));
+  }
+
+  /**
+   * @param {{searching: {done: number, total: number}|null}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.plugins.reference_extraction.api.state.searching)
+  showSearching({ searching }) {
+    this.actionBar.showSearching(searching);
+    this.detailsPane.getQxObject("record").getQxObject("again").setEnabled(!searching);
   }
 
   /**
@@ -114,22 +154,33 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{reference: bibliograph.plugins.citation_links.CitationsPage.Reference|null, editable: boolean}} state
+   * @param {{reference: bibliograph.plugins.citation_links.CitationsPage.Reference|null, editable: boolean,
+   *   databases: Array<{id: string, label: string}>}} state
    * @returns {Promise<void>}
    */
   @bibliograph.annotation.observe(
     bibliograph.plugins.citation_links.api.state.reference,
-    bibliograph.plugins.references.api.state.editable
+    bibliograph.plugins.references.api.state.editable,
+    bibliograph.plugins.reference_extraction.api.state.databases
   )
-  async showReference({ reference, editable }) {
+  async showReference({ reference, editable, databases }) {
     if (!reference) {
       return;
     }
     this.detailsPane.showReference(reference, editable);
+    const record = this.detailsPane.getQxObject("record");
+    record.showReference(reference, editable, databases.length > 0);
+    const isShown = () => this.context.get(bibliograph.plugins.citation_links.api.state.reference) === reference;
+    if (reference.record === "suggested") {
+      const suggestions = await this.context.request("list_suggestions", { ...this.#item, reference: reference.id });
+      if (isShown()) {
+        record.showSuggestions(suggestions);
+      }
+    }
     if (reference.state === "similar") {
       const library = this.context.get(bibliograph.api.state.library);
       const label = await this.context.request("describe_item", { library, key: reference.key });
-      if (this.context.get(bibliograph.plugins.citation_links.api.state.reference) === reference) {
+      if (isShown()) {
         this.detailsPane.showSimilar(label);
       }
     }
@@ -180,7 +231,7 @@ class Plugin extends bibliograph.Plugin {
   /**
    * @param {{service: string, attachment?: string, file?: File}} wanted
    * @param {{set: Function}} helpers
-   * @returns {Promise<{found: number, new: number, left_out: number, problems: string[]}>}
+   * @returns {Promise<{found: number, new: number, left_out: number, problems: string[], search: string}>}
    */
   @bibliograph.annotation.handles(bibliograph.plugins.reference_extraction.api.actions.extract)
   async extract({ service, attachment, file }, { set }) {
@@ -212,6 +263,61 @@ class Plugin extends bibliograph.Plugin {
       this.#cancelled = job;
       await this.context.request("core.cancel_job", { job_id: job });
     }
+  }
+
+  /**
+   * @param {{reference?: number, job?: string}} wanted
+   * @param {{set: Function}} helpers
+   * @returns {Promise<{searched: number, found: number, suggested: number, missing: number, problems: string[]}>}
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.reference_extraction.api.actions.findRecords)
+  async findRecordsInDatabases({ reference = null, job: started }, { set }) {
+    const { library, key } = this.#item;
+    const searching = { library, item: key, job: started ?? "", done: 0, total: 0 };
+    set({ searching });
+    try {
+      const { job } = started ?
+        { job: started } :
+        await this.context.request("find_records", { library, key, body: { reference } });
+      set({ searching: { ...searching, job } });
+      return await this.context.waitForJob(job, ({ done, total }) =>
+        set({ searching: { ...searching, job, done: done ?? 0, total: total ?? 0 } })
+      );
+    } finally {
+      if (!this.context.signal.aborted) {
+        set({ searching: null });
+      }
+    }
+  }
+
+  /**
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.reference_extraction.api.actions.cancelSearch)
+  async cancelSearch() {
+    const job = this.context.get(bibliograph.plugins.reference_extraction.api.state.searching)?.job;
+    if (job) {
+      this.#cancelled = job;
+      await this.context.request("core.cancel_job", { job_id: job });
+    }
+  }
+
+  /**
+   * @param {{reference: number, address: string}} decision
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.reference_extraction.api.actions.chooseRecord)
+  async chooseRecord(decision) {
+    await this.context.request("choose_record", { ...this.#item, body: decision });
+  }
+
+  /**
+   * @param {number} reference
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.reference_extraction.api.actions.undoRecord)
+  async undoRecord(reference) {
+    await this.context.request("undo_record", { ...this.#item, body: { reference } });
   }
 
   /** ID of the job that the user has cancelled */
@@ -272,6 +378,26 @@ class Plugin extends bibliograph.Plugin {
     } else {
       await this.context.dialogs.alert(text, this.tr("Extract references").toString());
     }
+    if (result.search) {
+      await this.findRecords({ job: result.search }, item);
+    }
+  }
+
+  /**
+   * Looks up references as the user has asked, and tells about the result
+   *
+   * @param {{reference?: number, job?: string}} [wanted] only one reference, or a search that the server has started
+   * @param {{library: string, key: string}} [item] to which the search belongs
+   * @returns {Promise<void>}
+   */
+  async findRecords(wanted = {}, item = this.#item) {
+    const { findRecords } = bibliograph.plugins.reference_extraction.api.actions;
+    const { found, suggested, missing, problems } = await this.context.call(findRecords, wanted);
+    // For another item, the list tells enough when the user is back
+    if (item === this.#item) {
+      const text = this.tr("Records found: %1, suggestions to decide about: %2, not found: %3.", found, suggested, missing);
+      this.actionBar.showMessage([text, ...problems].join(" "));
+    }
   }
 
   /**
@@ -279,7 +405,7 @@ class Plugin extends bibliograph.Plugin {
    *
    * @param {string} service
    * @param {{attachment: string}|{file: File}} source
-   * @returns {Promise<{found: number, new: number, left_out: number, problems: string[]}|null>} null if there was no text, and the
+   * @returns {Promise<{found: number, new: number, left_out: number, problems: string[], search: string}|null>} null if there was no text, and the
    *   user does not go on
    */
   async #extractWithText(service, source) {

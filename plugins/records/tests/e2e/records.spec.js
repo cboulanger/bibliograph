@@ -23,7 +23,7 @@ test("administrators sort the databases", async ({ page }) => {
   await openTab(page, `${PLUGINS}/details/tabs/settings`);
   await expect(widget(page, `${LIST}/row-${first}`)).toBeVisible();
   await expect(widget(page, `${LIST}/add`)).toHaveCount(0);
-  await expect(widget(page, `${LIST}/enabled-${first}`)).toHaveCount(0);
+  await expect(widget(page, `${LIST}/enabled-${first}`)).toBeVisible();
 
   // With the keyboard, because the button keeps the focus
   await widget(page, `${LIST}/down-${first}`).click();

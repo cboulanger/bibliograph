@@ -75,27 +75,55 @@ def search(source: ItemSource, item: Item, schema: Schema) -> list[tuple[FoundIt
         pages = _pages_by_title(source, item.type, wanted)
     else:
         return []
-    for page in pages:
-        records = [found for found in page.items if found.record]
-        if records:
-            works = [
-                _work(each.item.type or "", each.item.fields, each.item.creators or [], schema) for each in records
-            ]
-            fits = match(wanted, works, is_complete=page.total <= len(page.items))
-            order = list(Match)
-            return sorted(zip(records, fits, strict=True), key=lambda each: order.index(each[1]))[:SHOWN]
-    return []
+    return next(filter(None, (_compared(page, wanted, schema) for page in pages)), [])[:SHOWN]
+
+
+def can_look_up(item: Item, schema: Schema) -> bool:
+    """Whether a database can return something certain."""
+    wanted = _work(item.type, item.fields, item.creators, schema)
+    return bool(identifiers_for(item, schema) or (wanted.title and wanted.author))
+
+
+def look_up(source: ItemSource, item: Item, schema: Schema) -> list[tuple[FoundItem, Match]]:
+    """The records with the same title and author as the item, or with the same identifier. Those that fit best first.
+
+    If the identifier leads to nothing, title and author are used, because identifiers that a service has read in a PDF can be
+    wrong.
+    """
+    wanted = _work(item.type, item.fields, item.creators, schema)
+    for text in identifiers_for(item, schema):
+        if found := _fitting(source.search(text, 0, LIMIT), wanted, schema):
+            return found
+    if not wanted.title or not wanted.author:
+        return []
+    return _fitting(source.find_work(_wanted_work(item.type, wanted), LIMIT), wanted, schema)
+
+
+def _fitting(page: FoundPage, wanted: Work, schema: Schema) -> list[tuple[FoundItem, Match]]:
+    return [each for each in _compared(page, wanted, schema) if each[1] is not Match.NONE]
+
+
+def _compared(page: FoundPage, wanted: Work, schema: Schema) -> list[tuple[FoundItem, Match]]:
+    """The records of a page, those that fit best first."""
+    records = [found for found in page.items if found.record]
+    works = [_work(each.item.type or "", each.item.fields, each.item.creators or [], schema) for each in records]
+    fits = match(wanted, works, is_complete=page.total <= len(page.items))
+    order = list(Match)
+    return sorted(zip(records, fits, strict=True), key=lambda each: order.index(each[1]))
+
+
+def _wanted_work(kind: str, wanted: Work) -> WantedWork:
+    title = wanted.title[:MAX_TITLE]
+    return WantedWork(
+        type=kind, title=title, main_title=main_title(title), author=wanted.author[:MAX_NAME], year=wanted.year
+    )
 
 
 def _pages_by_title(source: ItemSource, kind: str, wanted: Work) -> Iterator[FoundPage]:
-    title = wanted.title[:MAX_TITLE]
     if wanted.author:
-        work = WantedWork(
-            type=kind, title=title, main_title=main_title(title), author=wanted.author[:MAX_NAME], year=wanted.year
-        )
-        yield source.find_work(work, LIMIT)
+        yield source.find_work(_wanted_work(kind, wanted), LIMIT)
     # The user looks at the records, so those that fit less are better than nothing
-    yield source.search(f"{title} {wanted.author[:MAX_NAME]}".strip(), 0, LIMIT)
+    yield source.search(f"{wanted.title[:MAX_TITLE]} {wanted.author[:MAX_NAME]}".strip(), 0, LIMIT)
 
 
 def _is_part(kind: str, schema: Schema) -> bool:

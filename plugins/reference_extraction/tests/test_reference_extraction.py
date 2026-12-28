@@ -120,7 +120,7 @@ def test_keep_and_add(app: RunningApp, ann: TestClient, library: str) -> None:
     assert [each["id"] for each in ann.get(f"{PLUGIN}/{library}/services").json()] == [SERVICE]
     assert not [each for each in app.core.libraries.list() if each.admin_only], "Created only when it is needed"
     result = extract(ann, library, EHRLICH, WEBER, HART, EHRLICH.replace("|3", "|12"))
-    assert result == {"found": 4, "new": 3, "left_out": 0, "problems": []}
+    assert result == {"found": 4, "new": 3, "left_out": 0, "problems": [], "search": ""}
     if library == "remote":  # Its items have no identifiers, so the user has to say that this is the same publication
         decision = {"reference": references(ann, library)["Weber"]["id"], "key": "W", "is_same": True}
         assert post(ann, library, "decisions", decision).status_code == 204
