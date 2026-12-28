@@ -257,8 +257,10 @@ class Plugin extends bibliograph.Plugin {
       return;
     }
     const item = this.#item;
-    const { extract } = bibliograph.plugins.reference_extraction.api.actions;
-    const result = await this.context.call(extract, attachment ? { service, attachment } : { service, file });
+    const result = await this.#extractWithText(service, attachment ? { attachment } : { file });
+    if (!result) {
+      return;
+    }
     const texts = [
       this.tr("References that were found: %1, new in this list: %2.", result.found, result.new),
       result.left_out && this.tr("Not kept, because they are not in the library: %1.", result.left_out),
@@ -269,6 +271,40 @@ class Plugin extends bibliograph.Plugin {
       this.actionBar.showMessage(text);
     } else {
       await this.context.dialogs.alert(text, this.tr("Extract references").toString());
+    }
+  }
+
+  /**
+   * Extracts the references. If the PDF has no text, another plugin can recognize it first.
+   *
+   * @param {string} service
+   * @param {{attachment: string}|{file: File}} source
+   * @returns {Promise<{found: number, new: number, left_out: number, problems: string[]}|null>} null if there was no text, and the
+   *   user does not go on
+   */
+  async #extractWithText(service, source) {
+    const { extract } = bibliograph.plugins.reference_extraction.api.actions;
+    const item = this.#item;
+    try {
+      return await this.context.call(extract, { service, ...source });
+    } catch (error) {
+      const key = error.code === "no_text_layer" && error.details.attachment;
+      if (!key) {
+        throw error;
+      }
+      const { recognizeText } = bibliograph.plugins.references.api.actions;
+      const attachment = await this.context.call(recognizeText, { key, reason: error.message });
+      if (attachment === undefined) {
+        throw error; // No plugin can do it
+      }
+      const question = this.tr("The text of the PDF was recognized. Extract the references now?");
+      if (!attachment || !(await this.context.dialogs.confirm(question, this.tr("Extract references").toString()))) {
+        return null;
+      }
+      if (item !== this.#item) {
+        throw new Error(this.tr("Please select the item again, and extract the references there."));
+      }
+      return this.context.call(extract, { service, attachment });
     }
   }
 

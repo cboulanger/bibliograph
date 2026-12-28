@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 
 from bibliograph.plugin_api import InvalidRequest, NoTextLayer
+from ocr_kit.text_quality import analyze_text_layer
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
@@ -44,3 +45,15 @@ def check_pdf(path: Path, needs_text: bool) -> None:
         # Damaged files cause all kinds of errors
         raise InvalidRequest("This file cannot be read as a PDF") from error
     raise NoTextLayer("The PDF contains images instead of text. Please recognize the text first")
+
+
+def describe_damage(path: Path) -> str:
+    """A warning if the text of a PDF is damaged, so that references can be missing, or an empty text. This reads the whole file."""
+    try:
+        report = analyze_text_layer(path)
+    except Exception:  # noqa: BLE001 - the service has read the file, so this is no reason to fail
+        return ""
+    if report.status != "poor":
+        return ""
+    reasons = " ".join(report.reasons)
+    return f"References can be missing or wrong, because the text of the PDF is damaged. You can recognize it again. {reasons}"

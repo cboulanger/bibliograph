@@ -38,13 +38,11 @@ test("connect a server, choose its flavors and extract references", async ({ pag
   await page.keyboard.press("Enter");
   // The form shows the flavors without being opened again
   await widget(page, `${FLAVORS}/enabled-sdo-ietf`).click();
-  // SHOT1
 
   // The menu of a user who is logged in already changes too
   await widget(ann, BUTTON).click();
   await expect(widget(ann, `${BUTTON}/grobid-sdo-ietf`)).toBeVisible();
   await expect(widget(ann, `${BUTTON}/grobid-article-footnotes-refs`)).toContainText("GROBID: Article, footnotes refs");
-  // SHOT2
   const path = info.outputPath("article.pdf");
   const code = "import sys; from bibliograph.testing import simple_pdf; sys.stdout.buffer.write(simple_pdf(sys.argv[1]))";
   const env = { ...process.env, PYTHONPATH: "server" };

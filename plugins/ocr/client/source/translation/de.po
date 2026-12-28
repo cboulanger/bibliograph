@@ -1,0 +1,59 @@
+#: bibliograph/plugins/ocr/RecognizeButton.js
+msgid "Recognize text …"
+msgstr "Text erkennen …"
+
+#: bibliograph/plugins/ocr/RecognizeButton.js
+msgid "Stop the text recognition"
+msgstr "Texterkennung abbrechen"
+
+#: bibliograph/plugins/ocr/RecognizeButton.js
+msgid "Recognizing: %1 of %2"
+msgstr "Texterkennung: %1 von %2"
+
+#: bibliograph/plugins/ocr/RecognizeButton.js
+msgid "Recognizing text …"
+msgstr "Text wird erkannt …"
+
+#: bibliograph/plugins/ocr/Plugin.js
+msgid "Recognize text"
+msgstr "Text erkennen"
+
+#: bibliograph/plugins/ocr/Plugin.js
+msgid "The text of “%1” was recognized."
+msgstr "Der Text von „%1“ wurde erkannt."
+
+#: bibliograph/plugins/ocr/Plugin.js
+msgid "Somebody else has changed “%1” in the meantime. The file with the recognized text is a further attachment."
+msgstr "Jemand anderes hat „%1“ inzwischen geändert. Die Datei mit dem erkannten Text ist ein weiterer Anhang."
+
+#: bibliograph/plugins/ocr/Plugin.js
+msgid "“%1” has a text already. If it is wrong, choose to replace it."
+msgstr "„%1“ enthält schon einen Text. Wenn er falsch ist, können Sie ihn ersetzen lassen."
+
+#: bibliograph/plugins/ocr/Plugin.js
+msgid "The text of another PDF is being recognized. Please wait until it is ready."
+msgstr "Der Text eines anderen PDFs wird gerade erkannt. Bitte warten Sie, bis das fertig ist."
+
+#: bibliograph/plugins/ocr/RecognizeDialog.xml
+msgid "Languages"
+msgstr "Sprachen"
+
+#: bibliograph/plugins/ocr/RecognizeDialog.xml
+msgid "Replace a text that the PDF has already"
+msgstr "Einen Text ersetzen, den das PDF schon enthält"
+
+#: bibliograph/plugins/ocr/RecognizeDialog.xml
+msgid "Keep the old file as a further attachment"
+msgstr "Die alte Datei als weiteren Anhang behalten"
+
+#: bibliograph/plugins/ocr/RecognizeDialog.xml
+msgid "Choose only languages that the document contains. This can take several minutes, and you can go on working."
+msgstr "Wählen Sie nur Sprachen, die im Dokument vorkommen. Das kann einige Minuten dauern, und Sie können weiterarbeiten."
+
+#: bibliograph/plugins/ocr/RecognizeDialog.xml
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: bibliograph/plugins/ocr/RecognizeDialog.xml
+msgid "Recognize"
+msgstr "Erkennen"

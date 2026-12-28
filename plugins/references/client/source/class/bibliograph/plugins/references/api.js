@@ -73,6 +73,9 @@ class api {
    *   it gets the focus in a new window.
    *   `isEditor` is true if the user can change the child in it, with `child.saveNote(from, to)`. New notes are opened with
    *   the first editor
+   * - `attachmentButtons`: what users can do with the selected attachment, below the list of attachments. Contributions have the
+   *   entries `id`, `widget` and `order`, as those to the parts of the window, and `show(child)`, which is called whenever another
+   *   {@link bibliograph.plugins.references.Child} is selected or the present one has changed, and with null if there is none
    */
   static points = bibliograph.declare.points("references", [
     "itemMenu",
@@ -81,7 +84,8 @@ class api {
     "status",
     "names",
     "editorPages",
-    "viewers"
+    "viewers",
+    "attachmentButtons"
   ]);
 
   /**
@@ -97,6 +101,9 @@ class api {
    * - `remove(versions)`: deletes items for good; the argument has the versions by the keys
    * - `reload({item, info})`: loads the table again, with `item` also the selected item, with `info` also what the library
    *   allows
+   * - `recognizeText({key, reason})`: a plugin needs the text of an attached PDF that has none. `reason` tells this to the user. A
+   *   plugin with text recognition asks how to do it, and returns the key of the attachment with the text when it is ready, or null
+   *   if the user has stopped it. Without such a plugin, the result is undefined
    * - `refresh()`: fetches the latest changes from the system that the library belongs to
    */
   static actions = bibliograph.declare.actions("references", {
@@ -108,6 +115,7 @@ class api {
     discard: { optional: true },
     remove: {},
     reload: {},
+    recognizeText: { optional: true },
     refresh: {}
   });
 

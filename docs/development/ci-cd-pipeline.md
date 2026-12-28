@@ -16,6 +16,8 @@ Adapted from [PDF-TEI-Editor](https://github.com/mpilhlt/pdf-tei-editor/blob/mai
 
 **Isolation:** the job deletes all plugins that are not `required`, then builds the client and runs all remaining tests. It fails if the core needs a plugin.
 
+**Text recognition:** the jobs `server` and `e2e` install Tesseract with English and German, and Ghostscript, because the tests of the plugin `ocr` read a real scan. `isolation` does without, because it deletes the plugin.
+
 **Compiler warnings:** the `client` and `isolation` jobs fail if the qooxdoo compiler warns about a class, for example because of an unknown symbol. The compiler's own option `--warn-as-error` cannot be used together with `--force`, see [Development](contributing.md#development).
 
 **Libraries `qxl.markup` and Bootlace:** they are submodules, tested and published by the workflows of their own repositories. Every job that compiles the client checks the XML files of dialogs and forms.

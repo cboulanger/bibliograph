@@ -22,7 +22,7 @@ If the server does not show its flavors on its web page, add them by hand.
 ## Good to know
 
 - The whole PDF is sent to your GROBID server, and nowhere else. If references are completed, GROBID sends them to Crossref or biblio-glutton.
-- GROBID needs text. For scanned pages, recognize the text first.
+- GROBID needs text. For scanned pages, recognize the text first, see [Text recognition](../ocr/README.md).
 - GROBID makes mistakes, more often with footnotes and older texts. Compare the list with your PDF.
 - It does not say what kind of publication a reference is. Bibliograph guesses it, so theses, reports and court decisions often become books or documents.
 - The number of the footnote comes from GROBID. The entries of a bibliography after the footnotes can have the number of the last footnote.

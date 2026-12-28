@@ -33,6 +33,7 @@ from bibliograph.plugin_api import (
     LibraryEvent,
     LibraryRestored,
     LibraryStore,
+    NoTextLayer,
     NotFound,
     ObjectKind,
     Permission,
@@ -61,7 +62,7 @@ from pydantic import BaseModel, Field, JsonValue
 
 from .archive import Archive, Citation
 from .indexes import Indexes
-from .pdf import MAX_SIZE, check_pdf
+from .pdf import MAX_SIZE, check_pdf, describe_damage
 from .references import References
 from .tables import create
 
@@ -189,6 +190,7 @@ class Waiting:
     """What a job shall read."""
 
     extraction: Extraction
+    needs_text: bool
     directory: tempfile.TemporaryDirectory[str]
 
     @property
@@ -323,7 +325,7 @@ class Plugin(BasePlugin):
             service: ID of the service
             user: Who has asked
             fill: Writes the PDF to a path
-            attach: Returns the key of the attachment, after the PDF was checked
+            attach: Returns the key of the attachment, after the PDF was checked. A PDF without text is attached too
         """
         extractor = self._extractors().get(service)
         if extractor is None or not extractor.is_offered(user, library):
@@ -331,10 +333,14 @@ class Plugin(BasePlugin):
 
         def prepare() -> tuple[Waiting, str]:
             _item(self.context.service(LibraryStore).open(library, user), key)
-            waiting = Waiting(extractor.prepare(user, library), tempfile.TemporaryDirectory())
+            waiting = Waiting(extractor.prepare(user, library), extractor.needs_text, tempfile.TemporaryDirectory())
             try:
                 fill(waiting.pdf)
-                check_pdf(waiting.pdf, extractor.needs_text)
+                try:
+                    check_pdf(waiting.pdf, extractor.needs_text)
+                except NoTextLayer as error:
+                    # The client can offer to recognize the text of the attachment
+                    raise NoTextLayer(error.message, attachment=attach(waiting.pdf)) from error
                 return waiting, attach(waiting.pdf)
             except BaseException:
                 waiting.directory.cleanup()
@@ -395,7 +401,9 @@ class Plugin(BasePlugin):
             kept = self._references.only_known(params.library, content, references)
         new = self._archive.keep(params.library, params.item, kept, params.service, params.attachment) if kept else 0
         self.context.emit(ReferencesChanged(library=params.library, item=params.item))
-        return Found(found=len(references), new=new, left_out=len(references) - len(kept), problems=extracted.problems)
+        damage = describe_damage(waiting.pdf) if waiting.needs_text else ""
+        problems = [*extracted.problems, *([damage] if damage else [])]
+        return Found(found=len(references), new=new, left_out=len(references) - len(kept), problems=problems)
 
     # What the user does with the references
 

@@ -7,7 +7,7 @@ description = "Finds the references in the PDF of an item with services that oth
 repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/reference_extraction"
 
 [packages]
-python = ["pypdf>=6.0.0", "reference-matching"]
+python = ["ocr-kit", "pypdf>=6.0.0", "reference-matching"]
 
 [dependencies]
 required = ["references", "citation_links"]
