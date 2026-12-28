@@ -4,6 +4,7 @@ set -eu
 started_in=$(pwd)
 cd "$(dirname "$0")"
 umask 077
+export PATH="$PATH:@BIN@"
 engine="@ENGINE@"
 compose="@COMPOSE@"
 
