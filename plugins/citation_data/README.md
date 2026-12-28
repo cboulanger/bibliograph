@@ -1,6 +1,6 @@
 # Citation data
 
-Finds out which publications cite each other, and adds this to your library as relations. The data comes from services such as [OpenCitations](../opencitations/README.md) and [Wikidata](../wikidata/README.md), which are plugins of their own.
+Finds out which publications cite each other, and adds this to your library as relations. The data comes from services such as [OpenCitations](../opencitations/README.md), [OpenAlex](../openalex/README.md) and [Wikidata](../wikidata/README.md), which are plugins of their own.
 
 ## What you can do
 
@@ -17,9 +17,9 @@ Each new relation is of the kind "cites" and has the detail "source", which lead
 
 ## Good to know
 
-- Items are recognized by their identifiers, never by title: DOI, PMID, ISBN, and lines such as `PMID: 123` or `QID: Q42` in the field "Extra". The service must know the DOI or the PMID of the selected item, or its number in Wikidata.
+- Items are recognized by their identifiers, never by title: DOI, PMID, ISBN, and lines such as `PMID: 123` or `QID: Q42` in the field "Extra". The service must know the DOI or the PMID of the selected item, or its number in Wikidata. For OpenAlex, a link to the [record](../records/README.md) there is enough.
 - The number of publications outside your library that cite the items is shown, but not the publications themselves.
 - If you add a publication to your library later, search again. An existing relation to its address then leads to the item.
 - A relation such as "critiques" counts as a citation, so no second one is offered.
-- No service knows all citations. Books and older publications are often missing. Ask both services if it matters.
+- No service knows all citations. Books and older publications are often missing. Ask several services if it matters.
 - At most 500 items can be selected at once.

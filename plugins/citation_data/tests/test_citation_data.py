@@ -245,4 +245,5 @@ def test_rights_and_mistakes(app: RunningApp, ann: TestClient) -> None:
 def test_addresses() -> None:
     assert work_address("pmid:7") == "https://pubmed.ncbi.nlm.nih.gov/7/"
     assert work_address("wikidata:Q7") == "http://www.wikidata.org/entity/Q7"
+    assert work_address("openalex:W7") == "https://openalex.org/W7"
     assert work_address("isbn:9783161484100") == ""

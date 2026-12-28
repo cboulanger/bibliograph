@@ -14,7 +14,7 @@ The other item then shows the relation under "Linked from". "Add detail" says mo
 
 The pages "Citing" and "Cited by" list what an item cites, and what cites it, see [Citations between items](../../plugins/citation_links/README.md). You need not enter citations by hand:
 
-- **From services:** "Find citations …" asks services that collect citations, such as OpenCitations. See [Citation data](../../plugins/citation_data/README.md).
+- **From services:** "Find citations …" asks services that collect citations, such as OpenCitations and OpenAlex. See [Citation data](../../plugins/citation_data/README.md).
 - **From the PDF:** "Extract references" reads the PDF of the item, see [From PDFs and bibliographies](from-pdfs.md).
 
 No service knows all citations. Older publications and books are often missing.
