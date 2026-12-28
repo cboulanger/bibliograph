@@ -5,6 +5,7 @@ from abc import ABC, abstractmethod
 from pydantic import JsonValue
 
 from bibliograph.access import User
+from bibliograph.events import Event
 
 
 class LanguageModel(ABC):
@@ -40,6 +41,10 @@ class LanguageModel(ABC):
         Raises:
             ServiceUnavailable: Also if the answer contains no list
         """
+
+
+class ModelsChanged(Event):
+    """The models, or the libraries that they may be used for, can be different now. Emitted by what provides `Inference`."""
 
 
 class Inference(ABC):

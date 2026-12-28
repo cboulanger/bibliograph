@@ -90,7 +90,7 @@ from bibliograph.identifiers import (
     split_name,
     wikidata_pid,
 )
-from bibliograph.inference_api import Inference, LanguageModel
+from bibliograph.inference_api import Inference, LanguageModel, ModelsChanged
 from bibliograph.libraries import LOCAL, Library, LibraryDeleted
 from bibliograph.library_api import (
     KEY_LETTERS,
@@ -317,6 +317,7 @@ __all__ = [
     "LookUp",
     "Member",
     "Migration",
+    "ModelsChanged",
     "NamesChanged",
     "NoTextLayer",
     "NoneOf",

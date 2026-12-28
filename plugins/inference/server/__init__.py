@@ -19,6 +19,7 @@ from bibliograph.plugin_api import (
     InvalidRequest,
     LanguageModel,
     LibrarySettings,
+    ModelsChanged,
     NotFound,
     Permission,
     PluginSettings,
@@ -218,6 +219,7 @@ class Plugin(BasePlugin):
 
     def _announce(self) -> None:
         self.context.emit(InferenceChanged())
+        self.context.emit(ModelsChanged())
 
     # Choice of a model
 

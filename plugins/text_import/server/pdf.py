@@ -2,6 +2,7 @@
 
 import io
 import logging
+from pathlib import Path
 
 from bibliograph.plugin_api import InvalidRequest
 from pypdf import PdfReader, PdfWriter
@@ -9,6 +10,9 @@ from pypdf.errors import PyPdfError
 
 LETTERS_OF_A_PAGE = 100
 """A page with less text on average is a scan, perhaps with a printed note about where it comes from"""
+
+DAMAGED = (PyPdfError, ValueError, KeyError, TypeError, AttributeError, IndexError, RecursionError)
+"""Damaged files cause all kinds of errors"""
 
 # It warns about each small mistake in a file
 logging.getLogger("pypdf").setLevel(logging.ERROR)
@@ -53,6 +57,20 @@ def read_pdf(content: bytes, pages: tuple[int, int] | None) -> tuple[str, bytes]
         target = io.BytesIO()
         writer.write(target)
         return "", target.getvalue()
-    except (PyPdfError, ValueError, KeyError, TypeError, AttributeError, IndexError, RecursionError) as error:
-        # Damaged files cause all kinds of errors
+    except DAMAGED as error:
+        raise InvalidRequest("This file cannot be read as a PDF") from error
+
+
+def read_pages(path: Path) -> list[str]:
+    """The text of each page.
+
+    Raises:
+        InvalidRequest: If this is no PDF or needs a password
+    """
+    try:
+        reader = PdfReader(path)
+        if reader.is_encrypted and not reader.decrypt(""):
+            raise InvalidRequest("The PDF needs a password")
+        return [page.extract_text() for page in reader.pages]
+    except DAMAGED as error:
         raise InvalidRequest("This file cannot be read as a PDF") from error

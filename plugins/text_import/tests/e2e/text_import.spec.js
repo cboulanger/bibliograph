@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { choose, login, openLibrary, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, choose, EDITOR, login, openLibrary, widget } from "../../../../tests/e2e/helpers.js";
 import { startService } from "../../../inference/tests/e2e/service.js";
 
 const IMPORT = "application/toolbar/references-import";
@@ -56,7 +56,7 @@ test("import references from a text into a library that allows it", async ({ pag
 
     await change("put", "access_admin/library-settings/books/inference", { allowed: true });
     await choose(ann, IMPORT, "text_import");
-        await widget(ann, `${WINDOW}/text`).fill(TEXT);
+    await widget(ann, `${WINDOW}/text`).fill(TEXT);
     await widget(ann, `${WINDOW}/read`).click();
     await expect(widget(ann, `${WINDOW}/message`)).toContainText("2 references were found");
     await widget(ann, `${WINDOW}/table`).getByText("Das Recht der Gesellschaft").click();
@@ -76,6 +76,23 @@ test("import references from a text into a library that allows it", async ({ pag
     await widget(ann, `${WINDOW}/pages`).fill("1");
     await widget(ann, `${WINDOW}/read`).click();
     await expect(widget(ann, `${WINDOW}/message`)).toContainText("2 references were found");
+    await ann.evaluate(id => window.qx.core.Id.getQxObject(id).close(), WINDOW);
+
+    // The model is also a service for the references of an item
+    await addItems(ann, "books", [{ key: "READBYMODEL", type: "book", fields: { title: "Read by a model" } }]);
+    await ann.evaluate(async key => {
+      const manager = window.qx.core.Init.getApplication().getManager();
+      await manager.call(window.bibliograph.plugins.references.api.actions.select, [key]);
+    }, "READBYMODEL");
+    await widget(ann, `${EDITOR}/toolbar/citation_links-citing`).click();
+    const button = `${EDITOR}/citation_links-citing/reference_extraction/button`;
+    const attaching = ann.waitForEvent("filechooser");
+    await widget(ann, button).click();
+    await widget(ann, `${button}/text_import`).click();
+    await (await attaching).setFiles({ name: "cited.pdf", mimeType: "application/pdf", buffer: makePdf(`${TEXT} `.repeat(4)) });
+    const table = widget(ann, `${EDITOR}/citation_links-citing/table`);
+    await expect(table.getByText("Das Recht der Gesellschaft")).toBeVisible();
+    await expect(table.getByText("Grundlegung der Soziologie des Rechts")).toBeVisible();
     await context.close();
   } finally {
     await service.stop();

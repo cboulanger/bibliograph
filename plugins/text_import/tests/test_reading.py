@@ -1,12 +1,15 @@
 import time
 from collections.abc import Callable
+from pathlib import Path
 from threading import Event
 
 import pytest
 from bibliograph.errors import ServiceUnavailable
 from bibliograph.inference_api import LanguageModel
+from bibliograph.testing import simple_pdf
 from pydantic import JsonValue
 
+from plugins.text_import.server.extractor import Printed, Reading
 from plugins.text_import.server.reading import OVERLAP, PART, instructions, read, split, to_item
 
 TYPES = ("book", "journalArticle", "document")
@@ -146,3 +149,35 @@ def test_stop() -> None:
     stopped.set()
     found = read(Model(lambda text: [{"title": "x"}]), [("a", "")], TYPES, lambda _: None, stopped)
     assert not found.items
+
+
+def test_find_what_is_printed() -> None:
+    printed = Printed(
+        ["Contents", "1 See Ehrlich, Grund-\nlegung  der Straße, 1913.\n2 Ibid.", "x" * 500 + " Law " + "y" * 500]
+    )
+    assert printed.find("Grundlegung der STRASSE") == (2, "1 See Ehrlich, Grund- legung der Straße, 1913. 2 Ibid.")
+    page, text = printed.find("Law")
+    assert page == 3
+    assert text.startswith("… x")
+    assert text.endswith("y …")
+    assert len(text) < 320
+    assert printed.find("Invented") == (0, "")
+    assert printed.find("…") == (0, "")
+
+
+def test_a_cancelled_extraction_sends_nothing_more(tmp_path: Path) -> None:
+    calls: list[str] = []
+
+    def answer(text: str) -> Entries:
+        calls.append(text)
+        time.sleep(0.01)
+        return []
+
+    def progress(done: int, total: int) -> None:
+        raise KeyboardInterrupt
+
+    path = tmp_path / "a.pdf"
+    path.write_bytes(simple_pdf("Sociology of law " * 6000))
+    with pytest.raises(KeyboardInterrupt):
+        Reading(Model(answer)).run(path, progress)
+    assert len(calls) < 20
