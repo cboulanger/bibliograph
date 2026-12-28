@@ -37,6 +37,7 @@ One directory per feature, see [Plugin development](../docs/development/plugin-d
 | [crossref](crossref/README.md) | Search in Crossref, which has the metadata of most publications with a DOI. |
 | [inference](inference/README.md) | Connects language models of several providers, which other plugins use. |
 | [library_catalogs](library_catalogs/README.md) | Search in the catalogues of libraries, such as K10plus and the German National Library. |
+| [grobid](grobid/README.md) | Finds the references in PDFs with a GROBID server, for the plugin `reference_extraction`. |
 | [openalex](openalex/README.md) | Search in OpenAlex, an open index of scholarly works of all kinds. |
 | [opencitations](opencitations/README.md) | Citation data from OpenCitations, an open index of more than two billion citations. |
 | [records](records/README.md) | Links items with their records in databases such as Crossref, and compares them. Other plugins connect the databases. |

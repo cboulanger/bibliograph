@@ -682,6 +682,8 @@ class Plugin extends bibliograph.Plugin {
     const check = async () => {
       await save();
       const { message } = await this.context.request(operation.replace("change_", "check_"), parameters);
+      // A plugin can have found something new to choose from
+      await this.update();
       await this.context.dialogs.alert(message);
     };
     this.#onExecute(form.getQxObject("save"), save);

@@ -1,0 +1,7 @@
+{
+  "http://grobid.test:8070/api/version": {
+    "version": "0.8.2"
+  },
+  "http://grobid.test:8070/": "<html><select id=\"flavor\" name=\"flavor\"><option value=\"\">No flavor</option><option value=\"sdo/ietf\">IETF</option><option value=\"article/light\">Article light</option><option value=\"article/footnotes-refs\">Article, footnotes refs</option></select></html>",
+  "http://grobid.test:8070/api/processReferences": "<TEI xmlns=\"http://www.tei-c.org/ns/1.0\"><text><back><listBibl><biblStruct><monogr><title level=\"m\">Fundamental principles</title><author><persName><forename type=\"first\">Eugen</forename><surname>Ehrlich</surname></persName></author><imprint><date type=\"published\" when=\"1936\">1936</date></imprint></monogr><note type=\"raw_reference\">Ehrlich, Fundamental principles, 1936</note></biblStruct></listBibl></back></text></TEI>"
+}

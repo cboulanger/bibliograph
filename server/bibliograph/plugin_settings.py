@@ -120,6 +120,9 @@ class EntryFunctions:
     """Completes an entry, of which at least the address is there"""
     try_out: Callable[[Mapping[str, str], str], Trial] | None = None
     """Tries an entry with a text from the user"""
+    known: Callable[[], Sequence[SettingEntry]] | None = None
+    """Further entries that the plugin brings along, if they are known only while it runs, for example because a server names
+    them. It is called often, so it must not block. An entry of the administrators with the same ID comes first"""
 
 
 class ListValue(BaseModel):
@@ -203,11 +206,27 @@ class PluginSettings:
             if field.entries and bool(field.entries.trial) != (functions.try_out is not None):
                 raise ValueError("`trial` and `try_out` belong together")
         self.plugin_id = plugin_id
-        self.fields = tuple(fields)
+        self._fields = tuple(fields)
         self.check = check
         self._store = store
         self._validate = validate
         self._changed = changed
+
+    @property
+    def fields(self) -> tuple[SettingField, ...]:
+        """The settings, with the entries that are known at present."""
+        return tuple(self._with_known(field) for field in self._fields)
+
+    def _with_known(self, field: SettingField) -> SettingField:
+        find = self.entry_functions.get(field.id, EntryFunctions()).known
+        if find is None or field.entries is None:
+            return field
+        try:
+            own = {entry.id for entry in ListValue.model_validate(self._store.get(field.id, {})).own}
+        except ValidationError:
+            own = set()
+        known = [*field.entries.known, *(entry for entry in find() if entry.id not in own)]
+        return field.model_copy(update={"entries": field.entries.model_copy(update={"known": known})})
 
     def text(self, field_id: str) -> str:
         """The value of a text."""

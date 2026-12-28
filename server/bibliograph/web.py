@@ -1,8 +1,12 @@
 """Requests to other services on the web, with the same limits and errors for all plugins."""
 
 import json
+import threading
 import time
 from collections.abc import Callable, Mapping
+from concurrent.futures import Future, wait
+from dataclasses import dataclass
+from pathlib import Path
 
 import httpx2
 from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError, model_validator
@@ -16,11 +20,31 @@ MAX_SIZE = 20_000_000
 MAX_WAIT = 5.0
 """Seconds. If a service asks to wait longer, the request fails"""
 ATTEMPTS = 3
+INTERVAL = 0.5
+"""Seconds between two calls of `waiting`"""
 BUSY = (429, 502, 503, 504)
 
 USER_AGENT = "Bibliograph/4 (https://github.com/cboulanger/bibliograph)"
 
 Parameters = Mapping[str, str | int]
+
+
+@dataclass(frozen=True)
+class Upload:
+    """A file to send."""
+
+    field: str
+    """Name in the form"""
+    path: Path
+    media_type: str
+
+
+@dataclass(frozen=True)
+class RawAnswer:
+    """What a service has answered, whether it was successful or not."""
+
+    status: int
+    content: bytes
 
 
 class Answer(BaseModel):
@@ -87,10 +111,52 @@ class WebClient:
                 raise ServiceUnavailable(f"{service} cannot be reached") from error
         raise AssertionError("The last attempt returns or raises")
 
-    def _create(self) -> httpx2.Client:
+    def send_file(
+        self,
+        service: str,
+        url: str,
+        headers: Mapping[str, str],
+        form: Mapping[str, str],
+        upload: Upload,
+        timeout: float,
+        waiting: Callable[[], None],
+    ) -> RawAnswer:
+        """Send a file and wait for the answer, see `WebService.send_file`."""
+        answer: Future[RawAnswer] = Future()
+
+        def send() -> None:
+            try:
+                with (
+                    self._create(timeout) as client,
+                    upload.path.open("rb") as file,
+                    client.stream(
+                        "POST",
+                        url,
+                        headers=headers,
+                        data=form,
+                        files={upload.field: (upload.path.name, file, upload.media_type)},
+                    ) as response,
+                ):
+                    answer.set_result(RawAnswer(response.status_code, _content(service, response)))
+            except BaseException as error:  # noqa: BLE001 - it is raised again below
+                answer.set_exception(error)
+
+        # Nothing can interrupt a thread that waits for a connection. So if `waiting` raises an error, this thread is left
+        # behind until the service answers or the time is over. It does not keep the application from stopping
+        threading.Thread(target=send, daemon=True, name="send-file").start()
+        while not wait([answer], timeout=INTERVAL).done:
+            waiting()
+        try:
+            return answer.result()
+        except httpx2.TimeoutException as error:
+            raise ServiceUnavailable(f"{service} has not answered in time") from error
+        except httpx2.HTTPError as error:
+            raise ServiceUnavailable(f"{service} cannot be reached") from error
+
+    def _create(self, timeout: float = TIMEOUT) -> httpx2.Client:
         return httpx2.Client(
             transport=self._transport,
-            timeout=TIMEOUT,
+            timeout=timeout,
             follow_redirects=True,
             headers={"User-Agent": USER_AGENT},
         )
@@ -144,9 +210,11 @@ class WebService:
         """Ask for JSON with the structure of a model, see `get_json`. Another structure is a `ServiceUnavailable`."""
         return self._read(model, self.get_json(path, parameters, headers))
 
-    def get_bytes(self, path: str = "", parameters: Parameters | None = None) -> bytes:
+    def get_bytes(
+        self, path: str = "", parameters: Parameters | None = None, headers: Mapping[str, str] | None = None
+    ) -> bytes:
         """Ask for something else, such as XML. The errors are those of `get_json`."""
-        return self._client.request(self.label, "GET", self._address + path, parameters or {}, {}, None)
+        return self._client.request(self.label, "GET", self._address + path, parameters or {}, headers or {}, None)
 
     def post_form(self, path: str, form: Mapping[str, str]) -> JsonValue:
         """Send a form, for example to get a token, and return the JSON of the answer."""
@@ -158,6 +226,32 @@ class WebService:
     def post[A: Answer](self, model: type[A], path: str, form: Mapping[str, str]) -> A:
         """Send a form, for example a long query, and read the JSON of the answer into a model, see `get`."""
         return self._read(model, self.post_form(path, form))
+
+    def send_file(
+        self,
+        path: str,
+        form: Mapping[str, str],
+        upload: Upload,
+        *,
+        headers: Mapping[str, str] | None = None,
+        timeout: float,
+        waiting: Callable[[], None],
+    ) -> RawAnswer:
+        """Send a file with a form to a service that may need minutes, and return its answer, even if it is an error.
+
+        Args:
+            path: Rest of the address
+            form: The other fields of the form
+            upload: The file
+            headers: Further headers
+            timeout: Seconds to wait for the answer
+            waiting: Called about twice in a second. If it raises an error, nobody waits for the answer any more, and the error
+                passes
+
+        Raises:
+            ServiceUnavailable: If there is no answer
+        """
+        return self._client.send_file(self.label, self._address + path, headers or {}, form, upload, timeout, waiting)
 
     def _read[A: Answer](self, model: type[A], answer: JsonValue) -> A:
         try:

@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 from bibliograph.access import User
 from bibliograph.errors import InvalidRequest
+from bibliograph.events import Event
 from bibliograph.library_api import ItemChange
 
 
@@ -87,6 +88,10 @@ class ReferenceExtractors(ABC):
     @abstractmethod
     def extractors(self) -> Sequence[ReferenceExtractor]:
         """All services. Called for each request, because settings can change, so it must not block."""
+
+
+class ExtractorsChanged(Event):
+    """Emit it when `ReferenceExtractors` offers other services than before, for example after a change of the settings."""
 
 
 # What was found

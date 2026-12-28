@@ -149,6 +149,15 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.on(bibliograph.plugins.reference_extraction.api.events.servicesChanged)
+  @bibliograph.annotation.on(bibliograph.api.events.pluginsChanged)
+  async noticeServices() {
+    await this.context.call(bibliograph.plugins.reference_extraction.api.actions.reload);
+  }
+
+  /**
    * The session has the list of libraries
    *
    * @returns {Promise<void>}
@@ -159,6 +168,14 @@ class Plugin extends bibliograph.Plugin {
   }
 
   // Actions
+
+  /**
+   * @param {{set: Function}} helpers
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.reference_extraction.api.actions.reload)
+  reload({ set }) {
+    set({ revision: this.context.get(bibliograph.plugins.reference_extraction.api.state.revision) + 1 });
+  }
 
   /**
    * @param {{service: string, attachment?: string, file?: File}} wanted
