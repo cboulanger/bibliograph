@@ -13,6 +13,7 @@ Both bring order into a library. An item can be in several folders, and can have
 - **Create** one with the plus sign below the sidebar. If a folder is open, the menu beside it, with the gear, offers what you can do with it.
 - **Sort items into a folder** by dragging them there from the table. They stay in their other folders.
 - **Take an item out** with "Remove from folder" in the menu below the table. It stays in the library.
+- **See all folders of an item** on the page "Locations" of the editor. It also shows copies in other libraries, and a click leads there, see [Locations](../../plugins/locations/README.md).
 - **Move a folder** by dragging it to another one, or to the library.
 
 If you delete a folder, the folders in it are deleted too, but the items stay in the library. See [Folders](../../plugins/folders/README.md).

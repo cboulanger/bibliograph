@@ -1,0 +1,55 @@
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "All items"
+msgstr "Alle Einträge"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "is the same as"
+msgstr "ist dasselbe wie"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "is the same as, linked from there"
+msgstr "ist dasselbe wie, von dort verknüpft"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "is the same as, through “%1”"
+msgstr "ist dasselbe wie, über „%1“"
+
+#: bibliograph/plugins/locations/Plugin.js
+msgid "Locations"
+msgstr "Ablageorte"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "Not in a folder"
+msgstr "In keinem Ordner"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "Open now"
+msgstr "Jetzt geöffnet"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "Outside of Bibliograph"
+msgstr "Außerhalb von Bibliograph"
+
+#: bibliograph/plugins/locations/Plugin.js
+msgid "Show in “Locations”"
+msgstr "In „Ablageorte“ zeigen"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "There are more. Only the first ones are shown."
+msgstr "Es gibt noch mehr. Nur die ersten werden gezeigt."
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "These libraries do not answer: %1"
+msgstr "Diese Bibliotheken antworten nicht: %1"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "This item was deleted."
+msgstr "Dieser Eintrag wurde gelöscht."
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "This library"
+msgstr "Diese Bibliothek"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "Trash"
+msgstr "Papierkorb"

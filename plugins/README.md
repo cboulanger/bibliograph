@@ -8,6 +8,7 @@ One directory per feature, see [Plugin development](../docs/development/plugin-d
 | --- | --- |
 | [clipboard](clipboard/README.md) | Copies items to other folders and libraries. |
 | [folders](folders/README.md) | Required. The folders of a library, as a tree beside the table. |
+| [locations](locations/README.md) | Shows the folders that contain an item, also those of its copies in other libraries. |
 | [markdown_editor](markdown_editor/README.md) | Edits notes as Markdown, with buttons and a preview. |
 | [note_viewer](note_viewer/README.md) | Shows notes with their formatting, as in Zotero. |
 | [ocr](ocr/README.md) | Recognizes the text of scanned PDFs. |

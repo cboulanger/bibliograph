@@ -1,0 +1,20 @@
+{
+  "$schema": "https://qooxdoo.org/schema/Manifest-2-0-0.json",
+  "info": {
+    "name": "bibliograph.plugins.locations",
+    "summary": "Client of the plugin locations",
+    "description": "Page with the folders and copies of an item",
+    "license": "MIT",
+    "authors": [],
+    "version": "1.0.0"
+  },
+  "provides": {
+    "namespace": "bibliograph.plugins.locations",
+    "encoding": "utf-8",
+    "class": "source/class",
+    "translation": "source/translation"
+  },
+  "requires": {
+    "@qooxdoo/framework": "^8.0.0-beta.3"
+  }
+}

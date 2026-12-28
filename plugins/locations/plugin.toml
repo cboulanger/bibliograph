@@ -1,0 +1,10 @@
+id = "locations"
+name = "Locations"
+version = "1.0.0"
+api = 1
+category = "library"
+description = "Lists the folders that contain an item, also those of its copies in other libraries."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/locations"
+
+[dependencies]
+required = ["references", "folders", "relations"]
