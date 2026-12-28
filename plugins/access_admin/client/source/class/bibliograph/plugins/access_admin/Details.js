@@ -32,10 +32,11 @@ class Details extends qx.ui.container.Composite {
    * @param {string} id
    * @param {string} label
    * @param {W} widget
+   * @param {boolean} [isTall] true if the widget can have many lines, so that the label stays beside the first one
    * @returns {W} the widget
    */
-  addField(id, label, widget) {
-    this.#addLabel(label);
+  addField(id, label, widget, isTall = false) {
+    this.#addLabel(label, isTall);
     this.add(widget, { row: this.#row++, column: 1 });
     return this.#name(id, widget);
   }
@@ -110,11 +111,12 @@ class Details extends qx.ui.container.Composite {
    * Adds a label at the left of the present row
    *
    * @param {string|qx.locale.LocalizedString} text
+   * @param {boolean} [isTop] at the height of a button in the first line, instead of the middle
    */
-  #addLabel(text) {
+  #addLabel(text, isTop = false) {
     // Translated texts are no strings, and change with the language. The others may come from the server
     const value = typeof text === "string" ? qx.bom.String.escape(text) : text;
-    const label = new qx.ui.basic.Label(value).set({ rich: true, wrap: true, alignY: "middle" });
+    const label = new qx.ui.basic.Label(value).set({ rich: true, wrap: true, alignY: isTop ? "top" : "middle", paddingTop: isTop ? 6 : 0 });
     this.add(label, { row: this.#row, column: 0 });
   }
 

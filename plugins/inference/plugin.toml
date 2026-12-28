@@ -8,3 +8,6 @@ repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/infere
 
 [dependencies]
 required = ["preferences", "access_admin"]
+
+[packages]
+python = ["inference-kit"]

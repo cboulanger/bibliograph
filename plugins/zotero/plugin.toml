@@ -8,3 +8,6 @@ repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/zotero
 
 [dependencies]
 required = ["references"]
+
+[packages]
+python = ["pyoxigraph>=0.5.14", "zotero-replica[s3,webdav]"]

@@ -421,3 +421,37 @@ msgstr "Alle Einstellungen außer Passwörtern, Schlüsseln und Listen auf die V
 #: bibliograph/plugins/access_admin/Plugin.js
 msgid "The plugin “%1” is not installed."
 msgstr "Das Plugin „%1“ ist nicht installiert."
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "Python packages"
+msgstr "Python-Pakete"
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "Node packages"
+msgstr "Node-Pakete"
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "Installed: %1"
+msgstr "Installiert: %1"
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "Not installed"
+msgstr "Nicht installiert"
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "Part of the client"
+msgstr "Teil des Clients"
+
+#: bibliograph/plugins/access_admin/PackageList.js
+msgid "%1, problems with %2"
+msgstr "%1, Probleme mit %2"
+
+#: bibliograph/plugins/access_admin/PackageList.js
+msgid "1 package"
+msgid_plural "%1 packages"
+msgstr[0] "1 Paket"
+msgstr[1] "%1 Pakete"
+
+#: bibliograph/plugins/access_admin/PluginPane.js
+msgid "Wrong version: %1"
+msgstr "Falsche Version: %1"

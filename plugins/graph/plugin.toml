@@ -8,3 +8,6 @@ repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/graph"
 
 [dependencies]
 required = ["references", "relations"]
+
+[packages]
+python = ["pyoxigraph>=0.5.14"]

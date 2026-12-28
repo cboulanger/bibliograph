@@ -27,11 +27,17 @@ enabled = false     # optional: off until an administrator switches it on
 required = []       # have to run, and start earlier
 late = []           # have to run, but may start later, so two plugins can depend on each other
 optional = []       # start earlier if they are switched on
+
+[packages]          # optional: packages of others that the plugin uses
+python = ["pypdf>=6.0.0"]             # as in pyproject.toml
+node = { "pdfjs-dist" = "6.5.438" }   # npm packages in the client, as in package.json
 ```
 
 The ID is also the Python module `bibliograph_plugins.<id>` and the qooxdoo namespace `bibliograph.plugins.<id>`. If a plugin cannot start, it and those that need it are stopped, and the rest of the application continues.
 
 **Dependencies are enforced** by the server. When a plugin is switched off, those that need it (`required` and `late`) stop first, also through others. They remember that they are on, so they return with it. The plugin manager shows them as off, names them before it switches, and offers to switch on what a plugin needs. A plugin that a required plugin needs cannot be switched off either.
+
+**Packages:** a plugin names every Python package that its server code imports, except FastAPI and Pydantic, which the plugin API is made of. If one is missing or has the wrong version, the plugin does not start and says why. The server does not install packages yet, so add them to `pyproject.toml` too, with the same version. Packages from npm are only information, because the browser gets them with the client: name those whose files the client contains, with the version in the README beside the files. The plugin manager shows both in the tab "System", and `server/tests/test_packages.py` checks them.
 
 The categories are listed in [manifest.py](../../server/bibliograph/runtime/manifest.py), and the plugin manager shows them in this order. Plugins without one are in the group "Other plugins", those with an unknown one do not start.
 

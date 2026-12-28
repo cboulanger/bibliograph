@@ -28,6 +28,7 @@ from bibliograph.runtime.annotations import (
     annotations,
 )
 from bibliograph.runtime.manifest import FILE_NAME, README, Manifest, ManifestError, read_manifest
+from bibliograph.runtime.packages import PythonPackage, check_packages, describe_unmet
 from bibliograph.runtime.plugin import Plugin, PluginContext
 
 if TYPE_CHECKING:
@@ -71,6 +72,11 @@ class Entry:
         if self.manifest is None:
             return []
         return self.manifest.dependencies.required + self.manifest.dependencies.late
+
+    @property
+    def python_packages(self) -> list[PythonPackage]:
+        """The Python packages that the plugin needs, compared with those that are installed now."""
+        return check_packages(self.manifest.packages.python) if self.manifest else []
 
     @property
     def readme(self) -> Path | None:
@@ -190,6 +196,10 @@ class PluginManager:
 
     async def _start(self, entry: Entry) -> None:
         assert entry.manifest is not None
+        if unmet := describe_unmet(entry.python_packages):
+            logger.error("The plugin '%s' cannot start without these Python packages: %s", entry.id, unmet)
+            self._set(entry.id, Status.FAILED, f"These Python packages are needed: {unmet}")
+            return
         context = entry.context = PluginContext(self._core, entry.id)
         try:
             await self._connect(entry, context)
