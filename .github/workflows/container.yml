@@ -7,6 +7,7 @@ on:
       - .github/workflows/container.yml
       - Dockerfile
       - deploy/**
+      - docs/user-manual/index.md
       - tests/deploy/**
       - client/qooxdoo
       - pyproject.toml
@@ -14,6 +15,7 @@ on:
       - server/bibliograph/__main__.py
       - server/bibliograph/config.py
       - server/bibliograph/copying.py
+      - server/bibliograph/documentation.py
   push:
     branches:
       - main  # publishes "edge"
@@ -51,12 +53,21 @@ jobs:
           ref: ${{ inputs.ref || github.sha }}
           submodules: true
 
+      - name: Find the commit, which the manual shows
+        id: commit
+        run: |
+          echo "hash=$(git rev-parse HEAD)" >>"$GITHUB_OUTPUT"
+          echo "date=$(git log -1 --format=%cs)" >>"$GITHUB_OUTPUT"
+
       # Podman builds without a cache, and runs without root rights
       - name: Build the image with Podman
         if: matrix.engine == 'podman'
         run: |
           sudo apt-get update && sudo apt-get install -y podman podman-compose
-          podman build -t localhost/bibliograph:test .
+          podman build -t localhost/bibliograph:test --build-arg COMMIT="$HASH" --build-arg COMMIT_DATE="$DATE" .
+        env:
+          HASH: ${{ steps.commit.outputs.hash }}
+          DATE: ${{ steps.commit.outputs.date }}
 
       - name: Set up Buildx
         if: matrix.engine == 'docker'
@@ -69,6 +80,9 @@ jobs:
           context: .
           load: true
           tags: localhost/bibliograph:test
+          build-args: |
+            COMMIT=${{ steps.commit.outputs.hash }}
+            COMMIT_DATE=${{ steps.commit.outputs.date }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -92,6 +106,12 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           submodules: true
+
+      - name: Find the commit, which the manual shows
+        id: commit
+        run: |
+          echo "hash=$(git rev-parse HEAD)" >>"$GITHUB_OUTPUT"
+          echo "date=$(git log -1 --format=%cs)" >>"$GITHUB_OUTPUT"
 
       - name: Set up QEMU, to build for ARM
         uses: docker/setup-qemu-action@v4
@@ -129,5 +149,8 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            COMMIT=${{ steps.commit.outputs.hash }}
+            COMMIT_DATE=${{ steps.commit.outputs.date }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

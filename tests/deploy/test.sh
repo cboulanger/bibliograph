@@ -48,6 +48,17 @@ name=$($ENGINE ps --filter label=com.docker.compose.project=oneexampleorg --form
 $ENGINE exec "$name" tesseract --list-langs | grep -q '^deu$' || fail "tesseract"
 $ENGINE exec "$name" gs --version
 
+step "The manual, and the version"
+$ENGINE exec "$name" python -c '
+from bibliograph.config import Settings
+from bibliograph.documentation import Documentation
+documentation = Documentation(Settings.from_environment(), lambda: [])
+assert documentation.file("docs/user-manual/index.md"), "The manual is missing"
+assert documentation.file("docs/administration/deployment.md"), "The pages for administrators are missing"
+version = documentation.version
+assert version.number and version.commit and version.date, version
+' || fail "Manual or version"
+
 step "Backup, and restore in the other deployment"
 $one/manage.sh backup
 [ "$(stat -c %a $one/backups/backup-*.tar)" = 600 ] || fail "Others can read the backup"

@@ -55,6 +55,7 @@ from bibliograph.citation_api import (
 )
 from bibliograph.core import current_user
 from bibliograph.database import Database, Migration, sql
+from bibliograph.documentation import REPOSITORY, AppVersion, Documentation, DocumentedPlugin
 from bibliograph.errors import (
     BibliographError,
     Conflict,
@@ -207,7 +208,7 @@ from bibliograph.runtime.annotations import (
     provides,
     put,
 )
-from bibliograph.runtime.manifest import PLUGIN_API_VERSION
+from bibliograph.runtime.manifest import PLUGIN_API_VERSION, README, Category
 from bibliograph.runtime.plugin import Plugin, PluginContext
 from bibliograph.secret_store import SecretScope, SecretService
 from bibliograph.statements import (
@@ -234,7 +235,9 @@ __all__ = [
     "LOCATION",
     "OCCUPATION",
     "PLUGIN_API_VERSION",
+    "README",
     "REGION",
+    "REPOSITORY",
     "SAME_RECORD",
     "WORKPLACE",
     "Access",
@@ -242,11 +245,13 @@ __all__ = [
     "AllOf",
     "Answer",
     "AnyOf",
+    "AppVersion",
     "Authorities",
     "AuthorityRecord",
     "AuthoritySource",
     "AuthoritySources",
     "BibliographError",
+    "Category",
     "Changes",
     "Citation",
     "CitationSource",
@@ -257,6 +262,8 @@ __all__ = [
     "CurrentUser",
     "Database",
     "Direction",
+    "Documentation",
+    "DocumentedPlugin",
     "Entity",
     "EntityKind",
     "EntryField",

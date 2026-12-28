@@ -1,0 +1,42 @@
+# The window
+
+After you have logged in, you see three parts below the toolbar: the sidebar, the table and the editor.
+
+## Toolbar
+
+- **The name of the open library** is a menu with what concerns this library.
+- **The search field** searches in the open library, see [Search](../../plugins/search/README.md).
+- **The question mark** opens this manual. The key F1 does the same.
+- **Admin** is only there if you are an administrator, see [Administration](../../plugins/access_admin/README.md).
+- **Your name** is a menu with your settings, your keys for services, and the entry to log out.
+
+## Sidebar
+
+The [sidebar](../../plugins/folders/README.md) shows your projects with their libraries and folders. Click on a library or a folder to see its items in the table.
+
+## Table and editor
+
+The table lists the items. Select one to see its fields in the editor. Changes are saved when you leave a field, so there is no button to save. For the details, see [References](../../plugins/references/README.md).
+
+What you can do with the selected items is in the menu below the table. A right click on an item shows the same menu.
+
+## Arranging the window
+
+- Drag the borders between the parts to change their sizes.
+- Drag the titles of the columns to change their order. The menu at the right end of the titles shows and hides columns.
+- Many windows have a button in their upper right corner that moves them to a window of the browser, for example to put them on a second screen. When you close this window, its content returns.
+
+Bibliograph remembers sizes and columns for your account, also on other computers.
+
+## Language and colors
+
+Choose both in "Settings", in the menu with your name, see [Preferences](../../plugins/preferences/README.md).
+
+## Using this manual
+
+- **Search:** enter words in the field at the top. All of them have to occur in a section, and the beginning of a word is enough. For exact words, use quotation marks, such as `"empty trash"`.
+- **Go back** with the arrows, or with Alt and the arrow keys.
+- **Share a section:** the sign `#` beside a heading copies its address. Whoever opens it sees the section after logging in.
+- **Report a mistake:** a click on the version copies it, so that you can say which one you use. "Suggest a change" leads to the text of the page on GitHub.
+
+The manual belongs to the version that is installed where you are.

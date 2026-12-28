@@ -5,6 +5,9 @@
 **/__pycache__
 **/.env*
 /data
-/docs
+# The manual shows the rest
+/docs/*
+!/docs/user-manual
+!/docs/administration
 /tests
 client/qooxdoo/lib

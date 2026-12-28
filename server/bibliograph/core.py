@@ -11,6 +11,7 @@ from bibliograph.access import Access, LoginProvider, User
 from bibliograph.config import Settings
 from bibliograph.core_settings import CoreSettings
 from bibliograph.database import Database
+from bibliograph.documentation import Documentation
 from bibliograph.errors import Forbidden, NotLoggedIn
 from bibliograph.events import Events
 from bibliograph.jobs import Jobs
@@ -58,6 +59,7 @@ class Core:
         self.jobs = Jobs(settings.data_dir / "jobs.db", self.events, self.job_principal)
         self.web = WebClient()
         self.plugins = PluginManager(self, mount)
+        self.documentation = Documentation(settings, lambda: list(self.plugins.entries.values()))
 
     @asynccontextmanager
     async def run(self) -> AsyncIterator[None]:

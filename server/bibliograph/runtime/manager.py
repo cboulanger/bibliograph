@@ -79,6 +79,11 @@ class Entry:
         return check_packages(self.manifest.packages.python) if self.manifest else []
 
     @property
+    def is_running(self) -> bool:
+        """Whether the plugin works now."""
+        return self.status is Status.RUNNING
+
+    @property
     def readme(self) -> Path | None:
         """The file that explains the plugin, if there is one."""
         file = self.directory / README

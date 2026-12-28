@@ -14,6 +14,7 @@ Guidance for code assistants working in this repository. Bibliograph 4 is a new 
 
 - [Contributing](docs/development/contributing.md): setup, commands, branches, commit messages
 - [Plugin development](docs/development/plugin-development.md): manifest, annotations, state, extensions, object IDs, rules. Read it before you write or change a plugin or the runtime
+- [Manual](docs/user-manual/index.md): the pages for users, which the plugin `manual` shows
 - [History](docs/history): what was built in each phase, and why. Read the decisions before you change a design, and add yours
 - [Deployment](docs/administration/deployment.md): installation on a server with Podman or Docker, for administrators. Read it before you change `Dockerfile` or `deploy/`
 - [CI/CD pipeline](docs/development/ci-cd-pipeline.md): workflows, and how to switch on releases. Read it before you change a workflow
@@ -59,7 +60,7 @@ If the documentation does not match the code, or you learn something that is mis
 - **Object IDs:** interface parts that others may use have a qooxdoo object ID. Tests find widgets by ID, through `qx.core.Id.getQxObject("application/…")` or the attribute `data-qx-object-id`, never by text or CSS class.
 - **No object rest in client classes:** `const { a, ...rest } = b` compiles to a global variable, and two such files break each other.
 - **JSDoc:** every function has a JSDoc header with specific types, not `Object`.
-- **README of a plugin:** if a change alters what users or administrators see of a plugin, update its `README.md`, see [README](docs/development/plugin-development.md#readme).
+- **Manual:** if a change alters what users or administrators see, update the `README.md` of the plugin, or its directory `docs`, and the pages in `docs/user-manual` and `docs/administration` that mention it, see [Manual](docs/development/plugin-development.md#manual).
 - **Python types:** mypy runs in strict mode. Do not use `Any` when the type is known, or `dict` and `tuple` without parameters.
 - **Python strings:** write long strings as one literal, not as adjacent literals.
 - **Untrusted input:** never compile input from requests or files into a regular expression, and never search such data with a pattern that can match the same characters in several ways, such as `\s+[^>]*`.

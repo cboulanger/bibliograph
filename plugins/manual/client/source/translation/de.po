@@ -1,0 +1,91 @@
+#: bibliograph/plugins/manual/Plugin.js
+msgid "Manual"
+msgstr "Handbuch"
+
+#: bibliograph/plugins/manual/ManualWindow.js
+msgid "%1 – Manual"
+msgstr "%1 – Handbuch"
+
+#: bibliograph/plugins/manual/ManualWindow.js
+msgid "Back"
+msgstr "Zurück"
+
+#: bibliograph/plugins/manual/ManualWindow.js
+msgid "Forward"
+msgstr "Vor"
+
+#: bibliograph/plugins/manual/ManualWindow.js
+msgid "Search in the manual"
+msgstr "Im Handbuch suchen"
+
+#: bibliograph/plugins/manual/ManualWindow.js
+msgid "Copy the version"
+msgstr "Version kopieren"
+
+#: bibliograph/plugins/manual/ManualWindow.js
+msgid "Nothing found. All words have to occur in a section."
+msgstr "Nichts gefunden. Alle Wörter müssen in einem Abschnitt vorkommen."
+
+#: bibliograph/plugins/manual/ManualWindow.js
+msgid "Version %1, %2"
+msgstr "Version %1, %2"
+
+#: bibliograph/plugins/manual/ManualWindow.js
+msgid "Version %1, development copy"
+msgstr "Version %1, Entwicklungskopie"
+
+#: bibliograph/plugins/manual/ManualWindow.js
+msgid "Plugin “%1”, version %2"
+msgstr "Plugin „%1“, Version %2"
+
+#: bibliograph/plugins/manual/ManualWindow.js
+msgid "This plugin is switched off."
+msgstr "Dieses Plugin ist ausgeschaltet."
+
+#: bibliograph/plugins/manual/ManualWindow.js
+msgid "Show on GitHub"
+msgstr "Auf GitHub ansehen"
+
+#: bibliograph/plugins/manual/ManualWindow.js
+msgid "Suggest a change"
+msgstr "Änderung vorschlagen"
+
+#: bibliograph/plugins/manual/PageView.js
+msgid "not switched on here"
+msgstr "hier nicht eingeschaltet"
+
+#: bibliograph/plugins/manual/PageView.js
+msgid "Copy the link to this section"
+msgstr "Link zu diesem Abschnitt kopieren"
+
+#: bibliograph/plugins/manual/ContentsTree.js
+msgid "%1 (switched off)"
+msgstr "%1 (ausgeschaltet)"
+
+#: bibliograph/plugins/manual/ContentsTree.js
+msgid "Libraries and items"
+msgstr "Bibliotheken und Einträge"
+
+#: bibliograph/plugins/manual/ContentsTree.js
+msgid "Import, export and citations"
+msgstr "Import, Export und Zitate"
+
+#: bibliograph/plugins/manual/ContentsTree.js
+msgid "Services on the web"
+msgstr "Dienste im Web"
+
+#: bibliograph/plugins/manual/ContentsTree.js
+msgid "Settings and appearance"
+msgstr "Einstellungen und Aussehen"
+
+#: bibliograph/plugins/manual/ContentsTree.js
+msgid "Users and maintenance"
+msgstr "Benutzer und Wartung"
+
+#: bibliograph/plugins/manual/ContentsTree.js
+msgid "For developers"
+msgstr "Für Entwickler"
+
+#: bibliograph/plugins/manual/ContentsTree.js
+msgid "Other plugins"
+msgstr "Weitere Plugins"

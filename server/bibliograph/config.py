@@ -17,6 +17,14 @@ class Settings:
     """Output directory of the qooxdoo compiler, served at `/`"""
     plugin_dirs: tuple[Path, ...] = (ROOT / "plugins",)
     """Directories that contain one directory per plugin"""
+    docs_dir: Path = ROOT / "docs"
+    """The documentation of this version. The image contains only what users and administrators read"""
+    package_file: Path = ROOT / "package.json"
+    """Contains the number of the version"""
+    commit: str = ""
+    """Hash of the commit from which the image was built"""
+    commit_date: str = ""
+    """Date of this commit"""
     enabled_plugins: frozenset[str] = frozenset()
     """Optional plugins that are switched on although their manifest leaves them off, until an administrator decides"""
     secrets_key: str = field(default="", repr=False)
@@ -41,6 +49,8 @@ class Settings:
             data_dir=Path(get("DATA_DIR", str(cls.data_dir))),
             client_dir=Path(get("CLIENT_DIR", str(cls.client_dir))),
             plugin_dirs=tuple(Path(entry) for entry in plugin_dirs.split(os.pathsep)),
+            commit=get("COMMIT", ""),
+            commit_date=get("COMMIT_DATE", ""),
             enabled_plugins=frozenset(name.strip() for name in get("ENABLED_PLUGINS", "").split(",") if name.strip()),
             secrets_key=get("SECRETS_KEY", ""),
             secrets_key_file=Path(key_file) if key_file else None,
