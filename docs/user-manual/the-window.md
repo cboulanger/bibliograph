@@ -2,8 +2,11 @@
 
 After you have logged in, you see three parts below the toolbar: the sidebar, the table and the editor.
 
+![The sidebar with projects, libraries and folders, the table with items, and the editor with the fields of the selected item](images/window.png)
+
 ## Toolbar
 
+- **Import** adds items from [catalogues and databases](from-catalogues.md), [files](from-files.md) and [texts](from-pdfs.md).
 - **The name of the open library** is a menu with what concerns this library.
 - **The search field** searches in the open library, see [Search](../../plugins/search/README.md).
 - **The question mark** opens this manual. The key F1 does the same.
@@ -18,7 +21,19 @@ The [sidebar](../../plugins/folders/README.md) shows your projects with their li
 
 The table lists the items. Select one to see its fields in the editor. Changes are saved when you leave a field, so there is no button to save. For the details, see [References](../../plugins/references/README.md).
 
-What you can do with the selected items is in the menu below the table. A right click on an item shows the same menu.
+The pages at the lower edge of the editor have the other parts of an item, such as notes, attachments and relations.
+
+## Buttons below the lists
+
+The sidebar and the table have the same buttons at their lower edge. Point at a button to see its name.
+
+| Button | In the table | In the sidebar |
+| --- | --- | --- |
+| Plus | "New": adds an item | "New folder" |
+| Minus | "Delete": moves the selected items into the trash | "Delete folder" |
+| Gear | Menu with what you can do with the selected items | Menu for the folder and the library |
+
+This manual calls the last one "the menu below the table" or "below the sidebar". A right click shows the same menu.
 
 ## Arranging the window
 

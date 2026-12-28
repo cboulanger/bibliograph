@@ -18,6 +18,8 @@ qx.Class.define("qxl.mdeditor.Page", {
     super();
     this.set({ overflowY: "auto", overflowX: "hidden", textColor: "text", nativeContextMenu: true });
     this.addListener("click", this.__onClick, this);
+    // When an image arrives, the browser would scroll too, and nobody could tell this from the user
+    this.getContentElement().setStyle("overflowAnchor", "none");
     this.getContentElement().addListener("scroll", this.__onScroll, this);
     // The browser forgets the position when the element moves to another window, or is hidden
     this.addListener("appear", this.restoreScrollTop, this);
@@ -113,6 +115,12 @@ qx.Class.define("qxl.mdeditor.Page", {
     /** @type {String?} anchor to scroll to as soon as the page is visible */
     __waiting: null,
 
+    /** @type {Function?} scrolls to the same place again, until the user scrolls. Images change the heights when they arrive */
+    __repeat: null,
+
+    /** @type {Integer} position after the program has scrolled */
+    __reached: 0,
+
     /**
      * Shows a text from its beginning
      *
@@ -128,8 +136,13 @@ qx.Class.define("qxl.mdeditor.Page", {
       this.__scrollTop = 0;
       this.__section = null;
       this.__waiting = null;
+      this.__repeat = null;
       this.setHtml(`<style>${qxl.mdeditor.Page.STYLE}</style><div class="qxl-page">${body.innerHTML}</div>`);
       this.restoreScrollTop();
+      this.getContentElement()
+        .getDomElement()
+        ?.querySelectorAll("img")
+        .forEach(image => image.addEventListener("load", () => this.__onImage()));
     },
 
     /**
@@ -153,6 +166,7 @@ qx.Class.define("qxl.mdeditor.Page", {
       this.__waiting = null;
       const heading = this.__getHeadings().find(({ dataset }) => dataset.anchor === anchor);
       this.setScrollTop(heading ? this.__getTop(heading) - 8 : 0);
+      this.__repeat = () => this.scrollToAnchor(anchor);
     },
 
     /**
@@ -167,6 +181,7 @@ qx.Class.define("qxl.mdeditor.Page", {
      */
     setScrollTop(value) {
       this.__scrollTop = Math.max(0, Math.round(value));
+      this.__repeat = () => this.setScrollTop(value);
       this.restoreScrollTop();
     },
 
@@ -178,6 +193,19 @@ qx.Class.define("qxl.mdeditor.Page", {
         this.scrollToAnchor(this.__waiting);
       } else if (element) {
         element.scrollTop = this.__scrollTop;
+        this.__reached = element.scrollTop;
+      }
+    },
+
+    /** An image has got its size, for the first time or in another window */
+    __onImage() {
+      if (this.isDisposed()) {
+        return;
+      }
+      if (this.__repeat) {
+        this.__repeat();
+      } else {
+        this.restoreScrollTop();
       }
     },
 
@@ -187,7 +215,11 @@ qx.Class.define("qxl.mdeditor.Page", {
       if (!element?.clientHeight) {
         return;
       }
-      this.__scrollTop = element.scrollTop;
+      if (Math.abs(element.scrollTop - this.__reached) > 1) {
+        // It was the user. Otherwise the wanted position stays, which may not be reached before all images are there
+        this.__repeat = null;
+        this.__scrollTop = this.__reached = element.scrollTop;
+      }
       const isAtEnd = element.scrollTop > 0 && element.scrollTop + element.clientHeight >= element.scrollHeight - 2;
       // A short last section never reaches the upper edge
       const limit = element.scrollTop + (isAtEnd ? element.clientHeight : 40);

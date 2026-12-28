@@ -1,0 +1,27 @@
+# Adding and editing items
+
+An item is a publication with its fields, persons, tags, notes and files. You need the role of an editor in the project, see [Projects, libraries and your rights](projects-and-libraries.md).
+
+## Adding an item
+
+Often you need not type anything: [catalogues and databases](from-catalogues.md) have the data of most publications. To enter an item yourself:
+
+1. Open the library, and the folder in which the item should be.
+2. Press "New", the plus sign below the table, and choose the type, such as book or article.
+3. Fill in the fields in the editor.
+
+A field is saved when you leave it. The type decides which fields there are. You can change it later, and Bibliograph asks before anything is lost.
+
+## Changing an item
+
+Select it in the table, and change its fields in the editor. Others see the change at once.
+
+If you and somebody else change the same field at the same time, Bibliograph asks which version to keep. See [Working in one library](working-together.md).
+
+## Persons and other names
+
+Enter names as they are printed. The button `…` beside a name links it with an entry in an authority file, so that it is clear who is meant. See [Names and authority files](names.md).
+
+## Copying items to another library
+
+Drag them from the table to the other library in the sidebar, or to one of its folders. Or choose "Copy" in the menu below the table, go to the other place, and choose "Paste". The copy keeps notes and files, if the other library can store them. For the details, see [Clipboard](../../plugins/clipboard/README.md).
