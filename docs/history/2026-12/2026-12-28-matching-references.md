@@ -46,7 +46,7 @@ Bibliograph compares the fields itself and ignores the order in which a database
 | --- | --- |
 | Same DOI or ISBN, and the title agrees | Certain |
 | Book: same title, first author and year, and only one such record in the database | Certain |
-| Article or chapter: the same, and also the same journal or book, or the same volume and first page | Certain |
+| Article or chapter: the same, and also the same journal or book, or the same volume and first page. For articles in the same journal, the years may differ by one | Certain |
 | Same title, author and year, but several records, or nothing else to compare | Suggestion |
 | Same title and author, but another year | Suggestion, marked as "other edition" |
 | Another author or another title | Not shown |
@@ -117,7 +117,7 @@ OpenAlex allows about 1,000 searches a day with a free key, and about 100 withou
 | --- | --- |
 | 1. Search, rules and order: `find_work`, the rules, the setting "Databases". "Find records …" for single items improves at once | Built on 2026-12-28 |
 | 2. National libraries: first the Library of Congress and the British Library, then UNIMARC and the BnF | Built on 2026-12-28 |
-| 3. Measurement with about 100 references that GROBID has extracted. At least 98 percent of the certain matches have to be right, otherwise the rules become stricter | Open |
+| 3. Measurement with about 100 references that GROBID has extracted. At least 98 percent of the certain matches have to be right, otherwise the rules become stricter | Done on 2026-12-28, with more references, see below. The rules stay as strict as they are |
 | 4. Many references: the job, the column "Record", suggestions and decisions | Open |
 | 5. Many items of a library: the same job for the items selected in the table | Open |
 
@@ -144,3 +144,17 @@ OpenAlex allows about 1,000 searches a day with a free key, and about 100 withou
 - **UNIMARC** is recognized by its fields and not by a setting, so that administrators can add other catalogues with it. Their look-up accepts UNIMARC too, and prefers MARC 21 if there is both.
 - **The BnF** keeps an ISBN as it is printed: books from before 2007 are found only with 10 digits. So it is asked for both forms, with the placeholder `{other_isbn}`. It does not accept version 1.1 of SRU, so each search costs a second, short request.
 - **Result of the BnF with the 13 books:** 9 certain matches, all of them right. Its older records have a comma between title and subtitle, which `reference-matching` now knows.
+
+**Step 3**
+
+- **What was measured:** 18 open-access articles in English, French, Italian and Spanish from law, history, philosophy and literature, most of them from the dataset [mixed-article](https://huggingface.co/datasets/sciencialab/mixed-article). GROBID with the flavor `article/footnotes-refs` found 1,771 different references in them. OpenAlex, the DNB (1,704) and the Library of Congress were asked for all of them, the slower databases for a random part: the British Library and the BnF for 316, Crossref for 242. More references than planned were needed, because only few have a certain match.
+- **Certain matches are right:** 211 were compared by hand with the printed text, and 210 are the cited publication. The other one is a licensed edition of the same year from another publisher. This is more than the 98 percent that the spec demands. All were compared by the assistant, not by a librarian.
+- **Few references have one:** 140 of the 1,771, although not all databases were asked for all. In every third reference of the random part, 50 of 106 were complete references to a publication. The others are archival documents, laws, decisions, short forms such as "Beiser, Enlightenment, 309", and sentences that GROBID took for references. Of the 50, 13 had a certain match, and for 17 a database had the same title, so they can become suggestions. For 20, nothing was found.
+- **References without a name need no search.** 658 of the 1,771 have none, and none of them had a certain match. The job of step 4 should leave them out, unless they have an identifier. It also must not show records with another title, because databases find something for almost every sentence.
+- **Names need care in step 4:** GROBID sometimes returns "See K Dupuy" as the family name, or "Fromont Cécile" the wrong way round. Then author and record do not agree, although the title does.
+- **The order fits:** OpenAlex had the most certain matches, the Library of Congress added many books in all languages, and the DNB few, because none of the articles is in German. Crossref takes 7 seconds for a search, so it stays last. But it knows chapters better than OpenAlex, which has the publisher where the title of the book should be.
+- **Crossref never had a certain match without an identifier.** It counts everything that shares a word with the question, so "more was found than returned" was always true. `find_work` now returns the number of records as `total`.
+- **Names of journals** are compared without "The", with "&" as "and", and without a volume before the name, because GROBID reads "(2017) 105 Energy Policy" in this way.
+- **Years of articles may differ by one** if title and journal are the same, the title is long and the volumes do not differ. OpenAlex has the year in which an article was online, and footnotes that of the issue.
+- **Catalogues are asked for the first eight words.** The Library of Congress refuses addresses with more than about 500 characters, and also parentheses in a word.
+- **The Library of Congress answers with errors for some seconds from time to time.** The job has to try such references again.

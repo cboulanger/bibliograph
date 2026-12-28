@@ -57,6 +57,12 @@ def test_other_answers(content: str, message: str) -> None:
 def test_queries_cannot_be_changed_by_the_text() -> None:
     assert all_words('a="{word}"', 'x" or b="*  - \\') == 'a="x" and a="or" and a="b="'
     assert all_words('a="{word}"', '"*') == ""
+    # The Library of Congress refuses these even in quotes
+    assert all_words('a="{word}"', "(x) y).") == 'a="x" and a="y"'
+
+
+def test_only_the_first_words() -> None:
+    assert all_words('a="{word}"', "x - y z", limit=2) == 'a="x" and a="y"'
 
 
 def test_explain() -> None:

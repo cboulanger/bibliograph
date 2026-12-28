@@ -127,6 +127,36 @@ def test_match_parts() -> None:
     assert match(wanted, [part("Other"), part("Law Review")]) == [Match.PROBABLE, Match.CERTAIN]
 
 
+@pytest.mark.parametrize(
+    ("one", "other", "is_same"),
+    [
+        ("105 Energy Policy", "Energy Policy", True),
+        (") 107 Energy Policy", "Energy Policy", True),
+        ("History of the Family", "The History of the Family", True),
+        ("Small Wars & Insurgencies", "Small Wars and Insurgencies", True),
+        ("12", "12", False),
+        ("Energy Policy", "Energy Law", False),
+    ],
+)
+def test_names_of_journals(one: str, other: str, is_same: bool) -> None:
+    works = [Work((), "On Law", "Müller", "1999", True, name) for name in (one, other)]
+    assert match(works[0], works[1:]) == [Match.CERTAIN if is_same else Match.PROBABLE]
+
+
+def test_articles_that_were_online_before_their_issue() -> None:
+    def article(title: str, year: str, volume: str = "", container: str = "Law Review") -> Work:
+        return Work((), title, "Müller", year, True, container, volume)
+
+    title = "The concept of law across the disciplines"
+    wanted = article(title, "2016", "11")
+    assert match(wanted, [article(title, "2015")]) == [Match.CERTAIN]
+    assert match(wanted, [article(title, "2014")]) == [Match.OTHER_EDITION]
+    assert match(wanted, [article(title, "2015", "10")]) == [Match.OTHER_EDITION]
+    assert match(wanted, [article(title, "2015", container="Other")]) == [Match.OTHER_EDITION]
+    # A journal can have one in each year
+    assert match(article("Editorial", "2016"), [article("Editorial", "2015")]) == [Match.OTHER_EDITION]
+
+
 def test_only_one_record_is_certain() -> None:
     same, other = Work((), "Law & Society", "Müller", "1999"), Work((), "Other", "Müller", "1999")
     assert match(WANTED, [other, same]) == [Match.NONE, Match.CERTAIN]

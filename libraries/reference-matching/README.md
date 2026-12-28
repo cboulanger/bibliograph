@@ -37,11 +37,12 @@ match(wanted, [Work(title="Law and society", author="Müller", year="1999")])  #
 
 | Result | Condition |
 | --- | --- |
-| `CERTAIN` | The same identifier, and the title agrees. Or the same title, first author and year. Articles and chapters (`is_part`) also need the same `container`, or the same `volume` and `first_page` |
+| `CERTAIN` | The same identifier, and the title agrees. Or the same title, first author and year. Articles and chapters (`is_part`) also need the same `container`, or the same `volume` and `first_page`. If title and `container` are the same, the years of articles may differ by one, because many are online before their issue |
 | `PROBABLE` | The same title and author, but something is missing or differs, or several records fit equally well. Or the same identifier with another title |
 | `OTHER_EDITION` | The same title and author, or the same ISBN, but another year |
 | `NONE` | Another title or author, or one of them is missing |
 
 - **At most one record is certain.** Pass all records of one database together.
 - **If the database has found more** than it has returned, pass `is_complete=False`. Then only an identifier makes a record certain.
+- **Names of journals** are compared without "The" and without a volume before the name, as in "(2017) 105 Energy Policy".
 - **The order of the records** does not matter. Databases often return reviews of a book first.

@@ -71,16 +71,17 @@ class Sru:
         return Page(int(total), records)
 
 
-def all_words(condition: str, text: str) -> str:
+def all_words(condition: str, text: str, limit: int | None = None) -> str:
     """A query for records in which all words of a text occur, or nothing if the text has no words.
 
     Args:
         condition: For one word, with the placeholder `{word}` in quotes, such as `PER="{word}"`
         text: From a user. Characters that have a meaning in the query are left out
+        limit: Only the first words, because servers refuse long addresses
     """
-    words = "".join(" " if character in '"\\*?^' else character for character in text).split()
+    words = "".join(" " if character in '"\\*?^()' else character for character in text).split()
     words = [word for word in words if any(character.isalnum() for character in word)]
-    return " and ".join(condition.replace("{word}", word) for word in words)
+    return " and ".join(condition.replace("{word}", word) for word in words[:limit])
 
 
 def _request(ask: Ask, parameters: dict[str, str | int]) -> ElementTree.Element:

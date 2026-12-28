@@ -107,6 +107,27 @@ def test_find_by_doi(ann: TestClient) -> None:
     assert not record["is_certain"]
 
 
+def test_works_that_crossref_sorts_by_similarity_can_be_certain(app: RunningApp, ann: TestClient) -> None:
+    work = {
+        "DOI": "10.1000/x",
+        "type": "journal-article",
+        "title": ["A title"],
+        "author": [{"family": "Carberry"}],
+        "issued": {"date-parts": [[2008]]},
+        "container-title": ["Findings"],
+    }
+    # Crossref counts everything with one of the words
+    message = {"total-results": 100_000, "items": [work]}
+    app.core.web.answer_with(lambda request: httpx2.Response(200, json={"message": message}))
+    key = save(
+        ann,
+        fields={"title": "A title", "date": "2008", "publicationTitle": "Findings"},
+        creators=[{"role": "author", "family": "Carberry"}],
+    )
+    [record] = ask(ann, key, "found", database="crossref")
+    assert record["is_certain"]
+
+
 def test_what_databases_are_asked_for(app: RunningApp, ann: TestClient) -> None:
     requests: list[httpx2.Request] = []
     book = "<controlfield tag='001'>123456</controlfield>" + field("245", _a="Titel") + field("250", _a="2. Aufl.")
