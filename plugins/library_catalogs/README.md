@@ -6,12 +6,17 @@ The plugin adds these catalogues to the window of [Search in other services](../
 
 - [K10plus](https://opac.k10plus.de), the union catalogue of many German libraries
 - [German National Library](https://www.dnb.de/EN/)
+- [Library of Congress](https://catalog.loc.gov), switched off at first
+- [British Library](https://catalogue.bl.uk), switched off at first
 
 Search with words from the title, names, or an ISBN. Items can also be linked and compared with their [records](../records/README.md) in a catalogue.
 
 ## Choosing catalogues
 
-Administrators find the list of catalogues in the menu "Admin", "Plugins", "Library catalogues". Users can search in those with a tick. Each change applies at once.
+Administrators find the list of catalogues in the menu "Admin", "Plugins", "Library catalogues". Users can search in those with a tick. Each change applies at once. The [order of the databases](../records/README.md#databases) is a setting of "Records in databases".
+
+- **Library of Congress:** its catalogue also has many books in German, French and other languages, and answers fast.
+- **British Library:** it needs some seconds for a search. Its interface is open, but we know of no terms of use. Please ask the library (metadata@bl.uk) before you offer it to many users.
 
 Catalogues that come with the plugin can only be switched on and off. Others can also be edited and removed.
 

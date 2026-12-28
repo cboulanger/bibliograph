@@ -1,5 +1,6 @@
 """Catalogues as services with items to import."""
 
+import unicodedata
 from dataclasses import dataclass
 from urllib.parse import quote
 
@@ -18,6 +19,8 @@ from sru_marc import Record, Sru, SruError, all_words
 from .marc import convert
 
 MAX_NUMBER = 50
+LCCN = "lccn"
+WITHOUT_ACCENTS = "without accents"
 PARTS = frozenset(
     (
         "bookSection",
@@ -52,6 +55,10 @@ class Catalog:
     """Condition for a word of the title, with the placeholder `{word}`"""
     author: str = ""
     """Condition for a word of a person's name, with the placeholder `{word}`"""
+    number: str = ""
+    """`LCCN` if the pages have the control number of the Library of Congress in their address, not that of the catalogue"""
+    letters: str = ""
+    """`WITHOUT_ACCENTS` if the server finds nothing for words with accents and umlauts"""
 
 
 class SruSource(ItemSource):
@@ -75,8 +82,8 @@ class SruSource(ItemSource):
         if work.type in PARTS:
             return FoundPage(total=0, items=[])
         catalog = self._catalog
-        title = all_words(catalog.title or catalog.words, work.main_title)
-        author = all_words(catalog.author or catalog.words, work.author)
+        title = self._words(catalog.title or catalog.words, work.main_title)
+        author = self._words(catalog.author or catalog.words, work.author)
         if not title or not author:
             return FoundPage(total=0, items=[])
         return self._ask(f"{title} and {author}", 0, limit)
@@ -114,7 +121,8 @@ class SruSource(ItemSource):
         return self._found(records[0])
 
     def _found(self, record: Record) -> FoundItem:
-        page = self._page(record.id)
+        number = "".join(record.text("010", "a").split()) if self._catalog.number == LCCN else record.id
+        page = self._page(number)
         return FoundItem(
             id=record.id, item=convert(record, self.label), url=page, record=self.record_address(page) or ""
         )
@@ -136,4 +144,10 @@ class SruSource(ItemSource):
         isbn = isbn_of(text)
         if isbn and self._catalog.isbn:
             return self._catalog.isbn.replace("{isbn}", isbn)
-        return all_words(self._catalog.words, text)
+        return self._words(self._catalog.words, text)
+
+    def _words(self, condition: str, text: str) -> str:
+        if self._catalog.letters == WITHOUT_ACCENTS:
+            parts = unicodedata.normalize("NFKD", text.replace("ß", "ss"))
+            text = "".join(part for part in parts if not unicodedata.combining(part))
+        return all_words(condition, text)

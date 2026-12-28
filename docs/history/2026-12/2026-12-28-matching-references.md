@@ -116,7 +116,7 @@ OpenAlex allows about 1,000 searches a day with a free key, and about 100 withou
 | Step | State |
 | --- | --- |
 | 1. Search, rules and order: `find_work`, the rules, the setting "Databases". "Find records …" for single items improves at once | Built on 2026-12-28 |
-| 2. National libraries: first the Library of Congress and the British Library, then UNIMARC and the BnF | Open |
+| 2. National libraries: first the Library of Congress and the British Library, then UNIMARC and the BnF | The first two built on 2026-12-28 |
 | 3. Measurement with about 100 references that GROBID has extracted. At least 98 percent of the certain matches have to be right, otherwise the rules become stricter | Open |
 | 4. Many references: the job, the column "Record", suggestions and decisions | Open |
 | 5. Many items of a library: the same job for the items selected in the table | Open |
@@ -134,3 +134,10 @@ OpenAlex allows about 1,000 searches a day with a free key, and about 100 withou
 - **The setting "Databases" has no ticks yet.** They would have no effect before the job exists, so they come with step 4, as does `ItemSource.pace`. `EntryList.can_switch` turns them on.
 - **`WantedWork` also has the main title,** because OpenAlex and catalogues find more without the subtitle. A full stop ends the main title only after a word of more than four letters, so that "Dr." and "Art." do not.
 - **"Undo" in lists of settings** could forget that an entry was switched off, if it was removed at once after that. This older mistake is corrected.
+
+**Step 2**
+
+- **Links to the Library of Congress** use its control number (LCCN), as in `https://lccn.loc.gov/61019040`. Records without one can be imported, but not linked.
+- **Links to the British Library** use the page of its catalogue with the number of the title. The spec knew no address for it; Wikidata describes this one for its property [British Library catalogue ID](https://www.wikidata.org/wiki/Property:P14502). The pages of both libraries could not be opened from the cloud.
+- **What only these catalogues need** is not a field in the dialog: `number` says that the address has the LCCN, and `letters` that words are sent without accents.
+- **Result with the 13 books of the trial:** the Library of Congress has a certain match for 12 of them, and the British Library for 7. Three more are only suggested, because the library has the same edition twice: Dworkin in the Library of Congress, and Hart and Fuller in the British Library. The British Library has the other four only in other editions or translations, or not at all.

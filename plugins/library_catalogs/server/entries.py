@@ -1,6 +1,7 @@
 """The list of catalogues in the settings: what administrators enter, and how they get help with it."""
 
 from collections.abc import Mapping, Sequence
+from dataclasses import fields
 from urllib.parse import urlsplit
 
 from bibliograph.plugin_api import (
@@ -21,7 +22,7 @@ from bibliograph.plugin_api import (
 from pydantic import JsonValue
 from sru_marc import Explanation, Index, NoSruServer, SruError, explain
 
-from .sru import Catalog, SruSource
+from .sru import LCCN, WITHOUT_ACCENTS, Catalog, SruSource
 
 KNOWN = [
     SettingEntry(
@@ -50,9 +51,42 @@ KNOWN = [
             "author": 'PER="{word}"',
         },
     ),
+    SettingEntry(
+        id="loc",
+        values={
+            "name": "Library of Congress",
+            "address": "https://lx2.loc.gov/sru/lcdb",
+            "schema": "marcxml",
+            "words": 'cql.anywhere="{word}"',
+            "isbn": 'bath.isbn="{isbn}"',
+            "page": "https://lccn.loc.gov/{id}",
+            "record": 'bath.lccn="{id}"',
+            "title": 'dc.title="{word}"',
+            "author": 'dc.creator="{word}"',
+            "number": LCCN,
+            "letters": WITHOUT_ACCENTS,
+        },
+        enabled=False,
+    ),
+    SettingEntry(
+        id="bl",
+        values={
+            "name": "British Library",
+            "address": "https://eu06.alma.exlibrisgroup.com/view/sru/44BL_MAIN",
+            "schema": "marcxml",
+            "words": 'alma.all_for_ui="{word}"',
+            "isbn": 'alma.isbn="{isbn}"',
+            "page": "https://catalogue.bl.uk/nde/fulldisplay?context=L&vid=44BL_MAIN:BLL01_NDE&search_scope=MyInst_and_CI&docid=alma{id}",
+            "record": 'alma.mms_id="{id}"',
+            "title": 'alma.title="{word}"',
+            "author": 'alma.creator="{word}"',
+        },
+        enabled=False,
+    ),
 ]
+"""Catalogues that the plugin brings along. Further ones are switched off at first, so that no search takes longer unasked"""
 
-PLACES = {"dnb": 20, "k10plus": 40}
+PLACES = {"dnb": 20, "loc": 30, "k10plus": 40, "bl": 50}
 """Where catalogues stand among all databases at first, see `ItemSource.suggested_place`"""
 
 ENTRIES = EntryList(
@@ -157,12 +191,7 @@ MIN_ID = 4
 
 def catalog_of(values: Mapping[str, str]) -> Catalog:
     """The catalogue that an entry describes."""
-    return Catalog(
-        **{
-            name: values.get(name, "").strip()
-            for name in ("name", "address", "schema", "words", "isbn", "page", "record", "title", "author")
-        }
-    )
+    return Catalog(**{field.name: values.get(field.name, "").strip() for field in fields(Catalog)})
 
 
 def check(catalog: Catalog) -> tuple[str, dict[str, str]] | None:
@@ -287,7 +316,7 @@ def convert_text(text: str) -> dict[str, JsonValue]:
         What the setting contains now. Lines that are not complete are left out
     """
     own: list[JsonValue] = []
-    enabled: dict[str, JsonValue] = {entry.id: False for entry in KNOWN}
+    enabled: dict[str, JsonValue] = {entry.id: False for entry in KNOWN if entry.enabled}
     for line in text.splitlines():
         names = ("name", "address", "schema", "words", "isbn", "page")
         values = dict(zip(names, (part.strip() for part in line.split("|")), strict=False))

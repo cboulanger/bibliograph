@@ -129,6 +129,15 @@ def labels(client: TestClient) -> list[str]:
     return [source["label"] for source in client.get(SOURCES).json()]
 
 
+@pytest.mark.parametrize(
+    ("printed", "date"),
+    [("c1991.", "1991"), ("[1999]", "1999"), ("©2004", "2004"), ("1961.", "1961"), ("ca. 1900", "ca. 1900")],
+)
+def test_dates(start_app: StartApp, printed: str, date: str) -> None:
+    [item] = items(start_app, field("245", _a="Titel") + field("260", _c=printed))
+    assert item["fields"]["date"] == date
+
+
 def test_own_catalogs(start_app: StartApp) -> None:
     app = start_app()
     admin = app.login("admin")
@@ -150,6 +159,42 @@ def test_own_catalogs(start_app: StartApp) -> None:
     ):
         value = {"own": [{"id": "mine", "values": MINE | wrong}]}
         assert admin.put(SETTINGS, json={"catalogs": value}).status_code == 400, wrong
+
+
+def test_national_libraries(start_app: StartApp) -> None:
+    app = start_app()
+    admin = app.login("admin")
+    ann = app.add_user("ann", "books", Right.EDIT)
+    names = {"Library of Congress", "British Library"}
+    assert not names & set(labels(ann)), "An administrator switches them on"
+    settings = {"catalogs": {"enabled": {"loc": True, "bl": True}}}
+    assert admin.put(SETTINGS, json=settings).status_code < 300
+    assert names <= set(labels(ann))
+    requests: list[httpx2.Request] = []
+    title = field("245", _a="Titel")
+    records = [
+        "<controlfield tag='001'>990011</controlfield>" + field("010", _a="agr 25000003 ") + title,
+        "<controlfield tag='001'>990022</controlfield>" + title,
+    ]
+
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        requests.append(request)
+        return httpx2.Response(200, text=answer(*records))
+
+    app.core.web.answer_with(respond)
+
+    def search(catalog: str, text: str) -> tuple[str, list[str]]:
+        page = ann.get(f"{SOURCES}/library_catalogs-{catalog}/items", params={"text": text}).json()
+        return requests[-1].url.params["query"], [found["url"] for found in page["items"]]
+
+    # The Library of Congress finds nothing for words with accents, and its pages have a number of their own
+    assert search("loc", "Größe é") == (
+        'cql.anywhere="Grosse" and cql.anywhere="e"',
+        ["https://lccn.loc.gov/agr25000003", ""],
+    )
+    query, urls = search("bl", "Größe")
+    assert query == 'alma.all_for_ui="Größe"'
+    assert [url.rpartition("=")[2] for url in urls] == ["alma990011", "alma990022"]
 
 
 def test_convert_the_text_of_the_first_version(start_app: StartApp) -> None:
