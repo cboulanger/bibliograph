@@ -8,7 +8,7 @@ Each deployment is a directory with the name of its domain. It contains a file f
 
 - Linux with Podman and `podman-compose`, or with Docker and its Compose plugin. On Debian and Ubuntu: `apt install podman podman-compose curl`
 - A domain that points to the server
-- For the variant "local", a Mac is enough too
+- For the variant "local", a Mac is enough too, with Podman and its machine (`podman machine init`, `podman machine start`), and with `podman-compose` or Docker Compose
 
 The scripts use Podman if it is installed, otherwise Docker. To use Docker beside Podman, write `ENGINE=docker` in front of `./setup.sh`. The deployment remembers this.
 
@@ -60,6 +60,8 @@ systemctl enable podman-restart.service                                         
 systemctl --user enable podman-restart.service && loginctl enable-linger         # Podman as a normal user
 ```
 
+On a Mac, start the machine of Podman and then Bibliograph: `podman machine start; bibliograph-local/manage.sh start`
+
 ## Everyday tasks
 
 `manage.sh` in the directory of the deployment does them:
@@ -69,9 +71,10 @@ systemctl --user enable podman-restart.service && loginctl enable-linger        
 | `./manage.sh update` | Saves the data, then downloads and starts the newest image of the version in `.env`. Bibliograph is off for some seconds |
 | `./manage.sh backup` | Saves the data in `backups/` |
 | `./manage.sh restore FILE` | Replaces the data with those of a backup. The present data are saved before |
-| `./manage.sh start` | Starts Bibliograph, also after changes in `.env` |
+| `./manage.sh start` | Starts Bibliograph, also after changes in `.env`. Uses the newest image of the version, or without a connection the one that is there |
 | `./manage.sh stop` | Stops it. The data stay |
 | `./manage.sh logs` | Shows the messages of the server |
+| `./manage.sh show-key` | Shows the key for stored secrets, see [Backups](#backups) |
 | `./manage.sh add-user NAME` | Creates a user. `./manage.sh --help-commands` lists the other commands of Bibliograph |
 
 ### Versions
@@ -93,7 +96,7 @@ systemctl --user enable podman-restart.service && loginctl enable-linger        
 - **The key for stored secrets is not in the backup.** Without it, API keys and passwords for other systems, such as Zotero, have to be entered again. Print it once, and keep it in a safe place. It exists as soon as the first secret is stored:
 
   ```bash
-  podman-compose exec app cat /keys/secrets.key      # or: docker compose exec app …
+  ./manage.sh show-key
   ```
 
 ### Going back to an older version

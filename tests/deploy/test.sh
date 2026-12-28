@@ -67,6 +67,21 @@ name=$($ENGINE ps --filter label=com.docker.compose.project=oneexampleorg --form
 [ "$($ENGINE inspect --format '{{.Image}}' "$name")" != "$old" ] || fail "The old image is still running"
 [ "$(session 18001)" = 200 ] || fail "The data is gone after the update"
 
+step "Starts without a connection, if the image is there"
+$ENGINE tag localhost/bibliograph:new 127.0.0.1:1/bibliograph:new
+sed -i 's/^IMAGE=.*/IMAGE=127.0.0.1:1\/bibliograph/' $one/.env
+$one/manage.sh start
+[ "$(session 18001)" = 200 ] || fail "It did not start"
+sed -i 's/^VERSION=.*/VERSION=missing/' $one/.env
+! $one/manage.sh start || fail "It started an image that does not exist"
+[ "$(session 18001)" = 200 ] || fail "It was stopped, although there is no other image"
+sed -i -e 's/^VERSION=.*/VERSION=new/' -e 's/^IMAGE=.*/IMAGE=localhost\/bibliograph/' $one/.env
+
+step "The key for stored secrets"
+! $one/manage.sh show-key 2>/dev/null || fail "There is a key before the first secret"
+$ENGINE exec "$($ENGINE ps --filter label=com.docker.compose.project=oneexampleorg --format '{{.Names}}')" sh -c 'echo secret >/keys/secrets.key'
+[ "$($one/manage.sh show-key)" = secret ] || fail "show-key"
+
 step "Setting up again keeps the settings"
 ./setup.sh production $one 19999
 grep -q '^PORT=18001$' $one/.env || fail "The port has changed"
