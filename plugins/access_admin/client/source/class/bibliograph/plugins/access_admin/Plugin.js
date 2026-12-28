@@ -10,6 +10,9 @@
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.access_admin.api.state;
 
+  /** @type {Promise<void>} the last time that everything was loaded */
+  #reloading = Promise.resolve();
+
   // Interface
 
   /**
@@ -327,11 +330,31 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
+   * Loads everything. If this happens several times at once, only the last answer counts, because an earlier one can be from
+   * before the latest change
+   *
    * @param {{set: Function}} helpers
-   * @returns {Promise<void>}
+   * @returns {Promise<void>} resolved when the last answer is shown
    */
   @bibliograph.annotation.handles(bibliograph.plugins.access_admin.api.actions.reload)
-  async reload({ set }) {
+  reload({ set }) {
+    const reloading = this.#load().then(
+      loaded => (reloading === this.#reloading ? set(loaded) : this.#reloading),
+      error => {
+        if (reloading === this.#reloading) {
+          throw error;
+        }
+        return this.#reloading;
+      }
+    );
+    this.#reloading = reloading;
+    return reloading;
+  }
+
+  /**
+   * @returns {Promise<Record<string, unknown>>} the parts of the state that come from the server
+   */
+  async #load() {
     const overview = await this.context.request("overview");
     let [plugins, librarySettings] = [[], []];
     if (overview.is_admin) {
@@ -343,7 +366,7 @@ class Plugin extends bibliograph.Plugin {
         settings: settings.find(each => each.plugin === plugin.id) ?? null
       }));
     }
-    set({ overview, plugins, librarySettings });
+    return { overview, plugins, librarySettings };
   }
 
   // New entries
@@ -568,12 +591,22 @@ class Plugin extends bibliograph.Plugin {
     const { id, secrets, settings } = plugin;
     pane.showPlugin(plugin);
     // What the user is entering stays when the plugin is switched on or off
-    const shown = JSON.stringify([id, secrets, settings]);
+    const shown = Plugin.#stateOf(id, secrets, settings);
     if (shown !== this.shownSettings) {
       this.shownSettings = shown;
       this.#showPluginSettings(pane, plugin);
     }
     this.#attempt(() => this.#showReadme(pane, plugin));
+  }
+
+  /**
+   * @param {string} id of the plugin
+   * @param {Array<{id: string, stored: boolean}>} secrets
+   * @param {bibliograph.plugins.access_admin.SettingsForm.Description|null} settings
+   * @returns {string} differs if the form has to show something else
+   */
+  static #stateOf(id, secrets, settings) {
+    return JSON.stringify([id, secrets, settings && { ...settings, changed: [...settings.changed].sort() }]);
   }
 
   /**
@@ -588,6 +621,13 @@ class Plugin extends bibliograph.Plugin {
     if (settings) {
       const form = this.#createForm(settings, "change_plugin_settings", { plugin: id }, { hasFooter: true });
       form.getQxObject("save").setAppearance("primary-button");
+      // The form shows this already. Creating it again would remove what the user has entered since then
+      let settled = this.shownSettings;
+      form.addListener("settled", () => {
+        if (this.shownSettings === settled) {
+          this.shownSettings = settled = Plugin.#stateOf(id, secrets, form.getSettings());
+        }
+      });
       details.addWide("form", form);
       pane.setFooter(form.hasButtons() ? form.getQxObject("buttons") : null);
     }

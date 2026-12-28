@@ -278,7 +278,7 @@ class Editor extends qx.ui.container.Composite {
   }
 
   /**
-   * Sets how users link names. The form is built again when the next item is shown.
+   * Sets how users link names. The form is built again when `show` is called next, also for the same item.
    *
    * @typedef {{printed: string[], kind: string, pids: string[], editable: boolean}} LinksOptions
    * @typedef {{printed: string[], pids: string[], name: string}} Links
@@ -290,7 +290,6 @@ class Editor extends qx.ui.container.Composite {
   setLinker(edit, files) {
     this.#linker = Editor.#linkerOf(edit, files);
     this.#built = "";
-    this.#item = null;
   }
 
   /**
@@ -324,6 +323,7 @@ class Editor extends qx.ui.container.Composite {
    */
   show(item, schema, editable) {
     const other = this.#item?.key !== item.key;
+    const isEmpty = other || !this.#built;
     if (other) {
       this.#others.forEach(({ id }) => this.#showNumber(id, 0));
     }
@@ -336,11 +336,11 @@ class Editor extends qx.ui.container.Composite {
     this.#filling = true;
     const { Draft } = bibliograph.plugins.references;
     for (const [part, entry] of this.#parts) {
-      if (other) {
+      if (isEmpty) {
         entry.saving = 0;
       }
-      if (other || (!entry.saving && Draft.equal(entry.get(), entry.shown))) {
-        entry.set(item, other);
+      if (isEmpty || (!entry.saving && Draft.equal(entry.get(), entry.shown))) {
+        entry.set(item, isEmpty);
         entry.shown = Draft.part(item, part);
         entry.widget.setValid?.(true);
       }

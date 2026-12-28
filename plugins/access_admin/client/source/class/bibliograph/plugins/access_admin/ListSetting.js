@@ -102,15 +102,16 @@ class ListSetting extends qx.ui.container.Composite {
    * Stores a change and shows the result
    *
    * @param {(value: Value) => Value} update returns the new list, and leaves the old one as it is
-   * @param {{entry: Entry, enabled?: boolean}|null} [removed] what the change removes
+   * @param {Entry|null} [removed] what the change removes
    * @returns {Promise<void>} an error means that nothing was changed
    */
   #store(update, removed = null) {
     const result = this.#last.then(async () => {
+      const { enabled } = this.#value;
       const value = update(this.#value);
       await this.#handlers.save(value);
       this.#value = value;
-      this.#removed = removed;
+      this.#removed = removed && { entry: removed, enabled: enabled[removed.id] };
     });
     this.#last = result.catch(() => {});
     return result;
@@ -120,7 +121,7 @@ class ListSetting extends qx.ui.container.Composite {
    * Like {@link #store}, but shows an error to the user
    *
    * @param {(value: Value) => Value} update
-   * @param {{entry: Entry, enabled?: boolean}|null} [removed]
+   * @param {Entry|null} [removed]
    * @returns {Promise<void>}
    */
   async #change(update, removed) {
@@ -156,13 +157,12 @@ class ListSetting extends qx.ui.container.Composite {
    * @returns {Promise<void>}
    */
   #remove(entry) {
-    const removed = { entry, enabled: this.#value.enabled[entry.id] };
     return this.#change(
       ({ own, enabled }) => ({
         own: own.filter(({ id }) => id !== entry.id),
         enabled: Object.fromEntries(Object.entries(enabled).filter(([id]) => id !== entry.id))
       }),
-      removed
+      entry
     );
   }
 

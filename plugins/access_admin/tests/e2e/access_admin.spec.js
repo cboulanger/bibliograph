@@ -406,6 +406,7 @@ test("switching a plugin asks about those that belong to it", async ({ page }) =
   await list.getByText("Administration", { exact: true }).click();
   await expect(widget(page, `${details}/title`)).toHaveText("Administration");
   expect(await page.evaluate(id => window.qx.core.Id.getQxObject(id).getEnabled(), `${details}/enabled`)).toBe(false);
+  await page.unrouteAll({ behavior: "ignoreErrors" }); // The application can be loading the plugins again
 });
 
 test("write a message for the login page, and reset it", async ({ page }) => {
@@ -435,7 +436,9 @@ test("write a message for the login page, and reset it", async ({ page }) => {
   await choose(page, ADMIN, "access_admin-general");
   await widget(page, `${form}/reset-login_message`).click();
   await expect(message).toHaveValue("");
+  const saved = page.waitForResponse(response => response.request().method() === "PUT" && response.url().includes("settings"));
   await widget(page, `${form}/save`).click();
+  await saved;
   await expect(widget(page, `${form}/reset-login_message`)).toBeHidden();
   await page.evaluate(id => window.qx.core.Id.getQxObject(id).close(), `${ADMIN}/access_admin-general/window`);
   await logout(page);
