@@ -13,7 +13,7 @@ Select items in the table and choose "Copy" in the menu below it. Go to another 
 
 ## Good to know
 
-- A copy in another library gets the relation "is the same as" to the original, as in Zotero. At the original, it appears under "Linked from". Notes and attachments get no such relation.
+- A copy in another library gets the relation "is the same as" to the original, as in Zotero. At the original, it appears under "Linked from". With the plugin [Locations](../locations/README.md), a page of the editor leads to all copies and their folders. Notes and attachments get no such relation.
 - Copying the same item twice creates two copies.
 - Libraries of different systems have different types and fields. Bibliograph tells you what the other library had no place for.
 - Relations between items that are copied together connect the copies. All others still point to the original items.
