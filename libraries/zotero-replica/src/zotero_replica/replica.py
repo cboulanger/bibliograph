@@ -12,8 +12,10 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 
+from zotero_storage import is_key
+
 from .errors import NotFound, ObjectChanged
-from .model import Combine, Data, Json, Kind, differences, is_key, merge, new_key, now, parent_of
+from .model import Combine, Data, Json, Kind, differences, merge, new_key, now, parent_of
 
 _SCHEMA_VERSION = 1
 

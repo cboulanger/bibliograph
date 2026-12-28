@@ -65,6 +65,17 @@ class Stored[T]:
     remote_version: int
 
 
+@dataclass(frozen=True)
+class FileRecord:
+    """What is known about the file of an attachment."""
+
+    name: str
+    media_type: str
+    md5: str
+    mtime: int
+    """Milliseconds"""
+
+
 @dataclass
 class _Link:
     """What a name stands for."""
@@ -278,6 +289,20 @@ class Copy:
         self._put_statements(key, content.statements)
         self._connection.execute("DELETE FROM references_deleted WHERE kind = 'item' AND key = ?", (key,))
         self._index({key: content})
+
+    def file(self, key: str) -> FileRecord | None:
+        """The file of an attachment."""
+        row = self._connection.execute(
+            "SELECT name, media_type, md5, mtime FROM references_files WHERE item = ?", (key,)
+        ).fetchone()
+        return FileRecord(**row) if row else None
+
+    def put_file(self, key: str, file: FileRecord) -> None:
+        """Note the file of an attachment, which has to exist."""
+        self._connection.execute(
+            "INSERT OR REPLACE INTO references_files (item, name, media_type, md5, mtime) VALUES (?, ?, ?, ?, ?)",
+            (key, file.name, file.media_type, file.md5, file.mtime),
+        )
 
     def children(self, keys: Sequence[str]) -> list[str]:
         """The keys of the notes and attachments of items, the oldest first."""

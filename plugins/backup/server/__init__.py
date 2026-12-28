@@ -4,6 +4,7 @@ import sqlite3
 import threading
 import time
 from collections import defaultdict
+from collections.abc import Callable, Iterator
 
 from bibliograph.plugin_api import (
     LOCAL,
@@ -11,10 +12,12 @@ from bibliograph.plugin_api import (
     InvalidRequest,
     Library,
     LibraryRestored,
+    LibrarySnapshots,
     Permission,
     PluginSettings,
     RestoreStep,
     SettingField,
+    SnapshotsChanged,
     delete,
     get,
     migration,
@@ -57,6 +60,17 @@ FIELDS = [
 ]
 
 
+class Archive(LibrarySnapshots):
+    """Shows the snapshots to other plugins."""
+
+    def __init__(self, find: Callable[[str], Snapshots]):
+        self._find = find
+
+    def read_all(self, library: str) -> Iterator[sqlite3.Connection]:
+        """All snapshots of a library."""
+        return self._find(library).read_all()
+
+
 class Plugin(BasePlugin):
     """The server side of the plugin."""
 
@@ -71,6 +85,11 @@ class Plugin(BasePlugin):
         """How often snapshots are made, and how many are kept."""
         self._settings = PluginSettings(self.context.plugin_id, self.context.settings, FIELDS, check=self.back_up_all)
         return self._settings
+
+    @provides(LibrarySnapshots)
+    def archive(self) -> LibrarySnapshots:
+        """For plugins that keep something for the snapshots."""
+        return Archive(lambda library: self._snapshots(self.context.libraries.get(library)))
 
     @on_start
     def start(self) -> None:
@@ -121,6 +140,7 @@ class Plugin(BasePlugin):
     def delete_snapshot(self, library: str, snapshot: str) -> None:
         """Delete a snapshot."""
         self._snapshots(self._library(library)).delete(snapshot)
+        self.context.emit(SnapshotsChanged(library=library))
 
     def _library(self, library_id: str) -> Library:
         library = self.context.libraries.get(library_id)
@@ -173,6 +193,7 @@ class Plugin(BasePlugin):
                     database = self.context.libraries.open(library.id)
                     made += snapshots.create(database, Reason.AUTOMATIC, only_changed=True) is not None
                     snapshots.thin_out(Reason.AUTOMATIC, keep)
+                self.context.emit(SnapshotsChanged(library=library.id))
             except Exception:
                 # The others need their snapshots all the same
                 self.context.logger.exception("There is no snapshot of the library '%s'", library.id)

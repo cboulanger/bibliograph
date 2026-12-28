@@ -14,8 +14,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from xml.etree import ElementTree
 
-from .errors import NotFound, ReplicaError, Unavailable
-from .model import is_key
+from .errors import NotFound, StorageError, Unavailable
+from .keys import is_key
 
 if TYPE_CHECKING:
     from fsspec import AbstractFileSystem
@@ -23,6 +23,10 @@ if TYPE_CHECKING:
 MAX_NAME = 200
 """Bytes. Most file systems allow 255"""
 TIMEOUT = 60.0
+APP_FILES = ".zotero-"
+"""Beginning of the names of files with which the Zotero app notes the state of an attachment, in its local directory"""
+TEXT_CACHE = ".zotero-ft-cache"
+"""The text of the document. It is wrong once the document has changed"""
 
 
 @dataclass(frozen=True)
@@ -55,6 +59,10 @@ class Storage(ABC):
         """Delete the file of an attachment. Nothing happens if there is none."""
 
     @abstractmethod
+    def keys(self) -> set[str]:
+        """The keys of all attachments with a file."""
+
+    @abstractmethod
     def check(self) -> None:
         """Write and delete something, to see whether the settings are right."""
 
@@ -79,7 +87,10 @@ def _check_key(key: str) -> str:
 
 
 class LocalStorage(Storage):
-    """A local directory with one directory for each attachment, as in the data directory of Zotero."""
+    """A local directory with one directory for each attachment, as in the data directory of Zotero.
+
+    The files of the Zotero app about the state of an attachment stay when its file changes, except for the text.
+    """
 
     def __init__(self, directory: Path):
         """
@@ -100,7 +111,8 @@ class LocalStorage(Storage):
             finally:
                 temporary.unlink(missing_ok=True)
             for other in directory.iterdir():
-                if other.name != safe_name(info.name, key) and other.is_file():
+                is_state = other.name.startswith(APP_FILES) and other.name != TEXT_CACHE
+                if other.name != safe_name(info.name, key) and other.is_file() and not is_state:
                     other.unlink()
 
     def fetch(self, key: str, name: str, target: Path) -> None:
@@ -115,6 +127,12 @@ class LocalStorage(Storage):
         if directory.is_dir():
             with _local_errors():
                 shutil.rmtree(directory)
+
+    def keys(self) -> set[str]:
+        if not self._directory.is_dir():
+            return set()
+        with _local_errors():
+            return {each.name for each in self._directory.iterdir() if is_key(each.name) and each.is_dir()}
 
     def check(self) -> None:
         with _local_errors():
@@ -156,6 +174,13 @@ class _RemoteStorage(Storage):
             self._files.pipe_file(probe, b"test")
             self._files.rm_file(probe)
 
+    def _list(self, directory: str) -> list[str]:
+        """The paths in a directory. There are none if it does not exist."""
+        try:
+            return list(self._files.ls(directory, detail=False, refresh=True))
+        except FileNotFoundError:
+            return []
+
     def _make_root(self) -> None:
         if self._root:
             self._files.makedirs(self._root, exist_ok=True)
@@ -166,7 +191,7 @@ class _RemoteStorage(Storage):
             yield
         except FileNotFoundError as error:
             raise NotFound("The storage does not have this file") from error
-        except ReplicaError:
+        except StorageError:
             raise
         except Exception as error:
             # Each implementation has errors of its own, and their messages can contain addresses
@@ -228,11 +253,12 @@ class S3Storage(_RemoteStorage):
             for name in self._names(_check_key(key)):
                 self._files.rm_file(name)
 
+    def keys(self) -> set[str]:
+        with self._errors():
+            return {name for path in self._list(self._root) if is_key(name := path.rstrip("/").rpartition("/")[2])}
+
     def _names(self, key: str) -> list[str]:
-        try:
-            return list(self._files.ls(self._path(key), detail=False, refresh=True))
-        except FileNotFoundError:
-            return []
+        return self._list(self._path(key))
 
 
 class WebDavStorage(_RemoteStorage):
@@ -302,6 +328,11 @@ class WebDavStorage(_RemoteStorage):
         with self._errors():
             for ending in ("prop", "zip"):
                 self._remove(f"{_check_key(key)}.{ending}")
+
+    def keys(self) -> set[str]:
+        with self._errors():
+            names = [path.rpartition("/")[2] for path in self._list(self._root)]
+        return {key for name in names if name.endswith(".zip") and is_key(key := name.removesuffix(".zip"))}
 
     def _remove(self, name: str) -> None:
         try:

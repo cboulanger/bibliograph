@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "zotero-storage"
+version = "0.1.0"
+description = "Keeps the files of attachments in the formats of Zotero: in a directory, on a WebDAV server or in S3"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.13"
+dependencies = []
+
+[project.optional-dependencies]
+webdav = ["fsspec>=2026.9.0", "webdav4>=0.11.0"]
+s3 = ["s3fs>=2026.9.0"]

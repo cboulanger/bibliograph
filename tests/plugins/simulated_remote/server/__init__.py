@@ -170,9 +170,9 @@ class Connection(RemoteLibrary):
             path.write_bytes(content)
             yield ItemFile(path, name, media_type)
 
-    def add_file(self, source: Path, name: str, media_type: str, parent: str) -> str:
+    def add_file(self, source: Path, name: str, media_type: str, parent: str, key: str = "") -> str:
         """Store a file, and create the attachment."""
-        key = new_key()
+        key = key or new_key()
         self._state.files[key] = (source.read_bytes(), name, media_type)
         content = ItemContent(type="attachment", parent=parent, fields={"title": name, "filename": name})
         self.write_items([RemoteItem(key=key, version=0, content=content)])

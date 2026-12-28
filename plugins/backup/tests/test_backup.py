@@ -175,3 +175,33 @@ def test_regular_snapshots_begin_when_they_are_due(app: RunningApp, ann: TestCli
     assert [each["reason"] for each in snapshots(ann)] == ["automatic"]
     last = settings.get("last_run")
     assert isinstance(last, float) and time.time() - last < 60
+
+
+def test_files_stay_as_long_as_a_snapshot_knows_them(app: RunningApp, ann: TestClient) -> None:
+    book = save(ann, "Title", key="BOOK")
+    files = f"{REFERENCES}/local/items/BOOK/files"
+    known, unknown = (ann.post(files, params={"name": name}, content=b"text").json()["key"] for name in ("a", "b"))
+    stored = app.core.settings.data_dir / "plugins" / "references" / "files"
+
+    def keys() -> set[str]:
+        app.settle()
+        return {path.name for path in stored.glob("*/*")}
+
+    def version(key: str) -> int:
+        number: int = ann.get(f"{REFERENCES}/local/items/{key}").json()["version"]
+        return number
+
+    ann.post(f"{REFERENCES}/local/deleted-items", json={unknown: version(unknown)})
+    created, other = (ann.post(f"{PLUGIN}/local/snapshots").json() for _ in range(2))
+    assert ann.post(f"{REFERENCES}/local/deleted-items", json={"BOOK": version("BOOK")}).status_code == 200
+    assert book["key"] == "BOOK" and keys() == {known, unknown}
+
+    ann.delete(f"{PLUGIN}/local/snapshots/{other['id']}")
+    assert keys() == {known}, "Only one of them is in a snapshot"
+    restore(ann, created)
+    assert ann.get(f"{REFERENCES}/local/items/{known}/file").content == b"text"
+
+    ann.post(f"{REFERENCES}/local/deleted-items", json={"BOOK": version("BOOK")})
+    for snapshot in snapshots(ann):
+        ann.delete(f"{PLUGIN}/local/snapshots/{snapshot['id']}")
+    assert keys() == set()

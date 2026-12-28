@@ -22,7 +22,7 @@ import secrets
 import sqlite3
 import unicodedata
 from abc import ABC, abstractmethod
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from enum import StrEnum
@@ -548,7 +548,7 @@ class Files:
         """
         raise NotFound("There is no such file")
 
-    def add_file(self, source: Path, name: str, media_type: str, parent: str) -> str:
+    def add_file(self, source: Path, name: str, media_type: str, parent: str, key: str = "") -> str:
         """Store a file as a new attachment, and return its key.
 
         Args:
@@ -556,6 +556,7 @@ class Files:
             name: Its name
             media_type: For example `application/pdf`
             parent: Key of the item that it belongs to
+            key: For the attachment, see `new_key()`. Empty: a random one
         """
         raise InvalidRequest("This library cannot store files")
 
@@ -823,6 +824,24 @@ class ItemSources(ABC):
 
 class LibraryRestored(Event):
     """The whole content of a library was replaced by an older one. Tell the clients what they have to load again."""
+
+    library: str
+
+
+class LibrarySnapshots(ABC):
+    """Knows the older versions of libraries to which administrators can return.
+
+    Whoever keeps something outside of the file of a library, such as files of attachments, deletes it only when no snapshot
+    needs it any more. `SnapshotsChanged` tells when to look.
+    """
+
+    @abstractmethod
+    def read_all(self, library: str) -> Iterator[sqlite3.Connection]:
+        """Open the snapshots of a library one after the other, to read. Tables of later versions of a plugin are missing."""
+
+
+class SnapshotsChanged(Event):
+    """Snapshots of a library were deleted, or it was the time to make a new one."""
 
     library: str
 

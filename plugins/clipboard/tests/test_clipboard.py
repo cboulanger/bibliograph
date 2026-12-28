@@ -86,6 +86,39 @@ def test_copy_to_another_library(app: RunningApp, ann: TestClient, source: str, 
     assert note["statements"] == [], "The relation of the item is enough"
 
 
+def attach(client: TestClient, library: str, item: str) -> str:
+    response = client.post(f"{REFERENCES}/{library}/items/{item}/files", params={"name": "a.txt"}, content=b"text")
+    key: str = response.json()["key"]
+    return key
+
+
+@pytest.mark.parametrize(("source", "target"), [("local", "second"), ("local", "remote"), ("remote", "local")])
+def test_files_are_copied(app: RunningApp, ann: TestClient, source: str, target: str) -> None:
+    ann.post(f"{REFERENCES}/{source}/items", json=[{"key": "BOOK", "type": "book", "fields": {"title": "A"}}])
+    key = attach(ann, source, "BOOK")
+    version = ann.get(f"{REFERENCES}/{source}/items/{key}").json()["version"]
+    change = {"key": key, "version": version, "fields": {"title": "Appendix"}, "tags": ["x"]}
+    assert ann.post(f"{REFERENCES}/{source}/items", json=[change]).json()[0]["status"] == "saved"
+
+    assert copy(app, ann, source, target, items=["BOOK"])["problems"] == []
+    [copied] = items(ann, target)
+    [child] = ann.get(f"{REFERENCES}/{target}/items/{copied['key']}/children").json()
+    assert (child["fields"], child["tags"]) == ({"title": "Appendix", "filename": "a.txt"}, ["x"])
+    assert ann.get(f"{REFERENCES}/{target}/items/{child['key']}/file").content == b"text"
+
+
+def test_a_missing_file_does_not_stop_the_copy(app: RunningApp, ann: TestClient) -> None:
+    ann.post(f"{REFERENCES}/local/items", json=[{"key": "BOOK", "type": "book", "fields": {"title": "A"}}])
+    key = attach(ann, "local", "BOOK")
+    [path] = app.core.settings.data_dir.rglob(f"{key}/a.txt")
+    path.unlink()
+    result = copy(app, ann, "local", "second", items=["BOOK"])
+    assert result["problems"] == ["a.txt: the file was not copied. The storage does not have this file"]
+    [copied] = items(ann, "second")
+    [child] = ann.get(f"{REFERENCES}/second/items/{copied['key']}/children").json()
+    assert child["fields"] == {"title": "a.txt"}
+
+
 def test_what_does_not_fit(app: RunningApp, ann: TestClient) -> None:
     changes = [
         {"key": "BOOK", "type": "book", "fields": {"title": "A", "ISBN": "1"}},

@@ -5,9 +5,18 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from bibliograph.plugin_api import InvalidRequest, LibraryUnavailable, LibraryValues, SettingField, SettingOption
+from bibliograph.plugin_api import (
+    InvalidRequest,
+    LibraryUnavailable,
+    LibraryValues,
+    SettingField,
+    SettingOption,
+    StorageKind,
+    StorageSettings,
+    storage_fields,
+)
 from pydantic import JsonValue
-from zotero_replica import ENDPOINT, LibraryId, LocalStorage, S3Storage, Storage, WebDavStorage
+from zotero_replica import ENDPOINT, LibraryId, Storage
 
 KIND = "zotero"
 ENDPOINT_FIELD = "endpoint"
@@ -30,24 +39,12 @@ class FileMode(StrEnum):
     NONE = "none"
 
 
-class StorageKind(StrEnum):
-    """Where files are kept."""
-
-    LOCAL = "local"
-    WEBDAV = "webdav"
-    S3 = "s3"
-
-
 def _options(**labels: tuple[str, str]) -> list[SettingOption]:
     return [SettingOption(value=value, labels={"en": en, "de": de}) for value, (en, de) in labels.items()]
 
 
 _WITH_COPY = {"mode": [Mode.COPY.value]}
 _WITH_FILES = {**_WITH_COPY, "files": [FileMode.ALWAYS.value, FileMode.ON_DEMAND.value]}
-_WITH_LOCAL = {**_WITH_FILES, "storage": [StorageKind.LOCAL.value]}
-_WITH_WEBDAV = {**_WITH_FILES, "storage": [StorageKind.WEBDAV.value]}
-_WITH_S3 = {**_WITH_FILES, "storage": [StorageKind.S3.value]}
-
 LIBRARY_FIELDS = [
     SettingField(
         id="address",
@@ -103,67 +100,20 @@ LIBRARY_FIELDS = [
         ),
         only_if=_WITH_COPY,
     ),
-    SettingField(
-        id="storage",
-        kind="choice",
-        default=StorageKind.LOCAL.value,
-        labels={"en": "Storage for the files", "de": "Speicherort der Dateien"},
-        options=_options(
-            local=("Directory on the server", "Verzeichnis auf dem Server"),
-            webdav=("WebDAV server", "WebDAV-Server"),
-            s3=("S3 storage", "S3-Speicher"),
-        ),
-        only_if=_WITH_FILES,
-    ),
-    SettingField(
-        id="path",
-        labels={"en": "Directory", "de": "Verzeichnis"},
-        help={
-            "en": "The complete path on the server. If it is empty, the files are in the data directory of Bibliograph.",
-            "de": "Der vollständige Pfad auf dem Server. Wenn er leer ist, liegen die Dateien im Datenverzeichnis von Bibliograph.",
-        },
-        only_if=_WITH_LOCAL,
-    ),
-    SettingField(
-        id="webdav_url",
-        labels={"en": "Address of the WebDAV server", "de": "Adresse des WebDAV-Servers"},
-        only_if=_WITH_WEBDAV,
-    ),
-    SettingField(id="webdav_user", labels={"en": "User name", "de": "Benutzername"}, only_if=_WITH_WEBDAV),
-    SettingField(
-        id="webdav_password", kind="secret", labels={"en": "Password", "de": "Passwort"}, only_if=_WITH_WEBDAV
-    ),
-    SettingField(
-        id="webdav_shared",
-        kind="boolean",
-        default=False,
-        labels={"en": "Shared with Zotero apps", "de": "Gemeinsam mit Zotero-Programmen"},
-        help={
-            "en": "Switch this on if your Zotero apps synchronize the files of this library with the same address, instead of Zotero's own storage. Zotero allows this only for the libraries of users.",
-            "de": "Schalten Sie das ein, wenn Ihre Zotero-Programme die Dateien dieser Bibliothek über dieselbe Adresse synchronisieren statt über den Speicher von Zotero. Zotero erlaubt das nur für Bibliotheken von Benutzern.",
-        },
-        only_if=_WITH_WEBDAV,
-    ),
-    SettingField(id="s3_bucket", labels={"en": "Bucket", "de": "Bucket"}, only_if=_WITH_S3),
-    SettingField(
-        id="s3_prefix",
-        labels={"en": "Beginning of the names", "de": "Anfang der Namen"},
-        help={
-            "en": "For example 'bibliograph/files', if the bucket contains other things too.",
-            "de": "Zum Beispiel „bibliograph/files“, wenn der Bucket noch anderes enthält.",
-        },
-        only_if=_WITH_S3,
-    ),
-    SettingField(
-        id="s3_endpoint",
-        labels={"en": "Address of the service", "de": "Adresse des Dienstes"},
-        help={"en": "Empty for Amazon S3.", "de": "Leer für Amazon S3."},
-        only_if=_WITH_S3,
-    ),
-    SettingField(id="s3_region", labels={"en": "Region", "de": "Region"}, only_if=_WITH_S3),
-    SettingField(id="s3_key", labels={"en": "Access key", "de": "Zugriffsschlüssel"}, only_if=_WITH_S3),
-    SettingField(
-        id="s3_secret", kind="secret", labels={"en": "Secret key", "de": "Geheimer Schlüssel"}, only_if=_WITH_S3
+    *storage_fields(
+        _WITH_FILES,
+        webdav=[
+            SettingField(
+                id="webdav_shared",
+                kind="boolean",
+                default=False,
+                labels={"en": "Shared with Zotero apps", "de": "Gemeinsam mit Zotero-Programmen"},
+                help={
+                    "en": "Switch this on if your Zotero apps synchronize the files of this library with the same address, instead of Zotero's own storage. Zotero allows this only for the libraries of users.",
+                    "de": "Schalten Sie das ein, wenn Ihre Zotero-Programme die Dateien dieser Bibliothek über dieselbe Adresse synchronisieren statt über den Speicher von Zotero. Zotero erlaubt das nur für Bibliotheken von Benutzern.",
+                },
+            ),
+        ],
     ),
 ]
 
@@ -190,7 +140,7 @@ class LibraryConfig:
     mode: Mode
     minutes: int
     files: FileMode
-    storage: StorageKind
+    storage: StorageSettings
     values: LibraryValues
 
     @classmethod
@@ -213,24 +163,20 @@ class LibraryConfig:
             mode=Mode(values.text("mode")),
             minutes=values.number("minutes"),
             files=FileMode(values.text("files")),
-            storage=StorageKind(values.text("storage")),
+            storage=StorageSettings.read(values),
             values=values,
         )
 
     @property
     def shares_files(self) -> bool:
         """Whether Zotero apps use the same storage."""
-        return self.storage is StorageKind.WEBDAV and self.values.flag("webdav_shared")
+        return self.storage.kind is StorageKind.WEBDAV and self.values.flag("webdav_shared")
 
     @property
     def storage_place(self) -> str:
         """Describes where the files are, without passwords. If it changes, the files are somewhere else."""
-        names = {
-            StorageKind.LOCAL: ["path"],
-            StorageKind.WEBDAV: ["webdav_url", "webdav_user"],
-            StorageKind.S3: ["s3_endpoint", "s3_bucket", "s3_prefix"],
-        }[self.storage]
-        return " ".join([self.storage, str(self.shares_files), *(self.values.text(name) for name in names)])
+        kind, *rest = self.storage.place
+        return " ".join([kind, str(self.shares_files), *rest])
 
     def open_storage(self, default: Path) -> Storage:
         """The storage for files.
@@ -238,23 +184,7 @@ class LibraryConfig:
         Args:
             default: Directory to use if none is given
         """
-        text = self.values.text
-        if self.storage is StorageKind.WEBDAV:
-            # Without the app, each library gets a directory of its own, so that nothing of an app is overwritten
-            directory = "zotero" if self.shares_files else f"bibliograph-{self.library_id}"
-            return WebDavStorage(
-                text("webdav_url"), text("webdav_user"), self.values.secret("webdav_password"), directory
-            )
-        if self.storage is StorageKind.S3:
-            return S3Storage(
-                text("s3_bucket"),
-                "/".join(part for part in (text("s3_prefix").strip("/"), self.library_id) if part),
-                access_key=text("s3_key"),
-                secret_key=self.values.secret("s3_secret"),
-                endpoint=text("s3_endpoint"),
-                region=text("s3_region"),
-            )
-        return LocalStorage(Path(text("path")) / self.library_id if text("path") else default)
+        return self.storage.open(self.library_id, default, webdav_directory="zotero" if self.shares_files else "")
 
 
 def check_values(present: LibraryValues, changes: Mapping[str, JsonValue]) -> None:
@@ -270,15 +200,7 @@ def check_values(present: LibraryValues, changes: Mapping[str, JsonValue]) -> No
         raise InvalidRequest(str(error)) from error
     if text("mode") != Mode.COPY or text("files") == FileMode.NONE:
         return
-    if text("storage") == StorageKind.WEBDAV:
-        if not text("webdav_url").startswith(("https://", "http://")):
-            raise InvalidRequest("The address of the WebDAV server starts with https://")
-        if values.get("webdav_shared") and address.kind != "user":
-            raise InvalidRequest("Zotero apps keep the files of groups only in Zotero's own storage")
-    elif text("storage") == StorageKind.S3:
-        if not text("s3_bucket"):
-            raise InvalidRequest("The name of the bucket is missing")
-        if text("s3_endpoint") and not text("s3_endpoint").startswith(("https://", "http://")):
-            raise InvalidRequest("The address of the S3 service starts with https://")
-    elif text("path") and not Path(text("path")).is_absolute():
-        raise InvalidRequest("The path of the directory has to be complete, starting at the root of the file system")
+    storage = StorageSettings.read(present, changes)
+    storage.check()
+    if storage.kind is StorageKind.WEBDAV and values.get("webdav_shared") and address.kind != "user":
+        raise InvalidRequest("Zotero apps keep the files of groups only in Zotero's own storage")

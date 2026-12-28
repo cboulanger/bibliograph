@@ -86,6 +86,7 @@ The client is a standard qooxdoo project, except that `client/compile.js` adds t
 Code that more than one plugin may use always goes into a library package, not into one of the plugins. `libraries/` contains Python packages that are developed here but do not depend on Bibliograph. `uv sync` installs them from there:
 
 - [zotero-replica](../../libraries/zotero-replica/README.md): a local copy of a Zotero library with synchronization.
+- [zotero-storage](../../libraries/zotero-storage/README.md): files of attachments in the formats of Zotero, in a directory, on a WebDAV server or in S3. `zotero-replica` uses it too. `zotero_storage.testing` starts servers for tests.
 - [sru-marc](../../libraries/sru-marc/README.md): searches in library catalogues and authority files with SRU, and reads records in MARC 21. `sru_marc.testing` builds answers for tests.
 
 A new package needs a `README.md`, tests in `tests/`, a path in `[tool.uv.sources]` and in `mypy_path` of [pyproject.toml](../../pyproject.toml), and an entry in this list. It takes and returns plain data, and gets functions from the application for requests and settings.

@@ -221,6 +221,7 @@ dependencies = [
     { name = "sru-marc" },
     { name = "uvicorn", extra = ["standard"] },
     { name = "zotero-replica", extra = ["s3", "webdav"] },
+    { name = "zotero-storage", extra = ["s3", "webdav"] },
 ]
 
 [package.dev-dependencies]
@@ -255,6 +256,7 @@ requires-dist = [
     { name = "sru-marc", editable = "libraries/sru-marc" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.36.0" },
     { name = "zotero-replica", extras = ["s3", "webdav"], editable = "libraries/zotero-replica" },
+    { name = "zotero-storage", extras = ["s3", "webdav"], editable = "libraries/zotero-storage" },
 ]
 
 [package.metadata.requires-dev]
@@ -2167,7 +2169,31 @@ source = { editable = "libraries/zotero-replica" }
 dependencies = [
     { name = "httpx2" },
     { name = "pyzotero" },
+    { name = "zotero-storage" },
 ]
+
+[package.optional-dependencies]
+s3 = [
+    { name = "zotero-storage", extra = ["s3"] },
+]
+webdav = [
+    { name = "zotero-storage", extra = ["webdav"] },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx2", specifier = ">=2.18.1" },
+    { name = "pyzotero", specifier = ">=1.18.0" },
+    { name = "zotero-storage" },
+    { name = "zotero-storage", extras = ["s3"], marker = "extra == 's3'" },
+    { name = "zotero-storage", extras = ["webdav"], marker = "extra == 'webdav'" },
+]
+provides-extras = ["webdav", "s3"]
+
+[[package]]
+name = "zotero-storage"
+version = "0.1.0"
+source = { editable = "libraries/zotero-storage" }
 
 [package.optional-dependencies]
 s3 = [
@@ -2181,8 +2207,6 @@ webdav = [
 [package.metadata]
 requires-dist = [
     { name = "fsspec", marker = "extra == 'webdav'", specifier = ">=2026.9.0" },
-    { name = "httpx2", specifier = ">=2.18.1" },
-    { name = "pyzotero", specifier = ">=1.18.0" },
     { name = "s3fs", marker = "extra == 's3'", specifier = ">=2026.9.0" },
     { name = "webdav4", marker = "extra == 'webdav'", specifier = ">=0.11.0" },
 ]

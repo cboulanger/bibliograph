@@ -26,6 +26,7 @@ dependencies = [
     "sru-marc",
     "uvicorn[standard]>=0.36.0",
     "zotero-replica[s3,webdav]",
+    "zotero-storage[s3,webdav]",
 ]
 
 [dependency-groups]
@@ -52,6 +53,7 @@ pte-plugin-inference-endpoints = { git = "https://github.com/mpilhlt/pte-plugins
 pte-plugin-kisski = { git = "https://github.com/mpilhlt/pte-plugins", rev = "506667d94669e463b75befbb8bd233d0f739b243", subdirectory = "plugins/kisski" }
 sru-marc = { path = "libraries/sru-marc", editable = true }
 zotero-replica = { path = "libraries/zotero-replica", editable = true }
+zotero-storage = { path = "libraries/zotero-storage", editable = true }
 
 [tool.pytest.ini_options]
 pythonpath = [".", "server"]
@@ -60,7 +62,7 @@ addopts = "--import-mode=importlib"
 
 [tool.mypy]
 strict = true
-mypy_path = "server:libraries/sru-marc/src:libraries/zotero-replica/src:libraries/zotero-replica/tests"
+mypy_path = "server:libraries/sru-marc/src:libraries/zotero-replica/src:libraries/zotero-replica/tests:libraries/zotero-storage/src"
 files = ["server", "plugins", "libraries", "tests", ".husky", "conftest.py"]
 exclude = ["/node_modules/"]
 explicit_package_bases = true

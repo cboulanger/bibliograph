@@ -23,4 +23,19 @@ Changes of others appear at once, so there is no button to reload. If you and so
 - If the system that a library belongs to cannot be reached, the reason appears below the table. Click on it to try again.
 - If you change the type of an item, fields that the new type does not have are lost. Bibliograph asks before.
 - Notes and files are shown by other plugins: [Notes](../note_viewer/README.md), [Markdown editor](../markdown_editor/README.md), [PDF files](../pdf_viewer/README.md) and [Text files](../text_editor/README.md). Other files open in the browser.
-- Files can be attached only in libraries of other systems, such as [Zotero](../zotero/README.md) with a local copy.
+- Files can be attached to items in Bibliograph's own libraries, and in those of [Zotero](../zotero/README.md) if it allows that. A file can have up to 500 MB.
+
+## Storage for files
+
+Administrators choose for each library where its files are, in the menu "Admin", "Libraries". This is for Bibliograph's own libraries; those of Zotero have the same settings in their own form.
+
+| Storage | Format |
+| --- | --- |
+| Directory on the server | One directory for each attachment with the file in it, as in Zotero's directory `storage`. Without another path, it is in `plugins/references/files` of the data directory |
+| WebDAV server | A ZIP archive and a file with the checksum for each attachment, as the Zotero app writes them |
+| S3 storage | As in a directory |
+
+- **Each library has a directory of its own.** On a WebDAV server, its name begins with `bibliograph-`. Never put it into the directory `zotero` of a Zotero app: the app deletes files there that it does not know.
+- **Moving the files:** a library that has files already accepts another place only if the files are there. Copy the directory first, then change the setting. The files cannot be moved to another kind of storage yet.
+- **Deleting:** the trash keeps the files. After an attachment is deleted for good, its file stays as long as a [snapshot](../backup/README.md) of the library knows it, so that you can go back. If the plugin "Backup" is switched off, all files stay.
+- If a library is deleted, its files in the data directory are deleted too. Those in other places stay.

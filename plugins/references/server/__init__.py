@@ -6,6 +6,7 @@ import threading
 from collections import defaultdict
 from collections.abc import AsyncIterator, Iterator, Sequence
 from contextlib import ExitStack, asynccontextmanager
+from functools import partial
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import quote
@@ -26,8 +27,10 @@ from bibliograph.plugin_api import (
     Library,
     LibraryChanged,
     LibraryContent,
+    LibraryDeleted,
     LibraryProvider,
     LibraryRestored,
+    LibrarySettings,
     LibraryStore,
     LibraryUnavailable,
     NamesChanged,
@@ -39,6 +42,7 @@ from bibliograph.plugin_api import (
     RestoreStep,
     Schema,
     Search,
+    SnapshotsChanged,
     User,
     WriteResult,
     delete,
@@ -58,7 +62,8 @@ from pydantic import BaseModel, Field
 
 from .content import Content
 from .copy import Copy
-from .tables import add_links, add_names, add_search, add_statements, create
+from .files import FileStores
+from .tables import add_files, add_links, add_names, add_search, add_statements, create
 
 MAX_CHANGES = 1000
 """Per request. More are the work of a job"""
@@ -118,6 +123,7 @@ class Store(LibraryStore):
     def __init__(self, context: PluginContext):
         self._context = context
         self._schema = built_in_schema()
+        self.files = FileStores(context)
         self._locks: defaultdict[str, threading.RLock] = defaultdict(threading.RLock)
 
     @property
@@ -153,6 +159,7 @@ class Store(LibraryStore):
             self._locks[library_id],
             self._context.emit,
             self._authorities(),
+            partial(self.files.of, library_id),
         )
 
     def renew_names(self, pids: Sequence[str], only: str | None = None) -> None:
@@ -176,6 +183,7 @@ class Store(LibraryStore):
                 self._locks[library.id],
                 self._context.emit,
                 self._authorities(),
+                partial(self.files.of, library.id),
             )
             content.renew_names(pids)
 
@@ -230,6 +238,11 @@ class Plugin(BasePlugin):
         # Items from before the second migration are not in the search index yet
         Copy(connection, built_in_schema()).index_missing()
 
+    @migration(File.LIBRARY, 6)
+    def add_files(self, connection: sqlite3.Connection) -> None:
+        """Files of attachments."""
+        add_files(connection)
+
     @on(NamesChanged)
     def renew_names(self, event: NamesChanged) -> None:
         """Show other names in all libraries."""
@@ -253,6 +266,21 @@ class Plugin(BasePlugin):
         """Other plugins use the same store."""
         self._store = Store(self.context)
         return self._store
+
+    @provides(LibrarySettings)
+    def library_settings(self) -> LibrarySettings:
+        """Where the files of our own libraries are."""
+        return self._store.files.settings
+
+    @on(SnapshotsChanged)
+    def delete_unknown_files(self, event: SnapshotsChanged) -> None:
+        """Delete the files of attachments that no snapshot knows any more."""
+        self._store.files.clean_up(event.library)
+
+    @on(LibraryDeleted)
+    def delete_files(self, event: LibraryDeleted) -> None:
+        """Delete the files of the library."""
+        self._store.files.library_deleted(event.library)
 
     @get("/libraries/{library}", Permission.VIEW)
     def describe_library(self, library: str, user: CurrentUser) -> LibraryDescription:

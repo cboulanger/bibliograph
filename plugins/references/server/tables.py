@@ -111,6 +111,17 @@ LINKS_STATEMENTS = (
 )
 
 
+FILES_STATEMENTS = (
+    # The files of attachments are in a storage. This is what is known about them, in libraries of our own
+    """CREATE TABLE references_files (
+        item TEXT PRIMARY KEY REFERENCES references_items ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        media_type TEXT NOT NULL,
+        md5 TEXT NOT NULL,
+        mtime INTEGER NOT NULL  -- milliseconds
+    ) WITHOUT ROWID""",
+)
+
 RELATIONS_STATEMENTS = (
     """CREATE TABLE references_statements (
         item TEXT NOT NULL REFERENCES references_items ON DELETE CASCADE,
@@ -163,6 +174,12 @@ def add_names(connection: sqlite3.Connection) -> None:
 def add_links(connection: sqlite3.Connection) -> None:
     """Let names have several identifiers."""
     for statement in LINKS_STATEMENTS:
+        connection.execute(statement)
+
+
+def add_files(connection: sqlite3.Connection) -> None:
+    """Let attachments have files."""
+    for statement in FILES_STATEMENTS:
         connection.execute(statement)
 
 

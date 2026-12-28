@@ -65,6 +65,7 @@ from bibliograph.errors import (
     ServiceUnavailable,
 )
 from bibliograph.events import ClientEvent, Event, LibraryEvent
+from bibliograph.file_storage import StorageKind, StorageSettings, storage_errors, storage_fields
 from bibliograph.identifiers import (
     doi_of,
     geonames_pid,
@@ -115,6 +116,7 @@ from bibliograph.library_api import (
     LibraryContent,
     LibraryProvider,
     LibraryRestored,
+    LibrarySnapshots,
     LibraryStore,
     NamesChanged,
     NoneOf,
@@ -132,6 +134,7 @@ from bibliograph.library_api import (
     Search,
     ShortText,
     ShownCreator,
+    SnapshotsChanged,
     SortKey,
     Statement,
     Status,
@@ -276,6 +279,7 @@ __all__ = [
     "LibraryProvider",
     "LibraryRestored",
     "LibrarySettings",
+    "LibrarySnapshots",
     "LibraryStore",
     "LibraryUnavailable",
     "LibraryValues",
@@ -316,9 +320,12 @@ __all__ = [
     "SettingOption",
     "ShortText",
     "ShownCreator",
+    "SnapshotsChanged",
     "SortKey",
     "Statement",
     "Status",
+    "StorageKind",
+    "StorageSettings",
     "Target",
     "TargetState",
     "Term",
@@ -372,6 +379,8 @@ __all__ = [
     "sort_text",
     "split_name",
     "sql",
+    "storage_errors",
+    "storage_fields",
     "text_fact",
     "title_of",
     "wikidata_pid",
