@@ -4,6 +4,8 @@ from collections.abc import Sequence
 
 from bibliograph.plugin_api import (
     Answer,
+    CitationSource,
+    CitationSources,
     FoundItem,
     FoundPage,
     ItemSource,
@@ -19,6 +21,7 @@ from bibliograph.plugin_api import (
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
 
+from .citations import OpenAlexCitations
 from .convert import Work, convert
 
 ADDRESS = "https://api.openalex.org"
@@ -79,7 +82,7 @@ class OpenAlex(ItemSource):
         return self._works({"per_page": limit, "filter": conditions})
 
     def _works(self, parameters: dict[str, str | int]) -> FoundPage:
-        works = self._web.get(Works, "/works", parameters | self._key())
+        works = self._web.get(Works, "/works", parameters | _key(self._context))
         return FoundPage(
             total=min(works.meta.count, MAX_FOUND),
             items=[_found(work) for work in works.results],
@@ -94,18 +97,19 @@ class OpenAlex(ItemSource):
 
     def fetch(self, address: str) -> FoundItem:
         """The work. OpenAlex forwards the number of one that was joined with another."""
-        return _found(self._web.get(Work, f"/works/{address.removeprefix(RECORDS)}", self._key()))
+        return _found(self._web.get(Work, f"/works/{address.removeprefix(RECORDS)}", _key(self._context)))
 
-    def _key(self) -> dict[str, str | int]:
-        key = self._context.secrets.find(KEY, None)
-        return {"api_key": key} if key else {}
+
+def _key(context: PluginContext) -> dict[str, str | int]:
+    key = context.secrets.find(KEY, None)
+    return {"api_key": key} if key else {}
 
 
 def _found(work: Work) -> FoundItem:
     return FoundItem(id=work.id, item=convert(work), url=work.id, record=work.id)
 
 
-class Plugin(BasePlugin, ItemSources):
+class Plugin(BasePlugin, ItemSources, CitationSources):
     """The server side of the plugin. It has no client side."""
 
     @on_start
@@ -133,3 +137,13 @@ class Plugin(BasePlugin, ItemSources):
     def sources(self) -> Sequence[ItemSource]:
         """Only one."""
         return (self._openalex,)
+
+    @provides(CitationSources)
+    def citations(self) -> CitationSources:
+        """The plugin `citation_data` asks for them if it is switched on."""
+        self._citations = OpenAlexCitations(self.context.web("OpenAlex", ADDRESS), lambda: _key(self.context))
+        return self
+
+    def citation_sources(self) -> Sequence[CitationSource]:
+        """Only one."""
+        return (self._citations,)

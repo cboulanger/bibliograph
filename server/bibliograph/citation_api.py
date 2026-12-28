@@ -14,10 +14,11 @@ from urllib.parse import quote
 from pydantic import BaseModel
 
 from bibliograph.identifiers import doi_of, isbn_of
-from bibliograph.library_api import Iri, Item, ObjectKind, Qualifier, Schema, Statement
+from bibliograph.library_api import SAME_RECORD, Iri, Item, ObjectKind, Qualifier, Schema, Statement
 
 CITO = "http://purl.org/spar/cito/"
 CITES = f"{CITO}cites"
+OPENALEX = "https://openalex.org/"
 SOURCE = "http://purl.org/dc/elements/1.1/source"
 """Predicate of a detail: where a citation is known from"""
 
@@ -29,16 +30,20 @@ class WorkId(StrEnum):
     PMID = "pmid"
     ISBN = "isbn"
     WIKIDATA = "wikidata"
+    OPENALEX = "openalex"
+    """Many works in OpenAlex have no other identifier"""
 
 
 _EXTRA = {"DOI": WorkId.DOI, "PMID": WorkId.PMID, "ISBN": WorkId.ISBN, "QID": WorkId.WIKIDATA}
 """Lines of the field `extra`, such as `PMID: 123`. Several extensions of Zotero write them"""
+SHOWN_CREATORS = 3
 
 
 def work_id(kind: WorkId, text: str) -> str | None:
     """The identifier of a publication in the one form in which it can be compared, or None if the text is none.
 
-    A DOI is in lower case, an ISBN has 13 digits, and an item of Wikidata is a number such as `Q42`.
+    A DOI is in lower case, an ISBN has 13 digits, an item of Wikidata is a number such as `Q42`, and a work in OpenAlex one
+    such as `W42`.
     """
     match kind:
         case WorkId.DOI:
@@ -49,9 +54,9 @@ def work_id(kind: WorkId, text: str) -> str | None:
             number = text.strip()
             value = number.lstrip("0") if number.isascii() and number.isdecimal() else ""
         case WorkId.WIKIDATA:
-            name = text.strip().rpartition("/")[2].upper()
-            number = name.removeprefix("Q")
-            value = name if number != name and number.isascii() and number.isdecimal() else ""
+            value = _number(text, "Q")
+        case WorkId.OPENALEX:
+            value = _number(text, "W")
     return f"{kind}:{value}" if value else None
 
 
@@ -66,6 +71,8 @@ def work_address(identifier: str) -> str:
             return f"https://pubmed.ncbi.nlm.nih.gov/{value}/"
         case WorkId.WIKIDATA:
             return f"http://www.wikidata.org/entity/{value}"
+        case WorkId.OPENALEX:
+            return f"{OPENALEX}{value}"
     return ""
 
 
@@ -145,6 +152,12 @@ def work_ids(found: Iterable[str | None]) -> list[str]:
     return sorted(known, key=lambda each: (kinds.index(each.partition(":")[0]), each))
 
 
+def short_creators(families: Sequence[str]) -> str:
+    """The first family names in one line, for `Work.creators`."""
+    names = [name for each in families if (name := each.strip())]
+    return ", ".join(names[:SHOWN_CREATORS]) + (" et al." if len(names) > SHOWN_CREATORS else "")
+
+
 def is_citation(statement: Statement) -> bool:
     """Whether a statement says that the item cites something. In CiTO, `critiques` and all the others are citations too."""
     name = statement.predicate.removeprefix(CITO)
@@ -194,6 +207,13 @@ def add_citation(
     return [*statements, Statement(predicate=CITES, kind=target[0], object=target[1], qualifiers=evidence)]
 
 
+def _number(text: str, letter: str) -> str:
+    """A name such as `Q42`, also from the end of an address."""
+    name = text.strip().rpartition("/")[2].upper()
+    digits = name.removeprefix(letter)
+    return name if digits != name and digits.isascii() and digits.isdecimal() else ""
+
+
 def _long_isbn(isbn: str) -> str:
     if len(isbn) != 10:
         return isbn
@@ -203,7 +223,7 @@ def _long_isbn(isbn: str) -> str:
 
 
 def ids_of(item: Item, schema: Schema) -> list[str]:
-    """The identifiers of the publication that an item describes."""
+    """The identifiers of the publication that an item describes. A link to its record in OpenAlex is one too."""
     fields = item.fields
     found = [work_id(WorkId.DOI, fields.get("DOI", "")), work_id(WorkId.DOI, fields.get("url", ""))]
     found.append(work_id(WorkId.PMID, fields.get("PMID", "")))
@@ -215,6 +235,10 @@ def ids_of(item: Item, schema: Schema) -> list[str]:
             numbers.append(value)
         elif kind:
             found.append(work_id(kind, value))
+    for statement in item.statements:
+        is_record = statement.predicate == SAME_RECORD and not statement.subject
+        if is_record and statement.object.startswith(OPENALEX):
+            found.append(work_id(WorkId.OPENALEX, statement.object))
     # The ISBN of a chapter is that of the book
     if not schema.field_for(item.type, "publicationTitle"):
         for text in numbers:

@@ -21,6 +21,7 @@ from bibliograph.plugin_api import (
     WorkId,
     on_start,
     provides,
+    short_creators,
     work_id,
     work_ids,
 )
@@ -37,7 +38,6 @@ MAX_CITING = 10_000
 """If more publications cite an item, the answer is too long"""
 DESCRIBED = 20
 """Publications in one request. Their identifiers are part of the address"""
-SHOWN_CREATORS = 3
 ASKED = (WorkId.DOI, WorkId.PMID)
 """Identifiers by which publications are found"""
 
@@ -218,6 +218,5 @@ def _convert(asked: int, direction: Direction, others: Sequence[tuple[str, str]]
 def _described(work: Work, found: _Work | None) -> Work:
     if found is None:
         return work
-    names = [name for each in found.author.split(";") if (name := each.partition("[")[0].partition(",")[0].strip())]
-    creators = ", ".join(names[:SHOWN_CREATORS]) + (" et al." if len(names) > SHOWN_CREATORS else "")
+    creators = short_creators([each.partition("[")[0].partition(",")[0] for each in found.author.split(";")])
     return work.model_copy(update={"title": found.title, "creators": creators, "year": found.pub_date[:4]})

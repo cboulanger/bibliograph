@@ -3,7 +3,7 @@ name = "OpenAlex"
 version = "1.0.0"
 api = 1
 category = "services"
-description = "Search in OpenAlex, an open index of scholarly works of all kinds."
+description = "Search in OpenAlex, an open index of scholarly works of all kinds. Also has citation data."
 repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/openalex"
 
 [dependencies]
