@@ -25,7 +25,7 @@ Adapted from [PDF-TEI-Editor](https://github.com/mpilhlt/pdf-tei-editor/blob/mai
 
 The [Dockerfile](../../Dockerfile) builds the client, installs the server, and puts both into one image without Node.js, Git and uv. The workflow publishes it as `ghcr.io/cboulanger/bibliograph`, for Intel/AMD and ARM, with the token that every workflow has. The tags are explained in [Versions](../administration/deployment.md#versions).
 
-- **Visibility:** GitHub creates a package as private. It was made public once by hand, in the settings of the package. This cannot be undone.
+- **Visibility:** the package is public, so servers download it without a login. If it is ever created anew, for example under another name, it can be private at first. Then change this in the settings of the package, which cannot be undone.
 - **Test:** [test.sh](../../tests/deploy/test.sh) creates two deployments, and tests backup, restore and update. To run it on your computer:
 
   ```bash
