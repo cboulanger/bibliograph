@@ -14,7 +14,7 @@ Search with words from the title, names, or an ISBN. Items can also be linked an
 
 ## Choosing catalogues
 
-Administrators find the list of catalogues in the menu "Admin", "Plugins", "Library catalogues". Users can search in those with a tick. Each change applies at once. The [order of the databases](../records/README.md#databases) is a setting of "Records in databases".
+Administrators find the list of catalogues in the menu "Admin", "Plugins", "Library catalogues". Users can search in those with a tick. Each change applies at once. The [order of the databases](../records/README.md) is a setting of "Records in databases".
 
 - **Library of Congress:** its catalogue also has many books in German, French and other languages, and answers fast.
 - **British Library:** it needs some seconds for a search. Its interface is open, but we know of no terms of use. Please ask the library (metadata@bl.uk) before you offer it to many users.
