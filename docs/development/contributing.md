@@ -74,7 +74,8 @@ The data is in `data/`. These environment variables change the defaults:
 | `BIBLIOGRAPH_PLUGIN_DIRS` | Directories with plugins, separated like `PATH` |
 | `BIBLIOGRAPH_ENABLED_PLUGINS` | IDs of plugins that are on although their manifest leaves them off, for example `sample` |
 | `BIBLIOGRAPH_ADMIN_PASSWORD` | Creates the user `admin` if there are no users |
-| `BIBLIOGRAPH_SECRETS_KEY` | Key that encrypts stored secrets. Without it, a key file is created in the data directory |
+| `BIBLIOGRAPH_SECRETS_KEY` | Key that encrypts stored secrets. Without it, a key file is used |
+| `BIBLIOGRAPH_SECRETS_KEY_FILE` | Place of the key file, which is created if it does not exist. By default, it is in the data directory |
 | `BIBLIOGRAPH_SECURE_COOKIES` | Set it to `1` behind HTTPS |
 
 ### Client

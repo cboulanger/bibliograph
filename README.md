@@ -15,6 +15,10 @@ Version 4.0 is a complete reimplementation. **It is under development, and there
 - [Study: XML markup for qooxdoo dialogs and forms](https://github.com/cboulanger/bibliograph/issues/334)
 - [Review: plugin runtime of PDF-TEI-Editor, and a new design for Bibliograph](https://github.com/cboulanger/bibliograph/issues/335)
 
+## Installation
+
+With Podman or Docker, see [Installing Bibliograph on a server](docs/administration/deployment.md).
+
 ## Development
 
 See [Contributing](docs/development/contributing.md), [Plugin development](docs/development/plugin-development.md) and [CI/CD pipeline](docs/development/ci-cd-pipeline.md). There are no releases yet.
@@ -27,7 +31,8 @@ See [Contributing](docs/development/contributing.md), [Plugin development](docs/
 | `themes/` | Theme of the client |
 | `server/` | Core of the FastAPI server |
 | `plugins/` | One directory per feature, with its server and client code |
-| `tests/` | End-to-end tests of the core |
+| `deploy/` | Templates and scripts for installing it on a server |
+| `tests/` | End-to-end tests of the core, and tests of the deployment |
 | `docs/` | Documentation |
 
 ## Earlier versions
