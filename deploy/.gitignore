@@ -1,0 +1,4 @@
+# Deployments, which setup.sh creates
+/*/
+!/proxy/
+/proxy/sites/

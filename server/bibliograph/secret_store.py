@@ -44,15 +44,17 @@ class SecretService:
 class SecretStore:
     """Stores secrets in `app.db`. Values never appear in the API, in logs or in errors."""
 
-    def __init__(self, database: Database, data_dir: Path, key: str):
+    def __init__(self, database: Database, data_dir: Path, key: str, key_file: Path | None = None):
         """
         Args:
             database: `app.db`
             data_dir: Directory for the key file, which is used if there is no key
             key: Fernet key from the environment, or empty
+            key_file: Another place for the key file, or None
         """
         self._database = database
-        self._key_file = data_dir / KEY_FILE
+        self._key_file = key_file or data_dir / KEY_FILE
+        self._key_is_apart = key_file is not None
         self._key = key
         self._fernet: Fernet | None = None
         self._lock = threading.Lock()
@@ -211,10 +213,11 @@ class SecretStore:
             descriptor = os.open(self._key_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with os.fdopen(descriptor, "w") as file:
                 file.write(Fernet.generate_key().decode())
-        logger.warning(
-            "Secrets are encrypted with the key in %s. Backups of the data directory contain it too. Set BIBLIOGRAPH_SECRETS_KEY to keep the key elsewhere",
-            self._key_file,
-        )
+        if not self._key_is_apart:
+            logger.warning(
+                "Secrets are encrypted with the key in %s. Backups of the data directory contain it too. Set BIBLIOGRAPH_SECRETS_KEY_FILE or BIBLIOGRAPH_SECRETS_KEY to keep the key elsewhere",
+                self._key_file,
+            )
         return self._key_file.read_text().strip()
 
 

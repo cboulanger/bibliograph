@@ -53,6 +53,22 @@ def test_values_are_encrypted(tmp_path: Path) -> None:
         make_store(tmp_path, Fernet.generate_key().decode()).get("own", ANN)
 
 
+def test_key_file_apart_from_the_data(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    data, key_file = tmp_path / "data", tmp_path / "keys" / "secrets.key"
+    data.mkdir()
+
+    def store() -> SecretStore:
+        store = SecretStore(Database(data / "app.db", lambda: APP_MIGRATIONS), data, "", key_file)
+        store.register(SecretService("own", {"en": "Own"}))
+        return store
+
+    store().set("own", ANN, "value")
+    assert store().get("own", ANN) == "value"
+    assert key_file.stat().st_mode & 0o777 == 0o600
+    assert not (data / "secrets.key").exists()
+    assert not caplog.records
+
+
 def test_key_from_the_environment(tmp_path: Path) -> None:
     make_store(tmp_path, Fernet.generate_key().decode()).set("own", ANN, "value")
     assert not (tmp_path / "secrets.key").exists()

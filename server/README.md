@@ -12,6 +12,7 @@ The FastAPI application in `bibliograph/`:
 | `database.py`, `schema.py`, `libraries.py` | SQLite files, migrations, and one file per library |
 | `events.py`, `jobs.py` | Events for plugins and clients, background jobs |
 | `secret_store.py`, `settings_store.py`, `config.py` | Encrypted secrets, settings in the database, settings from the environment |
+| `copying.py` | Archives of the data directory, for the commands `backup` and `restore` |
 | `testing.py` | Applications for tests |
 
 It has to run as a single process, because events are passed on in memory. See [Contributing](../docs/development/contributing.md) for commands and settings.

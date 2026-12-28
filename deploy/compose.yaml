@@ -1,0 +1,28 @@
+# One deployment of Bibliograph. What differs between deployments is in the file .env beside this one.
+# setup.sh replaces this file. For anything else, add a compose.override.yaml, which Compose reads by itself.
+services:
+  app:
+    image: ${IMAGE:-ghcr.io/cboulanger/bibliograph}:${VERSION:?is missing in .env}
+    # Not "unless-stopped", which Podman may not start again after a reboot
+    restart: always
+    ports:
+      # Only the web server on this host reaches it
+      - "127.0.0.1:${PORT:-8000}:8000"
+    environment:
+      BIBLIOGRAPH_SECURE_COOKIES: ${SECURE_COOKIES:-1}
+      # The web server tells the address of the client, which limits failed logins
+      FORWARDED_ALLOW_IPS: "*"
+    volumes:
+      # DATA can be a directory, such as /srv/bibliograph. By default, it is a volume
+      - ${DATA:-data}:/data
+      # Apart from the data, so that copies of the data do not contain the key
+      - keys:/keys
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+
+volumes:
+  data:
+  keys:

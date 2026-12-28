@@ -8,7 +8,8 @@ Adapted from [PDF-TEI-Editor](https://github.com/mpilhlt/pdf-tei-editor/blob/mai
 | --- | --- | --- |
 | [pr-tests.yml](../../.github/workflows/pr-tests.yml) | Pull requests, pushes to `main` | Jobs `server`, `client`, `e2e` and `isolation`. The job `test` sums them up, so that a branch rule needs to require only this one |
 | [commit-messages.yml](../../.github/workflows/commit-messages.yml) | Pull requests | Checks the title and all commits with [commit_msg.py](../../.husky/commit_msg.py), the script of the commit hook |
-| [release.yml](../../.github/workflows/release.yml) | Pushes to `main` and `beta` | semantic-release. **Switched off**, see below |
+| [release.yml](../../.github/workflows/release.yml) | Pushes to `main` and `beta` | semantic-release, then the image of the version, and the directory `deploy/` as `deploy.tar.gz`. **Switched off**, see below |
+| [container.yml](../../.github/workflows/container.yml) | Pull requests that change the image or the deployment, pushes to `main`, releases | Builds the image and tests the scripts in `deploy/` with Podman and Docker. Except in pull requests, it then publishes the image, see [Container image](#container-image) |
 
 [Dependabot](../../.github/dependabot.yml) updates dependencies weekly, except qooxdoo, which is pinned to a commit and updated on purpose, see [qooxdoo](contributing.md#qooxdoo).
 
@@ -20,11 +21,24 @@ Adapted from [PDF-TEI-Editor](https://github.com/mpilhlt/pdf-tei-editor/blob/mai
 
 **Libraries `qxl.markup` and Bootlace:** they are submodules, tested and published by the workflows of their own repositories. Every job that compiles the client checks the XML files of dialogs and forms.
 
+## Container image
+
+The [Dockerfile](../../Dockerfile) builds the client, installs the server, and puts both into one image without Node.js, Git and uv. The workflow publishes it as `ghcr.io/cboulanger/bibliograph`, for Intel/AMD and ARM, with the token that every workflow has. The tags are explained in [Versions](../administration/deployment.md#versions).
+
+- **Visibility:** GitHub creates a package as private. It was made public once by hand, in the settings of the package. This cannot be undone.
+- **Test:** [test.sh](../../tests/deploy/test.sh) creates two deployments, and tests backup, restore and update. To run it on your computer:
+
+  ```bash
+  podman build -t localhost/bibliograph:test . && ENGINE=podman tests/deploy/test.sh
+  ```
+
+- **New programs:** if a plugin needs a program that is not a Python package, install it in the last stage of the `Dockerfile`, and check it in `test.sh`.
+
 ## Not here yet
 
 These parts of PDF-TEI-Editor's pipeline follow when there is something to run them on:
 
-- container images, the demo and the release preview on pull requests: with the first release
+- the demo and the release preview on pull requests: with the first release
 - the back-merge after a release: if the branch `devel` is added
 
 ## Releases
@@ -50,5 +64,7 @@ Releases use [semantic-release](https://github.com/semantic-release/semantic-rel
    ```bash
    gh variable set RELEASES_ENABLED --body true
    ```
+
+6. After the first release, change `VERSION` in the files `deploy/*.env` from `edge` to `4`, or `latest` for `local.env`, and the address in [Setup](../administration/deployment.md#setup) to `https://github.com/cboulanger/bibliograph/releases/latest/download/deploy.tar.gz`, without `--strip-components` and the directory.
 
 To see the next version without publishing, run `GH_TOKEN=$(gh auth token) npx semantic-release --dry-run --no-ci` on `main` or `beta`.
