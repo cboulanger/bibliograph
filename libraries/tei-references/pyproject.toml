@@ -1,0 +1,12 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tei-references"
+version = "0.1.0"
+description = "Reads references from TEI, as services such as GROBID return them"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.13"
+dependencies = []

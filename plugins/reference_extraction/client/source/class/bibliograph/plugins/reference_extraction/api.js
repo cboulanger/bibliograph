@@ -29,21 +29,25 @@ class api {
    *   `{items, relations, problems}`
    * - `decide({reference, key, is_same})`: says whether a reference is the similar item with this key
    * - `remove(ids)`: takes references out of the list
+   * - `reload()`: asks for the services again
    */
   static actions = bibliograph.declare.actions("reference_extraction", {
     extract: {},
     cancel: {},
     add: {},
     decide: {},
-    remove: {}
+    remove: {},
+    reload: {}
   });
 
   /**
    * - `changed`: `{library, item}`, the references of an item have changed
+   * - `servicesChanged`: there are other services than before
    * - `libraryCreated`: administrators can open one more library
    */
   static events = bibliograph.declare.events("reference_extraction", {
     changed: { server: "reference_extraction.changed" },
+    servicesChanged: { server: "reference_extraction.services_changed" },
     libraryCreated: { server: "reference_extraction.library_created" }
   });
 }

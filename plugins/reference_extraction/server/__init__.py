@@ -15,8 +15,11 @@ from threading import Event as Flag
 from typing import Annotated
 
 from bibliograph.plugin_api import (
+    Access,
+    ClientEvent,
     CurrentUser,
     Extraction,
+    ExtractorsChanged,
     File,
     InvalidRequest,
     Item,
@@ -40,6 +43,7 @@ from bibliograph.plugin_api import (
     Right,
     SettingField,
     Status,
+    User,
     adapt,
     add_citation,
     get,
@@ -168,6 +172,14 @@ class ReferencesChanged(LibraryEvent, name="reference_extraction.changed"):
     item: str
 
 
+class ServicesChanged(ClientEvent, name="reference_extraction.services_changed"):
+    """There are other services than before."""
+
+    def visible_to(self, user: User, access: Access) -> bool:
+        """For all users. It says nothing about the services."""
+        return True
+
+
 class Stopped(Exception):
     """The user has cancelled the job."""
 
@@ -242,6 +254,11 @@ class Plugin(BasePlugin):
         """An item in one line, to compare it with a reference."""
         content = self.context.service(LibraryStore).open(library, user)
         return label_of(_item(content, key), content.schema)
+
+    @on(ExtractorsChanged)
+    def notice_services(self, event: ExtractorsChanged) -> None:
+        """Let the clients ask again."""
+        self.context.emit(ServicesChanged())
 
     # Extracting
 

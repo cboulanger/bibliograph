@@ -89,6 +89,7 @@ Code that more than one plugin may use always goes into a library package, not i
 - [zotero-storage](../../libraries/zotero-storage/README.md): files of attachments in the formats of Zotero, in a directory, on a WebDAV server or in S3. `zotero-replica` uses it too. `zotero_storage.testing` starts servers for tests.
 - [reference-matching](../../libraries/reference-matching/README.md): recognizes the same publication by identifier, or by title, year and first author.
 - [sru-marc](../../libraries/sru-marc/README.md): searches in library catalogues and authority files with SRU, and reads records in MARC 21. `sru_marc.testing` builds answers for tests.
+- [tei-references](../../libraries/tei-references/README.md): reads references from TEI, as GROBID returns them.
 
 A new package needs a `README.md`, tests in `tests/`, a path in `[tool.uv.sources]` and in `mypy_path` of [pyproject.toml](../../pyproject.toml), and an entry in this list. It takes and returns plain data, and gets functions from the application for requests and settings.
 

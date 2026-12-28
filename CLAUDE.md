@@ -27,6 +27,7 @@ If the documentation does not match the code, or you learn something that is mis
 - `client/libraries/qxl.md-editor/`: a qooxdoo library with an editor for Markdown. It knows nothing about Bibliograph, see its [README](client/libraries/qxl.md-editor/README.md)
 - `libraries/reference-matching/`: a Python package of its own that recognizes the same publication in different references, see its [README](libraries/reference-matching/README.md)
 - `libraries/sru-marc/`: a Python package of its own for searches with SRU and records in MARC 21, used by plugins that connect library catalogues and authority files, see its [README](libraries/sru-marc/README.md)
+- `libraries/tei-references/`: a Python package of its own that reads references from TEI, see its [README](libraries/tei-references/README.md)
 - `libraries/zotero-replica/`: a Python package of its own that keeps a synchronized copy of a Zotero library. It knows nothing about Bibliograph, see its [README](libraries/zotero-replica/README.md)
 - `libraries/zotero-storage/`: a Python package of its own that keeps the files of attachments in the formats of Zotero, see its [README](libraries/zotero-storage/README.md)
 - `server/`: the FastAPI application (`server/bibliograph`) and its tests (`server/tests`)

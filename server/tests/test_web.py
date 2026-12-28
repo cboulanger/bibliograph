@@ -1,8 +1,12 @@
+import threading
+from collections.abc import Callable
+from pathlib import Path
+
 import httpx2
 import pytest
 from bibliograph import web
 from bibliograph.errors import NotFound, ServiceUnavailable
-from bibliograph.web import Answer, WebClient, WebService
+from bibliograph.web import Answer, RawAnswer, Upload, WebClient, WebService
 
 ADDRESS = "https://service.example"
 
@@ -75,3 +79,45 @@ def test_answers_with_a_structure() -> None:
 def test_what_does_not_exist() -> None:
     with pytest.raises(NotFound):
         service(httpx2.Response(404)).get_json("/works/1")
+
+
+def send(example: WebService, path: Path, waiting: Callable[[], None] = lambda: None) -> RawAnswer:
+    path.write_bytes(b"content of the file")
+    upload = Upload("input", path, "application/pdf")
+    return example.send_file("/read", {"more": "1"}, upload, timeout=5, waiting=waiting)
+
+
+def test_send_a_file(tmp_path: Path) -> None:
+    received: list[bytes] = []
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        received.append(request.read())
+        return httpx2.Response(500, text="Reason")
+
+    client = WebClient()
+    client.answer_with(answer)
+    assert send(WebService(client, "Example", ADDRESS), tmp_path / "a.pdf") == RawAnswer(500, b"Reason")
+    for part in (b"content of the file", b'filename="a.pdf"', b"application/pdf", b'name="more"'):
+        assert part in received[0]
+    with pytest.raises(ServiceUnavailable, match="not answered in time"):
+        send(service(httpx2.ReadTimeout("")), tmp_path / "a.pdf")
+    with pytest.raises(ServiceUnavailable, match="cannot be reached"):
+        send(service(httpx2.ConnectError("")), tmp_path / "a.pdf")
+
+
+def test_stop_waiting_for_an_answer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(web, "INTERVAL", 0.01)
+    end = threading.Event()
+
+    def answer(_: httpx2.Request) -> httpx2.Response:
+        end.wait(5)
+        return httpx2.Response(200)
+
+    def stop() -> None:
+        raise InterruptedError
+
+    client = WebClient()
+    client.answer_with(answer)
+    with pytest.raises(InterruptedError):
+        send(WebService(client, "Example", ADDRESS), tmp_path / "a.pdf", stop)
+    end.set()

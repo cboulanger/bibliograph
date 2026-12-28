@@ -70,6 +70,7 @@ from bibliograph.extraction_api import (
     ExtractedReference,
     ExtractedReferences,
     Extraction,
+    ExtractorsChanged,
     KeptReference,
     KeptReferences,
     NoTextLayer,
@@ -214,7 +215,7 @@ from bibliograph.statements import (
     read_ntriples,
     write_ntriples,
 )
-from bibliograph.web import Answer, WebService
+from bibliograph.web import Answer, RawAnswer, Upload, WebService
 
 CurrentUser = Annotated[User, Depends(current_user)]
 """Type of a route parameter that receives the user of the request"""
@@ -264,6 +265,7 @@ __all__ = [
     "ExtractedReference",
     "ExtractedReferences",
     "Extraction",
+    "ExtractorsChanged",
     "FieldInfo",
     "File",
     "FileContent",
@@ -328,6 +330,7 @@ __all__ = [
     "ProjectLibrary",
     "Qualifier",
     "QueryLanguage",
+    "RawAnswer",
     "ReadStatements",
     "ReferenceExtractor",
     "ReferenceExtractors",
@@ -363,6 +366,7 @@ __all__ = [
     "TrialResult",
     "TypeInfo",
     "Types",
+    "Upload",
     "User",
     "Vocabularies",
     "Vocabulary",

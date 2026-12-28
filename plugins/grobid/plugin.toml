@@ -1,0 +1,13 @@
+id = "grobid"
+name = "GROBID"
+version = "1.0.0"
+api = 1
+category = "services"
+description = "Finds the references in PDFs with a GROBID server."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/grobid"
+
+[packages]
+python = ["tei-references"]
+
+[dependencies]
+required = ["reference_extraction"]

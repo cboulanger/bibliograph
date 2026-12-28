@@ -2,7 +2,7 @@
 
 Finds the references in the PDF of an item, keeps them, and adds those that you choose to your library.
 
-The plugin does not read PDFs itself. Other plugins connect services that do. Without such a service, there is no button.
+The plugin does not read PDFs itself. Other plugins connect services that do. One is [GROBID](../grobid/README.md). Without such a service, there is no button.
 
 ## What you can do
 

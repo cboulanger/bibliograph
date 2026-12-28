@@ -305,7 +305,8 @@ Each step is a pull request with tests for local libraries and those of other sy
 | 1. Pages | Built, 2026-12-28 |
 | 2. Files | Built, 2026-12-28 |
 | 3. Registration and “Cited references” | Built, 2026-12-28 |
-| 4 to 6 | Not begun |
+| 4. GROBID | Built, 2026-12-28, without a trial with a real server |
+| 5 and 6 | Not begun |
 
 ## Decided while building
 
@@ -348,3 +349,14 @@ Each step is a pull request with tests for local libraries and those of other sy
 - **`citation_links` shows the references,** and `reference_extraction` adds what the user can do with them. The list therefore also works with other plugins that provide `KeptReferences`.
 - **Compared with the visual concept,** the "Select all" checkbox is new, the library and the kind of relation are not shown in lists with references, and the column is called "Place" and not "Footnote", because services can also report pages.
 - **`reference-matching`** is a library package, because the import from files could use it to find duplicates.
+
+### Step 4: GROBID
+
+- **Not tried with a real server yet.** No instance could be reached from the sessions that built it. The answers in the tests follow the source code of GROBID that writes them, not recorded ones.
+- **The names of flavors come from the web page,** as the instance shows them. `article/light` and `blank` are left out, because they return no references. `article/footnotes-refs` has a tick at first, all others none.
+- **The list is read** when the address changes, when the plugin starts, with "Save and check", and at most once an hour when somebody asks for the services. There is no separate button "Read again".
+- **Entries of a list that are known only while the application runs** are a new function of the settings, `EntryFunctions.known`. If an administrator has added a flavor that the server names later, the entry of the administrator stays.
+- **References that name no publication,** such as "Ibid., p. 5", are left out, and the result says how many. With the flavor for footnotes, there can be many. A short reference with a name, such as "Weber (note 3)", is kept, with the printed text as its title, because GROBID does not connect it with the full reference.
+- **"Cancel" ends the job at once,** but GROBID goes on until it has finished the PDF, because it has no request to stop it.
+- **`send_file`** in the plugin API returns the status and the content also for errors, because their meaning depends on the service. It calls a function about twice in a second, so that a job can be cancelled while it waits.
+- **`ExtractorsChanged`** tells the clients that the menu has to be loaded again.
