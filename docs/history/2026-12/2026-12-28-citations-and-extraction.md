@@ -305,7 +305,7 @@ Each step is a pull request with tests for local libraries and those of other sy
 | 1. Pages | Built, 2026-12-28 |
 | 2. Files | Built, 2026-12-28 |
 | 3. Registration and “Cited references” | Built, 2026-12-28 |
-| 4. GROBID | Built, 2026-12-28, without a trial with a real server |
+| 4. GROBID | Built, 2026-12-28 |
 | 5 and 6 | Not begun |
 
 ## Decided while building
@@ -352,7 +352,8 @@ Each step is a pull request with tests for local libraries and those of other sy
 
 ### Step 4: GROBID
 
-- **Not tried with a real server yet.** No instance could be reached from the sessions that built it. The answers in the tests follow the source code of GROBID that writes them, not recorded ones.
+- **Tried with a real server** on 2026-12-28, https://sciencialab-grobid-footnotes-refs.hf.space (0.9.2-SNAPSHOT), and an open-access article in law with 48 footnotes and a bibliography. `article/footnotes-refs` found 79 references, which are 66 publications, and the standard models 31, which are 28. The names of the flavors, the message for an unknown flavor and the refusal of a scanned PDF were right too. The answers in the automatic tests follow the source code of GROBID.
+- **What GROBID gets wrong there:** the references of the bibliography have the number of the last footnote, 48. Words such as "See" become part of a name, and the same court decision appears once for each paragraph that is cited. Nothing corrects this in Bibliograph: the user chooses what to add.
 - **The names of flavors come from the web page,** as the instance shows them. `article/light` and `blank` are left out, because they return no references. `article/footnotes-refs` has a tick at first, all others none.
 - **The list is read** when the address changes, when the plugin starts, with "Save and check", and at most once an hour when somebody asks for the services. There is no separate button "Read again".
 - **Entries of a list that are known only while the application runs** are a new function of the settings, `EntryFunctions.known`. If an administrator has added a flavor that the server names later, the entry of the administrator stays.
