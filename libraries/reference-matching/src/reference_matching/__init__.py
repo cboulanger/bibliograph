@@ -1,14 +1,17 @@
 """Recognizes whether two references are the same publication. See the README."""
 
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from enum import Enum
 
-__all__ = ["Index", "Work", "comparable"]
+__all__ = ["Index", "Match", "Work", "comparable", "main_title", "match"]
 
 _UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss", "ø": "oe", "æ": "ae", "å": "aa", "œ": "oe"})
 _SUBTITLE = (":", ". ", " - ", " – ", " — ", "? ", "! ")
 """What can stand between title and subtitle"""
+_ABBREVIATION = 4
+"""A word with so many letters and a full stop, such as "Dr." or "Hrsg.", can be an abbreviation"""
 
 
 @dataclass(frozen=True)
@@ -21,6 +24,38 @@ class Work:
     author: str = ""
     """Family name of the first author or editor"""
     year: str = ""
+    is_part: bool = False
+    """Whether it has appeared in something else, such as an article or a chapter"""
+    container: str = ""
+    """Title of the journal or book in which it has appeared"""
+    volume: str = ""
+    first_page: str = ""
+
+
+class Match(Enum):
+    """How well a record fits a publication."""
+
+    CERTAIN = "certain"
+    """The same publication"""
+    PROBABLE = "probable"
+    """Probably the same, but somebody has to look"""
+    OTHER_EDITION = "other_edition"
+    """The same title and author, but another year"""
+    NONE = "none"
+    """Something else, or not enough is known"""
+
+
+def main_title(title: str) -> str:
+    """A title without its subtitle, to search for it. A full stop after an abbreviation does not end it."""
+    ends = [end for mark in _SUBTITLE if mark != ". " and (end := title.find(mark)) > 0]
+    end = title.find(". ")
+    while end > 0:
+        word = title[:end].rpartition(" ")[2]
+        if len(word) > _ABBREVIATION and word.isalpha():
+            ends.append(end)
+            break
+        end = title.find(". ", end + 1)
+    return title[: min(ends)].strip() if ends else title.strip()
 
 
 def comparable(text: str) -> str:
@@ -89,6 +124,60 @@ class Index:
         return next((key for key in found if _is_similar(entry, self._entries[key])), None)
 
 
+def match(wanted: Work, found: Sequence[Work], *, is_complete: bool = True) -> list[Match]:
+    """How well each of the records that a database has found fits a publication. At most one of them is certain.
+
+    Args:
+        wanted: The publication
+        found: All records from one database
+        is_complete: Whether the database has found nothing else. Otherwise, only an identifier makes a record certain
+    """
+    entry = _entry(wanted)
+    results = [_match(entry, _entry(each), is_complete) for each in found]
+    # Two records can be two printings, or the same one twice. Nobody but the user can decide
+    if results.count(Match.CERTAIN) > 1:
+        return [Match.PROBABLE if each is Match.CERTAIN else each for each in results]
+    return results
+
+
+def _match(wanted: _Entry, found: _Entry, is_complete: bool) -> Match:
+    one, other = wanted.work, found.work
+    has_same_title = _has_same_title(wanted, found) if wanted.title and found.title else not wanted.title
+    years = {comparable(one.year), comparable(other.year)} - {""}
+    shared = set(one.ids) & set(other.ids)
+    if shared:
+        # An ISBN can stand for several printings
+        is_exact = len(years) < 2 or any(not each.startswith("isbn:") for each in shared)
+        if not has_same_title:
+            return Match.PROBABLE
+        return Match.CERTAIN if is_exact else Match.OTHER_EDITION
+    author = comparable(one.author)
+    if not wanted.title or not has_same_title or not author or author != comparable(other.author):
+        return Match.NONE
+    if len(years) > 1:
+        return Match.OTHER_EDITION
+    if not comparable(one.year) or not comparable(other.year) or not is_complete or _differs(one, other):
+        return Match.PROBABLE
+    if one.is_part or other.is_part:
+        return Match.CERTAIN if one.is_part and other.is_part and _is_same_place(one, other) else Match.PROBABLE
+    return Match.CERTAIN
+
+
+def _is_same_place(one: Work, other: Work) -> bool:
+    """Whether two parts have appeared at the same place. Names of journals are often abbreviated."""
+    container, volume, page = comparable(one.container), comparable(one.volume), comparable(one.first_page)
+    if container and container == comparable(other.container):
+        return True
+    return bool(volume and page) and (volume, page) == (comparable(other.volume), comparable(other.first_page))
+
+
+def _differs(one: Work, other: Work) -> bool:
+    """Whether both have identifiers of the same kind, but none in common."""
+    kinds = {each.partition(":")[0] for each in one.ids}
+    shared = [each for each in other.ids if each.partition(":")[0] in kinds]
+    return bool(shared) and not any(each in one.ids for each in shared)
+
+
 def _take_out[K](index: dict[K, dict[str, None]], place: K, key: str) -> None:
     index[place].pop(key)
     if not index[place]:
@@ -103,8 +192,9 @@ def _entry(work: Work) -> _Entry:
 
 
 def _is_similar(one: _Entry, other: _Entry) -> bool:
-    if one.title != other.title and one.main_title != other.title and one.title != other.main_title:
-        return False
-    kinds = {each.partition(":")[0]: each for each in one.work.ids}
-    shared = [each for each in other.work.ids if each.partition(":")[0] in kinds]
-    return not shared or any(each in one.work.ids for each in shared)
+    return _has_same_title(one, other) and not _differs(one.work, other.work)
+
+
+def _has_same_title(one: _Entry, other: _Entry) -> bool:
+    """Whether the titles are the same, also if one of them has no subtitle."""
+    return one.title in (other.title, other.main_title) or one.main_title == other.title

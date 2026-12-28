@@ -16,7 +16,7 @@ from bibliograph.plugin_api import (
 from bibliograph.plugin_api import Plugin as BasePlugin
 from pydantic import JsonValue
 
-from .entries import ENTRIES, Assistant, catalog_of, check, convert_text
+from .entries import ENTRIES, PLACES, Assistant, catalog_of, check, convert_text
 from .sru import SruSource
 
 CATALOGS = SettingField(
@@ -65,7 +65,12 @@ class Plugin(BasePlugin, ItemSources):
             entry.id: catalog_of(entry.values) for entry in self._settings.entries(CATALOGS.id) if entry.enabled
         }
         return [
-            SruSource(f"{self.context.plugin_id}-{entry_id}", catalog, self.context.web(catalog.name, catalog.address))
+            SruSource(
+                f"{self.context.plugin_id}-{entry_id}",
+                catalog,
+                self.context.web(catalog.name, catalog.address),
+                PLACES.get(entry_id, SruSource.suggested_place),
+            )
             for entry_id, catalog in catalogs.items()
         ]
 

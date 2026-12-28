@@ -93,7 +93,9 @@ def test_an_import_keeps_where_it_comes_from(ann: TestClient) -> None:
 
 
 def test_find_by_doi(ann: TestClient) -> None:
-    key = save(ann, fields={"title": "T", "DOI": "https://doi.org/10.1000/FIRST"})
+    [other] = ask(ann, save(ann, fields={"title": "T", "DOI": "10.1000/first"}), "found", database="crossref")
+    assert not other["is_certain"], "The DOI could be wrong"
+    key = save(ann, fields={"title": "The first finding", "DOI": "https://doi.org/10.1000/FIRST"})
     [record] = ask(ann, key, "found", database="crossref")
     assert (record["address"], record["is_certain"]) == (CROSSREF, True)
     assert (record["creators"], record["date"], record["details"]) == ("Carberry", "2008-08-14", "Journal of Findings")
@@ -122,22 +124,93 @@ def test_what_databases_are_asked_for(app: RunningApp, ann: TestClient) -> None:
         records = ask(ann, key, "found", database="library_catalogs-dnb")
         return [request.url.params["query"] for request in requests], records
 
-    # Catalogues often have no DOI, so the ISBN is next. It never makes a record certain
+    # Catalogues often have no DOI, so the ISBN is next. It can stand for two printings
     asked, records = queries("book", fields={"DOI": "10.1000/x", "ISBN": "3-16-148410-X, 1"})
     assert asked[-1] == 'NUM="9783161484100"' and len(asked) == 2
     assert [(each["address"], each["details"], each["is_certain"]) for each in records] == [(DNB, "2. Aufl", False)] * 2
-    # That of a chapter belongs to the book
+    # That of a chapter belongs to the book. Catalogues have few chapters, so there is no search by author and title
     creators = [{"role": "author", "family": "Muster", "given": "Eva"}]
     asked, _ = queries(
         "bookSection",
         fields={"title": "Ein <i>Titel</i>", "ISBN": "9783161484100", "date": "May 1999"},
         creators=creators,
     )
+    assert asked == ['WOE="Ein" and WOE="Titel" and WOE="Muster"']
+    asked, _ = queries("book", fields={"title": "Ein Titel: Roman", "date": "1999"}, creators=creators)
     assert asked == [
-        'WOE="Ein" and WOE="Titel" and WOE="Muster" and WOE="1999"',
-        'WOE="Ein" and WOE="Titel" and WOE="Muster"',
+        'TIT="Ein" and TIT="Titel" and PER="Muster"',
+        'WOE="Ein" and WOE="Titel:" and WOE="Roman" and WOE="Muster"',
     ]
+    asked, _ = queries("book", fields={"title": "Ein Titel"})
+    assert asked == ['WOE="Ein" and WOE="Titel"']
     assert queries("book", creators=creators) == ([], [])
+
+
+def test_title_and_author_are_separate_questions(app: RunningApp, ann: TestClient) -> None:
+    requests: list[httpx2.Request] = []
+
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        requests.append(request)
+        none = {"meta": {"count": 0}, "results": [], "message": {"total-results": 0, "items": []}}
+        return httpx2.Response(200, json=none)
+
+    app.core.web.answer_with(respond)
+    creators = [{"role": "author", "family": "O|Neill, or"}]
+    fields = {"title": "Law, morals & truth: an essay", "date": "1999"}
+    key = save(ann, kind="book", fields=fields, creators=creators)
+    ask(ann, key, "found", database="openalex")
+    assert [request.url.params.get("filter") for request in requests] == [
+        "title.search:Law morals truth,raw_author_name.search:O Neill or",
+        None,
+    ]
+    requests.clear()
+    ask(ann, key, "found", database="crossref")
+    text = "Law, morals & truth: an essay O|Neill, or"
+    assert [each.url.params["query.bibliographic"] for each in requests] == [f"{text} 1999", text]
+
+
+def test_the_best_records_come_first(app: RunningApp, ann: TestClient) -> None:
+    def book(number: int, year: str, title: str = "Titel") -> str:
+        return (
+            f"<leader>00000cam a2200000 c 4500</leader><controlfield tag='001'>{number}</controlfield>"
+            + field("100", _a="Muster, Eva")
+            + field("245", _a=title)
+            + field("264", "1", _c=year)
+        )
+
+    books = [book(1000, "1999", "Besprechung"), book(2000, "2005"), book(3000, "1999")]
+    app.core.web.answer_with(lambda request: httpx2.Response(200, text=answer(*books)))
+    creators = [{"role": "author", "family": "Muster"}]
+    key = save(ann, kind="book", fields={"title": "Titel: Roman", "date": "1999"}, creators=creators)
+
+    def found() -> list[tuple[str, bool]]:
+        records = ask(ann, key, "found", database="library_catalogs-dnb")
+        return [(each["address"].rpartition("/")[2], each["is_certain"]) for each in records]
+
+    assert found() == [("3000", True), ("2000", False), ("1000", False)]
+    books.append(book(4000, "1999"))
+    assert found() == [("3000", False), ("4000", False), ("2000", False), ("1000", False)]
+
+
+def test_administrators_sort_the_databases(app: RunningApp) -> None:
+    admin = app.login("admin")
+
+    def databases() -> list[str]:
+        return [each["id"] for each in admin.get(f"{RECORDS}/databases").json()]
+
+    dnb, k10plus = "library_catalogs-dnb", "library_catalogs-k10plus"
+    assert databases() == ["openalex", dnb, k10plus, "crossref"]
+    route = "/api/v1/plugins/access_admin/plugin-settings"
+    order = {"databases": {"own": [], "enabled": {}, "order": ["crossref", k10plus, "openalex", dnb]}}
+    assert admin.put(f"{route}/records", json=order).status_code == 204
+    assert databases() == ["crossref", k10plus, "openalex", dnb]
+    # One that is switched off keeps its place
+    catalogs = {"catalogs": {"own": [], "enabled": {"k10plus": False}}}
+    assert admin.put(f"{route}/library_catalogs", json=catalogs).status_code == 204
+    assert databases() == ["crossref", "openalex", dnb]
+    [settings] = [each for each in admin.get(route).json() if each["plugin"] == "records"]
+    names = [entry["values"]["name"] for entry in settings["fields"][0]["entries"]["known"]]
+    assert names == ["OpenAlex", "Deutsche Nationalbibliothek", "Crossref"]
 
 
 def compared(client: TestClient, key: str, address: str) -> dict[str, Json]:
@@ -262,7 +335,7 @@ def test_mistakes_and_rights(app: RunningApp, ann: TestClient) -> None:
     assert ann.get(f"{RECORDS}/libraries/local/items/UNKNOWN/records").status_code == 404
     assert app.client.get(f"{route}/records").status_code == 401
     labels = [each["label"] for each in ann.get(f"{RECORDS}/databases").json()]
-    assert labels == ["Crossref", "Deutsche Nationalbibliothek", "K10plus", "OpenAlex"]
+    assert labels == ["OpenAlex", "Deutsche Nationalbibliothek", "K10plus", "Crossref"]
     app.core.web.answer_with(lambda request: httpx2.Response(200, json={"message": {"DOI": "10.1000/x", "title": 1}}))
     assert ann.get(f"{route}/found", params={"database": "crossref"}).status_code == 502
 

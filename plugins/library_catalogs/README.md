@@ -24,7 +24,8 @@ Any catalogue that offers [SRU](https://www.loc.gov/standards/sru/) with records
 3. Try a search. The dialog shows how many titles were found and the first three, as they would be imported.
 4. If you want links to the catalogue, open one of these titles there and paste the address of its page into "Page about a title". Its number is replaced by `{id}`.
 5. To compare items with their records in the catalogue, it also needs a field under "Numbers of titles are searched in". Bibliograph fills it in if it recognizes the field.
-6. Press "Add".
+6. With fields under "Titles are searched in" and "Authors are searched in", [Find records](../records/README.md) asks for both separately, and finds less that does not fit. They are optional too.
+7. Press "Add".
 
 If a search finds too little or too much, choose another field under "Words are searched in", and try again.
 

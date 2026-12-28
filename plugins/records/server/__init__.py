@@ -4,9 +4,14 @@ A link is a statement of the item: `schema:sameAs`, with the address that the da
 where data comes from, which a DOI does not.
 """
 
+from collections.abc import Sequence
+
 from bibliograph.plugin_api import (
     SAME_RECORD,
     CurrentUser,
+    EntryField,
+    EntryFunctions,
+    EntryList,
     InvalidRequest,
     Item,
     ItemSource,
@@ -16,21 +21,39 @@ from bibliograph.plugin_api import (
     NotFound,
     ObjectKind,
     Permission,
+    PluginSettings,
     ServiceUnavailable,
+    SettingEntry,
+    SettingField,
     User,
     WorkId,
     get,
+    provides,
     title_of,
     work_address,
     work_id,
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
 from pydantic import BaseModel, ValidationError
+from reference_matching import Match
 
 from .comparing import Difference, compare
-from .searching import doi_of_item, plain, queries_for, search
+from .searching import can_search, doi_of_item, plain, search
 
 SHOWN_CREATORS = 3
+
+DATABASES = SettingField(
+    id="databases",
+    labels={"en": "Databases", "de": "Datenbanken"},
+    kind="list",
+    help={
+        "en": "The order in which databases are asked and their records are shown. Put those first that know most of your publications and have good data. Databases come from other plugins, such as OpenAlex and the library catalogues.",
+        "de": "Die Reihenfolge, in der Datenbanken gefragt und ihre Datensätze gezeigt werden. An den Anfang gehören die, die die meisten Ihrer Publikationen kennen und gute Daten haben. Datenbanken stammen aus anderen Plugins, etwa OpenAlex und den Bibliothekskatalogen.",
+    },
+    entries=EntryList(
+        fields=[EntryField(id="name", labels={"en": "Name"}, required=True)], can_switch=False, can_sort=True
+    ),
+)
 
 
 class Database(BaseModel):
@@ -68,7 +91,7 @@ class FoundRecord(BaseModel):
     details: str
     """What distinguishes editions: edition, publisher and the like"""
     is_certain: bool
-    """It is the only one with the DOI of the item"""
+    """It is the only one that is the same publication, see `reference_matching.match`"""
 
 
 class Comparison(BaseModel):
@@ -85,9 +108,30 @@ class Comparison(BaseModel):
 class Plugin(BasePlugin):
     """The server side of the plugin."""
 
+    @provides(PluginSettings)
+    def settings(self) -> PluginSettings:
+        """The order of the databases."""
+        self._settings = PluginSettings(
+            self.context.plugin_id,
+            self.context.settings,
+            [DATABASES],
+            entry_functions={DATABASES.id: EntryFunctions(known=self._entries)},
+        )
+        return self._settings
+
+    def _entries(self) -> Sequence[SettingEntry]:
+        """The databases that are switched on, in the order that their plugins suggest."""
+        sources = sorted(self._connected().values(), key=lambda each: (each.suggested_place, each.label.casefold()))
+        return [SettingEntry(id=source.id, values={"name": source.label}) for source in sources]
+
+    def _connected(self) -> dict[str, ItemSource]:
+        sources = (source for plugin in self.context.services(ItemSources) for source in plugin.sources())
+        return {source.id: source for source in sources if source.has_records}
+
     def _sources(self) -> list[ItemSource]:
-        sources = [source for plugin in self.context.services(ItemSources) for source in plugin.sources()]
-        return sorted((each for each in sources if each.has_records), key=lambda each: each.label.casefold())
+        """All databases in the order of the administrator."""
+        connected = self._connected()
+        return [connected[entry.id] for entry in self._settings.entries(DATABASES.id) if entry.id in connected]
 
     def _source_of(self, address: str) -> ItemSource | None:
         return next((source for source in self._sources() if source.record_address(address)), None)
@@ -101,7 +145,7 @@ class Plugin(BasePlugin):
 
     @get("/databases")
     def list_databases(self) -> list[Database]:
-        """All databases, sorted by name."""
+        """All databases, in the order of the administrator."""
         return [_database(source) for source in self._sources()]
 
     @get("/libraries/{library}/items/{key}/records", Permission.VIEW)
@@ -115,7 +159,7 @@ class Plugin(BasePlugin):
             if source:
                 records.append(Record(address=statement.object, database=_database(source)))
         doi = work_address(work_id(WorkId.DOI, doi_of_item(item, content.schema)) or "")
-        return Records(doi=doi, records=records, can_search=bool(queries_for(item, content.schema)))
+        return Records(doi=doi, records=records, can_search=can_search(item, content.schema))
 
     @get("/libraries/{library}/items/{key}/found", Permission.EDIT)
     def find_records(self, library: str, key: str, database: str, user: CurrentUser) -> list[FoundRecord]:
@@ -125,11 +169,11 @@ class Plugin(BasePlugin):
             raise InvalidRequest(f"There is no database '{database}'")
         content, item = self._open(library, key, user)
         try:
-            records, is_certain = search(source, item, content.schema)
+            records = search(source, item, content.schema)
         except ValidationError as error:
             raise ServiceUnavailable(f"The answer of {source.label} cannot be read") from error
         result = []
-        for found in records:
+        for found, fits in records:
             fields = found.item.fields
             names = [creator.family for creator in found.item.creators or []]
             details = [fields.get(name, "") for name in ("publicationTitle", "edition", "place", "publisher")]
@@ -140,7 +184,7 @@ class Plugin(BasePlugin):
                     creators=", ".join(names[:SHOWN_CREATORS]) + (" et al." if len(names) > SHOWN_CREATORS else ""),
                     date=fields.get("date", ""),
                     details=", ".join(filter(None, details)),
-                    is_certain=is_certain,
+                    is_certain=fits is Match.CERTAIN,
                 )
             )
         return result

@@ -3,12 +3,33 @@
 from dataclasses import dataclass
 from urllib.parse import quote
 
-from bibliograph.plugin_api import FoundItem, FoundPage, ItemSource, NotFound, ServiceUnavailable, WebService, isbn_of
+from bibliograph.plugin_api import (
+    FoundItem,
+    FoundPage,
+    ItemSource,
+    NotFound,
+    ServiceUnavailable,
+    WantedWork,
+    WebService,
+    isbn_of,
+)
 from sru_marc import Record, Sru, SruError, all_words
 
 from .marc import convert
 
 MAX_NUMBER = 50
+PARTS = frozenset(
+    (
+        "bookSection",
+        "conferencePaper",
+        "dictionaryEntry",
+        "encyclopediaArticle",
+        "journalArticle",
+        "magazineArticle",
+        "newspaperArticle",
+    )
+)
+"""Types that catalogues of libraries seldom have"""
 
 
 @dataclass(frozen=True)
@@ -27,14 +48,19 @@ class Catalog:
     """Address of a page about a title, with the placeholder `{id}`"""
     record: str = ""
     """Condition for the number of a title, with the placeholder `{id}`"""
+    title: str = ""
+    """Condition for a word of the title, with the placeholder `{word}`"""
+    author: str = ""
+    """Condition for a word of a person's name, with the placeholder `{word}`"""
 
 
 class SruSource(ItemSource):
     """A catalogue."""
 
-    def __init__(self, source_id: str, catalog: Catalog, web: WebService):
+    def __init__(self, source_id: str, catalog: Catalog, web: WebService, suggested_place: int = 50):
         self.id = source_id
         self.label = catalog.name
+        self.suggested_place = suggested_place
         # Without a page, a title has no address, and without a condition, nobody can fetch it
         self.has_records = bool(catalog.page and catalog.record)
         self._catalog = catalog
@@ -42,14 +68,30 @@ class SruSource(ItemSource):
 
     def search(self, text: str, offset: int, limit: int) -> FoundPage:
         """All words have to occur."""
-        try:
-            return self.find(text, offset, limit)
-        except SruError as error:
-            raise ServiceUnavailable(f"{self.label}: {error}") from error
+        return self._ask(self._query(text), offset, limit)
+
+    def find_work(self, work: WantedWork, limit: int) -> FoundPage:
+        """Asks for title and author separately if the catalogue has conditions for both."""
+        if work.type in PARTS:
+            return FoundPage(total=0, items=[])
+        catalog = self._catalog
+        title = all_words(catalog.title or catalog.words, work.main_title)
+        author = all_words(catalog.author or catalog.words, work.author)
+        if not title or not author:
+            return FoundPage(total=0, items=[])
+        return self._ask(f"{title} and {author}", 0, limit)
 
     def find(self, text: str, offset: int, limit: int) -> FoundPage:
         """Like `search`, but the reason why the server refuses is a `SruError`."""
-        query = self._query(text)
+        return self._find(self._query(text), offset, limit)
+
+    def _ask(self, query: str, offset: int, limit: int) -> FoundPage:
+        try:
+            return self._find(query, offset, limit)
+        except SruError as error:
+            raise ServiceUnavailable(f"{self.label}: {error}") from error
+
+    def _find(self, query: str, offset: int, limit: int) -> FoundPage:
         if not query:
             return FoundPage(total=0, items=[])
         page = self._sru.search(query, start=offset + 1, limit=limit)

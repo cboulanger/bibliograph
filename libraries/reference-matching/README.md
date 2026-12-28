@@ -22,3 +22,26 @@ index.similar(Work(title="Law and society", author="Mueller", year="1999"))  # "
 - **Different identifiers of the same kind** mean different publications, even if everything else is the same.
 - **Without title, author or year,** nothing is similar.
 - **An `Index`** is not safe for several threads at once.
+
+## Records from a database
+
+`match()` tells how well each of the records that a database has found fits a publication:
+
+```python
+from reference_matching import Match, Work, main_title, match
+
+wanted = Work(title="Law and Society: A Reader", author="Müller", year="1999")
+main_title(wanted.title)  # "Law and Society", which finds more
+match(wanted, [Work(title="Law and society", author="Müller", year="1999")])  # [Match.CERTAIN]
+```
+
+| Result | Condition |
+| --- | --- |
+| `CERTAIN` | The same identifier, and the title agrees. Or the same title, first author and year. Articles and chapters (`is_part`) also need the same `container`, or the same `volume` and `first_page` |
+| `PROBABLE` | The same title and author, but something is missing or differs, or several records fit equally well. Or the same identifier with another title |
+| `OTHER_EDITION` | The same title and author, or the same ISBN, but another year |
+| `NONE` | Another title or author, or one of them is missing |
+
+- **At most one record is certain.** Pass all records of one database together.
+- **If the database has found more** than it has returned, pass `is_complete=False`. Then only an identifier makes a record certain.
+- **The order of the records** does not matter. Databases often return reviews of a book first.

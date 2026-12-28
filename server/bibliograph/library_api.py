@@ -778,6 +778,20 @@ class FoundPage(BaseModel):
     items: list[FoundItem]
 
 
+class WantedWork(BaseModel):
+    """What is known about a publication that a service should find."""
+
+    type: str
+    """As in Zotero, so that a service can leave out what it does not have, such as articles"""
+    title: str
+    main_title: str
+    """The title without the subtitle, which many references and services leave out"""
+    author: str
+    """Family name of the first author or editor"""
+    year: str = ""
+    """Other editions have another one, so it should not exclude anything"""
+
+
 class ItemSource(ABC):
     """A service in which users search for items."""
 
@@ -793,6 +807,20 @@ class ItemSource(ABC):
         Raises:
             ServiceUnavailable: If the service does not answer. `context.web` does this
         """
+
+    def find_work(self, work: WantedWork, limit: int) -> FoundPage:
+        """Records that could describe a publication. Blocks.
+
+        Override it if the service can search for title and author separately, which finds more. The caller compares the
+        records with the publication.
+
+        Raises:
+            ServiceUnavailable: If the service does not answer
+        """
+        return self.search(f"{work.title} {work.author}", 0, limit)
+
+    suggested_place: int = 50
+    """Where the service stands among all databases until an administrator changes the order. Lower numbers come first"""
 
     has_records: bool = False
     """Whether items can be linked with the records of this service. It then has the next two methods too"""

@@ -124,3 +124,27 @@ def test_functions_for_entries_belong_to_their_description(tmp_path: Path) -> No
         PluginSettings("example", store, [SHOPS], entry_functions={"shops": functions})
     with pytest.raises(ValueError, match="entries"):
         SettingField(id="shops", labels={"en": "Shops"}, kind="list")
+
+
+def test_entries_in_the_order_of_administrators(tmp_path: Path) -> None:
+    known = [SettingEntry(id=name, values={"name": name}) for name in ("a_1", "b", "c")]
+    entries = EntryList(
+        fields=[EntryField(id="name", labels={"en": "Name"})], known=known, can_switch=False, can_sort=True
+    )
+    field = SettingField(id="shops", labels={"en": "Shops"}, kind="list", entries=entries)
+    settings = PluginSettings(
+        "shop", SettingsStore(Database(tmp_path / "app.db", lambda: APP_MIGRATIONS), "shop"), [field]
+    )
+
+    def order() -> list[str]:
+        return [entry.id for entry in settings.entries("shops")]
+
+    assert order() == ["a_1", "b", "c"]
+    # An entry can be gone for a while, and new ones come last
+    settings.change({"shops": {"order": ["c", "gone", "a_1"]}})
+    assert order() == ["c", "a_1", "b"]
+    own: JsonValue = {"id": "own", "values": {"name": "Own"}, "enabled": True}
+    wrong: list[JsonValue] = [{"order": ["a_1", "a_1"]}, {"order": [1]}, {"enabled": {"b": False}}, {"own": [own]}]
+    for value in wrong:
+        with pytest.raises(InvalidRequest):
+            settings.change({"shops": value})
