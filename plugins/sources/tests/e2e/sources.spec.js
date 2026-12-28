@@ -20,6 +20,11 @@ for (const library of ["books", "remote"]) {
     await expect(widget(page, "application/dialog/message")).toContainText("1 items were added");
     await widget(page, "application/dialog/ok").click();
     await page.evaluate(id => window.qx.core.Id.getQxObject(id).close(), WINDOW);
+    // The table creates only the rows that fit, and other tests add items to the same library
+    await page.evaluate(async search => {
+      const manager = window.qx.core.Init.getApplication().getManager();
+      await manager.call(window.bibliograph.plugins.references.api.actions.show, { search });
+    }, "first finding");
     await expect(row(page, "Journal of Findings").first()).toBeVisible();
   });
 }
