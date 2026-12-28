@@ -1,5 +1,7 @@
+import time
+
 import pytest
-from reference_matching import Index, Work, comparable
+from reference_matching import Index, Match, Work, comparable, main_title, match
 
 BOOK = Work(("doi:10.1000/x", "isbn:9783161484100"), "Law & Society: A Reader", "Müller", "1999")
 
@@ -62,3 +64,76 @@ def test_long_titles_take_no_time() -> None:
     index = Index()
     index.put("A", Work((), ": . - " * 200_000, "Müller", "1999"))
     assert index.similar(Work((), "x", "Müller", "1999")) is None
+
+
+@pytest.mark.parametrize(
+    ("title", "main"),
+    [
+        ("Law and Society: A Reader", "Law and Society"),
+        ("Wirtschaft und Gesellschaft. Grundriss der Soziologie", "Wirtschaft und Gesellschaft"),
+        ("What is Law? An Introduction", "What is Law"),
+        ("Dr. Strangelove. A Film", "Dr. Strangelove"),
+        ("Zu Art. 5 GG", "Zu Art. 5 GG"),
+        (" Law ", "Law"),
+        ("", ""),
+    ],
+)
+def test_main_title(title: str, main: str) -> None:
+    assert main_title(title) == main
+
+
+WANTED = Work((), "Law & Society: A Reader", "Müller", "1999")
+
+
+@pytest.mark.parametrize(
+    ("wanted", "found", "expected"),
+    [
+        # Books
+        (WANTED, Work((), "Law and society", "Mueller", "1999"), Match.NONE),
+        (WANTED, Work((), "Law & Society", "Mueller", "1999"), Match.CERTAIN),
+        (WANTED, Work((), "Law & Society", "Müller", "2005"), Match.OTHER_EDITION),
+        (WANTED, Work((), "Law & Society", "Müller"), Match.PROBABLE),
+        (WANTED, Work((), "Law & Society", "Miller", "1999"), Match.NONE),
+        (WANTED, Work((), "Law & Society", "", "1999"), Match.NONE),
+        (WANTED, Work((), "", "Müller", "1999"), Match.NONE),
+        (Work(), Work(), Match.NONE),
+        # A review with the name of the author
+        (WANTED, Work((), "Law & Society", "Müller", "1999", is_part=True, container="Journal"), Match.PROBABLE),
+        # Identifiers
+        (BOOK, Work(("doi:10.1000/x",), "Law & Society", "Other", "2000"), Match.CERTAIN),
+        (BOOK, Work(("doi:10.1000/x",), "Something else", "Müller", "1999"), Match.PROBABLE),
+        (BOOK, Work(("isbn:9783161484100",), "Law & Society", "Müller", "1999"), Match.CERTAIN),
+        (BOOK, Work(("isbn:9783161484100",), "Law & Society", "Müller", "2004"), Match.OTHER_EDITION),
+        (BOOK, Work(("doi:10.1000/other",), "Law & Society", "Müller", "1999"), Match.PROBABLE),
+        (Work(("doi:10.1000/x",)), BOOK, Match.CERTAIN),
+    ],
+)
+def test_match(wanted: Work, found: Work, expected: Match) -> None:
+    assert match(wanted, [found]) == [expected]
+
+
+def test_match_parts() -> None:
+    def part(container: str = "", volume: str = "", first_page: str = "") -> Work:
+        return Work((), "On Law", "Müller", "1999", True, container, volume, first_page)
+
+    wanted = part("Law Review", "12", "3")
+    assert match(wanted, [part("Law review")]) == [Match.CERTAIN]
+    assert match(wanted, [part("L. Rev.", "12", "3")]) == [Match.CERTAIN]
+    assert match(wanted, [part("L. Rev.", "12", "4")]) == [Match.PROBABLE]
+    assert match(part(), [part()]) == [Match.PROBABLE]
+    # Another one with the same title makes no difference if it has appeared elsewhere
+    assert match(wanted, [part("Other"), part("Law Review")]) == [Match.PROBABLE, Match.CERTAIN]
+
+
+def test_only_one_record_is_certain() -> None:
+    same, other = Work((), "Law & Society", "Müller", "1999"), Work((), "Other", "Müller", "1999")
+    assert match(WANTED, [other, same]) == [Match.NONE, Match.CERTAIN]
+    assert match(WANTED, [same, same]) == [Match.PROBABLE, Match.PROBABLE]
+    assert match(WANTED, [same], is_complete=False) == [Match.PROBABLE]
+    assert match(BOOK, [BOOK], is_complete=False) == [Match.CERTAIN]
+
+
+def test_main_titles_of_long_texts_take_no_time() -> None:
+    start = time.monotonic()
+    assert main_title("a. " * 100_000 + "x")
+    assert time.monotonic() - start < 2

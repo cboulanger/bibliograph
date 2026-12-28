@@ -46,9 +46,14 @@ KNOWN = [
             "isbn": 'NUM="{isbn}"',
             "page": "https://d-nb.info/{id}",
             "record": 'IDN="{id}"',
+            "title": 'TIT="{word}"',
+            "author": 'PER="{word}"',
         },
     ),
 ]
+
+PLACES = {"dnb": 20, "k10plus": 40}
+"""Where catalogues stand among all databases at first, see `ItemSource.suggested_place`"""
 
 ENTRIES = EntryList(
     fields=[
@@ -109,6 +114,25 @@ ENTRIES = EntryList(
             },
             example={"en": 'Optional, for example pica.ppn="{id}"', "de": 'Optional, zum Beispiel pica.ppn="{id}"'},
         ),
+        EntryField(
+            id="title",
+            labels={"en": "Condition for a word of the title", "de": "Bedingung für ein Wort des Titels"},
+            choice_labels={"en": "Titles are searched in", "de": "Titel suchen in"},
+            help={
+                "en": "With this and the next condition, “Find records” asks for title and author separately and finds less that does not fit.",
+                "de": "Damit und mit der nächsten Bedingung sucht „Datensätze finden“ getrennt nach Titel und Autor und findet weniger Unpassendes.",
+            },
+            example={"en": 'Optional, for example dc.title="{word}"', "de": 'Optional, zum Beispiel dc.title="{word}"'},
+        ),
+        EntryField(
+            id="author",
+            labels={"en": "Condition for the name of an author", "de": "Bedingung für den Namen eines Autors"},
+            choice_labels={"en": "Authors are searched in", "de": "Autoren suchen in"},
+            example={
+                "en": 'Optional, for example dc.creator="{word}"',
+                "de": 'Optional, zum Beispiel dc.creator="{word}"',
+            },
+        ),
     ],
     address="address",
     add={"en": "Add a catalogue", "de": "Katalog hinzufügen"},
@@ -123,6 +147,8 @@ WORD_INDEXES = ("anywhere", "any", "serverchoice", "all_for_ui", "pica.all")
 ISBN_INDEXES = ("isbn", "isb")
 RECORD_INDEXES = ("idn", "ppn", "mms_id", "rec.identifier")
 """Names of indexes with the number that the catalogue itself has given to a title"""
+TITLE_INDEXES = ("dc.title", "alma.title", "title", "tit")
+AUTHOR_INDEXES = ("dc.creator", "alma.creator", "creator", "author", "per")
 MAX_TITLE = 100
 RESULTS = 3
 MIN_ID = 4
@@ -134,7 +160,7 @@ def catalog_of(values: Mapping[str, str]) -> Catalog:
     return Catalog(
         **{
             name: values.get(name, "").strip()
-            for name in ("name", "address", "schema", "words", "isbn", "page", "record")
+            for name in ("name", "address", "schema", "words", "isbn", "page", "record", "title", "author")
         }
     )
 
@@ -159,6 +185,9 @@ def check(catalog: Catalog) -> tuple[str, dict[str, str]] | None:
         }
     if catalog.record and "{id}" not in catalog.record:
         return "record", _missing("{id}")
+    for field, condition in (("title", catalog.title), ("author", catalog.author)):
+        if condition and "{word}" not in condition:
+            return field, _missing("{word}")
     return None
 
 
@@ -291,12 +320,16 @@ def _complete(description: Explanation, found: dict[str, str], host: str) -> Loo
     words = _find(description.indexes, WORD_INDEXES)
     isbn = _find(description.indexes, ISBN_INDEXES)
     record = _find(description.indexes, RECORD_INDEXES)
+    title = _find(description.indexes, TITLE_INDEXES)
+    author = _find(description.indexes, AUTHOR_INDEXES)
     found |= {
         "name": description.title,
         "schema": schemas[0].name if schemas else "",
         "words": _condition(words, "{word}") if words else "",
         "isbn": _condition(isbn, "{isbn}") if isbn else "",
         "record": _condition(record, "{id}") if record else "",
+        "title": _condition(title, "{word}") if title else "",
+        "author": _condition(author, "{word}") if author else "",
     }
     is_complete = all(found[field] for field in ("name", "schema", "words"))
     rest = {
@@ -320,6 +353,8 @@ def _complete(description: Explanation, found: dict[str, str], host: str) -> Loo
             "words": _options(description.indexes, words, "{word}"),
             "isbn": _options(description.indexes, isbn, "{isbn}"),
             "record": _options(description.indexes, record, "{id}"),
+            "title": _options(description.indexes, title, "{word}"),
+            "author": _options(description.indexes, author, "{word}"),
             "schema": [EntryOption(value=schema.name, label=schema.name) for schema in schemas],
         },
     )

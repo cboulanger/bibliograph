@@ -455,3 +455,11 @@ msgstr[1] "%1 Pakete"
 #: bibliograph/plugins/access_admin/PluginPane.js
 msgid "Wrong version: %1"
 msgstr "Falsche Version: %1"
+
+#: bibliograph/plugins/access_admin/ListSetting.js
+msgid "Move up"
+msgstr "Nach oben"
+
+#: bibliograph/plugins/access_admin/ListSetting.js
+msgid "Move down"
+msgstr "Nach unten"

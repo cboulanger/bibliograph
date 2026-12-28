@@ -12,6 +12,7 @@ from bibliograph.plugin_api import (
     NotFound,
     PluginSettings,
     SettingField,
+    WantedWork,
     WebService,
     doi_of,
     isbn_of,
@@ -53,6 +54,8 @@ class Crossref(ItemSource):
     id = "crossref"
     label = "Crossref"
     has_records = True
+    suggested_place = 90
+    """It is slow, and OpenAlex has most of its records"""
 
     def __init__(self, web: WebService, settings: PluginSettings):
         self._web = web
@@ -75,6 +78,10 @@ class Crossref(ItemSource):
             WorksAnswer, "/works", {**self._parameters(), **query, "rows": limit, "offset": offset}
         ).message
         return FoundPage(total=min(found.total, MAX_OFFSET), items=[_found(work) for work in found.items])
+
+    def find_work(self, work: WantedWork, limit: int) -> FoundPage:
+        """Crossref compares the whole text, so the year moves the right edition to the top and excludes nothing."""
+        return self.search(" ".join(filter(None, [work.title, work.author, work.year])), 0, limit)
 
     def record_address(self, text: str) -> str | None:
         """The address at which Crossref itself supplies its data, not that of the DOI, which leads to the publisher."""

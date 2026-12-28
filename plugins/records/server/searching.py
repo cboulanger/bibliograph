@@ -1,14 +1,31 @@
 """What to ask a database for to find the records of an item."""
 
 import re
+from collections.abc import Iterator, Mapping, Sequence
 
-from bibliograph.plugin_api import FoundItem, Item, ItemSource, Schema, WorkId, work_id
+from bibliograph.plugin_api import (
+    Creator,
+    FoundItem,
+    FoundPage,
+    Item,
+    ItemSource,
+    Schema,
+    WantedWork,
+    WorkId,
+    work_id,
+)
+from reference_matching import Match, Work, main_title, match
 
-LIMIT = 10
-"""Records of one database"""
+LIMIT = 20
+"""Records to ask one database for. Reviews of a book often come before the book"""
+SHOWN = 10
+"""Records of one database, the best ones"""
+MAX_TITLE = 1000
+MAX_NAME = 200
 _TAG = re.compile(r"</?(?:i|b|sub|sup|sc|span)>")
 """Tags that Zotero knows in titles"""
 _YEAR = re.compile(r"[0-9]{4}")
+_NUMBER = re.compile(r"[0-9]+")
 
 
 def value(item: Item, schema: Schema, base: str) -> str:
@@ -33,37 +50,77 @@ def isbns_of(text: str) -> list[str]:
     return list(dict.fromkeys(each.partition(":")[2] for each in found if each))
 
 
-def queries_for(item: Item, schema: Schema) -> list[str]:
-    """Texts to search for, the best first. Ask for the next one only if nothing was found.
+def identifiers_for(item: Item, schema: Schema) -> list[str]:
+    """The DOI and an ISBN to search for, the best first. Ask for the next one only if nothing was found."""
+    isbns = [] if _is_part(item.type, schema) else isbns_of(value(item, schema, "ISBN"))
+    return [each for each in (doi_of_item(item, schema), *isbns[:1]) if each]
 
-    Title, first name and year are used only if there is no identifier: a database that does not know the DOI would
-    otherwise answer with other publications.
+
+def can_search(item: Item, schema: Schema) -> bool:
+    """Whether the item has something to search for."""
+    return bool(identifiers_for(item, schema) or plain(value(item, schema, "title")))
+
+
+def search(source: ItemSource, item: Item, schema: Schema) -> list[tuple[FoundItem, Match]]:
+    """The records that could describe the item, those that fit best first.
+
+    Title, author and year are used only if there is no identifier: a database that does not know the DOI would otherwise
+    answer with other publications.
     """
-    doi = doi_of_item(item, schema)
-    # The ISBN of a chapter is that of the book
-    isbns = [] if schema.field_for(item.type, "publicationTitle") else isbns_of(value(item, schema, "ISBN"))
-    if doi or isbns:
-        return [each for each in (doi, *isbns[:1]) if each]
-    title = plain(value(item, schema, "title"))
-    if not title:
+    wanted = _work(item.type, item.fields, item.creators, schema)
+    identifiers = identifiers_for(item, schema)
+    if identifiers:
+        pages: Iterator[FoundPage] = (source.search(text, 0, LIMIT) for text in identifiers)
+    elif wanted.title:
+        pages = _pages_by_title(source, item.type, wanted)
+    else:
         return []
-    name = item.creators[0].family if item.creators else ""
-    year = _YEAR.search(value(item, schema, "date"))
-    texts = [" ".join(filter(None, [title, name, year.group() if year else ""])), " ".join(filter(None, [title, name]))]
-    return list(dict.fromkeys(text[:1000] for text in texts))
-
-
-def search(source: ItemSource, item: Item, schema: Schema) -> tuple[list[FoundItem], bool]:
-    """The records that could describe the item, and whether it is certainly the first one: the only one with its DOI."""
-    doi = doi_of_item(item, schema)
-    for text in queries_for(item, schema):
-        page = source.search(text, 0, LIMIT)
+    for page in pages:
         records = [found for found in page.items if found.record]
         if records:
-            same = [found for found in records if doi and _doi(found) == doi]
-            return records, len(records) == 1 and page.total == 1 and bool(same)
-    return [], False
+            works = [
+                _work(each.item.type or "", each.item.fields, each.item.creators or [], schema) for each in records
+            ]
+            fits = match(wanted, works, is_complete=page.total <= len(page.items))
+            order = list(Match)
+            return sorted(zip(records, fits, strict=True), key=lambda each: order.index(each[1]))[:SHOWN]
+    return []
 
 
-def _doi(found: FoundItem) -> str:
-    return (work_id(WorkId.DOI, found.item.fields.get("DOI", "")) or "").partition(":")[2]
+def _pages_by_title(source: ItemSource, kind: str, wanted: Work) -> Iterator[FoundPage]:
+    title = wanted.title[:MAX_TITLE]
+    if wanted.author:
+        work = WantedWork(
+            type=kind, title=title, main_title=main_title(title), author=wanted.author[:MAX_NAME], year=wanted.year
+        )
+        yield source.find_work(work, LIMIT)
+    # The user looks at the records, so those that fit less are better than nothing
+    yield source.search(f"{title} {wanted.author[:MAX_NAME]}".strip(), 0, LIMIT)
+
+
+def _is_part(kind: str, schema: Schema) -> bool:
+    return schema.field_for(kind, "publicationTitle") is not None
+
+
+def _work(kind: str, fields: Mapping[str, str], creators: Sequence[Creator], schema: Schema) -> Work:
+    """What is known about a publication. Records of services have the general names of the fields."""
+
+    def text(base: str) -> str:
+        return fields.get(schema.field_for(kind, base) or base) or fields.get(base, "")
+
+    is_part = _is_part(kind, schema)
+    doi = work_id(WorkId.DOI, text("DOI"))
+    # The ISBN of a chapter is that of the book
+    isbns = [] if is_part else [f"isbn:{isbn}" for isbn in isbns_of(text("ISBN"))]
+    year = _YEAR.search(text("date"))
+    page = _NUMBER.search(text("pages"))
+    return Work(
+        ids=tuple(filter(None, [doi, *isbns])),
+        title=plain(text("title")),
+        author=creators[0].family if creators else "",
+        year=year.group() if year else "",
+        is_part=is_part,
+        container=text("publicationTitle") if is_part else "",
+        volume=text("volume"),
+        first_page=page.group() if page else "",
+    )

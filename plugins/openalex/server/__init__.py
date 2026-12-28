@@ -11,6 +11,7 @@ from bibliograph.plugin_api import (
     PluginContext,
     SecretScope,
     SecretService,
+    WantedWork,
     WebService,
     doi_of,
     on_start,
@@ -25,6 +26,8 @@ RECORDS = "https://openalex.org/"
 KEY = "api-key"
 MAX_FOUND = 10_000
 """OpenAlex lets us look at no more"""
+MEANINGFUL = str.maketrans(dict.fromkeys(',|&!-+?*:"()~', " "))
+"""Characters that would change a condition"""
 
 
 class Meta(Answer):
@@ -46,6 +49,7 @@ class OpenAlex(ItemSource):
     id = "openalex"
     label = "OpenAlex"
     has_records = True
+    suggested_place = 10
 
     def __init__(self, web: WebService, context: PluginContext):
         self._web = web
@@ -64,6 +68,17 @@ class OpenAlex(ItemSource):
             parameters["filter"] = f"doi:{doi}"
         else:
             parameters["search"] = text
+        return self._works(parameters)
+
+    def find_work(self, work: WantedWork, limit: int) -> FoundPage:
+        """Asks for title and author separately. `search` finds nothing if the words are in different fields."""
+        title, author = (" ".join(text.translate(MEANINGFUL).split()) for text in (work.main_title, work.author))
+        if not title or not author:
+            return FoundPage(total=0, items=[])
+        conditions = f"title.search:{title},raw_author_name.search:{author}"
+        return self._works({"per_page": limit, "filter": conditions})
+
+    def _works(self, parameters: dict[str, str | int]) -> FoundPage:
         works = self._web.get(Works, "/works", parameters | self._key())
         return FoundPage(
             total=min(works.meta.count, MAX_FOUND),

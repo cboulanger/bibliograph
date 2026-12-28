@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItems, EDITOR, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, choose, EDITOR, login, openLibrary, openTab, row, widget } from "../../../../tests/e2e/helpers.js";
 
 const SECTION = `${EDITOR}/relations/records`;
 const FIND = "application/workspace/references/records-find";
@@ -7,9 +7,45 @@ const COMPARE = "application/workspace/references/records-compare";
 const KEY = "RECORDS1";
 const URL = "/api/v1/plugins/references/libraries/books";
 
-test.afterEach(async ({ page }) => {
-  const { version } = await (await page.request.get(`${URL}/items/${KEY}`)).json();
-  await page.request.post(`${URL}/deleted-items`, { data: { [KEY]: version } });
+const ADMIN = "application/toolbar/admin";
+const PLUGINS = `${ADMIN}/access_admin-plugins/window/plugins`;
+const LIST = `${PLUGINS}/details/settings/form/setting-databases`;
+
+test("administrators sort the databases", async ({ page }) => {
+  await login(page, "admin");
+  const reset = () => page.request.put("/api/v1/plugins/access_admin/plugin-settings/records", { data: { databases: null } });
+  const databases = async () => (await (await page.request.get("/api/v1/plugins/records/databases")).json()).map(({ id }) => id);
+  await reset();
+  const [first, second, third] = await databases();
+  await choose(page, ADMIN, "access_admin-plugins");
+  await widget(page, `${PLUGINS}/search`).fill("Records in databases");
+  await widget(page, `${PLUGINS}/list`).getByText("Records in databases").click();
+  await openTab(page, `${PLUGINS}/details/tabs/settings`);
+  await expect(widget(page, `${LIST}/row-${first}`)).toBeVisible();
+  await expect(widget(page, `${LIST}/add`)).toHaveCount(0);
+  await expect(widget(page, `${LIST}/enabled-${first}`)).toHaveCount(0);
+
+  // With the keyboard, because the button keeps the focus
+  await widget(page, `${LIST}/down-${first}`).click();
+  await expect.poll(async () => (await databases()).slice(0, 3)).toEqual([second, first, third]);
+  const top = async id => (await widget(page, `${LIST}/row-${id}`).boundingBox())?.y ?? 0;
+  await expect.poll(async () => (await top(first)) > (await top(second))).toBe(true);
+  await expect(widget(page, `${LIST}/down-${first}`)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await databases()).slice(0, 3)).toEqual([second, third, first]);
+  await expect.poll(async () => (await top(first)) > (await top(third))).toBe(true);
+
+  // With the mouse
+  const from = await widget(page, `${LIST}/row-${first}`).boundingBox();
+  const to = await widget(page, `${LIST}/row-${second}`).boundingBox();
+  await page.mouse.move(from.x + 150, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 150, to.y + to.height / 2 + 3, { steps: 8 });
+  await page.mouse.move(to.x + 150, to.y + to.height / 2, { steps: 3 });
+  await page.mouse.up();
+  await expect.poll(async () => (await databases()).slice(0, 3)).toEqual([first, second, third]);
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/databases.png` });
+  await reset();
 });
 
 // The answers are in `web.json` of crossref and openalex. The catalogues do not answer
@@ -32,6 +68,9 @@ test("link an item with its records, and take over what is missing", async ({ pa
   await expect(widget(page, `${FIND}/record-openalex-0`)).toBeVisible();
   await expect(widget(page, `${FIND}/record-crossref-0`)).toBeVisible();
   await expect(widget(page, `${FIND}/message`)).not.toContainText("Waiting");
+  // The title differs, so nothing is ticked
+  await widget(page, `${FIND}/record-openalex-0`).click();
+  await widget(page, `${FIND}/record-crossref-0`).click();
   await widget(page, `${FIND}/save`).click();
   await expect(widget(page, `${SECTION}/record-1/target`)).toBeVisible();
   await expect(widget(page, SECTION)).toContainText("api.crossref.org/works/10.1000/first");
@@ -55,4 +94,7 @@ test("link an item with its records, and take over what is missing", async ({ pa
   await widget(page, `${SECTION}/record-1/remove`).click();
   await expect(widget(page, `${SECTION}/record-1`)).toHaveCount(0);
   await expect(widget(page, `${SECTION}/record-0`)).toBeVisible();
+
+  const { version } = await (await page.request.get(`${URL}/items/${KEY}`)).json();
+  await page.request.post(`${URL}/deleted-items`, { data: { [KEY]: version } });
 });
