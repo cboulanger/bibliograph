@@ -21,6 +21,8 @@ class Settings:
     """Optional plugins that are switched on although their manifest leaves them off, until an administrator decides"""
     secrets_key: str = field(default="", repr=False)
     """Fernet key that encrypts the stored secrets"""
+    secrets_key_file: Path | None = None
+    """File with this key, if `secrets_key` is empty. It is created if it does not exist. None: in `data_dir`"""
     admin_password: str = field(default="", repr=False)
     """Password of the user `admin`, who is created if there are no users yet"""
     secure_cookies: bool = False
@@ -33,6 +35,7 @@ class Settings:
         def get(name: str, default: str) -> str:
             return os.environ.get(f"BIBLIOGRAPH_{name}") or default
 
+        key_file = get("SECRETS_KEY_FILE", "")
         plugin_dirs = get("PLUGIN_DIRS", str(ROOT / "plugins"))
         return cls(
             data_dir=Path(get("DATA_DIR", str(cls.data_dir))),
@@ -40,6 +43,7 @@ class Settings:
             plugin_dirs=tuple(Path(entry) for entry in plugin_dirs.split(os.pathsep)),
             enabled_plugins=frozenset(name.strip() for name in get("ENABLED_PLUGINS", "").split(",") if name.strip()),
             secrets_key=get("SECRETS_KEY", ""),
+            secrets_key_file=Path(key_file) if key_file else None,
             admin_password=get("ADMIN_PASSWORD", ""),
             secure_cookies=get("SECURE_COOKIES", "0").lower() in ("1", "true", "yes"),
         )

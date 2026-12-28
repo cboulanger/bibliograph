@@ -306,7 +306,7 @@ Each step is a pull request with tests for local libraries and those of other sy
 | 2. Files | Built, 2026-12-28 |
 | 3. Registration and “Cited references” | Built, 2026-12-28 |
 | 4. GROBID | Built, 2026-12-28 |
-| 5. Text recognition | Built, 2026-12-28. The pull requests [146 in pte-plugins](https://github.com/mpilhlt/pte-plugins/pull/146) and [1310 in PDF-TEI-Editor](https://github.com/mpilhlt/pdf-tei-editor/pull/1310) are open |
+| 5. Text recognition | Built, 2026-12-28. The pull requests [146 in pte-plugins](https://github.com/mpilhlt/pte-plugins/pull/146) and [1310 in PDF-TEI-Editor](https://github.com/mpilhlt/pdf-tei-editor/pull/1310) are merged |
 | 6. Language models | Not begun |
 
 ## Decided while building

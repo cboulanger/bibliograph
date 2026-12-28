@@ -9,7 +9,8 @@
  */
 @qx.decorator.Class()
 class FindWindow extends bibliograph.plugins.records.ChoiceWindow {
-  #list;
+  /** @type {Map<string, qx.ui.container.Composite>} the records of each database, in the order of the administrator */
+  #lists;
 
   /** @type {string[]} names of the databases that have not answered yet */
   #waiting = [];
@@ -20,12 +21,13 @@ class FindWindow extends bibliograph.plugins.records.ChoiceWindow {
   #count = 0;
 
   /**
-   * @param {Database[]} databases those that are being asked
+   * @param {Database[]} databases those that are being asked, in the order in which their records appear
    */
   constructor(databases) {
     const list = new qx.ui.container.Composite(new qx.ui.layout.VBox());
     super(qx.locale.Manager.tr("Find records"), qx.locale.Manager.tr("Add links"), list);
-    this.#list = list;
+    this.#lists = new Map(databases.map(({ id }) => [id, new qx.ui.container.Composite(new qx.ui.layout.VBox())]));
+    this.#lists.forEach(each => list.add(each));
     this.#waiting = databases.map(({ label }) => label);
     this.#update();
   }
@@ -46,7 +48,7 @@ class FindWindow extends bibliograph.plugins.records.ChoiceWindow {
       });
       row.addAt(box, 0);
       row.add(new bibliograph.plugins.relations.Badge(database.label));
-      this.#list.add(row);
+      this.#lists.get(database.id).add(row);
     });
     this.#finish(database);
   }

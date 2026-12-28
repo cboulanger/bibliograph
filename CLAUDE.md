@@ -15,6 +15,7 @@ Guidance for code assistants working in this repository. Bibliograph 4 is a new 
 - [Contributing](docs/development/contributing.md): setup, commands, branches, commit messages
 - [Plugin development](docs/development/plugin-development.md): manifest, annotations, state, extensions, object IDs, rules. Read it before you write or change a plugin or the runtime
 - [History](docs/history): what was built in each phase, and why. Read the decisions before you change a design, and add yours
+- [Deployment](docs/administration/deployment.md): installation on a server with Podman or Docker, for administrators. Read it before you change `Dockerfile` or `deploy/`
 - [CI/CD pipeline](docs/development/ci-cd-pipeline.md): workflows, and how to switch on releases. Read it before you change a workflow
 
 If the documentation does not match the code, or you learn something that is missing there, update it.
@@ -33,6 +34,7 @@ If the documentation does not match the code, or you learn something that is mis
 - `server/`: the FastAPI application (`server/bibliograph`) and its tests (`server/tests`)
 - `themes/bootlace/`: Git submodule with [qxl.theme-bootlace](https://github.com/cboulanger/qxl.theme-bootlace), the theme in a light and a dark version, see its [README](themes/bootlace/README.md)
 - `plugins/<id>/`: one directory per feature, with `server/`, `client/` and `extensions/`
+- `deploy/`: templates and scripts for installing Bibliograph on a server, tested by `tests/deploy/test.sh`. They have to work with Podman, the primary engine, and with Docker
 - `tests/e2e/`: end-to-end tests of the core
 - `tests/plugins/`: plugins that exist only for tests, such as `simulated_remote`, a system like Zotero in memory
 

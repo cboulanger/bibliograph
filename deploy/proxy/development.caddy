@@ -1,0 +1,4 @@
+@DOMAIN@ {
+	header X-Robots-Tag "noindex, nofollow"
+	import bibliograph @PORT@
+}

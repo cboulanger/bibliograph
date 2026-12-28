@@ -24,6 +24,9 @@ jobs:
     if: vars.RELEASES_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      version: ${{ steps.result.outputs.version }}
+      sha: ${{ steps.result.outputs.sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -49,3 +52,43 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx semantic-release
+
+      - name: Find out whether there is a release
+        id: result
+        run: |
+          # semantic-release commits the version and the changelog. Without a release, there is no new commit
+          sha="$(git rev-parse HEAD)"
+          if [ "$sha" != "$GITHUB_SHA" ]; then
+            echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          fi
+
+  container:
+    needs: release
+    if: needs.release.outputs.version != ''
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/container.yml
+    with:
+      version: ${{ needs.release.outputs.version }}
+      ref: ${{ needs.release.outputs.sha }}
+
+  deployment-files:
+    needs: [release, container]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release.outputs.sha }}
+
+      - name: Attach the directory deploy to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tar -czf deploy.tar.gz -C deploy .
+          gh release upload "v${{ needs.release.outputs.version }}" deploy.tar.gz

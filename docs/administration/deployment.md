@@ -1,0 +1,163 @@
+# Installing Bibliograph on a server
+
+Bibliograph runs in a container, with [Podman](https://podman.io) or Docker. The image is hosted at GitHub, as `ghcr.io/cboulanger/bibliograph`, for Intel/AMD and ARM.
+
+Each deployment is a directory with the name of its domain. It contains a file for Compose, a script for all common tasks, and `.env` with the few settings that Bibliograph needs to start. Everything else is set in the application, in the menu "Admin".
+
+## Requirements
+
+- Linux with Podman and `podman-compose`, or with Docker and its Compose plugin. On Debian and Ubuntu: `apt install podman podman-compose curl`
+- A domain that points to the server
+- For the variant "local", a Mac is enough too
+
+The scripts use Podman if it is installed, otherwise Docker. To use Docker beside Podman, write `ENGINE=docker` in front of `./setup.sh`. The deployment remembers this.
+
+## Setup
+
+Get the files, and create a deployment for each domain:
+
+```bash
+mkdir bibliograph && cd bibliograph
+curl -fsSL https://github.com/cboulanger/bibliograph/archive/main.tar.gz | tar -xz --strip-components=2 bibliograph-main/deploy
+./setup.sh production bibliograph.example.org
+./setup.sh development dev.bibliograph.example.org
+```
+
+The script downloads the image, starts it, and tells what is left to do: the web server, the start after a reboot, and the first administrator.
+
+| | `production DOMAIN` | `development DOMAIN` | `local` |
+| --- | --- | --- | --- |
+| Purpose | For your users | Shows the newest state for tests, on the web | To try it out on your own computer |
+| Port, if you add none | 8001 | 8002 | 8000 |
+| Update | By hand | Every night, with cron | By hand |
+| HTTPS | Yes | Yes | No |
+| Search engines | Allowed | Kept away | |
+
+To write code for Bibliograph, you need no container, see [Contributing](../development/contributing.md).
+
+### Web server
+
+The deployments can only be reached from the server itself. A web server in front of them adds HTTPS.
+
+- **nginx is there already:** copy `nginx.conf` from the directory of the deployment to the sites of nginx, for example to `/etc/nginx/sites-enabled/bibliograph.example.org`, then run `certbot --nginx -d bibliograph.example.org`. If your institution gives you certificates, enter them in this file instead.
+- **There is no web server yet:** use Caddy, which gets and renews certificates by itself. `setup.sh` prints the command. One Caddy serves all deployments on the server. Without root rights, Podman may not use the ports 80 and 443. Allow it with `sysctl net.ipv4.ip_unprivileged_port_start=80`, and write this setting to a file in `/etc/sysctl.d` too.
+- **Another web server** has to overwrite the header `X-Forwarded-For` with the address of the client, as in `nginx.conf`. Otherwise, somebody who guesses passwords can invent addresses to avoid the limit for failed logins.
+
+### First administrator
+
+```bash
+bibliograph.example.org/manage.sh add-user ann --admin
+```
+
+The command asks for a password. Then log in, and create further users, projects and libraries in the menu "Admin".
+
+### After a reboot
+
+Docker starts the containers again by itself. Podman needs a service for this:
+
+```bash
+systemctl enable podman-restart.service                                          # Podman as root
+systemctl --user enable podman-restart.service && loginctl enable-linger         # Podman as a normal user
+```
+
+## Everyday tasks
+
+`manage.sh` in the directory of the deployment does them:
+
+| Command | What it does |
+| --- | --- |
+| `./manage.sh update` | Saves the data, then downloads and starts the newest image of the version in `.env`. Bibliograph is off for some seconds |
+| `./manage.sh backup` | Saves the data in `backups/` |
+| `./manage.sh restore FILE` | Replaces the data with those of a backup. The present data are saved before |
+| `./manage.sh start` | Starts Bibliograph, also after changes in `.env` |
+| `./manage.sh stop` | Stops it. The data stay |
+| `./manage.sh logs` | Shows the messages of the server |
+| `./manage.sh add-user NAME` | Creates a user. `./manage.sh --help-commands` lists the other commands of Bibliograph |
+
+### Versions
+
+`VERSION` in `.env` names the image:
+
+| Version | Content |
+| --- | --- |
+| `edge` | The state of the branch `main`. **Until the first release, there is no other version** |
+| `sha-1a2b3c4` | One state of `main` that never changes |
+| `4`, `4.1`, `4.1.0` | Releases. `4` gets all updates until version 5 |
+| `latest`, `beta` | The newest release, and the newest preview of the next one |
+
+### Backups
+
+- A backup contains everything in the data directory: libraries, users, settings, attachments and the snapshots of the plugin [Backup](../../plugins/backup/README.md). It is made while Bibliograph is running.
+- `update` keeps the backups of the last seven updates, and never deletes those that you make with `backup`.
+- The backups are on the same server. Copy them to another place regularly.
+- **The key for stored secrets is not in the backup.** Without it, API keys and passwords for other systems, such as Zotero, have to be entered again. Print it once, and keep it in a safe place. It exists as soon as the first secret is stored:
+
+  ```bash
+  podman-compose exec app cat /keys/secrets.key      # or: docker compose exec app …
+  ```
+
+### Going back to an older version
+
+An older version refuses data that a newer one has changed. So write the older version into `.env`, and restore the backup from before the update:
+
+```bash
+./manage.sh restore backups/update-2026-12-28-030000.tar
+```
+
+### Copying data from production to development
+
+Make a backup of one deployment, and restore it in the other. Do not copy the key too: without it, the copy cannot log in to Zotero, and so cannot change your real libraries there.
+
+## Settings in `.env`
+
+| Setting | Meaning |
+| --- | --- |
+| `VERSION` | See [Versions](#versions) |
+| `PORT` | Port on the server. After changing it, change it in the configuration of the web server too |
+| `DATA` | Directory for the data, such as `/srv/bibliograph`, on a local disk. Without it, they are in a volume |
+| `SECURE_COOKIES` | `0` lets browsers log in without HTTPS. Only for `local` |
+| `IMAGE` | Another image, see [Your own image](#your-own-image) |
+
+If you set `DATA`, the directory has to belong to the user of the container, otherwise the server does not start:
+
+```bash
+chown 1000:1000 /srv/bibliograph                     # Docker, and Podman as root
+podman unshare chown 1000:1000 /srv/bibliograph      # Podman as a normal user
+chcon -Rt container_file_t /srv/bibliograph          # also, on Fedora, Red Hat and others with SELinux
+```
+
+### Additions
+
+Write everything else into a file `compose.override.yaml` beside `compose.yaml`. `setup.sh` never touches it. For example, this starts a [GROBID](../../plugins/grobid/README.md) server for Bibliograph, whose address in the settings of the plugin is then `http://grobid:8070`:
+
+```yaml
+services:
+  grobid:
+    image: docker.io/grobid/grobid:0.9.0-crf
+    restart: always
+```
+
+In the container, `localhost` is the container itself. Other programs on the server have the address `host.containers.internal` with Podman, and `host.docker.internal` with Docker, which needs this:
+
+```yaml
+services:
+  app:
+    extra_hosts: ["host.docker.internal:host-gateway"]
+```
+
+[Environment variables](../development/contributing.md#users-and-libraries) of Bibliograph go into `environment` of the service `app`, and further directories, for example for attachments, into its `volumes`.
+
+### Your own image
+
+The image contains the languages English, German, French, Italian, Spanish, Portuguese, Dutch, Latin, Greek, Ancient Greek, Russian, Polish and Czech for the recognition of text in scanned PDFs. For others, build it yourself. The names are those of the Debian packages `tesseract-ocr-…`:
+
+```bash
+git clone --recurse-submodules --shallow-submodules https://github.com/cboulanger/bibliograph && cd bibliograph
+podman build --build-arg TESSERACT_LANGS="eng deu swe" -t localhost/bibliograph:edge .
+```
+
+Then add `IMAGE=localhost/bibliograph` to `.env`, and run `./manage.sh start`. Images whose name begins with `localhost/` are not downloaded.
+
+## New versions of these files
+
+Get the files again as described in [Setup](#setup), and run `setup.sh` with the same domain. It replaces `compose.yaml`, `manage.sh` and the configurations for the web servers, but keeps `.env`, `compose.override.yaml` and the data.

@@ -6,7 +6,14 @@ Links an item with its records in databases such as Crossref, OpenAlex or the ca
 
 The page "Relations" of the editor begins with the section "Records in databases". Each line is a link to one record, and the badge at the right names the database that has it.
 
-**Find records:** click "Find records …". Bibliograph asks all databases for the DOI or the ISBN of the item. If it has neither, it asks for title, first name and year. Tick the records that describe the item and click "Add links". A record is ticked already only if it is the only one with the DOI.
+**Find records:** click "Find records …". Bibliograph asks all databases for the DOI or the ISBN of the item. If it has neither, it asks for the title and the first name. Tick the records that describe the item and click "Add links".
+
+The records that fit best come first in each database. One is ticked already if it is certainly the same publication:
+
+- It has the same DOI or ISBN, and the title agrees.
+- Or title, first name and year are the same. For articles and chapters, also the journal or book, or volume and first page.
+
+Nothing is ticked if several records of a database fit equally well, or if only the year differs, because this is another edition.
 
 **Compare:** click the arrows beside a link. The window shows in which parts the record differs from the item. Tick what you want to take over. Fields that are empty in your library are ticked already, others are not, because databases make mistakes too.
 
@@ -21,6 +28,8 @@ Each database is connected by another plugin, which can be switched off separate
 - [Crossref](../crossref/README.md)
 - [OpenAlex](../openalex/README.md)
 - [Library catalogues](../library_catalogs/README.md), such as those of the German National Library and K10plus
+
+Administrators set the order of the databases in the menu "Admin", "Plugins", "Records in databases": drag an entry, or use its arrows. "Find records" shows the records in this order.
 
 ## Good to know
 

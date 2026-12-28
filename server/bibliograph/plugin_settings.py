@@ -55,12 +55,17 @@ class EntryList(BaseModel):
     """ID of the field with the name"""
     address: str = ""
     """ID of a field with an address on the web, whose server is shown below the name. A look-up begins with it"""
-    add: dict[str, str]
-    """Title of the dialog and label of the button for a new entry, such as "Add a catalogue"."""
-    edit: dict[str, str]
+    add: dict[str, str] = {}
+    """Title of the dialog and label of the button for a new entry, such as "Add a catalogue". Empty if administrators
+    cannot add entries"""
+    edit: dict[str, str] = {}
     """Title of the dialog for an entry that exists"""
     known: list[SettingEntry] = []
-    """Entries that the plugin brings along. Administrators can only switch them on and off"""
+    """Entries that the plugin brings along. Administrators can only switch them on and off, and sort them"""
+    can_switch: bool = True
+    """Whether entries can be switched on and off"""
+    can_sort: bool = False
+    """Whether administrators decide about the order. Otherwise the client sorts the entries by name"""
     can_look_up: bool = False
     """Whether there is an `EntryFunctions.look_up`"""
     trial: dict[str, str] = {}
@@ -134,6 +139,8 @@ class ListValue(BaseModel):
     """Entries of the administrators"""
     enabled: dict[str, bool] = {}
     """By the ID of any entry: whether it was switched on or off"""
+    order: list[str] = []
+    """The IDs of the entries, if an administrator has sorted them. It can name entries that are not there at present"""
 
 
 class SettingField(BaseModel):
@@ -163,7 +170,7 @@ class SettingField(BaseModel):
         if (self.kind == "list") != (self.entries is not None):
             raise ValueError("A list needs `entries`, and nothing else has them")
         if self.kind == "list":
-            self.default = {"own": [], "enabled": {}}
+            self.default = {"own": [], "enabled": {}, "order": []}
         return self
 
 
@@ -243,7 +250,7 @@ class PluginSettings:
         return self._value(field_id) is True
 
     def entries(self, field_id: str) -> list[SettingEntry]:
-        """The entries of a list, also those that are switched off: first those of the plugin, then those of the administrators."""
+        """The entries of a list, also those that are switched off, see `entries_of`."""
         return entries_of(field_of(self.fields, field_id), self._value(field_id))
 
     def values(self) -> dict[str, JsonValue]:
@@ -293,24 +300,34 @@ def field_of(fields: Sequence[SettingField], field_id: str) -> SettingField:
 
 
 def entries_of(field: SettingField, value: JsonValue) -> list[SettingEntry]:
-    """The entries that belong to the value of a list, for example in `validate`."""
+    """The entries that belong to the value of a list, for example in `validate`.
+
+    They have the order of the administrators. Entries that it does not name follow: first those of the plugin, then those
+    of the administrators.
+    """
     assert field.entries
     stored = ListValue.model_validate(value)
+    places = {entry_id: place for place, entry_id in enumerate(stored.order)}
     return [
         entry.model_copy(update={"enabled": stored.enabled.get(entry.id, entry.enabled)})
-        for entry in [*field.entries.known, *stored.own]
+        for entry in sorted([*field.entries.known, *stored.own], key=lambda entry: places.get(entry.id, len(places)))
     ]
 
 
 def _fits_list(entries: EntryList, value: JsonValue) -> bool:
     try:
-        own = ListValue.model_validate(value).own
+        stored = ListValue.model_validate(value)
     except ValidationError:
+        return False
+    own, order = stored.own, stored.order
+    if (own and not entries.add) or (order and not entries.can_sort) or (stored.enabled and not entries.can_switch):
         return False
     ids = [entry.id for entry in [*entries.known, *own]]
     fields = {field.id: field.required for field in entries.fields}
     return (
         len(own) <= MAX_ENTRIES
+        and len(order) <= MAX_ENTRIES
+        and len(set(order)) == len(order)
         and len(set(ids)) == len(ids)
         and all(_is_id(entry.id) and _is_complete(entry, fields) for entry in own)
     )

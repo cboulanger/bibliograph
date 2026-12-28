@@ -53,7 +53,7 @@ class Core:
             lambda: self.plugins.migrations(File.LIBRARY),
             self._library_deleted,
         )
-        self.secrets = SecretStore(self.database, settings.data_dir, settings.secrets_key)
+        self.secrets = SecretStore(self.database, settings.data_dir, settings.secrets_key, settings.secrets_key_file)
         self.events = Events(self.access)
         self.jobs = Jobs(settings.data_dir / "jobs.db", self.events, self.job_principal)
         self.web = WebClient()

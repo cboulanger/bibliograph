@@ -1,6 +1,6 @@
 """Commands for administrators: `python -m bibliograph --help`.
 
-They create the first administrator, and what scripts need. They can run while the server is running.
+They create the first administrator and what scripts need, and make backups. All but `restore` can run while the server is running.
 """
 
 import argparse
@@ -9,8 +9,9 @@ import sys
 
 from bibliograph.access import Right
 from bibliograph.config import Settings
+from bibliograph.copying import read_archive, write_archive
 from bibliograph.core import Core
-from bibliograph.errors import BibliographError
+from bibliograph.errors import BibliographError, InvalidRequest
 from bibliograph.libraries import LOCAL
 
 
@@ -41,7 +42,12 @@ def main(arguments: list[str] | None = None) -> int:
     add_library.add_argument("--name", default="", help="name for the users")
     add_library.add_argument("--kind", default=LOCAL, help="provider of the content; cannot be changed")
 
+    commands.add_parser("backup", help="write all data as a tar archive to the standard output")
+    commands.add_parser("restore", help="read such an archive into an empty data directory, while the server is off")
+
     options = parser.parse_args(arguments)
+    if options.command in ("backup", "restore"):
+        return _copy_data(options.command)
     core = Core(Settings.from_environment(), lambda router: lambda: None)
     core.database.migrate()
     access = core.access
@@ -61,6 +67,22 @@ def main(arguments: list[str] | None = None) -> int:
                 project = access.find_project(options.project)
                 library = core.libraries.add(options.id, options.name, options.kind)
                 access.set_library(project.id, library.id)
+    except BibliographError as error:
+        print(error.message, file=sys.stderr)
+        return 1
+    return 0
+
+
+def _copy_data(command: str) -> int:
+    """Write or read an archive. This needs no database, and a restored one has to be there first."""
+    data_dir = Settings.from_environment().data_dir
+    try:
+        if command == "restore":
+            read_archive(sys.stdin.buffer, data_dir)
+        elif sys.stdout.isatty():
+            raise InvalidRequest("Write the archive to a file: python -m bibliograph backup > backup.tar")
+        else:
+            write_archive(data_dir, sys.stdout.buffer)
     except BibliographError as error:
         print(error.message, file=sys.stderr)
         return 1

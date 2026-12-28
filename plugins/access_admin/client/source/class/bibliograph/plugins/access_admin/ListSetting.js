@@ -1,16 +1,17 @@
 /**
  * A setting that is a list of entries. Those that the plugin brings along can only be switched on and off, others can be
- * added, changed and removed. Each change is stored at once.
+ * added, changed and removed. If the order matters, entries can be moved with the mouse or with buttons. Each change is stored
+ * at once.
  *
- * Object IDs: `add`; for each entry `enabled-<id>`, and for those of the administrators `edit-<id>` and `remove-<id>`; `undo`
- * after an entry was removed; `dialog` while it is open, see {@link bibliograph.plugins.access_admin.EntryDialog}.
+ * Object IDs: `add`; for each entry `row-<id>`, and depending on the list `enabled-<id>`, `up-<id>` and `down-<id>`; for those of
+ * the administrators `edit-<id>` and `remove-<id>`; `undo` after an entry was removed; `dialog` while it is open, see {@link bibliograph.plugins.access_admin.EntryDialog}.
  *
  * @typedef {{id: string, labels: Record<string, string>, choice_labels: Record<string, string>, help: Record<string, string>,
  *   example: Record<string, string>, required: boolean}} EntryField
  * @typedef {{id: string, values: Record<string, string>, enabled: boolean}} Entry
  * @typedef {{fields: EntryField[], name: string, address: string, add: Record<string, string>, edit: Record<string, string>,
- *   known: Entry[], can_look_up: boolean, trial: Record<string, string>}} EntryList see the class of the same name on the server
- * @typedef {{own: Entry[], enabled: Record<string, boolean>}} Value
+ *   known: Entry[], can_switch: boolean, can_sort: boolean, can_look_up: boolean, trial: Record<string, string>}} EntryList see the class of the same name on the server
+ * @typedef {{own: Entry[], enabled: Record<string, boolean>, order?: string[]}} Value
  * @typedef {{save: (value: Value) => Promise<void>,
  *   lookUp: (values: Record<string, string>) => Promise<bibliograph.plugins.access_admin.EntryDialog.LookUp>,
  *   tryOut: (values: Record<string, string>, text: string) => Promise<bibliograph.plugins.access_admin.EntryDialog.Trial>,
@@ -18,6 +19,9 @@
  */
 @qx.decorator.Class()
 class ListSetting extends qx.ui.container.Composite {
+  /** Type of the data when an entry is dragged */
+  static ENTRY = "bibliograph/setting-entry";
+
   /** @type {EntryList} */
   #description;
 
@@ -52,7 +56,9 @@ class ListSetting extends qx.ui.container.Composite {
     const header = new qx.ui.container.Composite(new qx.ui.layout.HBox(6)).set({ paddingTop: 12 });
     header.add(new qx.ui.basic.Label(localize(field.labels)).set({ font: "bold", alignY: "middle" }));
     header.add(new qx.ui.core.Spacer(), { flex: 1 });
-    header.add(this.getQxObject("add"));
+    if (Object.keys(field.entries.add).length) {
+      header.add(this.getQxObject("add"));
+    }
     this.add(header);
     const help = localize(field.help);
     if (help) {
@@ -90,9 +96,10 @@ class ListSetting extends qx.ui.container.Composite {
     const button = new qx.ui.form.Button(this.tr("Undo"));
     button.addListener("execute", () => {
       const { entry, enabled } = this.#removed;
-      this.#change(({ own, enabled: states }) => ({
-        own: [...own, entry],
-        enabled: enabled === undefined ? states : { ...states, [entry.id]: enabled }
+      this.#change(value => ({
+        ...value,
+        own: [...value.own, entry],
+        enabled: enabled === undefined ? value.enabled : { ...value.enabled, [entry.id]: enabled }
       }));
     });
     return button;
@@ -107,11 +114,11 @@ class ListSetting extends qx.ui.container.Composite {
    */
   #store(update, removed = null) {
     const result = this.#last.then(async () => {
-      const { enabled } = this.#value;
-      const value = update(this.#value);
+      const before = this.#value;
+      const value = update(before);
       await this.#handlers.save(value);
       this.#value = value;
-      this.#removed = removed && { entry: removed, enabled: enabled[removed.id] };
+      this.#removed = removed && { entry: removed, enabled: before.enabled[removed.id] };
     });
     this.#last = result.catch(() => {});
     return result;
@@ -158,9 +165,10 @@ class ListSetting extends qx.ui.container.Composite {
    */
   #remove(entry) {
     return this.#change(
-      ({ own, enabled }) => ({
-        own: own.filter(({ id }) => id !== entry.id),
-        enabled: Object.fromEntries(Object.entries(enabled).filter(([id]) => id !== entry.id))
+      value => ({
+        ...value,
+        own: value.own.filter(({ id }) => id !== entry.id),
+        enabled: Object.fromEntries(Object.entries(value.enabled).filter(([id]) => id !== entry.id))
       }),
       entry
     );
@@ -174,9 +182,11 @@ class ListSetting extends qx.ui.container.Composite {
   #edit(entry) {
     const { lookUp, tryOut } = this.#handlers;
     const save = async values => {
-      await this.#store(({ own, enabled }) => ({
-        own: entry ? own.map(each => (each.id === entry.id ? { ...each, values } : each)) : [...own, { id: this.#createId(values[this.#description.name]), values, enabled: true }],
-        enabled
+      await this.#store(value => ({
+        ...value,
+        own: entry ?
+          value.own.map(each => (each.id === entry.id ? { ...each, values } : each)) :
+          [...value.own, { id: this.#createId(values[this.#description.name]), values, enabled: true }]
       }));
       this.#show();
     };
@@ -208,7 +218,80 @@ class ListSetting extends qx.ui.container.Composite {
     return id;
   }
 
-  /** Shows the present entries by name */
+  /**
+   * @returns {Array<{entry: Entry, isOwn: boolean}>} the entries as they are shown: by name, or in the order of the administrators
+   */
+  #sorted() {
+    const { known, name, can_sort: canSort } = this.#description;
+    const entries = [...known.map(entry => ({ entry, isOwn: false })), ...this.#value.own.map(entry => ({ entry, isOwn: true }))];
+    if (!canSort) {
+      return entries.sort((a, b) => a.entry.values[name].localeCompare(b.entry.values[name]));
+    }
+    const order = this.#value.order ?? [];
+    const place = ({ entry: { id } }) => (order.includes(id) ? order.indexOf(id) : order.length);
+    return entries.sort((a, b) => place(a) - place(b));
+  }
+
+  /**
+   * Moves an entry to the place of another one
+   *
+   * @param {string} id
+   * @param {number} place among the entries that are shown, from 0
+   * @param {string} [focus] object ID of the button that has the focus afterwards, so that it can be pressed again
+   * @returns {Promise<void>}
+   */
+  async #move(id, place, focus) {
+    await this.#change(value => {
+      const shown = this.#sorted().map(({ entry }) => entry.id);
+      const order = shown.filter(each => each !== id);
+      order.splice(place, 0, id);
+      // Entries that are not there at present stay behind the one that they follow
+      let previous = null;
+      for (const each of value.order ?? []) {
+        if (!shown.includes(each)) {
+          order.splice(previous === null ? 0 : order.indexOf(previous) + 1, 0, each);
+        }
+        previous = each;
+      }
+      return { ...value, order };
+    });
+    if (focus && !this.isDisposed()) {
+      const button = this.getQxObject(focus);
+      // The last step has disabled it
+      const other = this.getQxObject(focus.startsWith("up-") ? `down-${id}` : `up-${id}`);
+      (button.isEnabled() ? button : other).focus();
+    }
+  }
+
+  /**
+   * Lets users drag an entry to the place of another one
+   *
+   * @param {qx.ui.container.Composite} row
+   * @param {string} id
+   * @param {number} place
+   */
+  #makeMovable(row, id, place) {
+    const { ENTRY } = ListSetting;
+    row.set({ draggable: true, droppable: true });
+    row.addListener("dragstart", event => {
+      event.addType(ENTRY);
+      event.addAction("move");
+    });
+    row.addListener("droprequest", event => event.addData(ENTRY, id));
+    row.addListener("dragover", event => {
+      const source = event.getRelatedTarget();
+      if (!event.supportsType(ENTRY) || source === row || source.getLayoutParent() !== this.#rows) {
+        event.preventDefault();
+      }
+    });
+    row.addListener("drop", event => {
+      const dragged = event.getData(ENTRY);
+      // The rows are created again, but the event is still being handled
+      qx.event.Timer.once(() => this.#move(dragged, place), this, 0);
+    });
+  }
+
+  /** Shows the present entries */
   #show() {
     if (this.isDisposed()) {
       return;
@@ -216,14 +299,11 @@ class ListSetting extends qx.ui.container.Composite {
     this.#named.forEach(id => this.removeOwnedQxObject(id));
     this.#named = [];
     this.#rows.removeAll().forEach(row => row.destroy());
-    const { known, name } = this.#description;
-    const entries = [...known.map(entry => ({ entry, isOwn: false })), ...this.#value.own.map(entry => ({ entry, isOwn: true }))];
-    entries
-      .sort((a, b) => a.entry.values[name].localeCompare(b.entry.values[name]))
-      .forEach(({ entry, isOwn }, index) => {
-        const isLast = index === entries.length - 1;
-        this.#rows.add(this.#createRow(entry, isOwn).set({ decorator: isLast ? null : "border-bottom" }));
-      });
+    const entries = this.#sorted();
+    entries.forEach(({ entry, isOwn }, index) => {
+      const isLast = index === entries.length - 1;
+      this.#rows.add(this.#createRow(entry, isOwn, index, isLast).set({ decorator: isLast ? null : "border-bottom" }));
+    });
     this.#rows.setVisibility(entries.length ? "visible" : "excluded");
     this.#showRemoved();
   }
@@ -240,20 +320,26 @@ class ListSetting extends qx.ui.container.Composite {
   /**
    * @param {Entry} entry
    * @param {boolean} isOwn
+   * @param {number} place from 0
+   * @param {boolean} isLast
    * @returns {qx.ui.container.Composite}
    */
-  #createRow(entry, isOwn) {
-    const { name, address } = this.#description;
+  #createRow(entry, isOwn, place, isLast) {
+    const { name, address, can_switch: canSwitch, can_sort: canSort } = this.#description;
     const { id, values } = entry;
     const row = new qx.ui.container.Composite(new qx.ui.layout.HBox(8)).set({ padding: [6, 10] });
-    const enabled = new qx.ui.form.CheckBox().set({ value: this.#value.enabled[id] ?? entry.enabled, alignY: "middle" });
-    enabled.getContentElement().setAttribute("aria-label", values[name]);
-    enabled.addListener("changeValue", event => this.#switch(entry, event.getData()));
-    row.add(this.#name(`enabled-${id}`, enabled));
+    this.#name(`row-${id}`, row);
+    const title = new qx.ui.basic.Label(values[name]).set({ font: "bold" });
+    if (canSwitch) {
+      const enabled = new qx.ui.form.CheckBox().set({ value: this.#value.enabled[id] ?? entry.enabled, alignY: "middle" });
+      enabled.getContentElement().setAttribute("aria-label", values[name]);
+      enabled.addListener("changeValue", event => this.#switch(entry, event.getData()));
+      row.add(this.#name(`enabled-${id}`, enabled));
+      title.setCursor("pointer");
+      title.addListener("tap", () => enabled.toggleValue());
+    }
 
-    const texts = new qx.ui.container.Composite(new qx.ui.layout.VBox(1));
-    const title = new qx.ui.basic.Label(values[name]).set({ font: "bold", cursor: "pointer" });
-    title.addListener("tap", () => enabled.toggleValue());
+    const texts = new qx.ui.container.Composite(new qx.ui.layout.VBox(1)).set({ alignY: "middle", allowGrowY: false });
     texts.add(title);
     const notes = [window.URL.parse(values[address] ?? "")?.host, isOwn ? this.tr("added here").toString() : null].filter(Boolean);
     if (notes.length) {
@@ -261,13 +347,19 @@ class ListSetting extends qx.ui.container.Composite {
     }
     row.add(texts, { flex: 1 });
 
+    const add = (action, icon, toolTipText, execute) => {
+      const button = new qx.ui.form.Button(null, icon).set({ appearance: "flat-button", alignY: "middle", allowGrowY: false, toolTipText });
+      button.getContentElement().setAttribute("aria-label", `${toolTipText}: ${values[name]}`);
+      button.addListener("execute", execute);
+      row.add(this.#name(`${action}-${id}`, button));
+      return button;
+    };
+    if (canSort) {
+      this.#makeMovable(row, id, place);
+      add("up", "@BootstrapIcons/arrow-up/14", this.tr("Move up"), () => this.#move(id, place - 1, `up-${id}`)).setEnabled(place > 0);
+      add("down", "@BootstrapIcons/arrow-down/14", this.tr("Move down"), () => this.#move(id, place + 1, `down-${id}`)).setEnabled(!isLast);
+    }
     if (isOwn) {
-      const add = (action, icon, toolTipText, execute) => {
-        const button = new qx.ui.form.Button(null, icon).set({ appearance: "flat-button", alignY: "middle", allowGrowY: false, toolTipText });
-        button.getContentElement().setAttribute("aria-label", String(toolTipText));
-        button.addListener("execute", execute);
-        row.add(this.#name(`${action}-${id}`, button));
-      };
       add("edit", "@BootstrapIcons/pencil/14", this.tr("Edit"), () => this.#edit(entry));
       add("remove", "@BootstrapIcons/trash/14", this.tr("Remove"), () => this.#remove(entry));
     }
