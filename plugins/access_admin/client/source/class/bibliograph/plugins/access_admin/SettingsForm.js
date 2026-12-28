@@ -14,7 +14,12 @@
  *   for something new, and all its values are changes. `stored` has the IDs of passwords and keys whose value the server has,
  *   but does not tell
  */
-@qx.decorator.Class()
+@qx.decorator.Class({
+  events: {
+    /** What the user has entered was stored */
+    settled: "qx.event.type.Event"
+  }
+})
 class SettingsForm extends bibliograph.plugins.access_admin.Details {
   /** @type {Description} */
   #settings;
@@ -153,6 +158,12 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
     });
     this.#removed.clear();
     this.#rebuild();
+    this.fireEvent("settled");
+  }
+
+  /** @returns {Description} what is stored, as far as the form knows */
+  getSettings() {
+    return this.#settings;
   }
 
   /** Creates the fields that fit the present choices */
@@ -268,6 +279,9 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
    * @param {string} id
    */
   #watch(widget, id) {
+    if (widget instanceof qx.ui.form.AbstractField) {
+      widget.setLiveUpdate(true); // The fields can be created again while the user is typing
+    }
     widget.addListener("changeValue", event => {
       this.#entered[id] = event.getData();
       this.#reset.delete(id);
@@ -277,6 +291,13 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
 
   /** Creates the fields again, after the event that has caused it, because its widget is destroyed */
   #rebuild() {
-    qx.event.Timer.once(() => this.isDisposed() || this.#build(), this, 0);
+    const build = () => {
+      if (!this.isDisposed()) {
+        this.#build();
+        // Until the new fields are in the page, the user would type into the old ones
+        qx.ui.core.queue.Manager.flush();
+      }
+    };
+    qx.event.Timer.once(build, this, 0);
   }
 }

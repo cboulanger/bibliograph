@@ -232,6 +232,7 @@ The window follows version 3: a toolbar, the projects with their libraries and f
 | What the table shows | `bibliograph.plugins.references.api.points.location`, the line above the table |
 | A part of an item with a form of its own | `bibliograph.plugins.references.api.points.editorPages`, pages beside "Main", "About", "Notes" and "Attachments" in the editor. The action `showPage` brings one to the front |
 | A way to show or edit notes or files | `bibliograph.plugins.references.api.points.viewers`, see [Notes and attachments](#notes-and-attachments) |
+| Work with an attached file | `bibliograph.plugins.references.api.points.attachmentButtons`, below the list of attachments |
 | Another way to change relations | `bibliograph.plugins.relations.api.points.buttons`, beside "Add relation" |
 | Relations that need a form of their own | `bibliograph.plugins.relations.api.points.sections`, above the list of relations, which leaves out what a section shows |
 | Relations that have a page of their own | `bibliograph.plugins.relations.api.points.folded`: "Relations" folds this kind at first and links to the page |
@@ -345,6 +346,8 @@ viewers() {
 - The widget can be in another browser window. The global `document` is that of the main window, and `requestAnimationFrame` of the main window stops while that window is hidden. `PdfView` in `pdf_viewer` shows what to do.
 - An editor has `isEditor: true` and calls `child.saveNote(from, to)` with the HTML before and after the change. Conflicts with changes of others are handled there. New notes are opened in the first editor. A WYSIWYG editor would be one more contribution of this kind, with a lower `order` than `markdown_editor`; the core and `references` stay as they are.
 - A viewer for files reads them with `child.readFile(maxSize)`. If `child.canSaveFile()` is true, it can save them with `child.saveFile(content, version)`, which handles conflicts too. `TextView` in `text_editor` is an example.
+- What works with the selected file, but does not show it, is a button: a contribution to `points.attachmentButtons`, whose `show(child)` is told what is selected. [ocr](../../plugins/ocr/client/source/class/bibliograph/plugins/ocr/Plugin.js) is an example.
+- If you need the text of a PDF that contains only images, call the action `recognizeText({ key, reason })` of `references`. It is optional, so the result is undefined if no plugin can recognize text. The server tells the client with the error `NoTextLayer` that text is missing, best with the detail `attachment`.
 - Notes are HTML that others have written. Show them only as `NoteView` in `note_viewer` does: cleaned, and in a frame without scripts.
 
 ### Files

@@ -306,7 +306,8 @@ Each step is a pull request with tests for local libraries and those of other sy
 | 2. Files | Built, 2026-12-28 |
 | 3. Registration and “Cited references” | Built, 2026-12-28 |
 | 4. GROBID | Built, 2026-12-28 |
-| 5 and 6 | Not begun |
+| 5. Text recognition | Built, 2026-12-28. The pull requests [146 in pte-plugins](https://github.com/mpilhlt/pte-plugins/pull/146) and [1310 in PDF-TEI-Editor](https://github.com/mpilhlt/pdf-tei-editor/pull/1310) are merged |
+| 6. Language models | Not begun |
 
 ## Decided while building
 
@@ -361,3 +362,16 @@ Each step is a pull request with tests for local libraries and those of other sy
 - **"Cancel" ends the job at once,** but GROBID goes on until it has finished the PDF, because it has no request to stop it.
 - **`send_file`** in the plugin API returns the status and the content also for errors, because their meaning depends on the service. It calls a function about twice in a second, so that a job can be cancelled while it waits.
 - **`ExtractorsChanged`** tells the clients that the menu has to be loaded again.
+
+### Step 5: text recognition
+
+- **One package instead of two.** `ocr-kit` in `pte-plugins` contains the engine for OCRmyPDF as an extra, `ocr-kit[ocrmypdf]`. A plugin that only checks the text of PDFs, such as `reference_extraction`, does not need the programs. The registry of engines and the download of better language models stay in PDF-TEI-Editor, because nothing else uses them.
+- **The dialog shows only the languages and two checkboxes,** not the options of the engine. The engine chooses the method from the state of the text. Straightening and turning pages is not offered, see the open questions.
+- **A PDF with a good text stays as it is,** unless the user wants to replace the text. Scans with only a printed note on each page, for example about the archive they come from, count as scans.
+- **The job copies the file when it begins,** and not when the user starts it, so no copy has to wait on the server. Rights are checked again before the result is stored.
+- **The next job waits for the engine.** A cancelled job ends at once, but the engine stops only at its next step.
+- **The old file is stored before the new one takes its place,** so that it cannot get lost.
+- **`recognizeText` is an optional action of `references`.** So `reference_extraction` does not know the plugin `ocr`, and another plugin could do the same. The dialog of `ocr` shows the reason, instead of a message with a button before it.
+- **A PDF from the computer without text is attached to the item too,** because its text could not be recognized otherwise.
+- **A damaged text** is only a remark in the result, because reading the whole file would make the user wait at the beginning.
+- **Without `tesseract` the plugin does not start,** and the plugin manager says what is missing.

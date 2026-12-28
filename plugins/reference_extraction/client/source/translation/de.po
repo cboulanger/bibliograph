@@ -69,3 +69,11 @@ msgstr "Nicht behalten, weil sie nicht in der Bibliothek sind: %1."
 #: bibliograph/plugins/reference_extraction/Plugin.js
 msgid "New items: %1. New relations: %2."
 msgstr "Neue Einträge: %1. Neue Beziehungen: %2."
+
+#: bibliograph/plugins/reference_extraction/Plugin.js
+msgid "The text of the PDF was recognized. Extract the references now?"
+msgstr "Der Text des PDFs wurde erkannt. Sollen die Literaturangaben jetzt extrahiert werden?"
+
+#: bibliograph/plugins/reference_extraction/Plugin.js
+msgid "Please select the item again, and extract the references there."
+msgstr "Bitte wählen Sie den Eintrag wieder aus, und extrahieren Sie die Literaturangaben dort."

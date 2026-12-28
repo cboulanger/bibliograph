@@ -336,6 +336,8 @@ class Plugin extends bibliograph.Plugin {
       this.editor.setOtherPages(pages);
       this.#showDraft(this.#draft);
     });
+    this.context.fill(points.attachmentButtons, this.attachments.getQxObject("toolbar"), { container: this.attachments.getExtras() });
+    this.context.watch(points.attachmentButtons, buttons => this.attachments.setButtons(buttons));
     this.context.watch(points.viewers, viewers => {
       this.#viewers = viewers;
       const views = [...[this.notes, this.attachments].map(page => page.getQxObject("viewer")), ...[...this.#windows.values()].map(({ view }) => view)];

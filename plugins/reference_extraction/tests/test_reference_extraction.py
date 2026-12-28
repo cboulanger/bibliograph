@@ -258,8 +258,18 @@ def test_refused_files(ann: TestClient) -> None:
     scan = refuse(simple_pdf("", ""))
     assert scan["code"] == "no_text_layer"
     assert "recognize the text" in scan["message"]
+    [attached] = ann.get(f"{ITEMS}/local/items/A/children").json()
+    assert scan["attachment"] == attached["key"], "Another plugin can recognize the text of the attachment"
+    body = {"service": SERVICE, "attachment": attached["key"]}
+    assert post(ann, "local", "extractions", body).json()["attachment"] == attached["key"]
     assert "cannot be read" in refuse(b"no PDF")["message"]
     assert "not available" in refuse(simple_pdf(FILLING), "other")["message"]
+
+
+def test_damaged_text(ann: TestClient) -> None:
+    save(ann, "local", ARTICLE)
+    [problem] = extract(ann, "local", "l1n; e,x a#t b%3 q?w9 " * 40, EHRLICH)["problems"]
+    assert "text of the PDF is damaged" in problem
 
 
 def test_cancel(app: RunningApp, ann: TestClient) -> None:

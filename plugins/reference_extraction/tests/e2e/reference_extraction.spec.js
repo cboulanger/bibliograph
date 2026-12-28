@@ -63,10 +63,6 @@ test("extract references from a PDF and add some of them", async ({ page }, info
   });
   await widget(page, `${EDITOR}/toolbar/citation_links-citing`).click();
 
-  await extract(page, pdf(info, "scan.pdf", ""));
-  await expect(widget(page, "application/dialog/message")).toContainText("Please recognize the text first");
-  await page.keyboard.press("Enter");
-
   const references =
     "##Ehrlich|1913|Grundlegung der Soziologie||3##Weber|1922|Wirtschaft|10.5555/xweber|4##Hart|1961|The Concept of Law||5";
   await extract(page, pdf(info, "article.pdf", TEXT + references));
@@ -96,7 +92,6 @@ test("extract references from a PDF and add some of them", async ({ page }, info
   await expect(table.getByText("Grundlegung der Soziologie")).toBeVisible();
   await expect(add).toContainText("(0)");
 
-  // SHOT
   // The PDF is attached now, and the user can stop the service
   await extract(page, pdf(info, "long.pdf", `${TEXT}WAIT`), true);
   const cancel = widget(page, `${CITING}/reference_extraction/cancel`);

@@ -25,7 +25,8 @@ Nothing is lost if you add only a few: the others stay in the list, and you can 
 
 ## Good to know
 
-- **Scanned pages:** services need the text of a PDF. If a PDF contains only images, recognize the text first.
+- **Scanned pages:** services need the text of a PDF. If a PDF contains only images, the plugin [Text recognition](../ocr/README.md) offers to recognize the text first, and you can then go on.
+- **Damaged text:** if the text of a PDF seems to be damaged, the result says so. Recognize it again, and repeat the extraction.
 - **Same publications** are recognized by identifiers such as DOI. If there is none, title, year and first author are compared, and you decide.
 - **"Cited by"** also lists items in whose PDFs a publication was found, even without a relation.
 - **"Remove from the list"** is for mistakes of the service. It does not change your library.

@@ -28,6 +28,9 @@ jobs:
         with:
           enable-cache: true
 
+      - name: Install the programs for text recognition
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-deu ghostscript
+
       - name: Install dependencies
         run: uv sync --locked
 
@@ -123,6 +126,9 @@ jobs:
         uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
+
+      - name: Install the programs for text recognition
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-deu ghostscript
 
       - name: Install dependencies
         run: |

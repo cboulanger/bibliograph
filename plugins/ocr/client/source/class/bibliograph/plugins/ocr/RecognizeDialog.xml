@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qx:window xmlns:qx="https://qooxdoo.org/ns/markup" id="window" caption="Recognize text" width="460">
+  <qx:label id="reason" rich="true" wrap="true" visibility="excluded"/>
+  <qx:fields>
+    <qx:list id="languages" name="languages" fieldLabel="Languages" selectionMode="additive" height="140" on.changeSelection="checkLanguages"/>
+    <qx:checkbox id="rebuild" name="rebuild">Replace a text that the PDF has already</qx:checkbox>
+    <qx:checkbox id="keepOld" name="keep_old">Keep the old file as a further attachment</qx:checkbox>
+  </qx:fields>
+  <qx:label id="hint" rich="true" wrap="true" textColor="text-muted">Choose only languages that the document contains. This can take several minutes, and you can go on working.</qx:label>
+  <qx:buttons>
+    <qx:button id="cancel" on.execute="cancel">Cancel</qx:button>
+    <qx:button id="start" on.execute="submit">Recognize</qx:button>
+  </qx:buttons>
+</qx:window>

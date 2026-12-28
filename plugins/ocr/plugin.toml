@@ -1,0 +1,13 @@
+id = "ocr"
+name = "Text recognition"
+version = "1.0.0"
+api = 1
+category = "library"
+description = "Recognizes the text of scanned PDFs with OCRmyPDF and Tesseract, so that it can be searched, copied and read by other plugins."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/ocr"
+
+[packages]
+python = ["ocr-kit[ocrmypdf]"]
+
+[dependencies]
+required = ["references"]

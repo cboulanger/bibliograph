@@ -11,6 +11,10 @@ npx playwright install chromium                       # browser for the end-to-e
 
 `npm run setup` also installs the hook that checks commit messages, and builds the qooxdoo compiler, which takes about two minutes.
 
+### Text recognition
+
+The plugin `ocr` needs the programs `tesseract` and `ghostscript`, for example `apt install tesseract-ocr tesseract-ocr-deu ghostscript`. Without them, the plugin does not start, `test_real_recognition` is left out, and its end-to-end tests fail.
+
 ### qooxdoo
 
 The client uses the [fork of qooxdoo](https://github.com/cboulanger/qooxdoo), whose compiler supports [ES6 classes with decorators](https://github.com/cboulanger/qooxdoo/blob/integration/docs/core/es6_classes.md). It is a Git submodule in `client/qooxdoo`, so the client is always built with the commit recorded in this repository. Run `git submodule update --init` after cloning, for this and the [libraries](#libraries-of-the-client). When that commit changes, for example after `git pull`, run:
@@ -96,7 +100,7 @@ A new package needs a `README.md`, tests in `tests/`, a path in `[tool.uv.source
 
 Two kinds of shared code belong elsewhere:
 
-- What [PDF-TEI-Editor](https://github.com/mpilhlt/pdf-tei-editor) can use too goes into a package in [pte-plugins](https://github.com/mpilhlt/pte-plugins), like `inference-kit`.
+- What [PDF-TEI-Editor](https://github.com/mpilhlt/pdf-tei-editor) can use too goes into a package in [pte-plugins](https://github.com/mpilhlt/pte-plugins), like `inference-kit` and `ocr-kit`.
 - What works on types of the plugin API, such as `adapt`, goes into the plugin API.
 
 `zotero_replica.testing.FakeZotero` is a server that behaves like Zotero's web API, for tests of the library and of the plugin.

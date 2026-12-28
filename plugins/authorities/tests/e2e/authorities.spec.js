@@ -193,3 +193,30 @@ test("viewers can look at the links and open entries, but not change them", asyn
   await widget(page, `${LINKS}/cancel`).click();
   await expect(widget(page, LINKS)).toHaveCount(0);
 });
+
+test("attachments stay when the authority files are known only later", async ({ page }) => {
+  /** @type {() => void} */
+  let answer;
+  const asked = new Promise(resolve => {
+    answer = resolve;
+  });
+  await page.route("**/api/v1/plugins/authorities/sources", async route => {
+    await asked;
+    await route.continue();
+  });
+  await login(page, "ann");
+  await openLibrary(page, "books");
+  await addItems(page, "books", [
+    { key: "LATEFILES", type: "book", fields: { title: "Authority files come late" }, creators: [{ role: "author", family: "Late", given: "Ann" }] },
+    { type: "attachment", parent: "LATEFILES", fields: { title: "Link", url: "https://example.org/" } }
+  ]);
+  await row(page, "Authority files come late").click();
+  await expect(widget(page, `${EDITOR}/toolbar/attachments`)).toHaveText("Attachments (1)");
+  await expect(widget(page, `${PERSON}/links-0`)).toBeHidden();
+  answer();
+  await expect(widget(page, `${PERSON}/links-0`)).toBeVisible();
+  await expect(widget(page, `${PERSON}/family-0`)).toHaveValue("Late");
+  await expect(widget(page, `${EDITOR}/toolbar/attachments`)).toHaveText("Attachments (1)");
+  await widget(page, `${EDITOR}/toolbar/attachments`).click();
+  await expect(widget(page, `${EDITOR}/attachments/list/item-0`)).toContainText("Link");
+});

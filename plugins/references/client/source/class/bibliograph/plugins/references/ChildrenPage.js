@@ -2,7 +2,7 @@
  * A page of the editor with the notes or the attachments of an item: a list, and beside it what is selected there.
  *
  * Object IDs: `list`, with `item-<n>` for each entry, counted from 0; `toolbar`, below the list, with `add`, and for notes
- * `delete`; `viewer`, see {@link bibliograph.plugins.references.ChildView}. The plugin adds `window-<key>` with `viewer` for each
+ * `delete`, and what other plugins add; `viewer`, see {@link bibliograph.plugins.references.ChildView}. The plugin adds `window-<key>` with `viewer` for each
  * browser window.
  *
  * @asset(qx/icon/${qx.icontheme}/16/actions/list-add.png)
@@ -38,6 +38,12 @@ class ChildrenPage extends qx.ui.container.Composite {
 
   /** Whether the program is changing the list */
   #filling = false;
+
+  /** @type {Array<{show: (child: Child|null) => void}>} buttons of other plugins */
+  #buttons = [];
+
+  /** Contains the buttons of other plugins */
+  #extras = new qx.ui.container.Composite(new qx.ui.layout.HBox());
 
   #canAdd = false;
   #canDelete = false;
@@ -88,6 +94,7 @@ class ChildrenPage extends qx.ui.container.Composite {
       this.getQxObject("viewer").finish();
       this.fireDataEvent("remove", this.#getSelected());
     });
+    toolbar.add(this.#extras);
     return toolbar;
   }
 
@@ -97,6 +104,19 @@ class ChildrenPage extends qx.ui.container.Composite {
     const viewer = new bibliograph.plugins.references.ChildView(true);
     viewer.addListener("detach", event => this.fireDataEvent("detach", { child: viewer.getChild(), viewer: event.getData() }));
     return viewer;
+  }
+
+  /** @returns {qx.ui.container.Composite} contains the buttons of other plugins */
+  getExtras() {
+    return this.#extras;
+  }
+
+  /**
+   * @param {Array<{show: (child: Child|null) => void}>} buttons tells them what is selected
+   */
+  setButtons(buttons) {
+    this.#buttons = buttons;
+    this.#updateButtons();
   }
 
   /** @returns {qx.ui.splitpane.Pane} the list and what is beside it */
@@ -195,6 +215,13 @@ class ChildrenPage extends qx.ui.container.Composite {
     const toolbar = this.getQxObject("toolbar");
     toolbar.getQxObject("add").setEnabled(this.#canAdd);
     toolbar.getQxObject("delete").setEnabled(this.#canDelete && Boolean(child));
+    this.#updateButtons();
+  }
+
+  /** Tells the buttons of other plugins what is selected */
+  #updateButtons() {
+    const child = this.getQxObject("viewer").getChild();
+    this.#buttons.forEach(({ show }) => show(child));
   }
 
   /** @returns {string} what is shown while nothing is selected */
