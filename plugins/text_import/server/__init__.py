@@ -2,33 +2,39 @@
 
 import asyncio
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from threading import Event
 from typing import Annotated
 
 from bibliograph.plugin_api import (
     CurrentUser,
+    ExtractorsChanged,
     Inference,
     InvalidRequest,
     ItemChange,
     JobContext,
     LanguageModel,
     LibraryStore,
+    ModelsChanged,
     Permission,
+    ReferenceExtractor,
+    ReferenceExtractors,
     job,
+    on,
     on_start,
     post,
+    provides,
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
 from fastapi import Body
 from pydantic import BaseModel, Field, JsonValue
 
+from .extractor import MAX_TEXT, Extractor
 from .pdf import parse_pages, read_pdf
 from .reading import Reading, read, split
 from .reading import read_pdf as ask_about_pdf
 
-MAX_TEXT = 200_000
-"""Letters. This is a long book chapter, and about 80 requests"""
 MAX_PDF = 50_000_000
 """Bytes"""
 MAX_WAITING = 20
@@ -74,13 +80,27 @@ class Waiting:
     pages: tuple[int, int] | None = None
 
 
-class Plugin(BasePlugin):
+class Plugin(BasePlugin, ReferenceExtractors):
     """The server side of the plugin."""
 
     @on_start
     def start(self) -> None:
         """Prepare the memory for what jobs shall read."""
         self._waiting: dict[str, Waiting] = {}
+
+    @provides(ReferenceExtractors)
+    def service(self) -> ReferenceExtractors:
+        """The plugin `reference_extraction` asks for it."""
+        return self
+
+    def extractors(self) -> Sequence[ReferenceExtractor]:
+        """One service, for all models."""
+        return (Extractor(self.context.service(Inference)),)
+
+    @on(ModelsChanged)
+    def notice_models(self, event: ModelsChanged) -> None:
+        """The service can be offered for other libraries now."""
+        self.context.emit(ExtractorsChanged())
 
     def _prepare(self, library: str, user: CurrentUser) -> tuple[LanguageModel, list[str]]:
         model = self.context.service(Inference).model(user, library, "text_import")

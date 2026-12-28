@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 from bibliograph.access import Right
+from bibliograph.extraction_api import ExtractorsChanged
 from bibliograph.library_settings import LibrarySettings
 from bibliograph.testing import RunningApp, simple_pdf
 from fastapi.testclient import TestClient
@@ -98,6 +99,53 @@ def test_pdf(app: RunningApp, service: FakeService) -> None:
         assert message in json.dumps(result(ann, post_pdf(ann, content, pages=pages)))
     for pages in ("a", "3-2", "0", "1-", "²"):
         assert post_pdf(ann, pdf, pages=pages).status_code == 400
+
+
+def extract(client: TestClient, pdf: bytes) -> Any:
+    items = "/api/v1/plugins/references/libraries/books/items"
+    client.post(items, json=[{"key": "A", "type": "book", "fields": {"title": "Law"}}])
+    return client.post(
+        "/api/v1/plugins/reference_extraction/libraries/books/items/A/pdfs",
+        params={"service": "text_import", "name": "a.pdf"},
+        content=pdf,
+        headers={"Content-Type": "application/pdf"},
+    )
+
+
+def test_extraction_service(app: RunningApp, service: FakeService) -> None:
+    ann = app.login("ann")
+    job = result(ann, extract(ann, simple_pdf("Introduction to the sociology of law. " * 5, f"{TEXT} " * 2)))
+    assert job["result"]["found"] == 1, job
+    page = ann.get("/api/v1/plugins/citation_links/libraries/books/items/A/citing").json()
+    [reference] = [each["reference"] for each in page["items"]]
+    assert reference["places"] == ["p. 2"]
+    assert reference["text"].startswith("Ehrlich, Eugen, Grundlegung")
+    assert reference["service"] == "Language model"
+
+    error = json.dumps(result(ann, extract(ann, simple_pdf("Sociology " * 25_000))))
+    assert "too long" in error
+    service.answer = "[]"
+    assert "No references" in json.dumps(result(ann, extract(ann, simple_pdf("Sociology " * 30))))
+
+
+def test_the_service_is_offered_only_where_it_is_allowed(app: RunningApp) -> None:
+    ann = app.login("ann")
+    url = "/api/v1/plugins/reference_extraction/libraries/books/services"
+    assert [each["id"] for each in ann.get(url).json()] == ["text_import"]
+    [settings] = [each for plugin, each in app.core.services.all(LibrarySettings) if plugin == "inference"]
+    settings.change("books", {"allowed": False})
+    assert ann.get(url).json() == []
+    assert extract(ann, simple_pdf(TEXT)).status_code == 400
+
+
+def test_others_learn_that_the_service_is_offered_elsewhere(app: RunningApp) -> None:
+    app.settle()  # The fixture has allowed it
+    changes: list[ExtractorsChanged] = []
+    app.core.events.subscribe(ExtractorsChanged, "test", changes.append)
+    [settings] = [each for plugin, each in app.core.services.all(LibrarySettings) if plugin == "inference"]
+    settings.change("books", {"allowed": False})
+    app.settle()
+    assert len(changes) == 1
 
 
 def test_who_may_use_it(app: RunningApp) -> None:

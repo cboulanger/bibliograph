@@ -307,7 +307,7 @@ Each step is a pull request with tests for local libraries and those of other sy
 | 3. Registration and “Cited references” | Built, 2026-12-28 |
 | 4. GROBID | Built, 2026-12-28 |
 | 5. Text recognition | Built, 2026-12-28. The pull requests [146 in pte-plugins](https://github.com/mpilhlt/pte-plugins/pull/146) and [1310 in PDF-TEI-Editor](https://github.com/mpilhlt/pdf-tei-editor/pull/1310) are merged |
-| 6. Language models | Not begun |
+| 6. Language models | Built, 2026-12-28 |
 
 ## Decided while building
 
@@ -375,3 +375,12 @@ Each step is a pull request with tests for local libraries and those of other sy
 - **A PDF from the computer without text is attached to the item too,** because its text could not be recognized otherwise.
 - **A damaged text** is only a remark in the result, because reading the whole file would make the user wait at the beginning.
 - **Without `tesseract` the plugin does not start,** and the plugin manager says what is missing.
+
+### Step 6: language models
+
+- **`text_import` provides the service itself,** without requiring `reference_extraction`. If that plugin is off, nobody asks for the service.
+- **The service needs text,** although some models can read scans. With text, invented identifiers are recognized, long documents can be divided, and the place can be shown. Scans go through text recognition first.
+- **The place is the page of the PDF,** and the printed text is what stands around the title there. The program looks it up, not the model, so a title that the model has invented or changed has neither.
+- **The whole text is read,** at most 200,000 letters, because citations in footnotes are everywhere. For longer documents, the message points to the import from selected pages.
+- **There is one service for all models,** the one that the user has chosen in the settings.
+- **The menu follows the settings.** The plugin API has the event `ModelsChanged`, so that "Language model" appears and disappears at once when an administrator allows or forbids language models for a library.

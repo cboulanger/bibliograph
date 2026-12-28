@@ -14,6 +14,14 @@ Nothing is stored in the library before the last step.
 
 If the entry is missing in the menu, an administrator has not allowed language models for this library, see [Language models](../inference/README.md).
 
+## References of an item
+
+If the plugin [References from PDFs](../reference_extraction/README.md) is on, "Extract references" on the page "Citing" has the entry "Language model". It reads the PDF that is attached to an item, and lists what the item cites.
+
+- "Place" is the page of the PDF, and beside the list you see the text around the title, so that you can compare. If both are missing, the title is not printed like this in the PDF, so check it carefully.
+- The whole PDF is read, not only the bibliography. For an article this means dozens of requests, which can cost money. To read only some pages, use the menu "Import".
+- Scanned pages need [text recognition](../ocr/README.md) first.
+
 ## Good to know
 
 - The text is sent to the provider of your language model. You choose the model in "Settings".
