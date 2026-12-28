@@ -5,7 +5,7 @@
  * @typedef {{path: string, title: string, html: string, headings: bibliograph.plugins.manual.ContentsTree.Heading[],
  *   plugin: {name: string, version: string, is_running: boolean}|null, source: string, edit: string}} PageContent
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: {
     /** The user follows a link in the manual, `{page, anchor}` */
     openPage: "qx.event.type.Data",

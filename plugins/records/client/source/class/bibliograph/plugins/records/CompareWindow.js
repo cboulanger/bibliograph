@@ -8,7 +8,7 @@
  * @typedef {{kind: "field"|"creators"|"links", name: string, mine: string, theirs: string,
  *   links: Array<{name: string, pids: string[]}>, is_selected: boolean, parts: Parts}} Difference
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class CompareWindow extends bibliograph.plugins.records.ChoiceWindow {
   #grid;
 

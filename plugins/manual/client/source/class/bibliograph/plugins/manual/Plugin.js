@@ -1,5 +1,5 @@
 /** The client side: the button in the toolbar, and what the window with the manual does */
-@qx.decorator.Class()
+@qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   /** Setting with the page, the place and the size of the window */
   static WINDOW = "manual.window";

@@ -5,7 +5,7 @@
  * **Object IDs** that others may use: `application/workspace/references/editor/attachments/toolbar/ocr`, see
  * {@link bibliograph.plugins.ocr.RecognizeButton}, and below it `dialog`, see {@link bibliograph.plugins.ocr.RecognizeDialog}.
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class api {
   /**
    * - `running`: `{library, attachment, name, job, done, total}`, the recognition that is under way, or null. `done` and `total` are

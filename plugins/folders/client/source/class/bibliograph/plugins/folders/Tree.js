@@ -38,7 +38,7 @@
  * @property {string} library
  * @property {string|null} key of the folder or entry, null for the library itself
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: {
     select: "qx.event.type.Data",
     expand: "qx.event.type.Data",

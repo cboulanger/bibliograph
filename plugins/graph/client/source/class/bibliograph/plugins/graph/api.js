@@ -4,7 +4,7 @@
  * **Object IDs** that others may use: `application/toolbar/library/graph/window`, see
  * {@link bibliograph.plugins.graph.QueryWindow}.
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class api {
   /**
    * `queryPages`: other ways to ask the graph, beside SPARQL. Contributions have the entries `id`, `widget`, a

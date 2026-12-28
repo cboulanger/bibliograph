@@ -10,7 +10,7 @@
  * @typedef {{total: number, results: Array<{title: string, note: string}>, placeholders: Record<string, Record<string, string>>,
  *   problem: Record<string, string>, field: string}} Trial
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class EntryDialog extends qx.ui.window.Window {
   static LABEL_WIDTH = 170;
 
@@ -85,7 +85,7 @@ class EntryDialog extends qx.ui.window.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("look-up")
+  @qx.define.Object("look-up")
   lookUpButton() {
     const button = new qx.ui.form.Button(this.tr("Look up"));
     button.addListener("execute", () => this.#lookUp());
@@ -93,7 +93,7 @@ class EntryDialog extends qx.ui.window.Window {
   }
 
   /** @returns {qx.ui.basic.Atom} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   message() {
     const message = new qx.ui.basic.Atom().set({ rich: true, gap: 8, padding: 10, decorator: "box", visibility: "excluded" });
     message.getContentElement().setAttribute("role", "status");
@@ -102,7 +102,7 @@ class EntryDialog extends qx.ui.window.Window {
   }
 
   /** @returns {qx.ui.form.TextField} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   trial() {
     const field = new qx.ui.form.TextField().set({ placeholder: this.tr("Words, as users enter them") });
     field.addListener("keypress", event => event.getKeyIdentifier() === "Enter" && this.#tryOut());
@@ -110,7 +110,7 @@ class EntryDialog extends qx.ui.window.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("try")
+  @qx.define.Object("try")
   tryButton() {
     const button = new qx.ui.form.Button(this.tr("Try"));
     button.addListener("execute", () => this.#tryOut());
@@ -118,7 +118,7 @@ class EntryDialog extends qx.ui.window.Window {
   }
 
   /** @returns {qx.ui.basic.Label} what a trial has found, or why it has failed */
-  @qx.decorator.Object()
+  @qx.define.Object()
   result() {
     const label = new qx.ui.basic.Label().set({
       rich: true,
@@ -134,7 +134,7 @@ class EntryDialog extends qx.ui.window.Window {
   }
 
   /** @returns {qx.ui.basic.Label} why the entry cannot be stored */
-  @qx.decorator.Object()
+  @qx.define.Object()
   problem() {
     const label = new qx.ui.basic.Label().set({ rich: true, wrap: true, selectable: true, textColor: "invalid", visibility: "excluded" });
     label.getContentElement().setAttribute("role", "alert");
@@ -142,7 +142,7 @@ class EntryDialog extends qx.ui.window.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   cancel() {
     const button = new qx.ui.form.Button(this.tr("Cancel"));
     button.addListener("execute", () => this.close());
@@ -150,7 +150,7 @@ class EntryDialog extends qx.ui.window.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   save() {
     const button = new qx.ui.form.Button(this.#stored ? this.tr("Save") : this.tr("Add")).set({ appearance: "primary-button" });
     button.addListener("execute", () => this.#save());

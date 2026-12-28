@@ -4,7 +4,7 @@
  *
  * @typedef {{id: string, widget: qx.ui.splitpane.Pane|qx.ui.table.Table, widths?: Array<number|string>}} Contribution
  */
-@qx.decorator.Class({ events: { change: "qx.event.type.Data" } })
+@qx.define.Class({ events: { change: "qx.event.type.Data" } })
 class Layout extends qx.core.Object {
   /** @type {Map<Contribution, {apply: (value: unknown) => void, stop: () => void}>} */
   #parts = new Map();

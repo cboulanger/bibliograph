@@ -5,7 +5,7 @@
  * @typedef {{id: string, label: string, fields: Array<Record<string, unknown>>,
  *   entries: Array<{id: string, label: string, address: string}>}} ServiceList
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Services extends qx.ui.tabview.Page {
   #options;
 
@@ -32,7 +32,7 @@ class Services extends qx.ui.tabview.Page {
   }
 
   /** @returns {qx.ui.form.List} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   list() {
     const list = new qx.ui.form.List().set({ width: 250 });
     list.addListener("changeSelection", () => this.getQxObject("remove").setEnabled(!list.isSelectionEmpty()));
@@ -40,7 +40,7 @@ class Services extends qx.ui.tabview.Page {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("remove")
+  @qx.define.Object("remove")
   removeButton() {
     const button = new qx.ui.form.Button(this.tr("Remove")).set({ enabled: false });
     button.addListener("execute", () => {

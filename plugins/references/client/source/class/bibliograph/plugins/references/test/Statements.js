@@ -1,5 +1,5 @@
 /** Unit tests of {@link bibliograph.plugins.references.Statements} */
-@qx.decorator.Class()
+@qx.define.Class()
 class Statements extends qx.dev.unit.TestCase {
   /**
    * @param {string} object

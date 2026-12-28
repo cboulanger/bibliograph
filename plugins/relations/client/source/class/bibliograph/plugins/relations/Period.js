@@ -3,7 +3,7 @@
  *
  * @typedef {bibliograph.plugins.references.Statements.Qualifier} Qualifier
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class Period {
   static START = "http://schema.org/startDate";
   static END = "http://schema.org/endDate";

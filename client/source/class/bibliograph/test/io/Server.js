@@ -4,7 +4,7 @@
  *
  * @ignore(Blob)
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Server extends qx.dev.unit.TestCase {
   /** @type {Array<[number, unknown]>} answers of the simulated server, after the API description */
   #answers = [];

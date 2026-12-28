@@ -1,6 +1,6 @@
 /* global qxl */
 /** Notes as Markdown and back, see {@link qxl.mdeditor.Html} */
-@qx.decorator.Class()
+@qx.define.Class()
 class Conversion extends qx.dev.unit.TestCase {
   /** What Markdown can express comes back */
   "test notes that can be edited"() {

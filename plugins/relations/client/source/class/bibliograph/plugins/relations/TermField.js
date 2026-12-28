@@ -4,7 +4,7 @@
  *
  * @typedef {bibliograph.plugins.relations.Vocabulary.OfferedTerm} OfferedTerm
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: {
     /** The user has chosen another predicate, or has begun to type. The data is the address, or null */
     changeIri: "qx.event.type.Data"

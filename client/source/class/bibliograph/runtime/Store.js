@@ -10,7 +10,7 @@
  * @typedef {{label: string, from: Key[], run: Function, controller?: AbortController}} Observer
  * @typedef {Observer & {kind: "computed"|"loaded", key: Key, editable: boolean}} Rule
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Store {
   /** @type {Map<Key, unknown>} */
   #values = new Map();

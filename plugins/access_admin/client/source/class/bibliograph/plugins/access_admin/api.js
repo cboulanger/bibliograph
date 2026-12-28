@@ -13,7 +13,7 @@
  * The settings of a plugin are in `details/settings/form`, those that a plugin has for a library in `details/settings-<plugin>`, see
  * {@link bibliograph.plugins.access_admin.SettingsForm}.
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class api {
   /**
    * - `overview`: `{is_admin, users, groups, projects, libraries, kinds}`, what the user may administrate, or null while it

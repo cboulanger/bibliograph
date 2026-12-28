@@ -4,7 +4,7 @@
  *
  * @ignore(DOMParser)
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class NoteText {
   static #BLOCKS = ["P", "DIV", "LI", "UL", "OL", "H1", "H2", "H3", "H4", "H5", "H6", "BLOCKQUOTE", "PRE", "TR"];
 

@@ -2,7 +2,7 @@
 /**
  * Asks how to recognize the text of a PDF. The widgets are in `RecognizeDialog.xml`. The values are `{languages, rebuild, keep_old}`.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class RecognizeDialog extends qxl.markup.Dialog {
   static markup = bibliograph.plugins.ocr.markup.RecognizeDialog;
 

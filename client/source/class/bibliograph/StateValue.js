@@ -1,10 +1,10 @@
 /**
  * The value of one state key as a qooxdoo property, so that widgets can bind to it. Only the store changes it.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class StateValue extends qx.core.Object {
   /** The current value */
-  @qx.decorator.Property({ init: null, nullable: true, event: "changeValue" })
+  @qx.define.Property({ init: null, nullable: true, event: "changeValue" })
   accessor value;
 
   /**

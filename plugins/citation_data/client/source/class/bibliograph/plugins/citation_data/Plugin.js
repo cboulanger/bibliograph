@@ -2,7 +2,7 @@
  * The client side: a window to ask services which items cite each other. It opens from the menu of the table and from the pages
  * "Citing" and "Cited by" of the editor.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.citation_data.api.state;
 

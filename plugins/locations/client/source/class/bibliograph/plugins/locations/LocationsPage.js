@@ -11,7 +11,7 @@
  * @typedef {{library: string, key: string, query: {folder?: string, trashed?: boolean}}} Place an item, and what the table has to
  *   show there
  */
-@qx.decorator.Class({ events: { open: "qx.event.type.Data" }, include: [qx.locale.MTranslation] })
+@qx.define.Class({ events: { open: "qx.event.type.Data" }, include: [qx.locale.MTranslation] })
 class LocationsPage extends qx.ui.container.Scroll {
   #content = new qx.ui.container.Composite(new qx.ui.layout.VBox());
 

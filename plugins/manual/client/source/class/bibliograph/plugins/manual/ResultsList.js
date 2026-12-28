@@ -4,7 +4,7 @@
  *
  * @typedef {{path: string, title: string, group: string, heading: string, anchor: string, excerpt: string}} FoundSection
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: {
     /** The user has chosen a section, `{page, anchor}` */
     openPage: "qx.event.type.Data",

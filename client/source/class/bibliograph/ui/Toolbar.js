@@ -7,7 +7,7 @@
  *
  * @asset(qx/icon/${qx.icontheme}/16/apps/preferences-security.png)
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Toolbar extends qx.ui.toolbar.ToolBar {
   /** @type {qx.ui.toolbar.Part} */
   #buttons = new qx.ui.toolbar.Part();
@@ -27,25 +27,25 @@ class Toolbar extends qx.ui.toolbar.ToolBar {
   }
 
   /** @returns {qx.ui.toolbar.MenuButton} the name of the open library. Its menu has what concerns this library */
-  @qx.decorator.Object()
+  @qx.define.Object()
   library() {
     return new qx.ui.toolbar.MenuButton(null, null, new qx.ui.menu.Menu()).set({ font: "bold" });
   }
 
   /** @returns {qx.ui.container.Composite} widgets of plugins */
-  @qx.decorator.Object()
+  @qx.define.Object()
   end() {
     return new qx.ui.container.Composite(new qx.ui.layout.HBox(5).set({ alignY: "middle" })).set({ padding: [0, 5] });
   }
 
   /** @returns {qx.ui.toolbar.MenuButton} configuration and maintenance of the whole application */
-  @qx.decorator.Object()
+  @qx.define.Object()
   admin() {
     return new qx.ui.toolbar.MenuButton(this.tr("Admin"), "icon/16/apps/preferences-security.png", new qx.ui.menu.Menu());
   }
 
   /** @returns {qx.ui.toolbar.MenuButton} the name of the user. Its menu has what concerns the user */
-  @qx.decorator.Object()
+  @qx.define.Object()
   user() {
     return new qx.ui.toolbar.MenuButton(null, "@BootstrapIcons/person/16", new qx.ui.menu.Menu());
   }

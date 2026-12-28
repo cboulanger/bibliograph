@@ -1,7 +1,7 @@
 /**
  * The client side: a tab in the settings of the user with the choice of a model, and a window for administrators.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.inference.api.state;
 

@@ -3,7 +3,7 @@
  *
  * @ignore(EventSource.*)
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class EventStream {
   /** Milliseconds to wait after the server has refused the connection */
   static RETRY_AFTER = 5000;

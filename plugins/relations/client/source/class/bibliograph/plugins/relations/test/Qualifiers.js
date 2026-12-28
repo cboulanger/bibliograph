@@ -1,5 +1,5 @@
 /** Unit tests of {@link bibliograph.plugins.relations.Qualifiers} */
-@qx.decorator.Class()
+@qx.define.Class()
 class Qualifiers extends qx.dev.unit.TestCase {
   static PAGE = "http://purl.org/ontology/bibo/pages";
   static START = "http://schema.org/startDate";

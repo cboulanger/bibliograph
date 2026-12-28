@@ -5,7 +5,7 @@
  * @typedef {{key: string, label: string, addresses: string[]}} Publication
  * @typedef {{citing: Publication, cited: Publication, source: string}} Link
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Window extends bibliograph.Window {
   /** Original widths of the columns */
   static WIDTHS = ["4*", 80, "4*", 110];
@@ -36,25 +36,25 @@ class Window extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   subject() {
     return new qx.ui.basic.Label().set({ font: "bold" });
   }
 
   /** @returns {qx.ui.form.SelectBox} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   source() {
     return new qx.ui.form.SelectBox().set({ width: 180 });
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("find")
+  @qx.define.Object("find")
   findButton() {
     return new qx.ui.form.Button();
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   message() {
     return new qx.ui.basic.Label(
       this.tr("Finds out what the selected items cite, and what cites them. Nothing is stored until you add the relations.")
@@ -62,7 +62,7 @@ class Window extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.table.Table} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   table() {
     const model = new qx.ui.table.model.Simple();
     model.setColumns(
@@ -81,7 +81,7 @@ class Window extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("add")
+  @qx.define.Object("add")
   addButton() {
     return new qx.ui.form.Button();
   }

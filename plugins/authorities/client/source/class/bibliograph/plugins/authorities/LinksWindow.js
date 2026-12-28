@@ -14,7 +14,7 @@
  *   suggestions: Array<{pid: string, label: string}>}} Description
  * @typedef {{printed: string[], pids: string[], name: string}} Links
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class LinksWindow extends bibliograph.Window {
   /** How high the list of links gets before it scrolls */
   static #HEIGHT = 240;
@@ -165,7 +165,7 @@ class LinksWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.SelectBox} the authority file */
-  @qx.decorator.Object()
+  @qx.define.Object()
   source() {
     const box = new qx.ui.form.SelectBox().set({ width: 130 });
     box.addListener("changeSelection", () => {
@@ -177,7 +177,7 @@ class LinksWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.TextField} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   text() {
     const field = new qx.ui.form.TextField().set({ placeholder: this.tr("Name or identifier") });
     field.addListener("keypress", event => {
@@ -189,19 +189,19 @@ class LinksWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("search")
+  @qx.define.Object("search")
   searchButton() {
     return this.#button(this.tr("Search"), () => this.#search());
   }
 
   /** @returns {qx.ui.basic.Label} what the search has found, or why something has failed */
-  @qx.decorator.Object()
+  @qx.define.Object()
   message() {
     return new qx.ui.basic.Label("").set({ rich: true, visibility: "excluded" });
   }
 
   /** @returns {qx.ui.form.Button} adds an entry for a name that no authority file has */
-  @qx.decorator.Object("create")
+  @qx.define.Object("create")
   createButton() {
     const button = this.#button(this.tr("New entry in this library"), async () => {
       const name = await this.#options.dialogs.prompt(this.tr("Name of the new entry in this library"), {
@@ -217,7 +217,7 @@ class LinksWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("items")
+  @qx.define.Object("items")
   itemsButton() {
     const button = this.#button(this.tr("Show all items"), async () => {
       this.close();
@@ -228,13 +228,13 @@ class LinksWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("cancel")
+  @qx.define.Object("cancel")
   cancelButton() {
     return this.#button(this.#options.editable ? this.tr("Cancel") : this.tr("Close"), () => this.close());
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("save")
+  @qx.define.Object("save")
   saveButton() {
     const button = this.#button(this.tr("Save"), async () => {
       button.setEnabled(false);

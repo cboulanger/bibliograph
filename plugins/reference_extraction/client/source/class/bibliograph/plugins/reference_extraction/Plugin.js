@@ -1,7 +1,7 @@
 /**
  * The client side: extracts references from PDFs, and adds them to the library. The page "Citing" of `citation_links` lists them.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.reference_extraction.api.state;
 

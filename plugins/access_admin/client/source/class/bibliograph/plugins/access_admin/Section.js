@@ -4,7 +4,7 @@
  * @typedef {{id: string, label: string, group?: string, isOff?: boolean, description?: string}} Entry `group` is the ID of
  *   one of the groups of the section, and `isOff` shows the entry in grey
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Section extends qx.ui.tabview.Page {
   #build;
 
@@ -62,7 +62,7 @@ class Section extends qx.ui.tabview.Page {
   }
 
   /** @returns {qx.ui.form.TextField} filters the list while the user types. Hidden, unless the owner of the page shows it */
-  @qx.decorator.Object()
+  @qx.define.Object()
   search() {
     const field = new qx.ui.form.TextField().set({ liveUpdate: true, placeholder: this.tr("Search"), visibility: "excluded" });
     field.addListener("changeValue", event => this.#search(event.getData() ?? ""));
@@ -71,25 +71,25 @@ class Section extends qx.ui.tabview.Page {
   }
 
   /** @returns {bibliograph.plugins.access_admin.GroupedList} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   list() {
     return new bibliograph.plugins.access_admin.GroupedList().set({ width: 200, selectionMode: "single" });
   }
 
   /** @returns {qx.ui.form.Button} the owner of the page adds what it does */
-  @qx.decorator.Object("add")
+  @qx.define.Object("add")
   addButton() {
     return new qx.ui.form.Button(this.tr("New …"));
   }
 
   /** @returns {qx.ui.form.MenuButton} replaces the button `add` if there are several types, see {@link #offerTypes} */
-  @qx.decorator.Object("add-menu")
+  @qx.define.Object("add-menu")
   addMenuButton() {
     return new qx.ui.form.MenuButton(this.tr("New")).set({ visibility: "excluded" });
   }
 
   /** @returns {qx.ui.core.Widget} {@link bibliograph.plugins.access_admin.Details}, or the pane given to the constructor */
-  @qx.decorator.Object()
+  @qx.define.Object()
   details() {
     return this.#pane ?? new bibliograph.plugins.access_admin.Details();
   }

@@ -7,7 +7,7 @@
  * {@link bibliograph.plugins.preferences.Fields}. `application/toolbar/user/preferences-keys` has the window with the keys of the
  * user, see {@link bibliograph.plugins.preferences.Keys}.
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class api {
   /**
    * - `values`: what applies for the user, by the IDs of the settings: what the user has chosen, otherwise the default that

@@ -7,7 +7,7 @@
  * @typedef {bibliograph.plugins.relations.Qualifiers.Entry} Entry
  * @typedef {bibliograph.plugins.references.Statements.Qualifier} Qualifier
  */
-@qx.decorator.Class({ include: [qx.locale.MTranslation] })
+@qx.define.Class({ include: [qx.locale.MTranslation] })
 class QualifierList extends qx.ui.container.Composite {
   #vocabulary;
   #getPredicate;
@@ -40,7 +40,7 @@ class QualifierList extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("add")
+  @qx.define.Object("add")
   addDetailButton() {
     const button = new qx.ui.form.Button(this.tr("Add detail"));
     button.setToolTipText(this.tr("For example a page, a period or a source"));

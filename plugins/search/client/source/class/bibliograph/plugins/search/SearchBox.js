@@ -7,7 +7,7 @@
  * @asset(qx/icon/${qx.icontheme}/16/actions/edit-find.png)
  * @asset(qx/icon/${qx.icontheme}/16/places/folder-remote.png)
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: { find: "qx.event.type.Data", findInAll: "qx.event.type.Data", clear: "qx.event.type.Event" },
   include: [qx.locale.MTranslation]
 })
@@ -18,7 +18,7 @@ class SearchBox extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.TextField} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   text() {
     const field = new qx.ui.form.TextField().set({
       width: 220,
@@ -32,13 +32,13 @@ class SearchBox extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.toolbar.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   find() {
     return this.#createButton(this.tr("Search"), "actions/edit-find", () => this.fireDataEvent("find", this.#getText()));
   }
 
   /** @returns {qx.ui.toolbar.Button} */
-  @qx.decorator.Object("clear")
+  @qx.define.Object("clear")
   clearButton() {
     return this.#createButton(this.tr("Clear"), "actions/edit-clear", () => {
       this.getQxObject("text").setValue("");
@@ -48,14 +48,14 @@ class SearchBox extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.toolbar.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   all() {
     const label = this.tr("Search in all libraries");
     return this.#createButton(label, "places/folder-remote", () => this.fireDataEvent("findInAll", this.#getText()));
   }
 
   /** @returns {bibliograph.plugins.search.ResultsWindow} */
-  @qx.decorator.Object("window")
+  @qx.define.Object("window")
   resultsWindow() {
     return new bibliograph.plugins.search.ResultsWindow();
   }

@@ -2,7 +2,7 @@
  * The login form. Object IDs: `notice` for the message of the administrators, `username`, `password`, `submit`, and `message`
  * for the reason why a login has failed.
  */
-@qx.decorator.Class({ events: { login: "qx.event.type.Data" } })
+@qx.define.Class({ events: { login: "qx.event.type.Data" } })
 class Login extends qx.ui.container.Composite {
   constructor() {
     super(new qx.ui.layout.VBox(10));
@@ -44,31 +44,31 @@ class Login extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   notice() {
     return new qx.ui.basic.Label().set({ rich: true, selectable: true, visibility: "excluded" });
   }
 
   /** @returns {qx.ui.form.TextField} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   username() {
     return new qx.ui.form.TextField();
   }
 
   /** @returns {qx.ui.form.PasswordField} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   password() {
     return new qx.ui.form.PasswordField();
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   message() {
     return new qx.ui.basic.Label().set({ rich: true, textColor: "invalid", visibility: "excluded" });
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   submit() {
     const button = new qx.ui.form.Button(this.tr("Log in")).set({ appearance: "primary-button" });
     button.addListener("execute", () => {

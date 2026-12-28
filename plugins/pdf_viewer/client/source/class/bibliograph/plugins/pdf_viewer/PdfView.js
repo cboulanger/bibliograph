@@ -12,7 +12,7 @@
  *
  * @typedef {bibliograph.plugins.references.Child} Child
  */
-@qx.decorator.Class({ include: [qx.locale.MTranslation] })
+@qx.define.Class({ include: [qx.locale.MTranslation] })
 class PdfView extends qx.ui.container.Composite {
   static #MIN_ZOOM = 0.1;
   static #MAX_ZOOM = 8;
@@ -49,7 +49,7 @@ class PdfView extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.toolbar.ToolBar} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   toolbar() {
     const toolbar = new qx.ui.toolbar.ToolBar();
     const own = (id, widget) => {
@@ -88,13 +88,13 @@ class PdfView extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   message() {
     return new qx.ui.basic.Label().set({ rich: true, padding: 10, visibility: "excluded" });
   }
 
   /** @returns {bibliograph.plugins.pdf_viewer.PageCanvas} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   canvas() {
     const canvas = new bibliograph.plugins.pdf_viewer.PageCanvas();
     canvas.addListener("zoom", event => {

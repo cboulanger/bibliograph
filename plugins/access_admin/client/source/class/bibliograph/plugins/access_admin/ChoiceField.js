@@ -7,7 +7,7 @@
  *
  * @typedef {{value: string, label: string, note?: string}} Option `note` is technical, and shown behind the label
  */
-@qx.decorator.Class({ events: { changeValue: "qx.event.type.Data" } })
+@qx.define.Class({ events: { changeValue: "qx.event.type.Data" } })
 class ChoiceField extends qx.ui.container.Composite {
   /** Longer lists are cut, and filtering finds the rest */
   static MAX_SHOWN = 100;
@@ -39,7 +39,7 @@ class ChoiceField extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("button")
+  @qx.define.Object("button")
   openButton() {
     const button = new qx.ui.form.Button(null, "@BootstrapIcons/chevron-down/12").set({
       rich: true,
@@ -55,7 +55,7 @@ class ChoiceField extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.TextField} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   text() {
     const field = new qx.ui.form.TextField().set({ liveUpdate: true });
     field.addListener("changeValue", () => this.fireDataEvent("changeValue", this.getValue()));
@@ -63,7 +63,7 @@ class ChoiceField extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.popup.Popup} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   popup() {
     const popup = new qx.ui.popup.Popup(new qx.ui.layout.VBox(4)).set({ padding: 6, position: "bottom-left" });
     const filter = new qx.ui.form.TextField().set({ liveUpdate: true, placeholder: this.tr("Search") });

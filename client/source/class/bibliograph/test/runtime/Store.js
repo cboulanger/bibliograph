@@ -1,5 +1,5 @@
 /** Unit tests of {@link bibliograph.runtime.Store} */
-@qx.decorator.Class()
+@qx.define.Class()
 class Store extends qx.dev.unit.TestCase {
   /** @type {string[]} */
   #errors = [];

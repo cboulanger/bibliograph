@@ -1,7 +1,7 @@
 /**
  * The client side: a window with the snapshots of the open library.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   /**
    * @returns {Array<{id: string, widget: qx.ui.menu.Button, order: number}>}

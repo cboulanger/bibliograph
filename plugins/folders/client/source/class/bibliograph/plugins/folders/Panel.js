@@ -11,7 +11,7 @@
  * @asset(qx/icon/${qx.icontheme}/16/actions/list-remove.png)
  * @asset(qx/icon/${qx.icontheme}/16/actions/system-run.png)
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: { addProject: "qx.event.type.Data" },
   include: [qx.locale.MTranslation]
 })
@@ -38,13 +38,13 @@ class Panel extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.container.Composite} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   projects() {
     return new qx.ui.container.Composite(new qx.ui.layout.VBox());
   }
 
   /** @returns {qx.ui.toolbar.ToolBar} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   toolbar() {
     const toolbar = new qx.ui.toolbar.ToolBar();
     const add = (id, button, toolTipText) => {

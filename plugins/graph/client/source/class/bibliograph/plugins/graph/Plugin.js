@@ -4,7 +4,7 @@
  *
  * @ignore(Blob)
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   /** The query that was put into the window and not written by the user */
   #example = "";

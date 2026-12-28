@@ -6,7 +6,7 @@
  * @typedef {{id: string, label: string|qx.locale.LocalizedString}} Group
  * @typedef {{id: string, label: string, group?: string, isOff?: boolean}} Entry `isOff` shows it in grey
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class GroupedList extends qx.ui.form.List {
   /** Entries of a group start below the text of its header */
   static INDENT = 27;

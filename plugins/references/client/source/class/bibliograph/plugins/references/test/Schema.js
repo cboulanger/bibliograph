@@ -1,5 +1,5 @@
 /** Unit tests of {@link bibliograph.plugins.references.Schema} */
-@qx.decorator.Class()
+@qx.define.Class()
 class Schema extends qx.dev.unit.TestCase {
   "test another type keeps what it can"() {
     const field = (base = null, names = null) => ({ kind: "text", base, names });

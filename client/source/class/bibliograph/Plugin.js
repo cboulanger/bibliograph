@@ -4,7 +4,7 @@
  * Its methods take part in the application through {@link bibliograph.annotation}. The static field `state` contains the
  * state keys that the plugin owns.
  */
-@qx.decorator.Class({ type: "abstract", include: [qx.locale.MTranslation] })
+@qx.define.Class({ type: "abstract", include: [qx.locale.MTranslation] })
 class Plugin extends qx.core.Object {
   /**
    * @param {bibliograph.Context} context
