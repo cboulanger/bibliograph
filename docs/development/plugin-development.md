@@ -55,6 +55,7 @@ Every plugin has a `README.md` in English, which the plugin manager shows in the
 - Methods take part because they are annotated. Their names have no meaning.
 - Server code imports only `bibliograph.plugin_api` from the core. Client code uses only `bibliograph.api`, `bibliograph.annotation`, `bibliograph.declare`, `bibliograph.Plugin` and its context, and `bibliograph.Window`.
 - Use another plugin only if it is a dependency, and only through its class `api` or the interfaces it provides.
+- Code that more than one plugin may use goes into a library package, see [Library packages](contributing.md#library-packages). Never copy it, and never import it from another plugin.
 - Tables start with the ID of the plugin.
 - Contributed widgets have an object ID that is the plugin's ID or starts with it and a hyphen.
 

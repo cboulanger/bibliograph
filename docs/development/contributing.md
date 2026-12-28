@@ -81,10 +81,19 @@ The data is in `data/`. These environment variables change the defaults:
 
 The client is a standard qooxdoo project, except that `client/compile.js` adds the clients of all [plugins](plugin-development.md). In `client/`, all commands of the qooxdoo compiler work as documented, for example `npx qx pkg list`. `qx compile` and `qx test` need `--force`, because `qxl.logpane`, a dependency of the test runner, does not yet declare support for qooxdoo 8. The npm scripts set it.
 
-`libraries/` contains Python packages that are developed here but do not depend on Bibliograph. `uv sync` installs them from there:
+### Library packages
+
+Code that more than one plugin may use always goes into a library package, not into one of the plugins. `libraries/` contains Python packages that are developed here but do not depend on Bibliograph. `uv sync` installs them from there:
 
 - [zotero-replica](../../libraries/zotero-replica/README.md): a local copy of a Zotero library with synchronization.
 - [sru-marc](../../libraries/sru-marc/README.md): searches in library catalogues and authority files with SRU, and reads records in MARC 21. `sru_marc.testing` builds answers for tests.
+
+A new package needs a `README.md`, tests in `tests/`, a path in `[tool.uv.sources]` and in `mypy_path` of [pyproject.toml](../../pyproject.toml), and an entry in this list. It takes and returns plain data, and gets functions from the application for requests and settings.
+
+Two kinds of shared code belong elsewhere:
+
+- What [PDF-TEI-Editor](https://github.com/mpilhlt/pdf-tei-editor) can use too goes into a package in [pte-plugins](https://github.com/mpilhlt/pte-plugins), like `inference-kit`.
+- What works on types of the plugin API, such as `adapt`, goes into the plugin API.
 
 `zotero_replica.testing.FakeZotero` is a server that behaves like Zotero's web API, for tests of the library and of the plugin.
 
