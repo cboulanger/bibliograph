@@ -77,6 +77,10 @@ class Project:
     name: str
 
 
+ADMINISTRATION = "administration"
+"""ID of the group with the libraries that only administrators can open. It is shown like a project, but is none"""
+
+
 @dataclass(frozen=True)
 class ProjectAccess:
     """A project of a user, with the libraries that the user can reach through it."""
@@ -235,10 +239,24 @@ class Access:
                 """,
                 {"view": Right.VIEW, "user": user.id},
             ).fetchall()
-        return [LibraryAccess(row["id"], row["name"], Right(row["right"])) for row in rows]
+        found = [LibraryAccess(row["id"], row["name"], Right(row["right"])) for row in rows]
+        return sorted(found + self._admin_libraries(user), key=lambda library: library.name.casefold())
+
+    def _admin_libraries(self, user: User) -> list[LibraryAccess]:
+        """The libraries that only administrators can open. They manage them."""
+        if not user.is_admin:
+            return []
+        with self._database.read() as connection:
+            rows = connection.execute(
+                "SELECT id, name FROM libraries WHERE admin_only ORDER BY name COLLATE NOCASE"
+            ).fetchall()
+        return [LibraryAccess(row["id"], row["name"], Right.MANAGE) for row in rows]
 
     def projects_of(self, user: User) -> list[ProjectAccess]:
-        """The projects of a user, sorted by name, also those without libraries. Together they have all `libraries()`."""
+        """The projects of a user, sorted by name, also those without libraries. Together they have all `libraries()`.
+
+        Administrators have one more at the end, `ADMINISTRATION`, if there are libraries that only they can open.
+        """
         with self._database.read() as connection:
             rows = connection.execute(
                 """
@@ -257,7 +275,9 @@ class Access:
             _, libraries = found.setdefault(row["id"], (row["name"], []))
             if row["library"] is not None:
                 libraries.append(row["library"])
-        return [ProjectAccess(project, name, libraries) for project, (name, libraries) in found.items()]
+        projects = [ProjectAccess(project, name, libraries) for project, (name, libraries) in found.items()]
+        own = [library.id for library in self._admin_libraries(user)]
+        return [*projects, ProjectAccess(ADMINISTRATION, "Administration", own)] if own else projects
 
     def require(self, user: User, library_id: str, right: Right) -> LibraryAccess:
         """Return the library if the user has the right to it.
@@ -611,6 +631,9 @@ class Access:
     def set_library(self, project_id: str, library_id: str, read_only: bool = False) -> None:
         """Add a library to a project, or change whether it is read-only there."""
         with self._database.write() as connection:
+            row = connection.execute("SELECT admin_only FROM libraries WHERE id = ?", (library_id,)).fetchone()
+            if row and row["admin_only"]:
+                raise InvalidRequest("Only administrators can open this library, so it cannot belong to a project")
             _link(
                 connection,
                 "INSERT INTO project_libraries VALUES (?, ?, ?) "

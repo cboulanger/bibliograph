@@ -1,0 +1,11 @@
+id = "simulated_extractor"
+name = "Simulated extraction service"
+version = "1.0.0"
+api = 1
+category = "development"
+description = "A service that finds references in PDFs that were made for tests."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/tests/plugins/simulated_extractor"
+enabled = false
+
+[packages]
+python = ["pypdf>=6.0.0"]

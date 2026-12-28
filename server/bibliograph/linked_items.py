@@ -166,3 +166,19 @@ def one_line(creators: str, year: str, title: str) -> str:
     """A publication in one line, for example `Smith, Jane (1990): Title`. Each part can be empty."""
     start = " ".join(part for part in (creators, f"({year})" if year else "") if part)
     return ": ".join(part for part in (start, title) if part)
+
+
+def describe(item: Item, schema: Schema) -> tuple[str, str, str]:
+    """Persons in one line, year and title of an item, with the names as printed. Each can be empty."""
+
+    def value(base: str) -> str:
+        return item.fields.get(schema.field_for(item.type, base) or "", "")
+
+    names = [creator.family for creator in item.creators if creator.role == item.creators[0].role]
+    year = _YEAR.search(value("date"))
+    return short_list(names, ", "), year.group() if year else "", value("title")
+
+
+def label_of(item: Item, schema: Schema) -> str:
+    """An item in one line, for example `Smith (1990): Title`."""
+    return one_line(*describe(item, schema))

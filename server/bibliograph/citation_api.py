@@ -5,6 +5,7 @@
 - `is_citation`, `cites` and `add_citation` work with citations as statements of items.
 """
 
+import re
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Sequence
 from enum import StrEnum
@@ -13,7 +14,7 @@ from urllib.parse import quote
 from pydantic import BaseModel
 
 from bibliograph.identifiers import doi_of, isbn_of
-from bibliograph.library_api import Iri, Item, ObjectKind, Qualifier, Statement
+from bibliograph.library_api import Iri, Item, ObjectKind, Qualifier, Schema, Statement
 
 CITO = "http://purl.org/spar/cito/"
 CITES = f"{CITO}cites"
@@ -28,6 +29,10 @@ class WorkId(StrEnum):
     PMID = "pmid"
     ISBN = "isbn"
     WIKIDATA = "wikidata"
+
+
+_EXTRA = {"DOI": WorkId.DOI, "PMID": WorkId.PMID, "ISBN": WorkId.ISBN, "QID": WorkId.WIKIDATA}
+"""Lines of the field `extra`, such as `PMID: 123`. Several extensions of Zotero write them"""
 
 
 def work_id(kind: WorkId, text: str) -> str | None:
@@ -154,7 +159,13 @@ def cites(item: Item, objects: Iterable[str]) -> bool:
     return any(is_citation(each) and each.object in wanted for each in item.statements)
 
 
-def add_citation(statements: Sequence[Statement], key: str, addresses: Sequence[str], source: str) -> list[Statement]:
+def add_citation(
+    statements: Sequence[Statement],
+    key: str,
+    addresses: Sequence[str],
+    source: str,
+    source_kind: ObjectKind = ObjectKind.IRI,
+) -> list[Statement]:
     """The statements of an item together with a citation.
 
     If the item cites the address of the publication already, and the publication is in the library now, the relation leads to
@@ -164,7 +175,8 @@ def add_citation(statements: Sequence[Statement], key: str, addresses: Sequence[
         statements: Those that the item has
         key: The item that is cited. Empty if it is not in the library
         addresses: All addresses of the publication, the best one first
-        source: Address of the evidence
+        source: Address of the evidence, or key of an attachment of the library. Empty: unknown
+        source_kind: `ITEM` for an attachment
     """
     if any(is_citation(each) and each.object in {key, *(addresses if not key else ())} for each in statements):
         return list(statements)
@@ -178,8 +190,8 @@ def add_citation(statements: Sequence[Statement], key: str, addresses: Sequence[
         if moved != list(statements):
             return moved
     target = (ObjectKind.ITEM, key) if key else (ObjectKind.IRI, addresses[0])
-    evidence = Qualifier(predicate=SOURCE, kind=ObjectKind.IRI, object=source)
-    return [*statements, Statement(predicate=CITES, kind=target[0], object=target[1], qualifiers=[evidence])]
+    evidence = [Qualifier(predicate=SOURCE, kind=source_kind, object=source)] if source else []
+    return [*statements, Statement(predicate=CITES, kind=target[0], object=target[1], qualifiers=evidence)]
 
 
 def _long_isbn(isbn: str) -> str:
@@ -188,3 +200,24 @@ def _long_isbn(isbn: str) -> str:
     digits = f"978{isbn[:9]}"
     total = sum(int(digit) * (3 if place % 2 else 1) for place, digit in enumerate(digits))
     return f"{digits}{-total % 10}"
+
+
+def ids_of(item: Item, schema: Schema) -> list[str]:
+    """The identifiers of the publication that an item describes."""
+    fields = item.fields
+    found = [work_id(WorkId.DOI, fields.get("DOI", "")), work_id(WorkId.DOI, fields.get("url", ""))]
+    found.append(work_id(WorkId.PMID, fields.get("PMID", "")))
+    numbers = [fields.get("ISBN", "")]
+    for line in fields.get("extra", "").splitlines():
+        name, colon, value = line.partition(":")
+        kind = _EXTRA.get(name.strip().upper()) if colon else None
+        if kind is WorkId.ISBN:
+            numbers.append(value)
+        elif kind:
+            found.append(work_id(kind, value))
+    # The ISBN of a chapter is that of the book
+    if not schema.field_for(item.type, "publicationTitle"):
+        for text in numbers:
+            whole = work_id(WorkId.ISBN, text)
+            found += [whole] if whole else [work_id(WorkId.ISBN, part) for part in re.split(r"[\s,;]", text)]
+    return work_ids(found)

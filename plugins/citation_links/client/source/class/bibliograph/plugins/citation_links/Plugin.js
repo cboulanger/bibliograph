@@ -6,6 +6,8 @@
  */
 @qx.decorator.Class()
 class Plugin extends bibliograph.Plugin {
+  static state = bibliograph.plugins.citation_links.api.state;
+
   static CITES = "http://purl.org/spar/cito/cites";
 
   /** The numbers wait so long, because users go through the table with the arrow keys */
@@ -50,15 +52,60 @@ class Plugin extends bibliograph.Plugin {
     ];
   }
 
-  /** Shows the buttons of other plugins */
+  /** Shows what other plugins contribute */
   @bibliograph.annotation.phase(bibliograph.api.phases.ready)
   watchButtons() {
-    const { citingButtons, citedByButtons } = bibliograph.plugins.citation_links.api.points;
+    const { citingButtons, citedByButtons, referenceDetails, referenceActions } = bibliograph.plugins.citation_links.api.points;
     for (const [point, id] of [[citingButtons, "citing"], [citedByButtons, "cited_by"]]) {
       const { page } = this.#pages.get(id);
       this.context.fill(point, page, { container: page.getButtons() });
     }
+    const { page } = this.#pages.get("citing");
+    this.context.fill(referenceDetails, page, { container: page.getDetails() });
+    this.context.fill(referenceActions, page, { container: page.getActions() });
+    const { actions } = bibliograph.plugins.citation_links.api;
+    page.addListener("tick", event => this.context.call(actions.tick, event.getData()));
+    page.addListener("inspect", event => this.context.call(actions.showReference, event.getData()));
   }
+
+  // Actions
+
+  /** Loads both lists again */
+  @bibliograph.annotation.handles(bibliograph.plugins.citation_links.api.actions.reload)
+  reload() {
+    if (this.#key) {
+      this.#pages.forEach(({ page }) => Plugin.#reload(page, true));
+      this.#count();
+    }
+  }
+
+  /**
+   * @param {number[]} ids
+   * @param {{set: Function}} helpers
+  */
+  @bibliograph.annotation.handles(bibliograph.plugins.citation_links.api.actions.tick)
+  tick(ids, { set }) {
+    set({ ticked: ids });
+  }
+
+  /**
+   * @param {bibliograph.plugins.citation_links.CitationsPage.Reference|null} reference
+   * @param {{set: Function}} helpers
+  */
+  @bibliograph.annotation.handles(bibliograph.plugins.citation_links.api.actions.showReference)
+  showReference(reference, { set }) {
+    set({ reference });
+  }
+
+  /**
+   * @param {{ticked: number[]}} state
+  */
+  @bibliograph.annotation.observe(bibliograph.plugins.citation_links.api.state.ticked)
+  showTicked({ ticked }) {
+    this.#pages.get("citing")?.page.setTicked(ticked);
+  }
+
+  // Events
 
   /**
    * Other items can have cited this one, got another title, or been deleted
@@ -67,9 +114,8 @@ class Plugin extends bibliograph.Plugin {
   */
   @bibliograph.annotation.on(bibliograph.plugins.references.api.events.changed)
   noticeChange({ items, many, names }) {
-    if (this.#key && (items.length || many || names)) {
-      this.#pages.forEach(({ page }) => Plugin.#reload(page, true));
-      this.#count();
+    if (items.length || many || names) {
+      this.reload();
     }
   }
 
@@ -110,7 +156,7 @@ class Plugin extends bibliograph.Plugin {
       show: (item, editable, setNumber) => {
         entry.setNumber = setNumber;
         const key = item?.key ?? null;
-        page.getButtons().setVisibility(editable ? "visible" : "excluded");
+        page.setEditable(editable);
         this.#key = key;
         if (page.isSeeable()) {
           refresh();

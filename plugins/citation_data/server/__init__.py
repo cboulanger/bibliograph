@@ -25,7 +25,9 @@ from bibliograph.plugin_api import (
     add_citation,
     cites,
     get,
+    ids_of,
     job,
+    label_of,
     one_line,
     post,
     work_address,
@@ -33,7 +35,7 @@ from bibliograph.plugin_api import (
 from bibliograph.plugin_api import Plugin as BasePlugin
 from pydantic import BaseModel, Field, JsonValue
 
-from .matching import Known, ids_of, label_of
+from .matching import Known
 
 MAX_ITEMS = 500
 MAX_LINKS = 500

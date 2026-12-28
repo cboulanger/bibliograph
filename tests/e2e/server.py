@@ -32,7 +32,7 @@ def main() -> None:
             data_dir=Path(directory),
             admin_password=PASSWORD,
             plugin_dirs=(*settings.plugin_dirs, Path(__file__).parents[1] / "plugins"),
-            enabled_plugins=settings.enabled_plugins | {"simulated_remote"},
+            enabled_plugins=settings.enabled_plugins | {"simulated_remote", "simulated_extractor"},
         )
         core = Core(settings, lambda router: lambda: None)
         core.database.migrate()
