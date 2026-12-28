@@ -101,6 +101,45 @@ test("extract references from a PDF and add some of them", async ({ page }, info
   await expect(widget(page, BUTTON)).toBeEnabled();
 });
 
+// The answers are in `web.json` of openalex and crossref. The catalogues do not answer
+test("look up references in databases", async ({ page }, info) => {
+  await login(page, "ann");
+  await openLibrary(page, "books");
+  const creators = [{ role: "author", family: "Teubner", given: "" }];
+  await addItems(page, "books", [{ key: "XRECORDS", type: "book", fields: { title: "Quitte records", date: "1983" }, creators }]);
+  await page.evaluate(async () => {
+    const manager = window.qx.core.Init.getApplication().getManager();
+    await manager.call(window.bibliograph.plugins.references.api.actions.select, ["XRECORDS"]);
+  });
+  await widget(page, `${EDITOR}/toolbar/citation_links-citing`).click();
+  const references = "##Carberry|2008|The first finding|10.1000/first|1##Carberry|1950|The first finding||2##|1900|Nobody||3";
+  await extract(page, pdf(info, "records.pdf", TEXT + references));
+  const table = widget(page, `${CITING}/table`);
+  const actions = `${CITING}/reference_extraction-actions`;
+  await expect(table.getByText("1950")).toBeVisible();
+  await expect(widget(page, `${CITING}/filters/suggested`)).toBeHidden();
+
+  await widget(page, `${actions}/search`).click();
+  await expect(widget(page, `${actions}/message`)).toContainText("Records found: 1, suggestions to decide about: 1", { timeout: 30_000 });
+  await expect(widget(page, `${actions}/cancel`)).toBeHidden();
+  await expect(table.getByText("OpenAlex")).toBeVisible();
+  await widget(page, `${CITING}/filters/suggested`).click();
+  await expect(table.getByText("2008")).toHaveCount(0);
+  await table.getByText("1950").click();
+  const record = `${DETAILS}/record`;
+  await expect(widget(page, `${record}/suggestion-0`)).toContainText("another edition");
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/suggestions.png` });
+  await widget(page, `${record}/none`).click();
+  await expect(widget(page, `${CITING}/message`)).toHaveText("Nothing found");
+
+  await widget(page, `${CITING}/filters/all`).click();
+  await table.getByText("OpenAlex").click();
+  await expect(widget(page, `${record}/status`)).toContainText("The data is from: OpenAlex");
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/found.png` });
+  await widget(page, `${record}/undo`).click();
+  await expect(table.getByText("OpenAlex")).toHaveCount(0);
+});
+
 test.afterEach(async ({ page }) => {
   const found = await (await page.request.get(`${URL}/items?limit=200`)).json();
   const wanted = found.items.filter(({ key, title }) => key.startsWith("X") || title.startsWith("Grundlegung der Soz"));

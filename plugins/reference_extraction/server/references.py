@@ -22,15 +22,17 @@ from reference_matching import Index, Work
 
 from .archive import Archive, Citation, Matches, as_item
 from .indexes import Indexes, work_of
+from .records import Records
 
 
 class References(KeptReferences):
     """Compares the kept references with libraries. This happens for each request, because libraries change."""
 
-    def __init__(self, context: PluginContext, archive: Archive, indexes: Indexes):
+    def __init__(self, context: PluginContext, archive: Archive, indexes: Indexes, records: Records):
         self._context = context
         self._archive = archive
         self._indexes = indexes
+        self._records = records
 
     def cited_by(self, user: User, library: str, key: str) -> list[KeptReference]:
         """What was found in the PDFs of an item."""
@@ -60,6 +62,7 @@ class References(KeptReferences):
             same = next((each for each in found.same if each in present), None)
             if same:
                 states[entry] = (ReferenceState.KNOWN, same)
+        records = self._records.states(entries, archive.schema)
         citing = next(iter(content.get([key])), None)
         result = []
         for citation in citations:
@@ -72,6 +75,7 @@ class References(KeptReferences):
             if citing and cites(citing, objects):
                 state = ReferenceState.LINKED
             creators, year, title = describe(item, archive.schema)
+            known, record = records[citation.entry]
             result.append(
                 KeptReference(
                     id=citation.id,
@@ -85,6 +89,9 @@ class References(KeptReferences):
                     places=citation.places,
                     service=citation.service,
                     found=citation.found,
+                    record=known,
+                    database=record.database if record else "",
+                    record_page=record.page if record else "",
                 )
             )
         return result

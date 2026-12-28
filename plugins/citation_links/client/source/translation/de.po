@@ -117,3 +117,23 @@ msgstr "Nicht in der Bibliothek"
 #: bibliograph/plugins/citation_links/CitationsPage.js
 msgid "Found in the PDF"
 msgstr "Im PDF gefunden"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Record"
+msgstr "Datensatz"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Suggestion"
+msgstr "Vorschlag"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Suggestions %1"
+msgstr "Vorschläge %1"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Not found"
+msgstr "Nicht gefunden"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Not searched"
+msgstr "Nicht gesucht"

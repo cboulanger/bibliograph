@@ -69,7 +69,8 @@ class Archive:
     def __init__(self, context: PluginContext, indexes: Indexes):
         self._context = context
         self._indexes = indexes
-        self._lock = threading.RLock()
+        self.lock = threading.RLock()
+        """For changes of entries together with what belongs to them"""
 
     # The library
 
@@ -86,7 +87,7 @@ class Archive:
 
     def _content(self) -> LibraryContent:
         """The items of the library, which is created if it does not exist."""
-        with self._lock:
+        with self.lock:
             library = self.library or self._create()
         return self._context.service(LibraryStore).open(library, None)
 
@@ -170,7 +171,7 @@ class Archive:
             service: Name of the service
             attachment: Key of the PDF, or an empty text
         """
-        with self._lock:
+        with self.lock:
             content = self._content()
             changes: list[ItemChange] = []
 
@@ -234,7 +235,7 @@ class Archive:
     def remove(self, library: str, item: str, citations: Iterable[int]) -> None:
         """Forget that an item cites something. Entries that nobody cites any more are deleted."""
         if own := self.library:
-            with self._lock:
+            with self.lock:
                 with self._context.libraries.open(own).write() as connection:
                     wanted = (json.dumps(list(citations)), library, item)
                     rows = connection.execute(
@@ -244,9 +245,48 @@ class Archive:
                 removed = {row["entry"] for row in rows}
                 self._delete_entries(removed - {citation.entry for citation in self.citing(removed)})
 
+    def join(self, entry: str, other: str) -> None:
+        """Make one entry of two that are the same publication.
+
+        Args:
+            entry: Is deleted
+            other: Gets everything that cites the first one
+        """
+        with self.lock:
+            present = {(each.library, each.item): each for each in self.citing([other])}
+            with self._context.libraries.open(self.library).write() as connection:
+                for citation in self.citing([entry]):
+                    twin = present.get((citation.library, citation.item))
+                    if twin:
+                        joined = _joined(twin, citation)
+                        connection.execute(
+                            "UPDATE reference_extraction_citations SET text = ?, places = ? WHERE id = ?",
+                            (joined.text, json.dumps(joined.places, ensure_ascii=False), twin.id),
+                        )
+                        connection.execute("DELETE FROM reference_extraction_citations WHERE id = ?", (citation.id,))
+                connection.execute(
+                    "UPDATE reference_extraction_citations SET entry = ? WHERE entry = ?", (other, entry)
+                )
+                connection.execute(
+                    """
+                    INSERT OR IGNORE INTO reference_extraction_matches (entry, library, key, is_same)
+                    SELECT ?, library, key, is_same FROM reference_extraction_matches WHERE entry = ?
+                    """,
+                    (other, entry),
+                )
+            self._delete_entries([entry])
+
     def _delete_entries(self, keys: Iterable[str]) -> None:
         entries, content = self.entries(keys)
         content.delete({key: item.version for key, item in entries.items()})
+        self._forget_records(entries)
+
+    def _forget_records(self, entries: Iterable[str]) -> None:
+        with self._context.libraries.open(self.library).write() as connection:
+            for table in ("searches", "records", "rejections"):
+                connection.execute(
+                    f"DELETE FROM reference_extraction_{table} WHERE entry IN {_LIST}", (json.dumps(list(entries)),)
+                )
 
     # Following other changes
 
@@ -273,6 +313,8 @@ class Archive:
             return
         gone = set(wanted) - {item.key for item in open_library().get(wanted)}
         if gone:
+            if library == own:
+                self._forget_records(gone)
             self._forget(
                 f"{column} IN {_LIST} AND ? IN ('', library)",
                 json.dumps(list(gone)),

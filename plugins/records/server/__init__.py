@@ -22,7 +22,7 @@ from bibliograph.plugin_api import (
     ObjectKind,
     Permission,
     PluginSettings,
-    ServiceUnavailable,
+    RecordFinder,
     SettingEntry,
     SettingField,
     User,
@@ -38,21 +38,18 @@ from pydantic import BaseModel, ValidationError
 from reference_matching import Match
 
 from .comparing import Difference, compare
+from .finding import Finder, details_of, names_of, unreadable
 from .searching import can_search, doi_of_item, plain, search
-
-SHOWN_CREATORS = 3
 
 DATABASES = SettingField(
     id="databases",
     labels={"en": "Databases", "de": "Datenbanken"},
     kind="list",
     help={
-        "en": "The order in which databases are asked and their records are shown. Put those first that know most of your publications and have good data. Databases come from other plugins, such as OpenAlex and the library catalogues.",
-        "de": "Die Reihenfolge, in der Datenbanken gefragt und ihre Datensätze gezeigt werden. An den Anfang gehören die, die die meisten Ihrer Publikationen kennen und gute Daten haben. Datenbanken stammen aus anderen Plugins, etwa OpenAlex und den Bibliothekskatalogen.",
+        "en": "The order in which databases are asked and their records are shown. Put those first that know most of your publications and have good data. Databases without a tick are left out when many references are looked up at once, but not when a user looks for the records of a single item. Databases come from other plugins, such as OpenAlex and the library catalogues.",
+        "de": "Die Reihenfolge, in der Datenbanken gefragt und ihre Datensätze gezeigt werden. An den Anfang gehören die, die die meisten Ihrer Publikationen kennen und gute Daten haben. Datenbanken ohne Haken werden ausgelassen, wenn viele Literaturangaben auf einmal gesucht werden, aber nicht, wenn ein Benutzer die Datensätze eines einzelnen Eintrags sucht. Datenbanken stammen aus anderen Plugins, etwa OpenAlex und den Bibliothekskatalogen.",
     },
-    entries=EntryList(
-        fields=[EntryField(id="name", labels={"en": "Name"}, required=True)], can_switch=False, can_sort=True
-    ),
+    entries=EntryList(fields=[EntryField(id="name", labels={"en": "Name"}, required=True)], can_sort=True),
 )
 
 
@@ -128,10 +125,16 @@ class Plugin(BasePlugin):
         sources = (source for plugin in self.context.services(ItemSources) for source in plugin.sources())
         return {source.id: source for source in sources if source.has_records}
 
-    def _sources(self) -> list[ItemSource]:
-        """All databases in the order of the administrator."""
+    def _sources(self, only_ticked: bool = False) -> list[ItemSource]:
+        """The databases in the order of the administrator."""
         connected = self._connected()
-        return [connected[entry.id] for entry in self._settings.entries(DATABASES.id) if entry.id in connected]
+        entries = [each for each in self._settings.entries(DATABASES.id) if each.enabled or not only_ticked]
+        return [connected[entry.id] for entry in entries if entry.id in connected]
+
+    @provides(RecordFinder)
+    def finder(self) -> RecordFinder:
+        """For plugins that look up many publications."""
+        return Finder(lambda: self._sources(only_ticked=True))
 
     def _source_of(self, address: str) -> ItemSource | None:
         return next((source for source in self._sources() if source.record_address(address)), None)
@@ -171,19 +174,16 @@ class Plugin(BasePlugin):
         try:
             records = search(source, item, content.schema)
         except ValidationError as error:
-            raise ServiceUnavailable(f"The answer of {source.label} cannot be read") from error
+            raise unreadable(source) from error
         result = []
         for found, fits in records:
-            fields = found.item.fields
-            names = [creator.family for creator in found.item.creators or []]
-            details = [fields.get(name, "") for name in ("publicationTitle", "edition", "place", "publisher")]
             result.append(
                 FoundRecord(
                     address=found.record,
                     title=plain(title_of(found.item)),
-                    creators=", ".join(names[:SHOWN_CREATORS]) + (" et al." if len(names) > SHOWN_CREATORS else ""),
-                    date=fields.get("date", ""),
-                    details=", ".join(filter(None, details)),
+                    creators=names_of(found),
+                    date=found.item.fields.get("date", ""),
+                    details=details_of(found),
                     is_certain=fits is Match.CERTAIN,
                 )
             )
@@ -200,7 +200,7 @@ class Plugin(BasePlugin):
         try:
             found = source.fetch(known)
         except ValidationError as error:
-            raise ServiceUnavailable(f"The answer of {source.label} cannot be read") from error
+            raise unreadable(source) from error
         return Comparison(
             database=_database(source),
             page=found.url,

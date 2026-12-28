@@ -108,9 +108,16 @@ class Index:
         if entry.place:
             _take_out(self._by_place, entry.place, key)
 
-    def same(self, work: Work) -> str | None:
-        """The first publication that has one of the identifiers, in the order of the identifiers."""
-        return next((key for each in work.ids for key in self._by_id.get(each, ())), None)
+    def same(self, work: Work, but_not: Iterable[str] = ()) -> str | None:
+        """The first publication that has one of the identifiers, in the order of the identifiers.
+
+        Args:
+            work: What to look for
+            but_not: Keys that are of no interest
+        """
+        excluded = set(but_not)
+        found = (key for each in work.ids for key in self._by_id.get(each, ()))
+        return next((key for key in found if key not in excluded), None)
 
     def similar(self, work: Work, but_not: Iterable[str] = ()) -> str | None:
         """The first publication that is probably the same, according to title, author and year.

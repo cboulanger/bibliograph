@@ -7,14 +7,16 @@ import asyncio
 import shutil
 import sqlite3
 import tempfile
+import time
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Event as Flag
 from typing import Annotated
 
 from bibliograph.plugin_api import (
+    SAME_RECORD,
     Access,
     ClientEvent,
     CurrentUser,
@@ -38,11 +40,14 @@ from bibliograph.plugin_api import (
     ObjectKind,
     Permission,
     PluginSettings,
+    RecordDatabase,
+    RecordState,
     ReferenceExtractor,
     ReferenceExtractors,
     ReferenceState,
     Right,
     SettingField,
+    Statement,
     Status,
     User,
     adapt,
@@ -63,8 +68,10 @@ from pydantic import BaseModel, Field, JsonValue
 from .archive import Archive, Citation
 from .indexes import Indexes
 from .pdf import MAX_SIZE, check_pdf, describe_damage
+from .records import Record, Records, copy_of, suggestions
 from .references import References
-from .tables import create
+from .searching import Search, Stopped
+from .tables import create, create_for_records
 
 FILE_NAME = "filename"
 MAX_WAITING = 20
@@ -73,6 +80,8 @@ MAX_REFERENCES = 2000
 """In one request"""
 ATTEMPTS = 3
 """How often a change is tried again if somebody else was faster"""
+SHOW_AFTER = 3.0
+"""Seconds between two events while records are looked up"""
 
 FIELDS = [
     SettingField(
@@ -87,7 +96,20 @@ FIELDS = [
             "en": "They are stored in the library “Cited references”, which only administrators can open. Users can add them to their library at any time. If this is switched off, only references are listed that the library has already.",
             "de": "Sie werden in der Bibliothek „Cited references“ gespeichert, die nur Administratoren öffnen können. Benutzer können sie jederzeit in ihre Bibliothek übernehmen. Wenn das ausgeschaltet ist, werden nur Literaturangaben aufgeführt, die die Bibliothek schon hat.",
         },
-    )
+    ),
+    SettingField(
+        id="find_records",
+        kind="boolean",
+        default=False,
+        labels={
+            "en": "Find records after each extraction",
+            "de": "Nach jeder Extraktion Datensätze suchen",
+        },
+        help={
+            "en": "Author, title and identifiers of all references are then sent to the databases that have a tick in the settings of the plugin “Records”. Some databases have daily limits. If this is switched off, users start the search with a button.",
+            "de": "Autor, Titel und Kennungen aller Literaturangaben werden dann an die Datenbanken gesendet, die in den Einstellungen des Plugins „Datensätze“ einen Haken haben. Manche Datenbanken haben tägliche Grenzen. Wenn das ausgeschaltet ist, starten Benutzer die Suche mit einem Knopf.",
+        },
+    ),
 ]
 
 
@@ -135,6 +157,64 @@ class Found(BaseModel):
     left_out: int
     """Those that are not in the library, if the settings say not to keep them"""
     problems: list[str]
+    search: str = ""
+    """The job that looks up the references, if the settings say so"""
+
+
+class SearchWanted(BaseModel):
+    """Which references to look up in databases."""
+
+    reference: int | None = None
+    """Only this one, again. Otherwise all that are not in the library and were not looked up yet"""
+
+
+class SearchJob(BaseModel):
+    """The parameters of the job that looks up references."""
+
+    library: str
+    item: str
+    username: str
+    entries: list[str]
+
+
+class Searched(BaseModel):
+    """The result of the job that looks up references."""
+
+    searched: int
+    found: int
+    """References with the data of a record now"""
+    suggested: int
+    """Those that a user has to decide about"""
+    missing: int
+    problems: list[str]
+
+
+class SuggestedRecord(BaseModel):
+    """A record that could describe a reference."""
+
+    address: str
+    page: str
+    database: str
+    """Name of the database"""
+    creators: str
+    title: str
+    date: str
+    details: str
+    is_other_edition: bool
+
+
+class RecordDecision(BaseModel):
+    """Which of the suggested records describes a reference."""
+
+    reference: int
+    address: str = Field(default="", max_length=2000)
+    """Empty: none of them"""
+
+
+class OneReference(BaseModel):
+    """A reference of an item."""
+
+    reference: int
 
 
 class Chosen(BaseModel):
@@ -181,10 +261,6 @@ class ServicesChanged(ClientEvent, name="reference_extraction.services_changed")
         return True
 
 
-class Stopped(Exception):
-    """The user has cancelled the job."""
-
-
 @dataclass(frozen=True)
 class Waiting:
     """What a job shall read."""
@@ -207,6 +283,11 @@ class Plugin(BasePlugin):
         """Who cites what."""
         create(connection)
 
+    @migration(File.LIBRARY, 2)
+    def create_tables_for_records(self, connection: sqlite3.Connection) -> None:
+        """What databases know about the entries."""
+        create_for_records(connection)
+
     @provides(PluginSettings)
     def settings(self) -> PluginSettings:
         """Whether everything is kept."""
@@ -218,7 +299,8 @@ class Plugin(BasePlugin):
         """For the pages that list citations."""
         self._indexes = Indexes()
         self._archive = Archive(self.context, self._indexes)
-        self._references = References(self.context, self._archive, self._indexes)
+        self._records = Records(self.context, self._archive, self._indexes)
+        self._references = References(self.context, self._archive, self._indexes, self._records)
         return self._references
 
     @on_start
@@ -380,6 +462,9 @@ class Plugin(BasePlugin):
         finally:
             # A thread cannot be cancelled, but it can stop at the next step
             stopped.set()
+        if self._settings.flag("find_records"):
+            user = self.context.access.find_user(params.username)
+            found.search = await self._search(params.library, params.item, SearchWanted(), user)
         return found.model_dump(mode="json")
 
     def _read(self, context: JobContext, params: ReadJob, waiting: Waiting, stopped: Flag) -> Found:
@@ -404,6 +489,134 @@ class Plugin(BasePlugin):
         damage = describe_damage(waiting.pdf) if waiting.needs_text else ""
         problems = [*extracted.problems, *([damage] if damage else [])]
         return Found(found=len(references), new=new, left_out=len(references) - len(kept), problems=problems)
+
+    # Looking up records
+
+    @get("/libraries/{library}/databases", Permission.EDIT)
+    def list_databases(self, library: str) -> list[RecordDatabase]:
+        """The databases that are asked, in their order. Without any, there is nothing to offer."""
+        return list(self._records.databases())
+
+    @post("/libraries/{library}/items/{key}/searches", Permission.EDIT)
+    async def find_records(self, library: str, key: str, wanted: SearchWanted, user: CurrentUser) -> Started:
+        """Look up references of an item in the databases."""
+        job_id = await self._search(library, key, wanted, user)
+        if not job_id:
+            raise InvalidRequest("There is nothing to look up")
+        return Started(job=job_id)
+
+    async def _search(self, library: str, key: str, wanted: SearchWanted, user: User) -> str:
+        """Start the job, and return its ID, or an empty text if there is nothing to do."""
+
+        def choose() -> list[str]:
+            if not self._records.databases():
+                return []
+            content = self.context.service(LibraryStore).open(library, user)
+            if wanted.reference is not None:
+                [citation] = self._chosen(library, key, [wanted.reference])
+                self._records.forget_searches(citation.entry)
+                return [citation.entry]
+            citations = self._archive.cited_by(library, key)
+            entry_of = {citation.id: citation.entry for citation in citations}
+            return [
+                entry_of[each.id]
+                for each in self._references.describe(library, key, content, citations)
+                if each.record is RecordState.OPEN and each.state in (ReferenceState.UNKNOWN, ReferenceState.SIMILAR)
+            ]
+
+        entries = await asyncio.to_thread(choose)
+        if not entries:
+            return ""
+        params = SearchJob(library=library, item=key, username=user.username, entries=entries)
+        started = await self.context.submit_job("find", params, user)
+        job_id: str = started.id
+        return job_id
+
+    @job("find", max_concurrent=2)
+    async def find(self, context: JobContext, params: SearchJob) -> JsonValue:
+        """Ask the databases, and store each answer at once, so that nothing is lost if the job ends early."""
+        stopped = Flag()
+        try:
+            found = await asyncio.to_thread(self._find, context, params, stopped)
+        finally:
+            stopped.set()
+        return found.model_dump(mode="json")
+
+    def _find(self, context: JobContext, params: SearchJob, stopped: Flag) -> Searched:
+        user = self.context.access.find_user(params.username)
+        self.context.access.require(user, params.library, Right.EDIT)
+        finder = self._records.finder()
+        if finder is None:
+            raise InvalidRequest("There is no plugin that looks up records")
+        entries, archive = self._archive.entries(params.entries)
+        shown = time.monotonic()
+
+        def progress(done: int) -> None:
+            nonlocal shown
+            context.report_threadsafe(done=done, total=len(entries))
+            if time.monotonic() - shown > SHOW_AFTER:
+                shown = time.monotonic()
+                self.context.emit(ReferencesChanged(library=params.library, item=params.item))
+
+        context.report_threadsafe(done=0, total=len(entries))
+        search = Search(self._records, finder, archive.schema, stopped, progress)
+        try:
+            result = search.run(list(entries.values()))
+        finally:
+            self._emit_changes(params.library, params.item, search.changed)
+        remaining, _ = self._archive.entries([*entries, *search.changed])
+        states = [state for state, _ in self._records.states(remaining, archive.schema).values()]
+        return Searched(
+            searched=len(entries),
+            found=states.count(RecordState.FOUND),
+            suggested=states.count(RecordState.SUGGESTED),
+            missing=states.count(RecordState.MISSING),
+            problems=result,
+        )
+
+    def _emit_changes(self, library: str, item: str, entries: Iterable[str]) -> None:
+        """Tell about an item, and about all others that cite the same publications."""
+        others = ((citation.library, citation.item) for citation in self._archive.citing(entries))
+        for each in dict.fromkeys([(library, item), *others]):
+            self.context.emit(ReferencesChanged(library=each[0], item=each[1]))
+
+    @get("/libraries/{library}/items/{key}/references/{reference}/records", Permission.VIEW)
+    def list_suggestions(self, library: str, key: str, reference: int) -> list[SuggestedRecord]:
+        """The records that could describe a reference. Asks no database."""
+        [citation] = self._chosen(library, key, [reference])
+        known = self._records.known([citation.entry])[citation.entry]
+        return [
+            SuggestedRecord(
+                database=database.label,
+                **found.model_dump(include=set(SuggestedRecord.model_fields) - {"database"}),
+            )
+            for database, found in suggestions(known, self._records.databases())
+        ]
+
+    @post("/libraries/{library}/items/{key}/records", Permission.EDIT, status_code=204)
+    def choose_record(self, library: str, key: str, decision: RecordDecision) -> None:
+        """Say which record describes a reference. This counts for all items that cite the publication."""
+        [citation] = self._chosen(library, key, [decision.reference])
+        known = self._records.known([citation.entry])[citation.entry]
+        offered = suggestions(known, self._records.databases())
+        if not decision.address:
+            self._records.reject(citation.entry, [found.address for _, found in offered])
+            self._emit_changes(library, key, [citation.entry])
+            return
+        chosen = next((each for each in offered if each[1].address == decision.address), None)
+        if chosen is None:
+            raise NotFound("This record is not suggested any more")
+        changed = self._records.accept(citation.entry, chosen[0].label, chosen[1])
+        if not changed:
+            raise InvalidRequest("The data of this record could not be stored. Please try again")
+        self._emit_changes(library, key, [changed])
+
+    @post("/libraries/{library}/items/{key}/records/undo", Permission.EDIT, status_code=204)
+    def undo_record(self, library: str, key: str, wanted: OneReference) -> None:
+        """Give a reference the data from the PDF again."""
+        [citation] = self._chosen(library, key, [wanted.reference])
+        self._records.undo(citation.entry)
+        self._emit_changes(library, key, [citation.entry])
 
     # What the user does with the references
 
@@ -448,11 +661,12 @@ class Plugin(BasePlugin):
     ) -> dict[int, str]:
         """The keys of the new items by the citations."""
         entries, _ = self._archive.entries(citation.entry for citation in citations)
+        known = self._records.known(entries)
         numbers: list[Citation] = []
         changes: list[ItemChange] = []
         for citation in citations:
             entry = entries.get(citation.entry)
-            change = adapt(_copy_of(entry), content.schema) if entry else None
+            change = adapt(_new_item(entry, known[entry.key].record), content.schema) if entry else None
             if change is None:
                 name = entry.type if entry else citation.text
                 problems.append(f"The library cannot have this reference: {name}")
@@ -499,12 +713,12 @@ def _item(content: LibraryContent, key: str) -> Item:
     return items[0]
 
 
-def _copy_of(item: Item) -> ItemChange:
-    """A new item with the same content."""
-    return ItemChange.model_validate(
-        item.model_dump(include={"type", "fields", "tags"})
-        | {"creators": [creator.model_dump(exclude={"name"}) for creator in item.creators]}
-    )
+def _new_item(entry: Item, record: Record | None) -> ItemChange:
+    """An item with the content of an entry, linked with the record that the content is from."""
+    item = copy_of(entry)
+    if record:
+        item.statements = [Statement(predicate=SAME_RECORD, kind=ObjectKind.IRI, object=record.address)]
+    return item
 
 
 def _add_relations(content: LibraryContent, key: str, wanted: Sequence[tuple[KeptReference, str, str]]) -> int:

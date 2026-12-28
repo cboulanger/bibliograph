@@ -19,6 +19,7 @@ from bibliograph.plugin_api import (
     NotFound,
     ObjectKind,
     Permission,
+    RecordState,
     ReferenceState,
     Target,
     TargetState,
@@ -33,6 +34,14 @@ from fastapi import Query
 from pydantic import BaseModel
 
 MAX_ROWS = 200
+_RECORD_ORDER = (
+    RecordState.SUGGESTED,
+    RecordState.FOUND,
+    RecordState.OPEN,
+    RecordState.MISSING,
+    RecordState.UNSEARCHABLE,
+)
+"""What needs a decision comes first"""
 
 
 class Column(StrEnum):
@@ -44,6 +53,7 @@ class Column(StrEnum):
     LIBRARY = "library_name"
     PLACES = "places"
     STATE = "state"
+    RECORD = "record"
 
 
 class Publication(BaseModel):
@@ -68,6 +78,8 @@ class Page(BaseModel):
     """The names of the predicates, by language, in the direction of the list. Unknown ones are missing"""
     states: dict[ReferenceState, int] = {}
     """How many publications of each state the search has found. It is empty if nothing was found in PDFs"""
+    records: dict[RecordState, int] = {}
+    """What databases know about the references that the search has found"""
     known: list[int] = []
     """All references that the search has found and whose publications are in the library, but have no relation yet"""
     unknown: list[int] = []
@@ -89,6 +101,8 @@ class Wanted(BaseModel):
     descending: bool = False
     states: Annotated[list[ReferenceState], Query(max_length=len(ReferenceState))] = []
     """Only publications with one of these states. Empty: all"""
+    records: Annotated[list[RecordState], Query(max_length=len(RecordState))] = []
+    """Only references about which databases know this. Empty: all"""
     offset: Annotated[int, Query(ge=0)] = 0
     limit: Annotated[int, Query(ge=1, le=MAX_ROWS)] = 50
 
@@ -158,8 +172,11 @@ class Plugin(BasePlugin):
         found = [each for each in publications if _contains(each, words)]
         has_references = any(each.reference for each in publications)
         states = Counter(map(_state, found)) if has_references else {}
+        records = Counter(each.reference.record for each in found if each.reference)
         if wanted.states:
             found = [each for each in found if _state(each) in wanted.states]
+        if wanted.records:
+            found = [each for each in found if each.reference and each.reference.record in wanted.records]
         open_ones: dict[ReferenceState, list[int]] = {}
         for each in found:
             if each.reference:
@@ -171,6 +188,7 @@ class Plugin(BasePlugin):
             items=items,
             labels=self._labels({name for each in items for name in each.predicates}, inverse),
             states=states,
+            records=records,
             known=open_ones.get(ReferenceState.KNOWN, []),
             unknown=open_ones.get(ReferenceState.UNKNOWN, []),
         )
@@ -234,6 +252,8 @@ def _sort_key(column: Column) -> Callable[[Publication], tuple[bool, str, str, s
         year, title = (shown.year, shown.title) if shown else ("", publication.address)
         if column is Column.STATE:
             value = str(list(ReferenceState).index(_state(publication)))
+        elif column is Column.RECORD:
+            value = str(_RECORD_ORDER.index(reference.record)) if reference else ""
         elif column is Column.PLACES:
             # Numbers of footnotes: 9 comes before 10
             value = reference.places[0].rjust(20) if reference and reference.places else ""

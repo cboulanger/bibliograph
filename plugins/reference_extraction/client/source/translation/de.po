@@ -77,3 +77,75 @@ msgstr "Der Text des PDFs wurde erkannt. Sollen die Literaturangaben jetzt extra
 #: bibliograph/plugins/reference_extraction/Plugin.js
 msgid "Please select the item again, and extract the references there."
 msgstr "Bitte wählen Sie den Eintrag wieder aus, und extrahieren Sie die Literaturangaben dort."
+
+#: bibliograph/plugins/reference_extraction/RecordPane.js
+msgid "Record in a database"
+msgstr "Datensatz in einer Datenbank"
+
+#: bibliograph/plugins/reference_extraction/RecordPane.js
+msgid "Undo the match"
+msgstr "Zuordnung rückgängig machen"
+
+#: bibliograph/plugins/reference_extraction/RecordPane.js
+msgid "The reference gets the data from the PDF again, for all who cite this publication."
+msgstr "Die Literaturangabe bekommt wieder die Daten aus dem PDF, für alle, die diese Publikation zitieren."
+
+#: bibliograph/plugins/reference_extraction/RecordPane.js
+msgid "None of these"
+msgstr "Keiner davon"
+
+#: bibliograph/plugins/reference_extraction/RecordPane.js
+msgid "Search again"
+msgstr "Erneut suchen"
+
+#: bibliograph/plugins/reference_extraction/RecordPane.js
+msgid "The data is from: %1"
+msgstr "Die Daten stammen aus: %1"
+
+#: bibliograph/plugins/reference_extraction/RecordPane.js
+msgid "These records could be the publication:"
+msgstr "Diese Datensätze könnten die Publikation sein:"
+
+#: bibliograph/plugins/reference_extraction/RecordPane.js
+msgid "No database has a record of this publication."
+msgstr "Keine Datenbank hat einen Datensatz zu dieser Publikation."
+
+#: bibliograph/plugins/reference_extraction/RecordPane.js
+msgid "A search needs an identifier, or title and author."
+msgstr "Für eine Suche sind eine Kennung oder Titel und Autor nötig."
+
+#: bibliograph/plugins/reference_extraction/RecordPane.js
+msgid "Not all databases were asked yet."
+msgstr "Noch nicht alle Datenbanken wurden gefragt."
+
+#: bibliograph/plugins/reference_extraction/RecordPane.js
+msgid "Find record"
+msgstr "Datensatz finden"
+
+#: bibliograph/plugins/reference_extraction/RecordPane.js
+msgid "The year is another one, so this can be another edition."
+msgstr "Das Jahr ist ein anderes, es kann also eine andere Auflage sein."
+
+#: bibliograph/plugins/reference_extraction/RecordPane.js
+msgid "This is it"
+msgstr "Das ist er"
+
+#: bibliograph/plugins/reference_extraction/Actions.js
+msgid "Find records"
+msgstr "Datensätze finden"
+
+#: bibliograph/plugins/reference_extraction/Actions.js
+msgid "Sends title, author, year and identifiers of the references that are not in the library to: %1"
+msgstr "Sendet Titel, Autor, Jahr und Kennungen der Literaturangaben, die nicht in der Bibliothek sind, an: %1"
+
+#: bibliograph/plugins/reference_extraction/Actions.js
+msgid "Finding records: %1 of %2"
+msgstr "Datensätze werden gesucht: %1 von %2"
+
+#: bibliograph/plugins/reference_extraction/Actions.js
+msgid "Finding records …"
+msgstr "Datensätze werden gesucht …"
+
+#: bibliograph/plugins/reference_extraction/Plugin.js
+msgid "Records found: %1, suggestions to decide about: %2, not found: %3."
+msgstr "Gefundene Datensätze: %1, Vorschläge zu entscheiden: %2, nicht gefunden: %3."

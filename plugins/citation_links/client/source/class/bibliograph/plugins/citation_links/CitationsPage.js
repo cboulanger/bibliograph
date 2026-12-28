@@ -4,15 +4,16 @@
  * tick them.
  *
  * Object IDs: what other plugins contribute, `search`, `message`, `table` and `filters`, and in this `all`, `linked`, `present`,
- * `missing` and `tickAll`.
+ * `missing`, `suggested` and `tickAll`.
  *
  * @typedef {{state: "known"|"trashed"|"missing"|"hidden", library: string, library_name: string, key: string, creators: string,
  *   year: string, title: string, label: string}} Target
  * @typedef {{id: number, state: "linked"|"known"|"similar"|"unknown", key: string, creators: string, year: string, title: string,
- *   text: string, places: string[], service: string, found: string}} Reference
+ *   text: string, places: string[], service: string, found: string, record: ""|"found"|"suggested"|"missing"|"unsearchable",
+ *   database: string, record_page: string}} Reference
  * @typedef {{target: Target|null, address: string, predicates: string[], reference: Reference|null}} Publication
  * @typedef {{total: number, items: Publication[], labels: Record<string, Record<string, string>>,
- *   states: Record<string, number>, known: number[], unknown: number[]}} Rows
+ *   states: Record<string, number>, records: Record<string, number>, known: number[], unknown: number[]}} Rows
  */
 @qx.decorator.Class({
   events: {
@@ -35,15 +36,22 @@ class CitationsPage extends qx.ui.container.Composite {
     title: "4*",
     library_name: 130,
     kind: 130,
-    places: 90,
-    state: 170
+    places: 70,
+    state: 150,
+    record: 120
   };
 
   /** Columns that are visible only in lists without references, and only in those with them */
   static VISIBLE = { plain: ["library_name", "kind"], references: ["tick", "places", "state"] };
 
   /** The filters by the states that they let through */
-  static FILTERS = { all: [], linked: ["linked"], present: ["known", "similar"], missing: ["unknown"] };
+  static FILTERS = {
+    all: {},
+    linked: { states: ["linked"] },
+    present: { states: ["known", "similar"] },
+    missing: { states: ["unknown"] },
+    suggested: { records: ["suggested"] }
+  };
 
   #buttons = new qx.ui.container.Composite(new qx.ui.layout.HBox(5));
   #details = new qx.ui.container.Composite(new qx.ui.layout.Grow()).set({ width: 300, visibility: "excluded" });
@@ -63,6 +71,9 @@ class CitationsPage extends qx.ui.container.Composite {
 
   #isEditable = false;
   #hasReferences = false;
+
+  /** Whether databases were asked for the references */
+  #hasRecords = false;
 
   #find;
   #report;
@@ -172,7 +183,8 @@ class CitationsPage extends qx.ui.container.Composite {
       library_name: this.tr("Library"),
       kind: this.tr("Kind"),
       places: this.tr("Place"),
-      state: this.tr("State")
+      state: this.tr("State"),
+      record: this.tr("Record")
     };
     const model = new TableModel({
       columns: Object.fromEntries(Object.entries(labels).map(([id, label]) => [id, String(label)])),
@@ -251,12 +263,12 @@ class CitationsPage extends qx.ui.container.Composite {
       return { total: 0, items: [] };
     }
     const search = (this.getQxObject("search").getValue() ?? "").trim();
-    const states = CitationsPage.FILTERS[this.#group.getSelection()[0].getUserData("filter")];
-    const found = await this.#find({ ...page, search, states }, options);
+    const filter = this.#group.getSelection()[0].getUserData("filter");
+    const found = await this.#find({ ...page, search, ...CitationsPage.FILTERS[filter] }, options);
     const { total, items, labels } = found;
     if (!options.signal.aborted) {
       this.#showFilters(found);
-      const text = total ? "" : search || states.length ? this.tr("Nothing found") : this.#empty;
+      const text = total ? "" : search || filter !== "all" ? this.tr("Nothing found") : this.#empty;
       this.getQxObject("message").set({ value: qx.bom.String.escape(String(text)), visibility: total ? "excluded" : "visible" });
       this.getQxObject("table").setVisibility(total ? "visible" : "hidden");
     }
@@ -266,9 +278,10 @@ class CitationsPage extends qx.ui.container.Composite {
   /**
    * @param {Rows} found
    */
-  #showFilters({ states, known, unknown }) {
+  #showFilters({ states, records, known, unknown }) {
     const numbers = Object.values(states);
     this.#hasReferences = numbers.length > 0;
+    this.#hasRecords = ["found", "suggested", "missing"].some(state => records[state]);
     this.#tickable = [...known, ...unknown];
     // What the library has already only needs a relation, so most users will want it
     const fresh = known.filter(id => !this.#offered.has(id));
@@ -276,14 +289,18 @@ class CitationsPage extends qx.ui.container.Composite {
       fresh.forEach(id => this.#offered.add(id) && this.#ticked.add(id));
       this.fireDataEvent("tick", [...this.#ticked]);
     }
-    const count = id => CitationsPage.FILTERS[id].reduce((sum, state) => sum + (states[state] ?? 0), 0);
+    const count = id => CitationsPage.FILTERS[id].states.reduce((sum, state) => sum + (states[state] ?? 0), 0);
     const labels = {
       all: this.tr("All %1", numbers.reduce((sum, number) => sum + number, 0)),
       linked: this.tr("Linked %1", count("linked")),
       present: this.tr("In the library %1", count("present")),
-      missing: this.tr("Not in the library %1", count("missing"))
+      missing: this.tr("Not in the library %1", count("missing")),
+      suggested: this.tr("Suggestions %1", records.suggested ?? 0)
     };
     this.#group.getSelectables().forEach(button => button.setLabel(labels[button.getUserData("filter")]));
+    const suggested = this.getQxObject("filters").getQxObject("suggested");
+    // It stays while it is in use, so that the user sees that everything is decided
+    suggested.setVisibility(records.suggested || suggested.getValue() ? "visible" : "excluded");
     this.#showTickAll();
     this.#showColumns();
   }
@@ -300,6 +317,7 @@ class CitationsPage extends qx.ui.container.Composite {
     };
     plain.forEach(id => show(id, !this.#hasReferences));
     references.forEach(id => show(id, this.#hasReferences && (id !== "tick" || this.#isEditable)));
+    show("record", this.#hasRecords);
     this.getQxObject("filters").setVisibility(this.#hasReferences ? "visible" : "excluded");
     this.getQxObject("filters").getQxObject("tickAll").setVisibility(this.#isEditable ? "visible" : "hidden");
     const hasActions = this.#hasReferences && this.#isEditable && this.#actions.hasChildren();
@@ -388,12 +406,19 @@ class CitationsPage extends qx.ui.container.Composite {
       similar: this.tr("Perhaps in the library"),
       unknown: this.tr("Not in the library")
     };
+    const records = {
+      found: reference?.database,
+      suggested: this.tr("Suggestion"),
+      missing: this.tr("Not found"),
+      unsearchable: this.tr("Not searched")
+    };
     const isTickable = state === "known" || state === "unknown";
     return {
       ...(target || !reference ? this.#publicationCells(publication, labels) : CitationsPage.#referenceCells(reference)),
       tick: isTickable ? this.#ticked.has(reference.id) : undefined,
       places: reference?.places.join(", ") ?? "",
       state: String(states[state] ?? ""),
+      record: String(records[reference?.record] ?? ""),
       reference: reference && { ...reference, state }
     };
   }

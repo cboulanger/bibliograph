@@ -823,6 +823,9 @@ class ItemSource(ABC):
     suggested_place: int = 50
     """Where the service stands among all databases until an administrator changes the order. Lower numbers come first"""
 
+    pace: float = 0.2
+    """Seconds between two requests if many publications are looked up. Take what the terms of use of the service say"""
+
     has_records: bool = False
     """Whether items can be linked with the records of this service. It then has the next two methods too"""
 

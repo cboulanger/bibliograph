@@ -74,6 +74,7 @@ from bibliograph.extraction_api import (
     KeptReference,
     KeptReferences,
     NoTextLayer,
+    RecordState,
     ReferenceExtractor,
     ReferenceExtractors,
     ReferenceState,
@@ -191,6 +192,7 @@ from bibliograph.plugin_settings import (
     TrialResult,
     entries_of,
 )
+from bibliograph.record_api import RecordDatabase, RecordFinder, RecordSuggestion
 from bibliograph.runtime.annotations import (
     File,
     Permission,
@@ -334,6 +336,10 @@ __all__ = [
     "QueryLanguage",
     "RawAnswer",
     "ReadStatements",
+    "RecordDatabase",
+    "RecordFinder",
+    "RecordState",
+    "RecordSuggestion",
     "ReferenceExtractor",
     "ReferenceExtractors",
     "ReferenceState",
