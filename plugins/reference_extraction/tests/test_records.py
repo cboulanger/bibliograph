@@ -83,7 +83,7 @@ def databases() -> Databases:
 def app(start_app: StartApp, databases: Databases, monkeypatch: pytest.MonkeyPatch) -> RunningApp:
     directories: tuple[Path, ...] = (ROOT / "plugins", ROOT / "tests" / "plugins")
     app = start_app("simulated_remote", "simulated_extractor", plugin_dirs=directories)
-    monkeypatch.setattr(sys.modules["bibliograph_plugins.reference_extraction.searching"], "PAUSE", 0.01)
+    monkeypatch.setattr(sys.modules["bibliograph_plugins.records.many"], "PAUSE", 0.01)
     monkeypatch.setattr(sys.modules["bibliograph_plugins.crossref"].Crossref, "pace", 0.0)
     for library, kind in (("local", "local"), ("remote", "remote"), ("other", "local")):
         app.core.libraries.add(library, library.title(), kind)

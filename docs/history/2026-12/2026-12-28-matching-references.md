@@ -119,7 +119,7 @@ OpenAlex allows about 1,000 searches a day with a free key, and about 100 withou
 | 2. National libraries: first the Library of Congress and the British Library, then UNIMARC and the BnF | Built on 2026-12-28 |
 | 3. Measurement with about 100 references that GROBID has extracted. At least 98 percent of the certain matches have to be right, otherwise the rules become stricter | Done on 2026-12-28, with more references, see below. The rules stay as strict as they are |
 | 4. Many references: the job, the column "Record", suggestions and decisions | Built on 2026-12-28 |
-| 5. Many items of a library: the same job for the items selected in the table | Open |
+| 5. Many items of a library: the same job for the items selected in the table | Built on 2026-12-28 |
 
 ## Decisions while building
 
@@ -173,3 +173,10 @@ OpenAlex allows about 1,000 searches a day with a free key, and about 100 withou
 - **"Undo the match" also rejects the record,** so that the next search does not bring it back. Rejections stay when the databases are asked again.
 - **"After each extraction"** is a setting of `reference_extraction`, and switched off at first, as decided.
 - **Not included:** names that GROBID has read wrongly ("See K Dupuy") are not repaired. The search finds nothing for them, or only suggestions by identifier.
+
+**Step 5**
+
+- **Only links are added.** The spec did not say what a certain match changes in a library. These are items that people have edited, so a wrong match must not spread unnoticed. "Compare" takes over data, for one item at a time. Christian was asked, and the coordinator of the project chose this most careful option in the meantime. Empty fields could be filled later.
+- **Suggestions are not stored** for items of a library. The job tells which items have some, and offers to select them. "Find records …" on the page "Relations" then asks the databases again, and shows more records than the job.
+- **One search for both:** `RecordFinder.find_all()` asks the databases for items and for references from PDFs. A `RecordKeeper` decides what happens with the results.
+- **At most 1,000 items at once,** because one database after the other can take several seconds for each item.

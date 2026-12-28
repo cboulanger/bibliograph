@@ -15,6 +15,11 @@ The records that fit best come first in each database. One is ticked already if 
 
 Nothing is ticked if several records of a database fit equally well, or if only the year differs, because this is another edition.
 
+**Find records for many items:** select them in the table, and choose "Find records …" in its menu. Databases are asked one after the other, until one has a certain match. The item then gets the link, and nothing else in it changes. The progress is shown below the table, where you can also cancel. Links that were added stay.
+
+- Items that have a link already are left out.
+- If there are only records that could be right, nothing is added. At the end, Bibliograph offers to select these items, so that you can go through them one by one.
+
 **Compare:** click the arrows beside a link. The window shows in which parts the record differs from the item. Tick what you want to take over. Fields that are empty in your library are ticked already, others are not, because databases make mistakes too.
 
 **Links of names:** if a name is printed in the same way at both sides, its link with the GND, ORCID and the like can be taken over without changing the name.
@@ -31,7 +36,7 @@ Each database is connected by another plugin, which can be switched off separate
 
 Administrators set the order of the databases in the menu "Admin", "Plugins", "Records in databases": drag an entry, or use its arrows. "Find records" shows the records in this order.
 
-The order and the ticks also apply when many references from a PDF are looked up at once, see [References from PDFs](../reference_extraction/README.md). Then the databases are asked one after the other, until one has a certain match. Those without a tick are left out there, but still asked for single items.
+The order and the ticks also apply when many items are looked up at once, or many [references from a PDF](../reference_extraction/README.md). Then the databases are asked one after the other, until one has a certain match. Those without a tick are left out there, but still asked for single items.
 
 ## Good to know
 
