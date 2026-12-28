@@ -86,6 +86,8 @@ if [ "$engine" = podman ]; then
 To start it again after a reboot:"
     if [ "$(uname)" = Darwin ]; then echo "    podman machine start; $target/manage.sh start"
     elif [ "$(id -u)" = 0 ]; then echo "    systemctl enable podman-restart.service"
+    elif ! systemctl --user cat podman-restart.service >/dev/null 2>&1; then
+        echo "    This version of Podman has no service for it, see https://github.com/cboulanger/bibliograph/blob/main/docs/administration/deployment.md#after-a-reboot"
     else echo "    systemctl --user enable podman-restart.service && loginctl enable-linger"
     fi
 fi
