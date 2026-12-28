@@ -213,7 +213,10 @@ class QueryWindow extends bibliograph.Window {
     this.#chosen = new Set(isUntouched ? [open] : this.#chosen).intersection(known);
     const button = this.getQxObject("libraries");
     const menu = button.getMenu();
-    menu.removeAll().forEach(entry => entry.destroy());
+    menu.removeAll().forEach(entry => {
+      button.removeOwnedQxObject(entry); // `destroy` keeps the ID for a moment, and the new entries need it now
+      entry.destroy();
+    });
     libraries.forEach(({ id, name }) => {
       const entry = new qx.ui.menu.CheckBox(name).set({ value: this.#chosen.has(id) });
       entry.addListener("changeValue", event => {
