@@ -11,6 +11,7 @@ Select an item, and click "Relations" below the editor.
 - **Say more about a relation** with "Add detail", for example on which page of the other item a citation points to, when a relation is true, or where you know it from. A relation can have any number of details.
 - **Follow a relation:** a click on the other item opens it, also in another library.
 - **See what refers to an item:** "Linked from" lists the relations that others have with it. Edit them in the other item.
+- **Fold a kind of relation** with a click on its heading. "cites" is folded at first if the plugin [Citations between items](../citation_links/README.md) is on, because it lists citations on pages of their own.
 
 ## Kinds of relations
 

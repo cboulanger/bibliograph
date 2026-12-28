@@ -22,16 +22,18 @@ from bibliograph.plugin_api import (
     Right,
     Status,
     Work,
+    add_citation,
+    cites,
     get,
     job,
+    one_line,
     post,
     work_address,
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
 from pydantic import BaseModel, Field, JsonValue
 
-from .matching import Known, ids_of, join_label, label_of
-from .relations import add_citation, cites
+from .matching import Known, ids_of, label_of
 
 MAX_ITEMS = 500
 MAX_LINKS = 500
@@ -304,7 +306,7 @@ class _Comparison:
             Link(
                 citing=citing,
                 cited=Publication(
-                    label=join_label(work.creators, work.year, work.title) or addresses[0], addresses=addresses
+                    label=one_line(work.creators, work.year, work.title) or addresses[0], addresses=addresses
                 ),
                 source=source,
             )

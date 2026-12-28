@@ -103,13 +103,14 @@ for (const library of ["books", "remote"]) {
     await expect(widget(page, `${WINDOW}/message`)).toContainText("Please enter dates");
     await widget(page, `${WINDOW}/qualifiers/row-2-value`).fill("1995?");
     await widget(page, `${WINDOW}/save`).click();
-    await expect(widget(page, `${PAGE}/heading-0`)).toHaveText("cites as evidence");
+    await expect(widget(page, `${PAGE}/heading-0`)).toContainText("cites as evidence");
     await expect(widget(page, `${PAGE}/relation-0/target`)).toHaveText(`(1888): ${second}`);
     await expect(widget(page, `${PAGE}/relation-0/note`)).toHaveText("from 1990 until 1995? · page: 4");
 
     // The other item shows it too, and leads back
     await widget(page, `${PAGE}/relation-0/target`).click();
-    await expect(widget(page, `${PAGE}/incoming-0/target`)).toHaveText(`is cited as evidence by: (1888): ${first}`);
+    await expect(widget(page, `${PAGE}/incoming-0/target`)).toHaveText(`(1888): ${first}`);
+    await expect(widget(page, `${PAGE}/incoming-heading-0`)).toContainText("is cited as evidence by");
     await widget(page, `${PAGE}/incoming-0/target`).click();
     await expect(widget(page, `${EDITOR}/title`)).toContainText(first);
 
@@ -122,7 +123,7 @@ for (const library of ["books", "remote"]) {
     await widget(page, `${WINDOW}/qualifiers/row-1-predicate`).locator("input").fill("dcterms:creator");
     await widget(page, `${WINDOW}/qualifiers/row-1-value`).fill("https://orcid.org/0000-0002-1825-0097");
     await widget(page, `${WINDOW}/save`).click();
-    await expect(widget(page, `${PAGE}/heading-0`)).toHaveText("refutes");
+    await expect(widget(page, `${PAGE}/heading-0`)).toContainText("refutes");
     await expect(widget(page, `${PAGE}/relation-0/note`)).toContainText("page: 4 · dcterms:creator: ");
     await widget(page, `${PAGE}/relation-0/remove`).click();
     await expect(widget(page, `${PAGE}/empty`)).toBeVisible();
@@ -143,7 +144,7 @@ test("relate an item to addresses, texts and entries of authority files", async 
   await expect(widget(page, `${WINDOW}/message`)).toContainText("Please enter a full address");
   await widget(page, `${WINDOW}/iri`).fill("https://example.org/page");
   await widget(page, `${WINDOW}/save`).click();
-  await expect(widget(page, `${PAGE}/heading-0`)).toHaveText("cito:likes");
+  await expect(widget(page, `${PAGE}/heading-0`)).toContainText("cito:likes");
   await expect(widget(page, `${PAGE}/relation-0/target`)).toHaveText("https://example.org/page");
 
   // The answers of the authority files are in `web.json` of the plugin `authorities`
@@ -158,7 +159,7 @@ test("relate an item to addresses, texts and entries of authority files", async 
   await widget(page, `${links}/save`).click();
   await expect(widget(page, `${WINDOW}/entry`)).toContainText("Carberry, Josiah");
   await widget(page, `${WINDOW}/save`).click();
-  await expect(widget(page, `${PAGE}/heading-1`)).toHaveText("has the subject");
+  await expect(widget(page, `${PAGE}/heading-1`)).toContainText("has the subject");
   await expect(widget(page, `${PAGE}/relation-1/target`)).toHaveText("Carberry, Josiah");
 });
 
@@ -204,7 +205,7 @@ test("drag an item to the page, and look at it without the right to edit", async
   await page.mouse.up();
   await expect(widget(page, `${WINDOW}/found`)).toContainText("Dragged on relations");
   await widget(page, `${WINDOW}/save`).click();
-  await expect(widget(page, `${PAGE}/heading-0`)).toHaveText("is related to");
+  await expect(widget(page, `${PAGE}/heading-0`)).toContainText("is related to");
   await expect(widget(page, `${PAGE}/relation-0/target`)).toHaveText("Dragged on relations");
 
   const context = await browser.newContext();

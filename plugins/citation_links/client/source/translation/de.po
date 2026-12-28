@@ -1,0 +1,71 @@
+#: bibliograph/plugins/citation_links/Plugin.js
+msgid "Cited by"
+msgstr "Zitiert von"
+
+#: bibliograph/plugins/citation_links/Plugin.js
+msgid "Citing"
+msgstr "Zitiert"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Deleted item"
+msgstr "Gelöschter Eintrag"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Item in a library that you cannot open"
+msgstr "Eintrag in einer Bibliothek, die Sie nicht öffnen können"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Kind"
+msgstr "Art"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Library"
+msgstr "Bibliothek"
+
+#: bibliograph/plugins/citation_links/Plugin.js
+msgid "No items are known that cite this one."
+msgstr "Es sind keine Einträge bekannt, die diesen zitieren."
+
+#: bibliograph/plugins/citation_links/Plugin.js
+msgid "No publications are known that this item cites."
+msgstr "Es sind keine Publikationen bekannt, die dieser Eintrag zitiert."
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Not in a library"
+msgstr "In keiner Bibliothek"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Nothing found"
+msgstr "Nichts gefunden"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Persons"
+msgstr "Personen"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Search"
+msgstr "Suchen"
+
+#: bibliograph/plugins/citation_links/Plugin.js
+msgid "Show in “Cited by”"
+msgstr "In „Zitiert von“ zeigen"
+
+#: bibliograph/plugins/citation_links/Plugin.js
+msgid "Show in “Citing”"
+msgstr "In „Zitiert“ zeigen"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "This library"
+msgstr "Diese Bibliothek"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Title"
+msgstr "Titel"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Year"
+msgstr "Jahr"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "in the trash"
+msgstr "im Papierkorb"

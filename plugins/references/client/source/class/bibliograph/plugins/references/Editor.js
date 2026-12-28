@@ -158,7 +158,7 @@ class Editor extends qx.ui.container.Composite {
   /**
    * Offers the pages of other plugins. Their widgets are in the container already.
    *
-   * @typedef {{id: string, label: string, show: (item: object|null, editable: boolean) => void,
+   * @typedef {{id: string, label: string, show: (item: object|null, editable: boolean, setNumber: (number: number) => void) => void,
    *   isOffered: (schema: bibliograph.plugins.references.Schema.SchemaData) => boolean}} Page
    * @param {Page[]} pages
    */
@@ -197,7 +197,31 @@ class Editor extends qx.ui.container.Composite {
     for (const { id, isOffered, show } of this.#others) {
       const offered = isOffered(schema);
       this.#offer(id, offered);
-      show(offered ? item : null, editable);
+      show(offered ? item : null, editable, number => this.#item?.key === item.key && this.#showNumber(id, number));
+    }
+  }
+
+  /**
+   * Shows beside the name of a page of another plugin how much is on it
+   *
+   * @param {string} id
+   * @param {number} number
+   */
+  #showNumber(id, number) {
+    const page = this.#others.find(other => other.id === id);
+    const button = this.getQxObject("toolbar").getQxObject(id);
+    button?.setLabel(number ? `${page.label} (${number})` : page.label);
+  }
+
+  /**
+   * Shows a page, if the library has it
+   *
+   * @param {string} id of the page, for example `main`
+   */
+  showPage(id) {
+    const button = this.getQxObject("toolbar").getQxObject(id);
+    if (button?.isVisible()) {
+      this.#buttons.setSelection([button]);
     }
   }
 
@@ -283,7 +307,10 @@ class Editor extends qx.ui.container.Composite {
     this.#item = null;
     this.getQxObject("title").setValue("");
     this.#clearChildren();
-    this.#others.forEach(({ show }) => show(null, false));
+    this.#others.forEach(({ id, show }) => {
+      show(null, false, () => {});
+      this.#showNumber(id, 0);
+    });
     this.#pages.exclude();
     this.getQxObject("toolbar").exclude();
   }
@@ -297,6 +324,9 @@ class Editor extends qx.ui.container.Composite {
    */
   show(item, schema, editable) {
     const other = this.#item?.key !== item.key;
+    if (other) {
+      this.#others.forEach(({ id }) => this.#showNumber(id, 0));
+    }
     const form = JSON.stringify([item.type, editable, Object.keys(item.fields).filter(name => !schema.types[item.type]?.fields.includes(name))]);
     if (form !== this.#built) {
       this.#build(item, schema, editable);

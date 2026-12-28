@@ -3,8 +3,8 @@
  * `CitationSources` in `server/bibliograph/citation_api.py`.
  *
  * **Object IDs** that others may use: `application/workspace/references/list/toolbar/menu/citation_data/window`, see
- * {@link bibliograph.plugins.citation_data.Window}, and `application/workspace/references/editor/relations/citation_data`,
- * which opens it too.
+ * {@link bibliograph.plugins.citation_data.Window}, and `application/workspace/references/editor/citation_links-citing/citation_data`
+ * and `…/citation_links-cited_by/citation_data`, which open it too.
  */
 @qx.decorator.Class({ type: "static" })
 class api {

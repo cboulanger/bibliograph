@@ -166,6 +166,7 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 - **Files:** `can_add_files()` tells whether the library stores files. `add_file()` creates an attachment with a file, `open_file()` gives access to one, and `replace_file()` changes its content. It needs the version that the change is based on, see `file_version()`, and raises `Conflict` if there is another one. Libraries of Bibliograph itself have no files yet.
 - **Identifiers:** if `content.schema.identifiers` is false, names cannot have PIDs. Leave them out then.
 - **Statements** are triples of a knowledge graph, such as "this item cites that one", see `Statement`. A change contains all of them, like tags. Predicates and other addresses are full IRIs, never short forms. An object of the kind `item` is a key, or `library/key` for another library, and it can be missing or out of reach of the user. A page, a period or a source is a qualifier of the statement; the store then gives it an ID. `referring()` finds the items that point to others. If `content.schema.statements` is false, items cannot have statements. `write_ntriples` and `read_ntriples` turn them into lines of text and back, for systems that can only store text.
+- **The other end of statements:** `LinkedItems` describes the items that statements lead to, and finds the statements that lead to an item, in all libraries that the user can open. `is_citation`, `cites` and `add_citation` recognize and add citations. Use them instead of comparing predicates.
 - **Work in the background** opens a library with `None` instead of a user.
 - The methods block, and can take long for libraries of other systems. Routes without `async` run in a thread already.
 
@@ -218,10 +219,12 @@ The window follows version 3: a toolbar, the projects with their libraries and f
 | New items from elsewhere | `bibliograph.plugins.references.api.points.importMenu`, the menu "Import" |
 | Folders, or the whole library as a tree | `bibliograph.plugins.folders.api.points.menu`, the menu below the tree and context menu of the folders, and `entries` for nodes below the open library, such as the trash |
 | What the table shows | `bibliograph.plugins.references.api.points.location`, the line above the table |
-| A part of an item with a form of its own | `bibliograph.plugins.references.api.points.editorPages`, pages beside "Main", "About", "Notes" and "Attachments" in the editor |
+| A part of an item with a form of its own | `bibliograph.plugins.references.api.points.editorPages`, pages beside "Main", "About", "Notes" and "Attachments" in the editor. The action `showPage` brings one to the front |
 | A way to show or edit notes or files | `bibliograph.plugins.references.api.points.viewers`, see [Notes and attachments](#notes-and-attachments) |
 | Another way to change relations | `bibliograph.plugins.relations.api.points.buttons`, beside "Add relation" |
 | Relations that need a form of their own | `bibliograph.plugins.relations.api.points.sections`, above the list of relations, which leaves out what a section shows |
+| Relations that have a page of their own | `bibliograph.plugins.relations.api.points.folded`: "Relations" folds this kind at first and links to the page |
+| Another way to find citations | `bibliograph.plugins.citation_links.api.points.citingButtons` and `citedByButtons`, above the lists "Citing" and "Cited by" |
 | Progress of work with items | `bibliograph.plugins.references.api.points.status`, beside the number of items |
 | The user | `bibliograph.api.points.userMenu`, the menu with the name of the user |
 | Settings of the user | a setting or a tab in the window "Settings", see [Settings of the user](#settings-of-the-user) |

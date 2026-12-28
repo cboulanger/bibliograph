@@ -329,7 +329,7 @@ class QueryWindow extends bibliograph.Window {
     const table = new qx.ui.table.Table(model, {
       tableColumnModel: owner => new qx.ui.table.columnmodel.Resize(owner)
     }).set({ showCellFocusIndicator: false, statusBarVisible: false, columnVisibilityButtonVisible: false });
-    const renderer = new bibliograph.plugins.graph.LinkCell((row, column) => Boolean(rows[row]?.[column]?.address));
+    const renderer = new bibliograph.plugins.references.LinkCell((row, column) => Boolean(rows[row]?.[column]?.address));
     columns.forEach((_, number) => table.getTableColumnModel().setDataCellRenderer(number, renderer));
     table.addListener("cellTap", event => this.#follow(rows[event.getRow()]?.[event.getColumn()]));
     return table;

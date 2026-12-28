@@ -1,6 +1,6 @@
 /**
- * The client side: a window to ask services which items cite each other. It opens from the menu of the table and from the page
- * "Relations" of the editor.
+ * The client side: a window to ask services which items cite each other. It opens from the menu of the table and from the pages
+ * "Citing" and "Cited by" of the editor.
  */
 @qx.decorator.Class()
 class Plugin extends bibliograph.Plugin {
@@ -47,12 +47,19 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @returns {Array<{id: string, widget: qx.ui.form.Button, order: number}>}
+   * @returns {Array<{id: string, widget: qx.ui.form.Button}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.plugins.relations.api.points.buttons)
-  relationButtons() {
-    const button = new qx.ui.form.Button(null, null, this.#openCommand(this.tr("Find citations …")));
-    return [{ id: "citation_data", widget: button, order: -5 }];
+  @bibliograph.annotation.contributes(bibliograph.plugins.citation_links.api.points.citingButtons)
+  citingButtons() {
+    return this.#pageButtons();
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.form.Button}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.citation_links.api.points.citedByButtons)
+  citedByButtons() {
+    return this.#pageButtons();
   }
 
   // State
@@ -206,6 +213,11 @@ class Plugin extends bibliograph.Plugin {
    */
   static #isPossible({ selection, info, editable }) {
     return selection.length > 0 && selection.length <= Plugin.MAX_ITEMS && editable && Boolean(info?.schema.statements);
+  }
+
+  /** @returns {Array<{id: string, widget: qx.ui.form.Button}>} a button for one of the pages with citations */
+  #pageButtons() {
+    return [{ id: "citation_data", widget: new qx.ui.form.Button(null, null, this.#openCommand(this.tr("Find citations …"))) }];
   }
 
   /**

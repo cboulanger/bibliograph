@@ -4,13 +4,22 @@ import re
 from collections.abc import Callable, Iterable, Sequence
 from itertools import batched
 
-from bibliograph.plugin_api import Item, ItemQuery, LibraryContent, Schema, WorkId, work_id, work_ids
+from bibliograph.plugin_api import (
+    Item,
+    ItemQuery,
+    LibraryContent,
+    Schema,
+    WorkId,
+    one_line,
+    short_list,
+    work_id,
+    work_ids,
+)
 
 BATCH_SIZE = 500
 _EXTRA = {"DOI": WorkId.DOI, "PMID": WorkId.PMID, "ISBN": WorkId.ISBN, "QID": WorkId.WIKIDATA}
 """Lines of the field `extra`, such as `PMID: 123`. Several extensions of Zotero write them"""
 _YEAR = re.compile(r"[0-9]{4}")
-SHOWN_CREATORS = 3
 
 
 def ids_of(item: Item, schema: Schema) -> list[str]:
@@ -42,14 +51,7 @@ def label_of(item: Item, schema: Schema) -> str:
 
     names = [creator.family for creator in item.creators if creator.role == item.creators[0].role]
     year = _YEAR.search(value("date"))
-    creators = ", ".join(names[:SHOWN_CREATORS]) + (" et al." if len(names) > SHOWN_CREATORS else "")
-    return join_label(creators, year.group() if year else "", value("title"))
-
-
-def join_label(creators: str, year: str, title: str) -> str:
-    """Persons, year and title in one line. Each of them can be empty."""
-    start = " ".join(part for part in (creators, f"({year})" if year else "") if part)
-    return ": ".join(part for part in (start, title) if part)
+    return one_line(short_list(names, ", "), year.group() if year else "", value("title"))
 
 
 class Known:

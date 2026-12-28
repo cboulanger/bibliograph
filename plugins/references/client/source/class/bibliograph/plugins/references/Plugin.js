@@ -429,6 +429,14 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
+   * @param {string} id
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.references.api.actions.showPage)
+  showPage(id) {
+    this.editor.showPage(id);
+  }
+
+  /**
    * @param {Record<string, number>} versions
    * @param {{set: Function}} helpers
    * @returns {Promise<void>}
