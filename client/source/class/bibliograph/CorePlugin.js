@@ -46,7 +46,10 @@ class CorePlugin extends bibliograph.Plugin {
     set({
       user: session.user,
       libraries: session.libraries,
-      projects: session.projects,
+      // The server supplies this one for administrators, with the libraries that nobody else can open
+      projects: session.projects.map(project =>
+        project.id === "administration" ? { ...project, name: this.tr("Administration").toString() } : project
+      ),
       loginMessage: session.login_message
     });
   }

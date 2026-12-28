@@ -10,6 +10,7 @@ Select an item, and click "Citing" or "Cited by" below the editor. The numbers t
 - **Cited by:** the items that cite it, in all libraries that you can open.
 - **Open a publication:** click on its title. Items open in the editor, also those of another library, and addresses in a new tab.
 - **Sort and search:** click on the heading of a column, or type a part of a name, title or year.
+- **References from a PDF:** with the plugin [References from PDFs](../reference_extraction/README.md), "Citing" also lists what was found in the PDF of the item, with filters, and lets you add it to the library.
 - **Find more citations:** with the plugin [Citation data](../citation_data/README.md), both pages have the button "Find citations …".
 
 ## Good to know

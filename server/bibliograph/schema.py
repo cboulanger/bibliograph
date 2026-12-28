@@ -85,4 +85,5 @@ APP_MIGRATIONS: tuple[Migration, ...] = (
         ) WITHOUT ROWID;
         """,
     ),
+    sql(CORE, 4, "ALTER TABLE libraries ADD COLUMN admin_only INTEGER NOT NULL DEFAULT 0"),
 )

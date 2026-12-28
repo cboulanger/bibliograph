@@ -105,3 +105,28 @@ def make_app(data_dir: Path, *plugins: str, plugin_dirs: tuple[Path, ...] | None
     # No test depends on services in the internet
     app.state.core.web.answer_with(recorded_answers(settings.plugin_dirs))
     return app
+
+
+def simple_pdf(*pages: str) -> bytes:
+    """A PDF with a line of text on each page, which can be longer than the page. A page without text is empty."""
+    page_numbers = [4 + 2 * index for index in range(len(pages))]
+    objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        f"<< /Type /Pages /Count {len(pages)} /Kids [{' '.join(f'{number} 0 R' for number in page_numbers)}] >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    ]
+    for number, text in zip(page_numbers, pages, strict=True):
+        safe = text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+        content = f"BT /F1 10 Tf 20 700 Td ({safe}) Tj ET" if text else ""
+        size = len(content.encode("cp1252"))
+        resources = "/MediaBox [0 0 600 800] /Resources << /Font << /F1 3 0 R >> >>"
+        objects.append(f"<< /Type /Page /Parent 2 0 R {resources} /Contents {number + 1} 0 R >>")
+        objects.append(f"<< /Length {size} >>\nstream\n{content}\nendstream")
+    result = b"%PDF-1.4\n"
+    places = []
+    for number, each in enumerate(objects, start=1):
+        places.append(len(result))
+        result += f"{number} 0 obj\n{each}\nendobj\n".encode("cp1252")
+    entries = "".join(f"{place:010} 00000 n \n" for place in places)
+    end = f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{len(result)}\n%%EOF\n"
+    return result + f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n{entries}{end}".encode()

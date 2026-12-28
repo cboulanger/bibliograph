@@ -91,6 +91,8 @@ class LibraryInfo(BaseModel):
     id: str
     name: str
     kind: str
+    admin_only: bool = False
+    """It cannot belong to a project"""
 
 
 class KindInfo(BaseModel):
@@ -295,7 +297,10 @@ class Plugin(BasePlugin):
         )
 
     def _libraries(self) -> list[LibraryInfo]:
-        return [LibraryInfo(id=each.id, name=each.name, kind=each.kind) for each in self.context.libraries.list()]
+        return [
+            LibraryInfo(id=each.id, name=each.name, kind=each.kind, admin_only=each.admin_only)
+            for each in self.context.libraries.list()
+        ]
 
     # Users
 

@@ -29,6 +29,8 @@ class Library:
     name: str
     kind: str = LOCAL
     """Which provider the content belongs to, see `LibraryProvider`. `LOCAL` if it exists only in the library's file"""
+    admin_only: bool = False
+    """Only administrators can open it, and it belongs to no project, see `Access.libraries`"""
 
 
 class LibraryDeleted(Event):
@@ -64,34 +66,40 @@ class Libraries:
     def list(self) -> list[Library]:
         """All libraries, sorted by name."""
         with self._database.read() as connection:
-            rows = connection.execute("SELECT id, name, kind FROM libraries ORDER BY name COLLATE NOCASE").fetchall()
-        return [Library(row["id"], row["name"], row["kind"]) for row in rows]
+            rows = connection.execute(
+                "SELECT id, name, kind, admin_only FROM libraries ORDER BY name COLLATE NOCASE"
+            ).fetchall()
+        return [_library(row) for row in rows]
 
     def get(self, library_id: str) -> Library:
         """A library by its ID."""
         with self._database.read() as connection:
-            row = connection.execute("SELECT id, name, kind FROM libraries WHERE id = ?", (library_id,)).fetchone()
+            row = connection.execute(
+                "SELECT id, name, kind, admin_only FROM libraries WHERE id = ?", (library_id,)
+            ).fetchone()
         if row is None:
             raise NotFound("There is no such library")
-        return Library(row["id"], row["name"], row["kind"])
+        return _library(row)
 
-    def add(self, library_id: str, name: str, kind: str = LOCAL) -> Library:
+    def add(self, library_id: str, name: str, kind: str = LOCAL, *, admin_only: bool = False) -> Library:
         """Create an empty library.
 
         Args:
             library_id: Permanent ID and name of the file: lower-case letters, digits, `-` and `_`
             name: Name for the users
             kind: Which provider the content belongs to. It cannot be changed
+            admin_only: Only administrators can open it
         """
         if not VALID_ID.fullmatch(library_id):
             raise InvalidRequest("The ID may contain only lower-case letters, digits, '-' and '_'")
-        library = Library(library_id, name.strip() or library_id, kind)
+        library = Library(library_id, name.strip() or library_id, kind, admin_only)
         if self._path(library_id).exists():
             raise Conflict(f"There is already a file for a library '{library_id}'")
         with self._database.write() as connection:
             try:
                 connection.execute(
-                    "INSERT INTO libraries (id, name, kind) VALUES (?, ?, ?)", (library.id, library.name, library.kind)
+                    "INSERT INTO libraries (id, name, kind, admin_only) VALUES (?, ?, ?, ?)",
+                    (library.id, library.name, library.kind, library.admin_only),
                 )
             except sqlite3.IntegrityError as error:
                 raise Conflict("There is already a library with this ID or name") from error
@@ -170,3 +178,7 @@ class Libraries:
 
     def _path(self, library_id: str) -> Path:
         return self._directory / f"{library_id}.db"
+
+
+def _library(row: sqlite3.Row) -> Library:
+    return Library(row["id"], row["name"], row["kind"], bool(row["admin_only"]))

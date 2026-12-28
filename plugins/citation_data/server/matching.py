@@ -1,6 +1,5 @@
 """Recognizes the publications of a service among the items of a library."""
 
-import re
 from collections.abc import Callable, Iterable, Sequence
 from itertools import batched
 
@@ -8,50 +7,10 @@ from bibliograph.plugin_api import (
     Item,
     ItemQuery,
     LibraryContent,
-    Schema,
-    WorkId,
-    one_line,
-    short_list,
-    work_id,
-    work_ids,
+    ids_of,
 )
 
 BATCH_SIZE = 500
-_EXTRA = {"DOI": WorkId.DOI, "PMID": WorkId.PMID, "ISBN": WorkId.ISBN, "QID": WorkId.WIKIDATA}
-"""Lines of the field `extra`, such as `PMID: 123`. Several extensions of Zotero write them"""
-_YEAR = re.compile(r"[0-9]{4}")
-
-
-def ids_of(item: Item, schema: Schema) -> list[str]:
-    """The identifiers of the publication that an item describes."""
-    fields = item.fields
-    found = [work_id(WorkId.DOI, fields.get("DOI", "")), work_id(WorkId.DOI, fields.get("url", ""))]
-    found.append(work_id(WorkId.PMID, fields.get("PMID", "")))
-    numbers = [fields.get("ISBN", "")]
-    for line in fields.get("extra", "").splitlines():
-        name, colon, value = line.partition(":")
-        kind = _EXTRA.get(name.strip().upper()) if colon else None
-        if kind is WorkId.ISBN:
-            numbers.append(value)
-        elif kind:
-            found.append(work_id(kind, value))
-    # The ISBN of a chapter is that of the book
-    if not schema.field_for(item.type, "publicationTitle"):
-        for text in numbers:
-            whole = work_id(WorkId.ISBN, text)
-            found += [whole] if whole else [work_id(WorkId.ISBN, part) for part in re.split(r"[\s,;]", text)]
-    return work_ids(found)
-
-
-def label_of(item: Item, schema: Schema) -> str:
-    """An item in one line, for example `Smith (1990): Title`."""
-
-    def value(base: str) -> str:
-        return item.fields.get(schema.field_for(item.type, base) or "", "")
-
-    names = [creator.family for creator in item.creators if creator.role == item.creators[0].role]
-    year = _YEAR.search(value("date"))
-    return one_line(short_list(names, ", "), year.group() if year else "", value("title"))
 
 
 class Known:

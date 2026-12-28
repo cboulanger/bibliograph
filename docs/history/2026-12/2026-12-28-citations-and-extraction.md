@@ -304,7 +304,8 @@ Each step is a pull request with tests for local libraries and those of other sy
 | --- | --- |
 | 1. Pages | Built, 2026-12-28 |
 | 2. Files | Built, 2026-12-28 |
-| 3 to 6 | Not begun |
+| 3. Registration and “Cited references” | Built, 2026-12-28 |
+| 4 to 6 | Not begun |
 
 ## Decided while building
 
@@ -331,3 +332,19 @@ Each step is a pull request with tests for local libraries and those of other sy
 - **A replaced file is not kept for snapshots.** After going back, the attachment has the later file.
 - **`.zotero-ft-cache`** is deleted when the file changes. Nothing writes or reads it yet, because nothing needs the text before steps 3 and 5.
 - **Copying items to another library** takes the files along. `add_file()` accepts a key for this, so that the job can be repeated. An attachment without an item above it is copied without its file.
+
+### Step 3: extraction services and "Cited references"
+
+- **A library only for administrators** is a property of the library (`admin_only`), not a project without members, because an administrator could add members to a project by mistake. Administrators find it in the group "Administration", which is not stored.
+- **Who cites what is in the file of "Cited references",** in tables of the plugin, so that a snapshot contains both the entries and the citations. The file of the citing library knows nothing about them.
+- **The state of a reference is not stored.** It is compared with the library for each request, because users add and delete items all the time. For this, an index of identifiers and titles is in memory for each library that was needed. It follows the changes of the library.
+- **What users decide** ("It is the same", "Not the same") counts for the entry and the library, so it also holds for other items that cite the same publication.
+- **A similar item is never linked without a decision.** Such rows have no checkbox. References whose publication is in the library for certain are ticked at first.
+- **Similar entries of "Cited references" are merged without a question,** because nobody could answer it at this moment. The printed texts of both stay.
+- **The citing item itself is left out,** because some services find it at the beginning of the PDF.
+- **A PDF from the computer is attached to the item** if the library stores files. The relation then has the attachment as its source. The content is not part of the job, because the job queue would store it.
+- **Whether there is a text layer** is checked before the job starts: a page has 100 letters on average. Only services that need text ask for it.
+- **The result is stored in one step at the end.** A cancelled job leaves nothing behind.
+- **`citation_links` shows the references,** and `reference_extraction` adds what the user can do with them. The list therefore also works with other plugins that provide `KeptReferences`.
+- **Compared with the visual concept,** the "Select all" checkbox is new, the library and the kind of relation are not shown in lists with references, and the column is called "Place" and not "Footnote", because services can also report pages.
+- **`reference-matching`** is a library package, because the import from files could use it to find duplicates.

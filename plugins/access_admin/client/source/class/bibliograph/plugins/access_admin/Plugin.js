@@ -183,7 +183,7 @@ class Plugin extends bibliograph.Plugin {
     this.projects.getQxObject("add").setVisibility(isAdmin ? "visible" : "excluded");
     const label = entry => ({ ...entry, label: entry.name });
     // What a project offers to add depends on these lists
-    const [usernames, libraries] = [overview.users.map(({ username }) => username), overview.libraries];
+    const [usernames, libraries] = [overview.users.map(({ username }) => username), overview.libraries.filter(library => !library.admin_only)];
     this.projects.showEntries(overview.projects.map(project => ({ ...label(project), isAdmin, usernames, all: libraries })));
     this.groups.showEntries(overview.groups.map(group => ({ ...label(group), usernames })));
     this.users.showEntries(

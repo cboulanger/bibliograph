@@ -53,3 +53,7 @@ msgstr "Anmelden"
 #: bibliograph/io/Jobs.js
 msgid "The job was cancelled"
 msgstr "Der Auftrag wurde abgebrochen"
+
+#: bibliograph/CorePlugin.js
+msgid "Administration"
+msgstr "Verwaltung"

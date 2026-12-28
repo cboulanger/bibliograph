@@ -47,6 +47,7 @@ from bibliograph.citation_api import (
     WorkId,
     add_citation,
     cites,
+    ids_of,
     is_citation,
     work_address,
     work_id,
@@ -65,6 +66,17 @@ from bibliograph.errors import (
     ServiceUnavailable,
 )
 from bibliograph.events import ClientEvent, Event, LibraryEvent
+from bibliograph.extraction_api import (
+    ExtractedReference,
+    ExtractedReferences,
+    Extraction,
+    KeptReference,
+    KeptReferences,
+    NoTextLayer,
+    ReferenceExtractor,
+    ReferenceExtractors,
+    ReferenceState,
+)
 from bibliograph.file_storage import StorageKind, StorageSettings, storage_errors, storage_fields
 from bibliograph.identifiers import (
     doi_of,
@@ -153,7 +165,16 @@ from bibliograph.library_api import (
     sort_text,
 )
 from bibliograph.library_settings import LibrarySettings, LibraryValues
-from bibliograph.linked_items import Incoming, LinkedItems, Target, TargetState, one_line, short_list
+from bibliograph.linked_items import (
+    Incoming,
+    LinkedItems,
+    Target,
+    TargetState,
+    describe,
+    label_of,
+    one_line,
+    short_list,
+)
 from bibliograph.plugin_settings import (
     EntryField,
     EntryFunctions,
@@ -240,6 +261,9 @@ __all__ = [
     "EntryOption",
     "Event",
     "ExternalUser",
+    "ExtractedReference",
+    "ExtractedReferences",
+    "Extraction",
     "FieldInfo",
     "File",
     "FileContent",
@@ -268,6 +292,8 @@ __all__ = [
     "ItemSources",
     "Job",
     "JobContext",
+    "KeptReference",
+    "KeptReferences",
     "Labels",
     "LanguageModel",
     "Library",
@@ -289,6 +315,7 @@ __all__ = [
     "Member",
     "Migration",
     "NamesChanged",
+    "NoTextLayer",
     "NoneOf",
     "NotFound",
     "ObjectKind",
@@ -302,6 +329,9 @@ __all__ = [
     "Qualifier",
     "QueryLanguage",
     "ReadStatements",
+    "ReferenceExtractor",
+    "ReferenceExtractors",
+    "ReferenceState",
     "RemoteChanges",
     "RemoteFolder",
     "RemoteItem",
@@ -348,16 +378,19 @@ __all__ = [
     "cites",
     "date_fact",
     "delete",
+    "describe",
     "doi_of",
     "entries_of",
     "file_version",
     "geonames_pid",
     "get",
     "gnd_pid",
+    "ids_of",
     "is_citation",
     "isbn_of",
     "issn_pid",
     "job",
+    "label_of",
     "migration",
     "new_key",
     "node_fact",

@@ -1,0 +1,12 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "reference-matching"
+version = "0.1.0"
+description = "Recognizes whether two references are the same publication"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.13"
+dependencies = []

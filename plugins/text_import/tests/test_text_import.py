@@ -1,4 +1,3 @@
-import io
 import json
 import time
 from collections.abc import Iterator
@@ -7,11 +6,9 @@ from typing import Any
 import pytest
 from bibliograph.access import Right
 from bibliograph.library_settings import LibrarySettings
-from bibliograph.testing import RunningApp
+from bibliograph.testing import RunningApp, simple_pdf
 from fastapi.testclient import TestClient
 from inference_kit.testing import FakeService
-from pypdf import PdfWriter
-from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from conftest import StartApp
 
@@ -30,28 +27,6 @@ ANSWER = [
 ]
 
 Json = dict[str, Any]
-
-
-def make_pdf(*pages: str) -> bytes:
-    """A PDF with a line of text on each page. A page without text is empty."""
-    writer = PdfWriter()
-    font = DictionaryObject(
-        {
-            NameObject("/Type"): NameObject("/Font"),
-            NameObject("/Subtype"): NameObject("/Type1"),
-            NameObject("/BaseFont"): NameObject("/Helvetica"),
-        }
-    )
-    for text in pages:
-        page = writer.add_blank_page(600, 800)
-        fonts = DictionaryObject({NameObject("/F1"): font})
-        page[NameObject("/Resources")] = DictionaryObject({NameObject("/Font"): fonts})
-        content = DecodedStreamObject()
-        content.set_data(f"BT /F1 10 Tf 20 700 Td ({text}) Tj ET".encode())
-        page[NameObject("/Contents")] = content
-    target = io.BytesIO()
-    writer.write(target)
-    return target.getvalue()
 
 
 @pytest.fixture
@@ -108,7 +83,7 @@ def test_text(app: RunningApp, service: FakeService) -> None:
 
 def test_pdf(app: RunningApp, service: FakeService) -> None:
     ann = app.login("ann")
-    pdf = make_pdf("Contents " * 20, "Bibliography: Ehrlich " * 10)
+    pdf = simple_pdf("Contents " * 20, "Bibliography: Ehrlich " * 10)
     job = result(ann, post_pdf(ann, pdf, pages="2"))
     assert len(job["result"]["items"]) == 1
     sent = str(service.requests[-1].body)
@@ -118,7 +93,7 @@ def test_pdf(app: RunningApp, service: FakeService) -> None:
     for content, pages, message in (
         (pdf, "3", "only 2 pages"),
         (b"no PDF", "", "cannot be read as a PDF"),
-        (make_pdf("", ""), "", "images instead of text"),
+        (simple_pdf("", ""), "", "images instead of text"),
     ):
         assert message in json.dumps(result(ann, post_pdf(ann, content, pages=pages)))
     for pages in ("a", "3-2", "0", "1-", "²"):

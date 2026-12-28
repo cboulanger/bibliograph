@@ -1,0 +1,13 @@
+id = "reference_extraction"
+name = "References from PDFs"
+version = "1.0.0"
+api = 1
+category = "library"
+description = "Finds the references in the PDF of an item with services that other plugins connect, and keeps them."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/reference_extraction"
+
+[packages]
+python = ["pypdf>=6.0.0", "reference-matching"]
+
+[dependencies]
+required = ["references", "citation_links"]

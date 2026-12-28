@@ -1,0 +1,71 @@
+#: bibliograph/plugins/reference_extraction/ExtractButton.js
+msgid "Extract references"
+msgstr "Literaturangaben extrahieren"
+
+#: bibliograph/plugins/reference_extraction/ExtractButton.js
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: bibliograph/plugins/reference_extraction/ExtractButton.js
+msgid "Use a PDF from this computer"
+msgstr "PDF von diesem Computer verwenden"
+
+#: bibliograph/plugins/reference_extraction/ExtractButton.js
+msgid "Reading the PDF: %1 of %2"
+msgstr "PDF wird gelesen: %1 von %2"
+
+#: bibliograph/plugins/reference_extraction/ExtractButton.js
+msgid "Reading the PDF …"
+msgstr "PDF wird gelesen …"
+
+#: bibliograph/plugins/reference_extraction/ExtractButton.js
+msgid "%1, with a PDF from this computer …"
+msgstr "%1, mit einem PDF von diesem Computer …"
+
+#: bibliograph/plugins/reference_extraction/Details.js
+msgid "As printed"
+msgstr "Wie gedruckt"
+
+#: bibliograph/plugins/reference_extraction/Details.js
+msgid "Perhaps the same publication"
+msgstr "Vielleicht dieselbe Publikation"
+
+#: bibliograph/plugins/reference_extraction/Details.js
+msgid "Extracted"
+msgstr "Extrahiert"
+
+#: bibliograph/plugins/reference_extraction/Details.js
+msgid "It is the same"
+msgstr "Es ist dieselbe"
+
+#: bibliograph/plugins/reference_extraction/Details.js
+msgid "Not the same"
+msgstr "Nicht dieselbe"
+
+#: bibliograph/plugins/reference_extraction/Details.js
+msgid "Remove from the list"
+msgstr "Aus der Liste entfernen"
+
+#: bibliograph/plugins/reference_extraction/Details.js
+msgid "Place: %1"
+msgstr "Stelle: %1"
+
+#: bibliograph/plugins/reference_extraction/Actions.js
+msgid "Add the selected (%1)"
+msgstr "Ausgewählte hinzufügen (%1)"
+
+#: bibliograph/plugins/reference_extraction/Actions.js
+msgid "References that are not in the library are kept. You can add them at any time."
+msgstr "Literaturangaben, die nicht in der Bibliothek sind, bleiben erhalten. Sie können sie jederzeit hinzufügen."
+
+#: bibliograph/plugins/reference_extraction/Plugin.js
+msgid "References that were found: %1, new in this list: %2."
+msgstr "Gefundene Literaturangaben: %1, neu in dieser Liste: %2."
+
+#: bibliograph/plugins/reference_extraction/Plugin.js
+msgid "Not kept, because they are not in the library: %1."
+msgstr "Nicht behalten, weil sie nicht in der Bibliothek sind: %1."
+
+#: bibliograph/plugins/reference_extraction/Plugin.js
+msgid "New items: %1. New relations: %2."
+msgstr "Neue Einträge: %1. Neue Beziehungen: %2."

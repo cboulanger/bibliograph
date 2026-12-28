@@ -72,6 +72,25 @@ def test_administrators_need_a_project_too(access: Access) -> None:
     assert access.libraries(admin) == []
 
 
+def test_libraries_for_administrators(access: Access) -> None:
+    admin, ann = access.add_user("admin", "password", is_admin=True), access.add_user("ann", "password")
+    project = access.add_project("First")
+    access.set_library(project.id, "a")
+    for user in (admin, ann):
+        access.set_member(project.id, user.id, Right.VIEW)
+    with access._database.write() as connection:
+        connection.execute("UPDATE libraries SET admin_only = 1 WHERE id = 'b'")
+    assert [(library.id, library.right) for library in access.libraries(admin)] == [
+        ("a", Right.VIEW),
+        ("b", Right.MANAGE),
+    ]
+    assert [list(project.libraries) for project in access.projects_of(admin)] == [["a"], ["b"]]
+    assert [library.id for library in access.libraries(ann)] == ["a"]
+    assert len(access.projects_of(ann)) == 1
+    with pytest.raises(InvalidRequest):
+        access.set_library(project.id, "b")
+
+
 def test_groups_give_no_rights(access: Access) -> None:
     ann = access.add_user("ann", "password")
     access.add_group("Staff", [ann.id])

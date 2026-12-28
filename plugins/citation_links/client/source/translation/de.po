@@ -69,3 +69,51 @@ msgstr "Jahr"
 #: bibliograph/plugins/citation_links/CitationsPage.js
 msgid "in the trash"
 msgstr "im Papierkorb"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Select all"
+msgstr "Alle auswählen"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Place"
+msgstr "Stelle"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "State"
+msgstr "Stand"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "All %1"
+msgstr "Alle %1"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Linked %1"
+msgstr "Verknüpft %1"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "In the library %1"
+msgstr "In der Bibliothek %1"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Not in the library %1"
+msgstr "Nicht in der Bibliothek %1"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Linked"
+msgstr "Verknüpft"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "In the library"
+msgstr "In der Bibliothek"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Perhaps in the library"
+msgstr "Vielleicht in der Bibliothek"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Not in the library"
+msgstr "Nicht in der Bibliothek"
+
+#: bibliograph/plugins/citation_links/CitationsPage.js
+msgid "Found in the PDF"
+msgstr "Im PDF gefunden"

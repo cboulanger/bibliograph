@@ -218,6 +218,7 @@ dependencies = [
     { name = "pte-plugin-kisski" },
     { name = "pyoxigraph" },
     { name = "pypdf" },
+    { name = "reference-matching" },
     { name = "sru-marc" },
     { name = "uvicorn", extra = ["standard"] },
     { name = "zotero-replica", extra = ["s3", "webdav"] },
@@ -253,6 +254,7 @@ requires-dist = [
     { name = "pte-plugin-kisski", git = "https://github.com/mpilhlt/pte-plugins?subdirectory=plugins%2Fkisski&rev=506667d94669e463b75befbb8bd233d0f739b243" },
     { name = "pyoxigraph", specifier = ">=0.5.14" },
     { name = "pypdf", specifier = ">=6.0.0" },
+    { name = "reference-matching", editable = "libraries/reference-matching" },
     { name = "sru-marc", editable = "libraries/sru-marc" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.36.0" },
     { name = "zotero-replica", extras = ["s3", "webdav"], editable = "libraries/zotero-replica" },
@@ -1652,6 +1654,11 @@ sdist = { url = "https://files.pythonhosted.org/packages/40/e7/e356c3e3af9b71afc
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ef/4f/86acc28b3406928e44ca805f71bbf1da8ae7ed05f0aa46fad2979c6924fb/pyzotero-1.18.0-py3-none-any.whl", hash = "sha256:0332c3d5e4557964591273bdaf496f890a4fef5fe32c338fde78cafaf250111e", size = 90750, upload-time = "2026-12-04T15:24:12.647Z" },
 ]
+
+[[package]]
+name = "reference-matching"
+version = "0.1.0"
+source = { editable = "libraries/reference-matching" }
 
 [[package]]
 name = "referencing"
