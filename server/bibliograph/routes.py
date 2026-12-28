@@ -14,6 +14,7 @@ from bibliograph.readme import readme_html
 from bibliograph.runtime.annotations import Permission
 from bibliograph.runtime.manager import Status
 from bibliograph.runtime.manifest import README, Category, Dependencies
+from bibliograph.runtime.packages import PythonPackage
 from bibliograph.secret_store import SecretScope
 
 
@@ -91,6 +92,9 @@ class PluginInfo(BaseModel):
     """IDs of the plugins without which it does not run. They may not be installed"""
     optional: list[str]
     """IDs of the plugins that it uses if they run"""
+    python_packages: list[PythonPackage]
+    node_packages: dict[str, str]
+    """npm packages in the client, with their versions"""
     has_readme: bool
     required: bool
     """Whether it cannot be switched off"""
@@ -250,6 +254,8 @@ def core_router(core: Core) -> APIRouter:
                 repository=entry.manifest.repository if entry.manifest else "",
                 needs=entry.needs,
                 optional=(entry.manifest.dependencies if entry.manifest else Dependencies()).optional,
+                python_packages=entry.python_packages,
+                node_packages=entry.manifest.packages.node if entry.manifest else {},
                 has_readme=entry.readme is not None,
                 required=core.plugins.is_required(entry.id),
                 enabled=core.plugins.is_enabled(entry.id),

@@ -308,9 +308,14 @@ test("switching a plugin asks about those that belong to it", async ({ page }) =
   const toggle = widget(page, `${details}/enabled`);
   const plugin = (id, needs, values = {}) => ({
     id, needs, name: id.toUpperCase(), version: "1", description: "", category: "other", optional: [], has_readme: false, error: "",
+    python_packages: [], node_packages: {},
     repository: `https://example.org/${id}`, required: false, enabled: true, status: "running", ...values
   });
-  let all = [plugin("one", [], { has_readme: true }), plugin("two", ["one"]), plugin("three", ["two", "one"]), plugin("four", ["gone"], { status: "blocked" })];
+  let all = [plugin("one", [], { has_readme: true }), plugin("two", ["one"], {
+    python_packages: [{ requirement: "alpha>=2", installed: "2.1", is_met: true }, { requirement: "beta", installed: null, is_met: false },
+      { requirement: "delta<2", installed: "2.0", is_met: false }],
+    node_packages: { gamma: "3.0.0" }
+  }), plugin("three", ["two", "one"]), plugin("four", ["gone"], { status: "blocked" })];
   /** @type {Array<[string, Record<string, boolean>]>} */
   const requests = [];
   // Switching real plugins would disturb the tests that run at the same time
@@ -342,6 +347,24 @@ test("switching a plugin asks about those that belong to it", async ({ page }) =
   await widget(page, `${details}/system/needed-by/three`).click();
   await expect(widget(page, `${details}/title`)).toHaveText("THREE");
   await widget(page, `${details}/system/needs/one`).click();
+
+  // The packages are folded until somebody opens them, and again for the next plugin
+  await expect(widget(page, `${details}/system/python-packages`)).toHaveCount(0);
+  await list.getByText("TWO", { exact: true }).click();
+  const python = `${details}/system/python-packages`;
+  await expect(widget(page, `${python}/header`)).toContainText("3 packages, problems with 2");
+  await expect(widget(page, `${python}/header`)).toHaveAttribute("aria-expanded", "false");
+  await expect(widget(page, `${python}/rows`)).toBeHidden();
+  await widget(page, `${python}/header`).click();
+  await expect(widget(page, `${python}/rows`)).toContainText("Installed: 2.1");
+  await expect(widget(page, `${python}/rows`)).toContainText("Not installed");
+  await expect(widget(page, `${python}/rows`)).toContainText("Wrong version: 2.0");
+  await widget(page, `${details}/system/node-packages/header`).click();
+  await expect(widget(page, `${details}/system/node-packages/rows`)).toContainText("gamma 3.0.0");
+  await list.getByText("ONE", { exact: true }).click();
+  await list.getByText("TWO", { exact: true }).click();
+  await expect(widget(page, `${python}/rows`)).toBeHidden();
+  await list.getByText("ONE", { exact: true }).click();
 
   // A link in the README to a plugin that is not installed, and one to another site
   await openTab(page, `${details}/tabs/info`);

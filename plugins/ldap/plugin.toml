@@ -6,3 +6,6 @@ category = "administration"
 enabled = false
 description = "Login with the passwords of an LDAP server, such as OpenLDAP or Active Directory."
 repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/ldap"
+
+[packages]
+python = ["ldap3>=2.9.1"]

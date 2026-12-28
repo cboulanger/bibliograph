@@ -8,3 +8,6 @@ repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/pdf_vi
 
 [dependencies]
 required = ["references"]
+
+[packages]
+node = { "pdfjs-dist" = "6.5.438" }

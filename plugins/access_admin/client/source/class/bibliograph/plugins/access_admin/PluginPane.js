@@ -8,8 +8,9 @@
  *
  * @typedef {{id: string, name: string, isInstalled: boolean}} Relative another plugin
  * @typedef {{id: string, name: string, version: string, description: string, categoryLabel: string, repository: string,
- *   required: boolean, isOff: boolean, status: string, problem: string, needs: Relative[], uses: Relative[], neededBy: Relative[]}}
- *   Description `uses` has the optional dependencies
+ *   required: boolean, isOff: boolean, status: string, problem: string, needs: Relative[], uses: Relative[], neededBy: Relative[],
+ *   python_packages: Array<{requirement: string, installed: string|null, is_met: boolean}>, node_packages: Record<string, string>}}
+ *   Description `uses` has the optional dependencies, `node_packages` the versions by name
  */
 @qx.decorator.Class({
   events: {
@@ -22,6 +23,9 @@
 class PluginPane extends qx.ui.container.Composite {
   /** @type {boolean} whether the switch is moved by the program */
   #isShowing = false;
+
+  /** @type {string|null} ID of the plugin whose system information is shown */
+  #shown = null;
 
   constructor() {
     super(new qx.ui.layout.VBox(8));
@@ -147,8 +151,13 @@ class PluginPane extends qx.ui.container.Composite {
   /**
    * @param {Description} plugin
    */
-  #showSystem({ id, version, description, categoryLabel, repository, required, isOff, status, needs, uses, neededBy }) {
+  #showSystem(plugin) {
+    const { id, version, description, categoryLabel, repository, required, isOff, status, needs, uses, neededBy } = plugin;
     const details = this.getQxObject("system");
+    // Lists of packages are folded when another plugin is selected, not when the same one is shown again
+    const lists = ["python-packages", "node-packages"];
+    const open = id === this.#shown ? lists.filter(name => details.getQxObject(name)?.isOpen()) : [];
+    this.#shown = id;
     const addText = (field, label, text) =>
       details.addField(field, label, new qx.ui.basic.Label(text).set({ selectable: true }));
     details.clear();
@@ -166,6 +175,30 @@ class PluginPane extends qx.ui.container.Composite {
     this.#addRelatives("needs", this.tr("Needs"), needs);
     this.#addRelatives("uses", this.tr("Uses, if switched on"), uses);
     this.#addRelatives("needed-by", this.tr("Needed by"), neededBy);
+    this.#addPackages(plugin);
+    open.forEach(name => details.getQxObject(name)?.setOpen(true));
+  }
+
+  /**
+   * Adds the packages of others that the plugin uses
+   *
+   * @param {Description} plugin
+   */
+  #addPackages({ python_packages: python, node_packages: node }) {
+    const add = (id, label, packages) => {
+      if (packages.length) {
+        this.getQxObject("system").addField(id, label, new bibliograph.plugins.access_admin.PackageList(packages), true);
+      }
+    };
+    const describe = ({ requirement, installed, is_met: isMet }) => ({
+      name: requirement,
+      note: !installed ? this.tr("Not installed") : isMet ? this.tr("Installed: %1", installed) : this.tr("Wrong version: %1", installed),
+      isUnmet: !isMet
+    });
+    add("python-packages", this.tr("Python packages"), python.map(describe));
+    // The browser gets them with the client of the plugin, so nothing has to be installed on the server
+    const included = Object.entries(node).map(([name, version]) => ({ name: `${name} ${version}`, note: this.tr("Part of the client"), isUnmet: false }));
+    add("node-packages", this.tr("Node packages"), included);
   }
 
   /**

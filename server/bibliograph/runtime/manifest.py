@@ -3,8 +3,10 @@
 import tomllib
 from enum import StrEnum
 from pathlib import Path
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from packaging.requirements import Requirement
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 PLUGIN_API_VERSION = 1
 """Increased when `bibliograph.plugin_api` or its counterpart in the client changes incompatibly"""
@@ -50,6 +52,27 @@ class Dependencies(BaseModel):
     """Start earlier if they are switched on"""
 
 
+class Packages(BaseModel):
+    """Packages of others that the plugin uses."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    python: list[str] = []
+    """Requirements as in `pyproject.toml`. Without them, the plugin does not start. What the core uses itself for its plugin
+    API, FastAPI and Pydantic, needs no mention"""
+    node: dict[
+        Annotated[str, Field(pattern=r"^(@[a-z0-9._-]+/)?[a-z0-9._-]+$")], Annotated[str, Field(min_length=1)]
+    ] = {}
+    """npm packages in the client, with their versions as in `package.json`. The server does not need them"""
+
+    @field_validator("python")
+    @classmethod
+    def _are_requirements(cls, value: list[str]) -> list[str]:
+        for requirement in value:
+            Requirement(requirement)
+        return value
+
+
 class Manifest(BaseModel):
     """Describes a plugin."""
 
@@ -70,6 +93,7 @@ class Manifest(BaseModel):
     enabled: bool = True
     """Whether the plugin runs until an administrator decides otherwise"""
     dependencies: Dependencies = Dependencies()
+    packages: Packages = Packages()
 
 
 def read_manifest(directory: Path) -> Manifest:
