@@ -1,0 +1,7 @@
+# Website of Bibliograph
+
+This branch is the website at GitHub Pages: one page (`index.html`) with one stylesheet, without a build step or scripts. The application is in the branch [`main`](https://github.com/cboulanger/bibliograph/tree/main).
+
+- **Features:** each plugin of `main`, except `sample`, is a book on the shelf and is named below a feature. If a plugin is added or changes much, update both places, and the list "Not there yet". Say what users get from it, without technical terms.
+- **Pictures:** each one in `images/screens` exists in light and in dark (`-dark`), 2000 pixels wide or less, as WebP. They show an example library, never data of real users.
+- **Fonts:** [Alegreya and Alegreya Sans](https://github.com/huertatipografica) are included, so that visitors load nothing from other servers. Their licence is in `fonts`.
