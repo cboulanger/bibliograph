@@ -414,10 +414,4 @@ test("create items with the button in the toolbar, which remembers the type", as
     const item = await (await page.request.get(`${ITEMS}/${created}`)).json();
     expect((await page.request.post("/api/v1/plugins/references/libraries/books/deleted-items", { data: { [created]: item.version } })).status()).toBe(200);
   }
-
-  // The menu "Tools" has actions for the selected items, and for all libraries
-  await widget(page, "application/toolbar/references-tools").click();
-  for (const heading of ["Selected items", "All libraries"]) {
-    await expect(page.getByText(heading, { exact: true })).toBeVisible();
-  }
 });

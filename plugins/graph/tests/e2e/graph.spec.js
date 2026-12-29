@@ -58,7 +58,8 @@ test("the address of an item opens it after the login", async ({ page }) => {
   expect(answer.status()).toBe(404);
 });
 
-const QUERIES = "application/toolbar/references-tools/graph/window";
+const TOOLS = "application/toolbar/references-tools";
+const QUERIES = `${TOOLS}/graph/window`;
 const PERSON = "https://d-nb.info/gnd/999999990";
 
 test.beforeAll(async ({ playwright, baseURL }) => {
@@ -76,7 +77,9 @@ test.beforeAll(async ({ playwright, baseURL }) => {
  * @returns {Promise<void>}
  */
 async function openQueries(page) {
-  await choose(page, "application/toolbar/references-tools", "graph");
+  await widget(page, TOOLS).click();
+  await expect(page.getByText("All libraries", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await widget(page, `${TOOLS}/graph`).click();
   await expect(widget(page, QUERIES)).toBeVisible();
 }
 

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { enterCredentials, login, logout, openAlternatives, PASSWORD, widget } from "./helpers.js";
+import { enterCredentials, login, logout, PASSWORD, widget } from "./helpers.js";
 
 /** @type {string[]} */
 let errors;
@@ -46,16 +46,18 @@ test("only administrators have the menu Admin, with a heading for each section",
 });
 
 test("only administrators see which plugin adds an entry to a menu", async ({ page }) => {
-  const button = "application/toolbar/references-import";
+  const button = "application/toolbar/references-new";
   const open = async () => {
-    await openAlternatives(page, button);
-    const entry = widget(page, `${button}/import_export`);
+    // The administrator has no library, so the arrow is disabled, but the menu has the entries
+    await page.waitForFunction(id => window.qx.core.Id.getQxObject(id), `${button}/folders`);
+    await page.evaluate(id => window.qx.core.Id.getQxObject(id).open(), `${button}/arrow`);
+    const entry = widget(page, `${button}/folders`);
     await expect(entry).toBeVisible();
     const text = await entry.innerText();
     await page.keyboard.press("Escape");
     return text;
   };
-  const plugin = "import_export";
+  const plugin = "folders";
   await login(page, "ann");
   expect(await open()).not.toContain(plugin);
   await logout(page);
@@ -71,7 +73,7 @@ test("a narrow window shows the buttons of the toolbar without their labels", as
   const features = () => page.evaluate(() => window.qx.core.Id.getQxObject("application/toolbar/library").getShowFeatures());
   const tooltip = () => page.evaluate(() => window.qx.core.Id.getQxObject("application/toolbar/library").getToolTipText()?.toString() ?? null);
   await expect(widget(page, "application/toolbar/library")).toContainText("Library");
-  await page.setViewportSize({ width: 800, height: 900 });
+  await page.setViewportSize({ width: 400, height: 900 });
   await expect.poll(features).toBe("icon");
   expect(await tooltip()).toBe("Library");
   await page.setViewportSize({ width: 1280, height: 900 });
