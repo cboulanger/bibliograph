@@ -96,6 +96,10 @@ for (const library of ["books", "remote"]) {
   test.describe(library, () => {
     test("create, change and delete an item", async ({ page }) => {
       await open(page, "ann", library);
+      // The table creates only visible rows. In the whole library, items of other tests can push this one out of sight
+      const url = `/api/v1/plugins/folders/libraries/${library}/folders`;
+      const [{ key: folder }] = await (await page.request.post(url, { data: [{ name: "Create, change and delete" }] })).json();
+      await treeNode(page, library, folder).click();
       await addBook(page, "First title");
       await widget(page, `${EDITOR}/main/creators/add-person`).click();
       await enter(page, `${EDITOR}/main/creators/family-0`, "Smith");
@@ -106,6 +110,7 @@ for (const library of ["books", "remote"]) {
 
       await page.reload();
       await openLibrary(page, library);
+      await treeNode(page, library, folder).click();
       await select(page, "First title");
       await expect(widget(page, `${EDITOR}/main/creators/given-0`)).toHaveValue("Jane");
       await expect(widget(page, DATE)).toHaveValue("May 1961");
