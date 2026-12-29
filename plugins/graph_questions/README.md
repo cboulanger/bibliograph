@@ -4,7 +4,7 @@ Lets you ask the [knowledge graph](../graph/README.md) in your own words. A lang
 
 ## What you can do
 
-1. Choose "Query the graph" in the menu "Tools" of the toolbar.
+1. Choose "Query the graph" in the menu "Query" of the toolbar.
 2. Enter a question on the page "In your own words", in any language that your model knows, such as "Who has cited works by Max Weber since 2000?".
 3. Press "Ask" or Ctrl+Enter. The results appear below.
 4. Compare the sentence beside the button with what you meant: it says how the model has understood the question. The page "SPARQL" has the query, and you can change it and run it again.

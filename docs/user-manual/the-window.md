@@ -14,8 +14,10 @@ The buttons at the left are for what you do most often. The first four have two 
 | Import | opens the search in [catalogues and databases](from-catalogues.md) | [files](from-files.md) and [texts](from-pdfs.md) |
 | Cite | opens the window for [bibliographies and references](citing.md) | copying them at once |
 | Export | writes a [file](exporting.md) in the format that you have used last | all other formats |
-| Tools | opens the menu | what else you can do with the selected items, and the [knowledge graph](knowledge-graph.md) |
+| Query | opens the menu | finding records of the selected items in databases, finding citations, and questions to the [knowledge graph](knowledge-graph.md) |
 | Library | opens the menu | what concerns the open library |
+
+The button "Tools" appears beside "Query" if a plugin adds something to it.
 
 In a narrow window, the buttons have only their icons. Buttons are grey while they cannot be used, for example "Cite" if no item is selected.
 

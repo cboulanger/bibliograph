@@ -82,6 +82,26 @@ test("a narrow window shows the buttons of the toolbar without their labels", as
   expect(await tooltip()).toBeNull();
 });
 
+test("the labels of the toolbar do not flicker after the login", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    window.widths = new Set();
+    const watch = () => {
+      const button = document.querySelector('[data-qx-object-id="application/toolbar/user"]');
+      if (button?.offsetWidth) {
+        window.widths.add(button.offsetWidth);
+      }
+      requestAnimationFrame(watch);
+    };
+    watch();
+  });
+  // The administrator has the most buttons
+  await enterCredentials(page, "admin", PASSWORD);
+  await page.waitForFunction(() => window.qx.core.Id.getQxObject("application/toolbar/references-new/folders"));
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.widths.size)).toBe(1);
+});
+
 test("all documented object IDs exist", async ({ page }) => {
   await login(page, "ann");
   for (const part of ["toolbar", "toolbar/user", "toolbar/user/logout", "toolbar/admin", "toolbar/library", "toolbar/end", "sidebar", "workspace", "statusbar"]) {
