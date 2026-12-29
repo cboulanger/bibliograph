@@ -49,7 +49,17 @@ The deployments can only be reached from the server itself. A web server in fron
 bibliograph.example.org/manage.sh add-user ann --admin
 ```
 
-The command asks for a password. Then log in, and create further users, projects and libraries in the menu "Admin".
+The command asks for a password, which needs at least 8 characters. Then log in, and create further users, projects and libraries in the menu "Admin".
+
+If you cannot run a command, Bibliograph can create the administrator itself: set the environment variable `BIBLIOGRAPH_ADMIN_PASSWORD` before the first start, and log in as `admin` with this password. With less than 8 characters, the server does not start. The variable has an effect only while there are no users, so changing it later does not change the password. Remove it after the first login, because whoever can see the settings of the container can read it.
+
+### Changing or replacing a password
+
+Users change their own password in the window "Settings", in the tab "Password". If an administrator has forgotten theirs, set a new one on the server. This ends all sessions of the user:
+
+```bash
+bibliograph.example.org/manage.sh set-password ann
+```
 
 ### After a reboot
 
@@ -189,6 +199,39 @@ podman build --build-arg TESSERACT_LANGS="eng deu swe" -t localhost/bibliograph:
 ```
 
 Then add `IMAGE=localhost/bibliograph` to `.env`, and run `./manage.sh start`. Images whose name begins with `localhost/` are not downloaded.
+
+## Without these files
+
+You can also run the image with another program that manages containers, such as [Container Deploy](https://github.com/cboulanger/container-deploy) for the Mac, Portainer or a systemd unit. It needs these settings, which `compose.yaml` contains otherwise:
+
+| Setting | Value |
+| --- | --- |
+| Image | `ghcr.io/cboulanger/bibliograph`, with a tag from [Versions](#versions) |
+| Port in the container | `8000`. Publish it only on `127.0.0.1`, for the [web server](#web-server) |
+| Volume for `/data` | All data. A directory instead of a volume has to belong to the user of the container, see [Settings in `.env`](#settings-in-env) |
+| Volume for `/keys` | The key for stored secrets, apart from the data, so that copies of the data do not contain it |
+| `BIBLIOGRAPH_SECURE_COOKIES` | `1`, so that browsers send the session cookie only through HTTPS |
+| `FORWARDED_ALLOW_IPS` | `*`, so that the limit for failed logins sees the addresses of the clients. Only if nothing but the web server reaches the port |
+| `BIBLIOGRAPH_ADMIN_PASSWORD` | Optional and secret, see [First administrator](#first-administrator) |
+| Health check | `/api/v1/health` answers with the status 200 |
+| Backup | `python -m bibliograph backup` in the container writes an archive to the standard output |
+
+**Give both volumes a name or a path.** Otherwise the data and the key are no longer there when the container is replaced, for example by an update.
+
+The commands of `manage.sh` are then commands in the container, with `podman` or `docker`:
+
+```bash
+podman exec -it CONTAINER python -m bibliograph add-user ann --admin
+podman exec -it CONTAINER python -m bibliograph set-password ann
+podman exec CONTAINER python -m bibliograph backup > backup.tar
+podman exec CONTAINER cat /keys/secrets.key
+```
+
+Save the data before each update, because an older version refuses data that a newer one has changed. To restore a backup, stop the container, empty the volume for `/data`, and run the image once with the same volumes:
+
+```bash
+podman run --rm -i -v DATA:/data -v KEYS:/keys ghcr.io/cboulanger/bibliograph:edge python -m bibliograph restore < backup.tar
+```
 
 ## New versions of these files
 
