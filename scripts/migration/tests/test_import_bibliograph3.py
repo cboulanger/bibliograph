@@ -8,6 +8,7 @@ from bibliograph.library_api import Item, ItemQuery, LibraryContent, LibraryStor
 
 from conftest import StartApp
 from scripts.migration.import_bibliograph3 import (
+    ROOT,
     ImportFailed,
     import_dump,
     make_key,
@@ -150,6 +151,7 @@ def test_trash(library: Library, dump: Path) -> None:
     assert library.content.children([in_trash_folder.key])
 
 
+@pytest.mark.skipif(not (ROOT / "plugins" / "search").is_dir(), reason="The plugin 'search' is optional")
 def test_folders_and_searches(library: Library, dump: Path) -> None:
     report = import_dump(dump, "x", library.file)
     folders = {folder.key: folder for folder in library.content.folders()}
