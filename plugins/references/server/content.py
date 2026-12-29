@@ -36,6 +36,7 @@ from bibliograph.plugin_api import (
     RemoteResult,
     Schema,
     Search,
+    Statement,
     Status,
     WriteResult,
     arrange_statements,
@@ -296,6 +297,7 @@ class Content(LibraryContent):
                 version=write.remote_version,
                 content=outside(write.new),
                 has_statements=not write.old or write.old.current.statements != write.new.statements,
+                removed_statements=_removed(write),
             )
             for write in writes
             # The other system does not know identifiers, and often no statements, so it need not hear about them
@@ -650,6 +652,13 @@ def _store_item(copy: Copy, write: _Write[Item], version: int, remote_version: i
         return copy.delete_item(write.key, version)
     copy.put_item(write.key, write.new, version, remote_version, write.new.created, write.new.modified)
     return [write.key]
+
+
+def _removed(write: _Write[Item]) -> list[Statement]:
+    """The statements that an item loses."""
+    if write.old is None or write.new is None:
+        return []
+    return [each for each in write.old.current.statements if each not in write.new.statements]
 
 
 def _read_items(copy: Copy, keys: Sequence[str]) -> dict[str, Stored[Item]]:

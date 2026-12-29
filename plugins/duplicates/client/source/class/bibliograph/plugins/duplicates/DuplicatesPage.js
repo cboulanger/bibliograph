@@ -3,6 +3,7 @@
  * library. What does not count as a duplicate is folded below.
  *
  * Object IDs: `group-<number>` for each library, `line-<number>` for the lines that can be ticked, `message`, `different`, `count`,
+ * `merge` with the `window` that it opens, `merged` with the result and `undo`,
  * and for what is folded `editions`, `linked` and `marked`, with `editions-<number>` etc. for their lines.
  *
  * @typedef {{state: string, library: string, library_name: string, key: string, label: string}} Target
@@ -14,6 +15,10 @@
   events: {
     open: "qx.event.type.Data",
 
+    /** The targets that the user wants to merge with the item in the editor */
+    merge: "qx.event.type.Data",
+    undo: "qx.event.type.Event",
+
     /** `{items, areDifferent}`: the user has decided about these items */
     mark: "qx.event.type.Data"
   },
@@ -22,6 +27,9 @@
 class DuplicatesPage extends qx.ui.container.Composite {
   /** What is folded, by the ID of the heading */
   static FOLDED = { editions: "other_edition", linked: "linked", marked: "different" };
+
+  /** The server merges no more items at once, with that in the editor */
+  static MAX_MERGED = 20;
 
   static KINDS = { doi: "DOI", isbn: "ISBN", pmid: "PMID", openalex: "OpenAlex" };
 
@@ -43,17 +51,37 @@ class DuplicatesPage extends qx.ui.container.Composite {
   /** @type {(library: string, name: string) => string} */
   #nameOf = (library, name) => name;
 
+  #canMerge = false;
+
   /** @type {{label: string, show: () => unknown}|null} */
   #linkedPlace = null;
 
   constructor() {
     super(new qx.ui.layout.VBox());
+    this.add(this.getQxObject("merged"));
     this.add(new qx.ui.container.Scroll(this.#content), { flex: 1 });
+    this.#bar.add(this.getQxObject("merge"));
     this.#bar.add(this.getQxObject("different"));
     this.#bar.add(new qx.ui.core.Spacer(), { flex: 1 });
     this.#bar.add(this.getQxObject("count"));
     this.#bar.exclude();
     this.add(this.#bar);
+  }
+
+  /** @returns {bibliograph.plugins.duplicates.MergeResult} */
+  @qx.define.Object()
+  merged() {
+    const result = new bibliograph.plugins.duplicates.MergeResult();
+    result.addListener("undo", () => this.fireEvent("undo"));
+    return result;
+  }
+
+  /** @returns {qx.ui.form.Button} */
+  @qx.define.Object()
+  merge() {
+    const button = new qx.ui.form.Button(this.tr("Compare and merge …"), "@BootstrapIcons/intersect/14").set({ appearance: "primary-button" });
+    button.addListener("execute", () => this.fireDataEvent("merge", this.#ticked().map(({ item }) => item)));
+    return button;
   }
 
   /** @returns {qx.ui.form.Button} */
@@ -75,8 +103,10 @@ class DuplicatesPage extends qx.ui.container.Composite {
    * @param {object} options
    * @param {(library: string, name: string) => string} options.nameOf the name of a library that tells it from all others
    * @param {{label: string, show: () => unknown}|null} options.linkedPlace where users see how the linked items are connected
+   * @param {boolean} options.canMerge whether the user can change the item in the editor
    */
-  showDuplicates(duplicates, { nameOf, linkedPlace }) {
+  showDuplicates(duplicates, { nameOf, linkedPlace, canMerge }) {
+    this.#canMerge = canMerge;
     this.#duplicates = duplicates;
     this.#nameOf = nameOf;
     this.#linkedPlace = linkedPlace;
@@ -99,6 +129,7 @@ class DuplicatesPage extends qx.ui.container.Composite {
     this.#ticks.clear();
     this.#empty();
     this.#bar.exclude();
+    this.getQxObject("merged").exclude();
   }
 
   #empty() {
@@ -236,6 +267,14 @@ class DuplicatesPage extends qx.ui.container.Composite {
   #updateButtons() {
     const ticked = this.#ticked();
     const canMark = ticked.every(each => each.can_mark);
+    const { MAX_MERGED } = bibliograph.plugins.duplicates.DuplicatesPage;
+    this.getQxObject("merge").set({
+      enabled: ticked.length > 0 && ticked.length < MAX_MERGED && this.#canMerge,
+      toolTipText:
+        !this.#canMerge ? this.tr("You cannot change this library") :
+        ticked.length < MAX_MERGED ? null :
+        this.tr("At most %1 items can be merged at once", MAX_MERGED)
+    });
     this.getQxObject("different").set({
       enabled: ticked.length > 0 && canMark,
       toolTipText: canMark ? this.tr("Do not suggest the selected items here any more") : this.tr("You can change neither of the two libraries")

@@ -1,6 +1,8 @@
-"""Adapts items from other services to the types and fields of a library."""
+"""Adapts items from other services and libraries to the types, fields and names of a library."""
 
-from bibliograph.library_api import Creator, ItemChange, Schema
+from collections.abc import Iterable, Sequence
+
+from bibliograph.library_api import Creator, Item, ItemChange, LibraryContent, Schema
 
 
 def title_of(item: ItemChange) -> str:
@@ -54,3 +56,28 @@ def adapt(item: ItemChange, schema: Schema) -> ItemChange | None:
         tags=item.tags or [],
         statements=item.statements if schema.statements else None,
     )
+
+
+def new_pids(pids: Iterable[str], known: Sequence[str]) -> list[str]:
+    """Those identifiers that a name can get in addition to others.
+
+    Another entry of the same authority file would stand for somebody else, so the known one stays.
+    """
+    files = {_authority_file(pid) for pid in known}
+    return [pid for pid in pids if _authority_file(pid) not in files]
+
+
+def _authority_file(pid: str) -> str:
+    address = pid.rstrip("/")
+    return address.rpartition("/")[0] or address.rpartition(":")[0]
+
+
+def copy_names(items: Iterable[Item], source: LibraryContent, target: LibraryContent) -> None:
+    """Copy the names that a library knows for the identifiers in items, unless the target has its own."""
+    used = {pid for item in items for pids in item.pids.values() for pid in pids}
+    used |= {pid for item in items for creator in item.creators for pid in creator.pids}
+    if used and target.schema.identifiers:
+        known = {entity.pid for entity in target.entities()}
+        for entity in source.entities():
+            if entity.pid in used - known:
+                target.save_entity(entity)

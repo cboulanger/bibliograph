@@ -208,7 +208,9 @@ class DirectLibrary(LibraryContent):
                 statements = arrange_statements(change.statements, before)
                 if problem := problem_of_statements(statements, self._library_id, key):
                     raise InvalidRequest(problem)
-                plan = self._translator.plan(data, own, statements, titles)
+                plan = self._translator.plan(
+                    data, own, statements, titles, [each for each in before if each not in statements]
+                )
                 if plan.relations is not None:
                     data["relations"] = plan.relations
                 if plan.notes or plan.added or plan.removed:

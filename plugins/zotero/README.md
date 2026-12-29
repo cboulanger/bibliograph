@@ -39,6 +39,7 @@ The [relations](../relations/README.md) of an item are stored in Zotero, so that
 | Relation | In Zotero |
 | --- | --- |
 | "Is related to", with an item of the same library and without details | "Related", at both items |
+| "Replaces", with an item of the same library | `dc:replaces`, as after "Merge Items" in Zotero |
 | Everything else | A note below the item with the title "Relations (Bibliograph)" and the tag `bibliograph:relations` |
 
 - The note has a list to read, and below it the lines that Bibliograph reads. Please leave these lines and the tag as they are. You can write something before and after them.

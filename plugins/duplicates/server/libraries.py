@@ -20,6 +20,8 @@ from bibliograph.plugin_api import (
 
 SAME_AS = "http://www.w3.org/2002/07/owl#sameAs"
 DIFFERENT_FROM = "http://www.w3.org/2002/07/owl#differentFrom"
+REPLACES = "http://purl.org/dc/terms/replaces"
+"""Tells which items were merged into one. The plugin `zotero` writes it so that Zotero understands it"""
 
 
 class Place(NamedTuple):
@@ -44,11 +46,11 @@ class Place(NamedTuple):
         return self.key if library == self.library else f"{self.library}/{self.key}"
 
 
-def related(item: Item, library: str, predicate: str) -> set[Place]:
-    """The items to which a relation of an item leads."""
+def related(statements: Iterable[Statement], library: str, predicate: str) -> set[Place]:
+    """The items to which a relation in the statements of an item leads."""
     return {
         Place.of(each.object, library)
-        for each in item.statements
+        for each in statements
         # A statement with a subject is about something else
         if each.predicate == predicate and each.kind is ObjectKind.ITEM and not each.subject
     }

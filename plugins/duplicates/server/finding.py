@@ -134,8 +134,8 @@ class Finder:
         return {Place(library, each.key): (items[each.key], each) for each in found if each.key in items}
 
     def _entry(self, start: Place, item: Item, place: Place, other: Item, found: Found, is_linked: bool) -> Duplicate:
-        is_different = place in related(item, start.library, DIFFERENT_FROM) or start in related(
-            other, place.library, DIFFERENT_FROM
+        is_different = place in related(item.statements, start.library, DIFFERENT_FROM) or start in related(
+            other.statements, place.library, DIFFERENT_FROM
         )
         # Copies in the same library can still be merged
         is_linked = is_linked and place.library != start.library
@@ -154,7 +154,7 @@ def _connected(start: Place, item: Item, others: Mapping[Place, Item]) -> set[Pl
     """Which of the items the relation "is the same as" connects with the first one, also through others of them."""
     neighbours: dict[Place, set[Place]] = {}
     for place, each in [(start, item), *others.items()]:
-        for other in related(each, place.library, SAME_AS):
+        for other in related(each.statements, place.library, SAME_AS):
             neighbours.setdefault(place, set()).add(other)
             neighbours.setdefault(other, set()).add(place)
     connected = {start}
@@ -184,8 +184,8 @@ def mark(libraries: Libraries, start: Place, others: Iterable[Place], *, are_dif
             place = next((each for each in (start, other) if libraries.can_relate(each.library)), None)
             places = [place] if place else []
         else:
-            here = other in related(libraries.read(start), start.library, DIFFERENT_FROM)
-            there = start in related(item, other.library, DIFFERENT_FROM)
+            here = other in related(libraries.read(start).statements, start.library, DIFFERENT_FROM)
+            there = start in related(item.statements, other.library, DIFFERENT_FROM)
             places = [each for each, has in ((start, here), (other, there)) if has]
             if any(not libraries.can_relate(each.library) for each in places):
                 raise Forbidden("The library in which this was noted cannot be changed by you")

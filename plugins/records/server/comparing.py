@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from enum import StrEnum
 from typing import Any
 
-from bibliograph.plugin_api import Creator, Item, ItemChange, Schema, adapt, doi_of, sort_text
+from bibliograph.plugin_api import Creator, Item, ItemChange, Schema, adapt, doi_of, new_pids, sort_text
 from pydantic import BaseModel, JsonValue
 
 from .searching import isbns_of
@@ -108,7 +108,7 @@ def compare(item: Item, record: ItemChange, schema: Schema) -> list[Difference]:
 def _field(name: str, item: Item, record: ItemChange, schema: Schema) -> list[Difference]:
     mine, theirs = item.fields.get(name, ""), record.fields[name]
     known = item.pids.get(name, [])
-    pids = [pid for pid in record.pids.get(name, []) if schema.identifiers and _is_new(pid, known)]
+    pids = new_pids(record.pids.get(name, []), known) if schema.identifiers else []
     link = PartChange(before=list(known), after=[*known, *pids])
     if is_equal(name, mine, theirs):
         if not pids:
@@ -134,7 +134,7 @@ def _creators(item: Item, record: ItemChange, schema: Schema) -> Difference | No
     after = []
     for each in theirs:
         own = known.get(_name_key(each), [])
-        pids = [*own, *(pid for pid in each.pids if _is_new(pid, own))] if schema.identifiers else []
+        pids = [*own, *new_pids(each.pids, own)] if schema.identifiers else []
         after.append(each.model_copy(update={"pids": pids}))
     return Difference(
         kind=DifferenceKind.CREATORS,
@@ -155,7 +155,7 @@ def _links_of_creators(item: Item, record: ItemChange) -> Difference | None:
     for creator, key in zip(item.creators, my_keys, strict=True):
         pids: list[str] = []
         if my_keys.count(key) == 1 and their_keys.count(key) == 1:
-            pids = [pid for pid in theirs[their_keys.index(key)].pids if _is_new(pid, creator.pids)]
+            pids = new_pids(theirs[their_keys.index(key)].pids, creator.pids)
         after.append(creator.model_copy(update={"pids": [*creator.pids, *pids]}))
         if pids:
             added.append(NewLinks(name=_printed(creator), pids=pids))
@@ -168,16 +168,6 @@ def _links_of_creators(item: Item, record: ItemChange) -> Difference | None:
         is_selected=True,
         parts={"creators": _change(item.creators, after)},
     )
-
-
-def _is_new(pid: str, known: Sequence[str]) -> bool:
-    """Whether a name has no link with the same authority file. Another one there would stand for somebody else."""
-    return _file(pid) not in {_file(each) for each in known}
-
-
-def _file(pid: str) -> str:
-    address = pid.rstrip("/")
-    return address.rpartition("/")[0] or address.rpartition(":")[0]
 
 
 def _change(before: Sequence[Creator], after: Sequence[Creator]) -> PartChange:

@@ -32,11 +32,12 @@ MAX_LENGTH = 200_000
 
 RELATED = "http://purl.org/dc/elements/1.1/relation"
 SAME = "http://www.w3.org/2002/07/owl#sameAs"
+REPLACES = "http://purl.org/dc/terms/replaces"
 _RELATED = "dc:relation"
 _SAME = "owl:sameAs"
 _ZOTERO = "http://zotero.org/"
 _REPLACES = "dc:replaces"
-"""Zotero notes here which items were merged into this one. That is nothing to show"""
+"""Zotero notes here which items were merged into this one, and finds it then by references to those"""
 
 _TITLE = "Relations (Bibliograph)"
 _EXPLANATION = "Bibliograph keeps the relations of this item in this note, and you can change them there. Please leave the lines at the end and the tag as they are."
@@ -340,6 +341,7 @@ class Translator:
             else:
                 found += self._statements(data, block.lines)[0]
         found += [same for iri in own.get(_SAME, []) if (same := self._same(iri))]
+        found += [_statement(REPLACES, ObjectKind.ITEM, key) for key in self._replaced(data, own)]
         ids: set[str] = set()
         statements = []
         for each in found:
@@ -348,7 +350,14 @@ class Translator:
                 ids.add(each.id)
         return Relations(arrange_statements(statements, []), is_known)
 
-    def plan(self, data: Data, notes: Sequence[Data], wanted: Sequence[Statement], titles: Mapping[str, str]) -> Plan:
+    def plan(
+        self,
+        data: Data,
+        notes: Sequence[Data],
+        wanted: Sequence[Statement],
+        titles: Mapping[str, str],
+        removed: Sequence[Statement] = (),
+    ) -> Plan:
         """How to give an item other statements.
 
         Args:
@@ -356,17 +365,23 @@ class Translator:
             notes: Its notes with statements
             wanted: All statements that it shall have, with IDs
             titles: Titles of items in this library, by their keys
+            removed: Statements that it shall not have any more. Only these are removed from `dc:replaces`, because a copy
+                that was read by an earlier version of Bibliograph does not know the others
 
         Raises:
             InvalidRequest: If Zotero cannot store them
         """
         address = self.address(str(data["key"]))
+        present_data = data
         own = _relations(data)
         before, others = self._related(data, own)
         lines: dict[str, list[str]] = {}
         related: list[str] = []
         present = {iri for iri in own.get(_SAME, []) if self._same(iri)}
         same: set[str] = set()
+        replaced = self._replaced(data, own)
+        gone = {each.object for each in removed if each.predicate == REPLACES}
+        replaces = [key for key in replaced if key not in gone]
         is_new = "dateAdded" not in data
         for statement in wanted:
             is_plain = not statement.subject and not statement.qualifiers
@@ -374,6 +389,11 @@ class Translator:
                 key = self._own_key(self.address(statement.object))
                 if key:
                     related.append(key)
+                    continue
+            if is_plain and statement.predicate == REPLACES and statement.kind is ObjectKind.ITEM:
+                key = self._own_key(self.address(statement.object))
+                if key:
+                    replaces.append(key)
                     continue
             if is_plain and statement.predicate == SAME and statement.kind is not ObjectKind.TEXT:
                 copy = self.address(statement.object) if statement.kind is ObjectKind.ITEM else statement.object
@@ -395,17 +415,38 @@ class Translator:
         if same - present:
             relations = _with(data, _SAME, [*own.get(_SAME, []), *sorted(same - present)])
             data = {**data, "relations": relations}
+        replaces = list(dict.fromkeys(replaces))
+        if replaces != replaced:
+            foreign = [each for each in own.get(_REPLACES, []) if self._own_key(each) is None]
+            relations = _with(data, _REPLACES, [*foreign, *(self._own + key for key in replaces)])
+            data = {**data, "relations": relations}
         plan = Plan(relations, added=set(related) - set(before), removed=set(before) - set(related))
         if plan.added or plan.removed:
             entries: list[Json] = [*others, *(self._own + key for key in dict.fromkeys(related))]
             plan.relations = _with(data, _RELATED, entries)
-        plan.notes = self._plan_notes(data, _present(notes), lines, titles)
+        # The lines can still name an item that was merged into this one
+        is_moved = not set(replaced) <= set(replaces)
+        plan.notes = self._plan_notes(present_data, _present(notes), lines, titles, is_moved=is_moved)
         return plan
 
     def _plan_notes(
-        self, data: Data, notes: Sequence[Data], lines: dict[str, list[str]], titles: Mapping[str, str]
+        self,
+        data: Data,
+        notes: Sequence[Data],
+        lines: dict[str, list[str]],
+        titles: Mapping[str, str],
+        *,
+        is_moved: bool,
     ) -> list[Data]:
-        """Each note keeps its statements. New ones go to the first note, or to a new one."""
+        """Each note keeps its statements. New ones go to the first note, or to a new one.
+
+        Args:
+            data: The item with the relations that it had
+            notes: Its notes with statements
+            lines: What they shall say
+            titles: See `plan`
+            is_moved: Whether all lines have to be written again
+        """
         blocks = [_block(str(note.get("note") or "")) for note in notes]
         present: list[dict[str, list[str]]] = []
         unknown: list[list[str]] = []
@@ -416,7 +457,7 @@ class Translator:
             present.append({each.id or text[0]: text for each, text in written})
             unknown.append(rest)
         known = {name: text for each in reversed(present) for name, text in each.items()}
-        if known == lines and (len(notes) != 1 or list(known) == list(lines)):
+        if not is_moved and known == lines and (len(notes) != 1 or list(known) == list(lines)):
             return []
         if None in blocks:
             raise InvalidRequest(_DAMAGED)
@@ -430,7 +471,7 @@ class Translator:
                 for name, text in lines.items()
                 if name in present[number] or number == 0 and name not in known
             }
-            if list(mine.items()) == list(present[number].items()):
+            if not is_moved and list(mine.items()) == list(present[number].items()):
                 continue
             new = [line for text in mine.values() for line in text] + unknown[number]
             if new:
@@ -464,6 +505,11 @@ class Translator:
             else:
                 others.append(iri)
         return list(dict.fromkeys(keys)), others
+
+    def _replaced(self, data: Data, own: Mapping[str, Sequence[str]]) -> list[str]:
+        """The keys of the items that were merged into this one."""
+        keys = [key for iri in own.get(_REPLACES, []) if (key := self._own_key(iri)) and key != data.get("key")]
+        return list(dict.fromkeys(keys))
 
     def _same(self, iri: str) -> Statement | None:
         """The statement that an item is a copy of another one."""

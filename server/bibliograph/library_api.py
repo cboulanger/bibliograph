@@ -1038,6 +1038,8 @@ class RemoteItem(BaseModel):
     content: ItemContent
     has_statements: bool = True
     """False: `content.statements` says nothing. In a change, those of the item stay as they are. In an answer, the other system cannot read them at the moment, and the store keeps those that it knows"""
+    removed_statements: list[Statement] = []
+    """In a change: what the item had before, and shall not have any more. What else is missing in `content.statements` was not known here"""
     created: str = ""
     modified: str = ""
 

@@ -1,10 +1,88 @@
+#: bibliograph/plugins/duplicates/Plugin.js
+msgid "%1 items in different libraries are related to each other."
+msgstr "%1 Einträge in verschiedenen Bibliotheken sind miteinander verknüpft."
+
 #: bibliograph/plugins/duplicates/DuplicatesPage.js
 msgid "%1 selected"
 msgstr "%1 ausgewählt"
 
+#: bibliograph/plugins/duplicates/Plugin.js
+msgid "%1 was not changed completely: %2"
+msgstr "%1 wurde nicht vollständig geändert: %2"
+
+#: bibliograph/plugins/duplicates/ValueCell.js
+msgid "(empty)"
+msgstr "(leer)"
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "1 attachment"
+msgid_plural "%1 attachments"
+msgstr[0] "1 Anhang"
+msgstr[1] "%1 Anhänge"
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "1 field changes."
+msgid_plural "%1 fields change."
+msgstr[0] "1 Feld ändert sich."
+msgstr[1] "%1 Felder ändern sich."
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "1 folder"
+msgid_plural "%1 folders"
+msgstr[0] "1 Ordner"
+msgstr[1] "%1 Ordner"
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "1 item goes into the trash."
+msgid_plural "%1 items go into the trash."
+msgstr[0] "1 Eintrag kommt in den Papierkorb."
+msgstr[1] "%1 Einträge kommen in den Papierkorb."
+
+#: bibliograph/plugins/duplicates/Plugin.js
+msgid "1 item is in the trash."
+msgid_plural "%1 items are in the trash."
+msgstr[0] "1 Eintrag ist im Papierkorb."
+msgstr[1] "%1 Einträge sind im Papierkorb."
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "1 note"
+msgid_plural "%1 notes"
+msgstr[0] "1 Notiz"
+msgstr[1] "%1 Notizen"
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "1 tag"
+msgid_plural "%1 tags"
+msgstr[0] "1 Schlagwort"
+msgstr[1] "%1 Schlagwörter"
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "All %1 items that remain are related to each other: “is the same as”."
+msgstr "Alle %1 verbleibenden Einträge werden miteinander verknüpft: „ist dasselbe wie“."
+
 #: bibliograph/plugins/duplicates/DuplicatesPage.js
 msgid "Already linked (%1)"
 msgstr "Bereits verknüpft (%1)"
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "At most %1 items can be merged at once"
+msgstr "Höchstens %1 Einträge können auf einmal zusammengeführt werden"
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "Click on the values that you want to keep. Everything else is the same."
+msgstr "Klicken Sie auf die Werte, die Sie behalten möchten. Alles andere ist gleich."
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "Compare and merge …"
+msgstr "Vergleichen und zusammenführen …"
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "Comparing …"
+msgstr "Vergleich läuft …"
 
 #: bibliograph/plugins/duplicates/DuplicatesPage.js
 msgid "Do not suggest the selected items here any more"
@@ -14,13 +92,45 @@ msgstr "Die ausgewählten Einträge hier nicht mehr vorschlagen"
 msgid "Duplicates"
 msgstr "Dubletten"
 
+#: bibliograph/plugins/duplicates/ItemHeading.js
+msgid "Gets the chosen values"
+msgstr "Bekommt die gewählten Werte"
+
+#: bibliograph/plugins/duplicates/ItemHeading.js
+msgid "Into the trash"
+msgstr "In den Papierkorb"
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "It keeps its own values."
+msgstr "Er behält seine eigenen Werte."
+
+#: bibliograph/plugins/duplicates/ItemHeading.js
+msgid "Keep this item"
+msgstr "Diesen behalten"
+
 #: bibliograph/plugins/duplicates/DuplicatesPage.js
 msgid "Marked as not the same (%1)"
 msgstr "Als nicht dasselbe markiert (%1)"
 
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "Merge"
+msgstr "Zusammenführen"
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "Merge %1 items"
+msgstr "%1 Einträge zusammenführen"
+
+#: bibliograph/plugins/duplicates/Plugin.js
+msgid "Merged."
+msgstr "Zusammengeführt."
+
 #: bibliograph/plugins/duplicates/DuplicatesPage.js
 msgid "No duplicates were found."
 msgstr "Es wurden keine Dubletten gefunden."
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "No field changes."
+msgstr "Kein Feld ändert sich."
 
 #: bibliograph/plugins/duplicates/DuplicatesPage.js
 msgid "Not searched, because there is no copy of them in Bibliograph: %1"
@@ -30,9 +140,17 @@ msgstr "Nicht durchsucht, weil es keine Kopie davon in Bibliograph gibt: %1"
 msgid "Not the same"
 msgstr "Nicht dasselbe"
 
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "Nothing changes, because you cannot change this library."
+msgstr "Nichts ändert sich, weil Sie diese Bibliothek nicht ändern können."
+
 #: bibliograph/plugins/duplicates/DuplicatesPage.js
 msgid "Other editions (%1)"
 msgstr "Andere Auflagen (%1)"
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "Persons"
+msgstr "Personen"
 
 #: bibliograph/plugins/duplicates/DuplicatesPage.js
 msgid "Possible: almost the same title"
@@ -54,6 +172,10 @@ msgstr "Möglich: gleiche %1, aber nicht derselbe Titel"
 msgid "Possible: the year is missing"
 msgstr "Möglich: das Jahr fehlt"
 
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "Relations"
+msgstr "Beziehungen"
+
 #: bibliograph/plugins/duplicates/DuplicatesPage.js
 msgid "Same %1"
 msgstr "Gleiche %1"
@@ -70,17 +192,65 @@ msgstr "Suche läuft …"
 msgid "Show in “%1”"
 msgstr "In „%1“ zeigen"
 
+#: bibliograph/plugins/duplicates/ItemHeading.js
+msgid "Stays as it is"
+msgstr "Bleibt, wie er ist"
+
 #: bibliograph/plugins/duplicates/DuplicatesPage.js
 msgid "Take back"
 msgstr "Zurücknehmen"
+
+#: bibliograph/plugins/duplicates/ItemHeading.js
+msgid "Take over the values"
+msgstr "Werte übernehmen"
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "The item stays, with its own folders, tags, notes and attachments."
+msgstr "Der Eintrag bleibt, mit seinen eigenen Ordnern, Schlagwörtern, Notizen und Anhängen."
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "The items do not differ."
+msgstr "Die Einträge unterscheiden sich nicht."
+
+#: bibliograph/plugins/duplicates/Plugin.js
+msgid "The merger was undone."
+msgstr "Die Zusammenführung wurde rückgängig gemacht."
 
 #: bibliograph/plugins/duplicates/DuplicatesPage.js
 msgid "There are more. Only the first ones are shown."
 msgstr "Es gibt noch mehr. Nur die ersten werden gezeigt."
 
+#: bibliograph/plugins/duplicates/Plugin.js
+msgid "These items stay as they are, because they have changed since then: %1"
+msgstr "Diese Einträge bleiben, wie sie sind, weil sie seitdem geändert wurden: %1"
+
 #: bibliograph/plugins/duplicates/DuplicatesPage.js
 msgid "These libraries do not answer: %1"
 msgstr "Diese Bibliotheken antworten nicht: %1"
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "These values have no field there: %1"
+msgstr "Für diese Werte gibt es dort kein Feld: %1"
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "This cannot be noted in: %1"
+msgstr "Das kann hier nicht vermerkt werden: %1"
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "Type"
+msgstr "Typ"
+
+#: bibliograph/plugins/duplicates/MergeResult.js
+msgid "Undo"
+msgstr "Rückgängig"
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "What belongs to it moves to the item that you keep: %1."
+msgstr "Was dazu gehört, kommt zu dem Eintrag, den Sie behalten: %1."
+
+#: bibliograph/plugins/duplicates/MergeWindow.js
+msgid "What happens"
+msgstr "Was geschieht"
 
 #: bibliograph/plugins/duplicates/DuplicatesPage.js
 msgid "You can change neither of the two libraries"
