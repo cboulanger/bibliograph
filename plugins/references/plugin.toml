@@ -8,7 +8,7 @@ repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/refere
 required = true
 
 [packages]
-python = ["zotero-storage[s3,webdav]"]
+python = ["reference-matching", "zotero-storage[s3,webdav]"]
 
 [dependencies]
 required = ["preferences"]

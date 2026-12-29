@@ -37,6 +37,7 @@ from bibliograph.plugin_api import (
     NotFound,
     Permission,
     PluginContext,
+    PublicationIndexes,
     QueryLanguage,
     RemoteLibrary,
     RestoreStep,
@@ -63,6 +64,7 @@ from pydantic import BaseModel, Field
 from .content import Content
 from .copy import Copy
 from .files import FileStores
+from .indexes import Indexes
 from .tables import add_files, add_links, add_names, add_search, add_statements, create
 
 MAX_CHANGES = 1000
@@ -256,6 +258,7 @@ class Plugin(BasePlugin):
     @on(LibraryRestored)
     def show_restored(self, event: LibraryRestored) -> None:
         """Let the clients load everything again, and look for names that the older content does not have."""
+        self._indexes.forget(event.library)  # Items can have disappeared without a trace
         with self.context.libraries.open(event.library).read() as connection:
             version = Copy(connection, built_in_schema()).version()
         self.context.emit(LibraryChanged(library=event.library, version=version, many=True, folders=True, names=True))
@@ -266,6 +269,12 @@ class Plugin(BasePlugin):
         """Other plugins use the same store."""
         self._store = Store(self.context)
         return self._store
+
+    @provides(PublicationIndexes)
+    def publication_indexes(self) -> PublicationIndexes:
+        """For plugins that recognize publications."""
+        self._indexes = Indexes()
+        return self._indexes
 
     @provides(LibrarySettings)
     def library_settings(self) -> LibrarySettings:
@@ -280,6 +289,7 @@ class Plugin(BasePlugin):
     @on(LibraryDeleted)
     def delete_files(self, event: LibraryDeleted) -> None:
         """Delete the files of the library."""
+        self._indexes.forget(event.library)
         self._store.files.library_deleted(event.library)
 
     @get("/libraries/{library}", Permission.VIEW)

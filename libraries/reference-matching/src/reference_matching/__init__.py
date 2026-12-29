@@ -1,11 +1,13 @@
 """Recognizes whether two references are the same publication. See the README."""
 
+import re
 import unicodedata
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from enum import Enum
 
-__all__ = ["Index", "Match", "Work", "comparable", "main_title", "match"]
+__all__ = ["Found", "Index", "Match", "Reason", "Work", "comparable", "main_title", "match", "without_tags"]
 
 _UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss", "ø": "oe", "æ": "ae", "å": "aa", "œ": "oe"})
 _SUBTITLE = (":", ". ", " -", " – ", " — ", " , ", "? ", "! ")
@@ -15,6 +17,13 @@ _LONG_TITLE = 25
 """With so many letters, a title is not one that a journal uses again and again, as "Editorial" is"""
 _ABBREVIATION = 4
 """A word with so many letters and a full stop, such as "Dr." or "Hrsg.", can be an abbreviation"""
+_ALMOST = 0.9
+"""How similar two titles are if one of them has a typing error"""
+_COMPARED_LETTERS = range(12, 500)
+"""Lengths of titles that are searched for typing errors. One letter makes a short title another one, and long ones take time"""
+_ROMAN = frozenset("IVXLC")
+_TAG = re.compile(r"</?(?:i|b|sub|sup|sc|span)>")
+"""Tags that Zotero knows in titles"""
 
 
 @dataclass(frozen=True)
@@ -48,6 +57,43 @@ class Match(Enum):
     """Something else, or not enough is known"""
 
 
+class Reason(Enum):
+    """Why two publications could be the same, or what speaks against it."""
+
+    IDENTIFIER = "identifier"
+    """The same identifier, and the title agrees"""
+    OTHER_TITLE = "other_title"
+    """The same identifier, but not the same title"""
+    TITLE = "title"
+    """The same title, author and year. Parts have also appeared at the same place"""
+    OTHER_IDENTIFIER = "other_identifier"
+    """The same title and author, but other identifiers of the same kind"""
+    NO_YEAR = "no_year"
+    """The same title and author, but a year is missing"""
+    OTHER_PLACE = "other_place"
+    """The same title, author and year, but another journal or book, or it is not known"""
+    ALMOST_SAME_TITLE = "almost_same_title"
+    """The same author and almost the same title, as after a typing error"""
+    OTHER_YEAR = "other_year"
+    """The same title and author, but another year"""
+
+
+@dataclass(frozen=True)
+class Found:
+    """A publication that could be the same as another one."""
+
+    key: str
+    match: Match
+    reason: Reason
+    kind: str = ""
+    """Kind of the identifier that is the same or differs, such as `doi`"""
+
+
+def without_tags(title: str) -> str:
+    """A title without the tags that Zotero knows in titles, such as `<i>`."""
+    return _TAG.sub("", title)
+
+
 def main_title(title: str) -> str:
     """A title without its subtitle, to search for it. A full stop after an abbreviation does not end it."""
     ends = [end for mark in _SUBTITLE if mark != ". " and (end := title.find(mark)) > 0]
@@ -69,9 +115,11 @@ def comparable(text: str) -> str:
 
 @dataclass(frozen=True)
 class _Entry:
+    """A publication with the texts that are compared."""
+
     work: Work
-    place: tuple[str, str] | None
-    """Author and year. None if something is missing for a comparison without identifiers"""
+    author: str
+    year: str
     title: str
     main_title: str
 
@@ -83,7 +131,7 @@ class Index:
         self._entries: dict[str, _Entry] = {}
         self._by_id: dict[str, dict[str, None]] = {}
         """The keys in the order in which they were added"""
-        self._by_place: dict[tuple[str, str], dict[str, None]] = {}
+        self._by_author: dict[str, dict[str, None]] = {}
 
     def __len__(self) -> int:
         return len(self._entries)
@@ -95,8 +143,8 @@ class Index:
         self._entries[key] = entry
         for identifier in work.ids:
             self._by_id.setdefault(identifier, {})[key] = None
-        if entry.place:
-            self._by_place.setdefault(entry.place, {})[key] = None
+        if entry.author:
+            self._by_author.setdefault(entry.author, {})[key] = None
 
     def remove(self, key: str) -> None:
         """Forget a publication. Nothing happens if there is none with this key."""
@@ -105,8 +153,8 @@ class Index:
             return
         for identifier in entry.work.ids:
             _take_out(self._by_id, identifier, key)
-        if entry.place:
-            _take_out(self._by_place, entry.place, key)
+        if entry.author:
+            _take_out(self._by_author, entry.author, key)
 
     def same(self, work: Work, but_not: Iterable[str] = ()) -> str | None:
         """The first publication that has one of the identifiers, in the order of the identifiers.
@@ -127,11 +175,29 @@ class Index:
             but_not: Keys that are known to be something else
         """
         entry = _entry(work)
-        if not entry.place:
+        if not entry.title or not entry.author or not entry.year:
             return None
         excluded = set(but_not)
-        found = (key for key in self._by_place.get(entry.place, ()) if key not in excluded)
+        found = (key for key in self._by_author.get(entry.author, ()) if key not in excluded)
         return next((key for key in found if _is_similar(entry, self._entries[key])), None)
+
+    def matches(self, work: Work, but_not: Iterable[str] = ()) -> list[Found]:
+        """All publications that could be the same, those that fit best first. Other editions are at the end.
+
+        In contrast to the function `match()`, several can be certain, because a library can have the same publication often.
+
+        Args:
+            work: What to look for
+            but_not: Keys that are of no interest
+        """
+        entry = _entry(work)
+        keys = {key: None for each in work.ids for key in self._by_id.get(each, ())}
+        keys |= self._by_author.get(entry.author, {})
+        for key in but_not:
+            keys.pop(key, None)
+        found = [each for key in keys if (each := _compare(key, entry, self._entries[key]))]
+        order = list(Match)
+        return sorted(found, key=lambda each: order.index(each.match))
 
 
 def match(wanted: Work, found: Sequence[Work], *, is_complete: bool = True) -> list[Match]:
@@ -153,7 +219,7 @@ def match(wanted: Work, found: Sequence[Work], *, is_complete: bool = True) -> l
 def _match(wanted: _Entry, found: _Entry, is_complete: bool) -> Match:
     one, other = wanted.work, found.work
     has_same_title = _has_same_title(wanted, found) if wanted.title and found.title else not wanted.title
-    years = {comparable(one.year), comparable(other.year)} - {""}
+    years = {wanted.year, found.year} - {""}
     shared = set(one.ids) & set(other.ids)
     if shared:
         # An ISBN can stand for several printings
@@ -161,12 +227,11 @@ def _match(wanted: _Entry, found: _Entry, is_complete: bool) -> Match:
         if not has_same_title:
             return Match.PROBABLE
         return Match.CERTAIN if is_exact else Match.OTHER_EDITION
-    author = comparable(one.author)
-    if not wanted.title or not has_same_title or not author or author != comparable(other.author):
+    if not wanted.title or not has_same_title or not wanted.author or wanted.author != found.author:
         return Match.NONE
     if len(years) > 1 and not _is_published_online_first(wanted, found):
         return Match.OTHER_EDITION
-    if not comparable(one.year) or not comparable(other.year) or not is_complete or _differs(one, other):
+    if not wanted.year or not found.year or not is_complete or _differs(one, other):
         return Match.PROBABLE
     if one.is_part or other.is_part:
         return Match.CERTAIN if one.is_part and other.is_part and _is_same_place(one, other) else Match.PROBABLE
@@ -199,14 +264,16 @@ def _comparable_container(name: str) -> str:
 def _is_published_online_first(wanted: _Entry, found: _Entry) -> bool:
     """Whether the years differ only because an article was online before its issue appeared, or the other way round."""
     one, other = wanted.work, found.work
-    years = one.year.strip(), other.year.strip()
-    if not all(len(year) == 4 and year.isascii() and year.isdecimal() for year in years):
-        return False
     is_long = min(len(wanted.title), len(found.title)) >= _LONG_TITLE
-    is_near = abs(int(years[0]) - int(years[1])) == 1
     if len({comparable(one.volume), comparable(other.volume)} - {""}) > 1:
         return False
-    return is_near and is_long and one.is_part and other.is_part and _has_same_container(one, other)
+    return (
+        _is_near(wanted.year, found.year)
+        and is_long
+        and one.is_part
+        and other.is_part
+        and _has_same_container(one, other)
+    )
 
 
 def _differs(one: Work, other: Work) -> bool:
@@ -223,14 +290,74 @@ def _take_out[K](index: dict[K, dict[str, None]], place: K, key: str) -> None:
 
 
 def _entry(work: Work) -> _Entry:
-    title, author, year = comparable(work.title), comparable(work.author), comparable(work.year)
-    ends = [end for mark in _SUBTITLE if (end := work.title.find(mark)) > 0]
-    main_title = comparable(work.title[: min(ends)]) if ends else title
-    return _Entry(work, (author, year) if title and author and year else None, title, main_title or title)
+    shown = without_tags(work.title)
+    title = comparable(shown)
+    ends = [end for mark in _SUBTITLE if (end := shown.find(mark)) > 0]
+    main_title = comparable(shown[: min(ends)]) if ends else title
+    return _Entry(work, comparable(work.author), comparable(work.year), title, main_title or title)
 
 
 def _is_similar(one: _Entry, other: _Entry) -> bool:
-    return _has_same_title(one, other) and not _differs(one.work, other.work)
+    return one.year == other.year and _has_same_title(one, other) and not _differs(one.work, other.work)
+
+
+def _compare(key: str, one: _Entry, other: _Entry) -> Found | None:
+    """How well two publications of the same library or of two libraries fit, or None if they are something else."""
+    shared = next((each for each in one.work.ids if each in other.work.ids), None)
+    if shared:
+        kind = shared.partition(":")[0]
+        if one.title and other.title and _has_same_title(one, other):
+            return Found(key, Match.CERTAIN, Reason.IDENTIFIER, kind)
+        return Found(key, Match.PROBABLE, Reason.OTHER_TITLE, kind)
+    result = _match(one, other, is_complete=True)
+    if result is Match.NONE:
+        is_almost = one.author == other.author and _has_almost_same_title(one, other)
+        return Found(key, Match.PROBABLE, Reason.ALMOST_SAME_TITLE) if is_almost else None
+    if result is Match.OTHER_EDITION:
+        return Found(key, result, Reason.OTHER_YEAR)
+    if result is Match.CERTAIN:
+        return Found(key, result, Reason.TITLE)
+    if _differs(one.work, other.work):
+        kinds = {each.partition(":")[0] for each in one.work.ids}
+        kind = next(kind for each in other.work.ids if (kind := each.partition(":")[0]) in kinds)
+        return Found(key, result, Reason.OTHER_IDENTIFIER, kind)
+    return Found(key, result, Reason.OTHER_PLACE if one.year and other.year else Reason.NO_YEAR)
+
+
+def _has_almost_same_title(one: _Entry, other: _Entry) -> bool:
+    """Whether the titles differ only by a typing error, and nothing else says that these are two publications."""
+    if not one.author or not _is_near(one.year, other.year) or _differs(one.work, other.work):
+        return False
+    pairs = {(one.title, other.title), (one.main_title, other.title), (one.title, other.main_title)}
+    if not any(_is_almost(*pair) for pair in pairs):
+        return False
+    return _numbers(one.work.title) == _numbers(other.work.title)
+
+
+def _is_near(one: str, other: str) -> bool:
+    if not all(len(year) == 4 and year.isascii() and year.isdecimal() for year in (one, other)):
+        return False
+    return abs(int(one) - int(other)) <= 1
+
+
+def _is_almost(one: str, other: str) -> bool:
+    if len(one) not in _COMPARED_LETTERS or len(other) not in _COMPARED_LETTERS:
+        return False
+    # The order can change the result
+    compared = SequenceMatcher(None, min(one, other), max(one, other), autojunk=False)
+    # The first two are fast and never too low
+    return all(ratio() >= _ALMOST for ratio in (compared.real_quick_ratio, compared.quick_ratio, compared.ratio))
+
+
+def _numbers(title: str) -> list[str]:
+    """The numbers in a title, also Roman ones, because volumes often differ only by them."""
+    words = "".join(each if each.isalnum() else " " for each in without_tags(title)).split()
+    digits = ["".join(each if each.isdigit() else " " for each in word).split() for word in words]
+    return [
+        number
+        for word, found in zip(words, digits, strict=True)
+        for number in (found or [word] * _ROMAN.issuperset(word))
+    ]
 
 
 def _has_same_title(one: _Entry, other: _Entry) -> bool:

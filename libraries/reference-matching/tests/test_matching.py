@@ -1,7 +1,7 @@
 import time
 
 import pytest
-from reference_matching import Index, Match, Work, comparable, main_title, match
+from reference_matching import Index, Match, Reason, Work, comparable, main_title, match, without_tags
 
 BOOK = Work(("doi:10.1000/x", "isbn:9783161484100"), "Law & Society: A Reader", "Müller", "1999")
 
@@ -178,3 +178,83 @@ def test_same_can_leave_out_publications() -> None:
     assert index.same(work, but_not=["A"]) is None
     index.put("B", work)
     assert index.same(work, but_not=["A"]) == "B"
+
+
+def article(container: str = "", volume: str = "", first_page: str = "") -> Work:
+    return Work((), "On Law", "Müller", "1999", True, container, volume, first_page)
+
+
+@pytest.mark.parametrize(
+    ("one", "other", "expected"),
+    [
+        (
+            BOOK,
+            Work(("isbn:9783161484100",), "Law & Society", "Müller", "2004"),
+            (Match.CERTAIN, Reason.IDENTIFIER, "isbn"),
+        ),
+        (BOOK, Work(("doi:10.1000/x",), "Something else"), (Match.PROBABLE, Reason.OTHER_TITLE, "doi")),
+        (BOOK, Work(("doi:10.1000/x",)), (Match.PROBABLE, Reason.OTHER_TITLE, "doi")),
+        (WANTED, Work((), "<i>Law</i> & Society", "Mueller", "1999"), (Match.CERTAIN, Reason.TITLE, "")),
+        (BOOK, Work(("isbn:1",), "Law & Society", "Müller", "1999"), (Match.PROBABLE, Reason.OTHER_IDENTIFIER, "isbn")),
+        (WANTED, Work((), "Law & Society", "Müller"), (Match.PROBABLE, Reason.NO_YEAR, "")),
+        (WANTED, Work((), "Law & Society", "Müller", "2005"), (Match.OTHER_EDITION, Reason.OTHER_YEAR, "")),
+        (WANTED, Work((), "Law & Society", "Miller", "1999"), None),
+        (article("Law Review"), article("Law review"), (Match.CERTAIN, Reason.TITLE, "")),
+        (article("Law Review"), article("Other"), (Match.PROBABLE, Reason.OTHER_PLACE, "")),
+        (article(), article(), (Match.PROBABLE, Reason.OTHER_PLACE, "")),
+        (Work(), Work(), None),
+    ],
+)
+def test_all_matches(one: Work, other: Work, expected: tuple[Match, Reason, str] | None) -> None:
+    for wanted, known in ((one, other), (other, one)):
+        index = Index()
+        index.put("A", known)
+        found = [(each.match, each.reason, each.kind) for each in index.matches(wanted)]
+        assert found == ([expected] if expected else [])
+
+
+@pytest.mark.parametrize(
+    ("one", "other", "is_almost"),
+    [
+        ("Rechtssoziologie", "Rechtsoziologie", True),
+        ("Rechtssoziologie", "Rechtsoziologie: Eine Einführung", True),
+        ("Handbuch der Soziologie, Band 1", "Handbuch der Soziologie, Band 2", False),
+        ("Handbuch der Soziologie II", "Handbuch der Soziologie III", False),
+        ("Annual report 1998/99", "Annual report 1999/99", False),
+        ("Law", "Laws", False),
+        ("Law and society", "Law and economics", False),
+    ],
+)
+def test_typing_errors(one: str, other: str, is_almost: bool) -> None:
+    def found(title: str, wanted: str, year: str, *ids: str) -> list[Reason]:
+        index = Index()
+        index.put("A", Work(("doi:10.1000/x",), title, "Luhmann", "1972"))
+        return [each.reason for each in index.matches(Work(ids, wanted, "Luhmann", year))]
+
+    expected = [Reason.ALMOST_SAME_TITLE] if is_almost else []
+    assert found(one, other, "1972") == found(other, one, "1972") == found(one, other, "1973") == expected
+    assert found(one, other, "1974") == found(one, other, "") == []
+    assert found(one, other, "1972", "doi:10.1000/y") == [], "Two articles with similar titles"
+
+
+def test_order_of_all_matches() -> None:
+    index = Index()
+    index.put("EDITION", Work((), "Law & Society", "Müller", "2005"))
+    index.put("POSSIBLE", Work((), "Law & Society", "Müller"))
+    index.put("B", WANTED)
+    index.put("A", WANTED)
+    assert [each.key for each in index.matches(WANTED)] == ["B", "A", "POSSIBLE", "EDITION"]
+    assert [each.key for each in index.matches(WANTED, but_not=["B", "UNKNOWN"])] == ["A", "POSSIBLE", "EDITION"]
+
+
+def test_all_matches_of_long_titles_take_no_time() -> None:
+    index = Index()
+    for number in range(200):
+        index.put(str(number), Work((), "ab" * 100_000 + "c" * number, "Müller", "1999"))
+    start = time.monotonic()
+    assert index.matches(Work((), "ba" * 100_000, "Müller", "1999")) == []
+    assert time.monotonic() - start < 2
+
+
+def test_tags_in_titles() -> None:
+    assert without_tags("<i>Homo</i> <sub>2</sub> a < b") == "Homo 2 a < b"

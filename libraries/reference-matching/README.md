@@ -23,6 +23,27 @@ index.similar(Work(title="Law and society", author="Mueller", year="1999"))  # "
 - **Without title, author or year,** nothing is similar.
 - **An `Index`** is not safe for several threads at once.
 
+## All that could be the same
+
+`matches()` returns every publication in the index that could be the same as another one, with the reason. Unlike `match()`, it can return several that are certain, because a library can contain the same publication often.
+
+```python
+[found] = index.matches(Work(title="Law and Socety", author="Müller", year="1999"))
+found.key, found.match, found.reason  # "A", Match.PROBABLE, Reason.ALMOST_SAME_TITLE
+```
+
+| `match` | `reason` | Condition |
+| --- | --- | --- |
+| `CERTAIN` | `IDENTIFIER` | The same identifier, and the title agrees |
+| `CERTAIN` | `TITLE` | The same title, first author and year. Articles and chapters as in the table below |
+| `PROBABLE` | `OTHER_TITLE` | The same identifier, but another title or none |
+| `PROBABLE` | `OTHER_IDENTIFIER` | The same title and author, but other identifiers of the same kind |
+| `PROBABLE` | `NO_YEAR`, `OTHER_PLACE` | The same title and author, but the year is missing, or the journal or book is another one or missing |
+| `PROBABLE` | `ALMOST_SAME_TITLE` | The same author, and 90 % of the title. The numbers in both titles, also Roman ones, have to be the same, the years may differ by one, and no identifiers may differ |
+| `OTHER_EDITION` | `OTHER_YEAR` | The same title and author, but another year |
+
+`kind` is the kind of the identifier that is the same or differs, such as `doi`. The key of the publication itself belongs into `but_not`.
+
 ## Records from a database
 
 `match()` tells how well each of the records that a database has found fits a publication:

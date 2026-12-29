@@ -23,6 +23,6 @@ Items in other libraries appear if the relation "is the same as" connects them. 
 ## Good to know
 
 - You see only libraries that you can open. If an item in another library connects two copies, they do not appear either.
-- Equal titles or identifiers are not enough: add the relation "is the same as" yourself on the page "Relations", see [Relations](../relations/README.md). There you can also remove it.
+- Equal titles or identifiers are not enough. Items that only look the same are on the page "Duplicates", see [Duplicates](../duplicates/README.md). If they are the same, add the relation "is the same as" yourself on the page "Relations", see [Relations](../relations/README.md). There you can also remove it.
 - If an item is in the trash or was deleted, this is said instead of its folders. Copies in the trash appear only at the item that has the relation.
 - Addresses outside of Bibliograph, for example in a Zotero group that is not connected, open in a new tab.

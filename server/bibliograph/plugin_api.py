@@ -194,6 +194,7 @@ from bibliograph.plugin_settings import (
     TrialResult,
     entries_of,
 )
+from bibliograph.publication_index import NO_PUBLICATIONS, PublicationIndexes, publication_of
 from bibliograph.record_api import RecordDatabase, RecordFinder, RecordKeeper, RecordSuggestion
 from bibliograph.runtime.annotations import (
     File,
@@ -234,6 +235,7 @@ __all__ = [
     "KEY_LETTERS",
     "LOCAL",
     "LOCATION",
+    "NO_PUBLICATIONS",
     "OCCUPATION",
     "PLUGIN_API_VERSION",
     "README",
@@ -340,6 +342,7 @@ __all__ = [
     "PluginSettings",
     "Project",
     "ProjectLibrary",
+    "PublicationIndexes",
     "Qualifier",
     "QueryLanguage",
     "RawAnswer",
@@ -427,6 +430,7 @@ __all__ = [
     "post",
     "problem_of_statements",
     "provides",
+    "publication_of",
     "put",
     "read_ntriples",
     "ror_pid",

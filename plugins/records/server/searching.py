@@ -14,7 +14,7 @@ from bibliograph.plugin_api import (
     WorkId,
     work_id,
 )
-from reference_matching import Match, Work, main_title, match
+from reference_matching import Match, Work, main_title, match, without_tags
 
 LIMIT = 20
 """Records to ask one database for. Reviews of a book often come before the book"""
@@ -22,8 +22,6 @@ SHOWN = 10
 """Records of one database, the best ones"""
 MAX_TITLE = 1000
 MAX_NAME = 200
-_TAG = re.compile(r"</?(?:i|b|sub|sup|sc|span)>")
-"""Tags that Zotero knows in titles"""
 _YEAR = re.compile(r"[0-9]{4}")
 _NUMBER = re.compile(r"[0-9]+")
 
@@ -35,7 +33,7 @@ def value(item: Item, schema: Schema, base: str) -> str:
 
 def plain(title: str) -> str:
     """A title without its tags."""
-    return _TAG.sub("", title).strip()
+    return without_tags(title).strip()
 
 
 def doi_of_item(item: Item, schema: Schema) -> str:

@@ -27,3 +27,7 @@ Enter names as they are printed. The button `…` beside a name links it with an
 ## Copying items to another library
 
 Drag them from the table to the other library in the sidebar, or to one of its folders. Or choose "Copy" in the menu below the table, go to the other place, and choose "Paste". The copy keeps notes and files, if the other library can store them. For the details, see [Clipboard](../../plugins/clipboard/README.md). The page "Locations" of the editor lists all copies, see [Locations](../../plugins/locations/README.md).
+
+## Find duplicates
+
+Select an item. The number beside "Duplicates" below the editor tells how many items look like the same publication, in all libraries that you can open. A click on the page lists them with the reason, such as "Same ISBN". If they are something else, tick them and click "Not the same", and they are not suggested any more. For the details, see [Duplicates](../../plugins/duplicates/README.md).

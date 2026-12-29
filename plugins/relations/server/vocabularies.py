@@ -16,6 +16,8 @@ RELATED = f"{DC}relation"
 """The predicate of Zotero's related items"""
 SAME_AS = f"{OWL}sameAs"
 """Connects copies of an item in different libraries, at both ends"""
+DIFFERENT_FROM = f"{OWL}differentFrom"
+"""Users have decided that two items that look the same are not. The plugin `duplicates` writes it"""
 RDFS = "http://www.w3.org/2000/01/rdf-schema#"
 
 _Labels = tuple[str, str, str, str]
@@ -190,7 +192,15 @@ VOCABULARIES = (
         # Zotero writes it when somebody copies an item into another library
         terms=_terms(
             OWL,
-            {"sameAs": ("is the same as", "ist dasselbe wie", "is the same as", "ist dasselbe wie")},
+            {
+                "sameAs": ("is the same as", "ist dasselbe wie", "is the same as", "ist dasselbe wie"),
+                "differentFrom": (
+                    "is not the same as",
+                    "ist nicht dasselbe wie",
+                    "is not the same as",
+                    "ist nicht dasselbe wie",
+                ),
+            },
             ObjectKind.IRI,
         ),
     ),

@@ -92,7 +92,7 @@ Code that more than one plugin may use always goes into a library package, not i
 
 - [zotero-replica](../../libraries/zotero-replica/README.md): a local copy of a Zotero library with synchronization.
 - [zotero-storage](../../libraries/zotero-storage/README.md): files of attachments in the formats of Zotero, in a directory, on a WebDAV server or in S3. `zotero-replica` uses it too. `zotero_storage.testing` starts servers for tests.
-- [reference-matching](../../libraries/reference-matching/README.md): recognizes the same publication by identifier, or by title, year and first author.
+- [reference-matching](../../libraries/reference-matching/README.md): recognizes the same publication by identifier, or by title, year and first author, and finds duplicates.
 - [sru-marc](../../libraries/sru-marc/README.md): searches in library catalogues and authority files with SRU, and reads records in MARC 21 and UNIMARC. `sru_marc.testing` builds answers for tests.
 - [tei-references](../../libraries/tei-references/README.md): reads references from TEI, as GROBID returns them.
 

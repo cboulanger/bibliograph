@@ -40,7 +40,7 @@ msgstr "Es ist dieselbe"
 
 #: bibliograph/plugins/reference_extraction/Details.js
 msgid "Not the same"
-msgstr "Nicht dieselbe"
+msgstr "Nicht dasselbe"
 
 #: bibliograph/plugins/reference_extraction/Details.js
 msgid "Remove from the list"

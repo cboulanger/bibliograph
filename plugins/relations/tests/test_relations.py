@@ -110,7 +110,12 @@ def test_both_ends(ann: TestClient, library: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "related", ["http://purl.org/dc/elements/1.1/relation", "http://www.w3.org/2002/07/owl#sameAs"]
+    "related",
+    [
+        "http://purl.org/dc/elements/1.1/relation",
+        "http://www.w3.org/2002/07/owl#sameAs",
+        "http://www.w3.org/2002/07/owl#differentFrom",
+    ],
 )
 def test_relations_at_both_ends_are_one(ann: TestClient, related: str) -> None:
     """Zotero writes at both ends that two items are related, and copying does the same for the original and the copy."""

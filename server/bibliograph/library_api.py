@@ -596,6 +596,10 @@ class LibraryContent(Files, ABC):
     def can_edit(self) -> bool:
         """Whether the system that the content belongs to lets the user change it."""
 
+    def can_read_all(self) -> bool:
+        """Whether reading all items is fast. It is not if there is no copy of them, and another system has to be asked."""
+        return True
+
     @abstractmethod
     def find(self, query: ItemQuery) -> ItemPage:
         """Search and sort items."""
