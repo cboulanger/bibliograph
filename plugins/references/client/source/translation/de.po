@@ -323,6 +323,10 @@ msgid "The server has answered with the error %1"
 msgstr "Der Server hat mit dem Fehler %1 geantwortet"
 
 #: bibliograph/plugins/references/Plugin.js
+msgid "Query"
+msgstr "Abfragen"
+
+#: bibliograph/plugins/references/Plugin.js
 msgid "Tools"
 msgstr "Werkzeuge"
 

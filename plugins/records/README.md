@@ -15,7 +15,7 @@ The records that fit best come first in each database. One is ticked already if 
 
 Nothing is ticked if several records of a database fit equally well, or if only the year differs, because this is another edition.
 
-**Find records for many items:** select them in the table, and choose "Find records …" in the menu "Tools" or in the menu below the table. Databases are asked one after the other, until one has a certain match. The item then gets the link, and nothing else in it changes. The progress is shown below the table, where you can also cancel. Links that were added stay.
+**Find records for many items:** select them in the table, and choose "Find records …" in the menu "Query" or in the menu below the table. Databases are asked one after the other, until one has a certain match. The item then gets the link, and nothing else in it changes. The progress is shown below the table, where you can also cancel. Links that were added stay.
 
 - Items that have a link already are left out.
 - If there are only records that could be right, nothing is added. At the end, Bibliograph offers to select these items, so that you can go through them one by one.

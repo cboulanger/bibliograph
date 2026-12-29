@@ -45,10 +45,14 @@ class Plugin extends bibliograph.Plugin {
   buttons() {
     this.newButton = new bibliograph.SplitButton(this.tr("New"), "@BootstrapIcons/plus-lg/16");
     this.importButton = new bibliograph.SplitButton(this.tr("Import"), "@BootstrapIcons/download/16");
+    this.queryButton = new qx.ui.toolbar.MenuButton(this.tr("Query"), "@BootstrapIcons/search/16", new qx.ui.menu.Menu());
     this.toolsButton = new qx.ui.toolbar.MenuButton(this.tr("Tools"), "@BootstrapIcons/wrench/16", new qx.ui.menu.Menu());
+    // Usually has no entries. If it was visible until the menus are filled, the labels in the toolbar could flicker
+    this.toolsButton.exclude();
     return [
       { id: "references-new", widget: this.newButton, section: "add" },
       { id: "references-import", widget: this.importButton, section: "add" },
+      { id: "references-query", widget: this.queryButton, section: "more" },
       { id: "references-tools", widget: this.toolsButton, section: "more" }
     ];
   }
@@ -355,12 +359,12 @@ class Plugin extends bibliograph.Plugin {
     this.context.fillMenu(points.importMenu, this.importButton);
     this.newMenu = this.context.fillMenu(points.newMenu, this.newButton, { sections: [{ id: "items" }, { id: "other" }] });
     this.newMenu.setOwn(this.#recent);
-    this.context.fillMenu(points.toolsMenu, this.toolsButton, {
-      sections: [
-        { id: "items", label: this.tr("Selected items") },
-        { id: "all", label: this.tr("All libraries") }
-      ]
-    });
+    const sections = [
+      { id: "items", label: this.tr("Selected items") },
+      { id: "all", label: this.tr("All libraries") }
+    ];
+    this.context.fillMenu(points.queryMenu, this.queryButton, { sections });
+    this.context.fillMenu(points.toolsMenu, this.toolsButton, { sections });
     this.context.fill(points.editorPages, this.editor, { container: this.editor.getPages() });
     this.context.watch(points.editorPages, pages => {
       this.editor.setOtherPages(pages);

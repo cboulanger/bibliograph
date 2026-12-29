@@ -58,8 +58,8 @@ test("the address of an item opens it after the login", async ({ page }) => {
   expect(answer.status()).toBe(404);
 });
 
-const TOOLS = "application/toolbar/references-tools";
-const QUERIES = `${TOOLS}/graph/window`;
+const QUERY_MENU = "application/toolbar/references-query";
+const QUERIES = `${QUERY_MENU}/graph/window`;
 const PERSON = "https://d-nb.info/gnd/999999990";
 
 test.beforeAll(async ({ playwright, baseURL }) => {
@@ -80,16 +80,19 @@ async function openQueries(page) {
   const heading = page.getByText("All libraries", { exact: true }).filter({ visible: true }).first();
   // While plugins are loading, new buttons can move this one away before the click
   await expect(async () => {
-    await widget(page, TOOLS).click();
+    await widget(page, QUERY_MENU).click();
     await expect(heading).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 15000 });
-  await widget(page, `${TOOLS}/graph`).click();
+  await widget(page, `${QUERY_MENU}/graph`).click();
   await expect(widget(page, QUERIES)).toBeVisible();
 }
 
 test("ask the graph with a ready-made query", async ({ page }) => {
   await login(page, "ann");
   await openLibrary(page, "books");
+  // No plugin contributes to "Tools"
+  await expect(widget(page, QUERY_MENU)).toBeVisible();
+  await expect(widget(page, "application/toolbar/references-tools")).toBeHidden();
   const statement = { predicate: "http://purl.org/spar/cito/cites", kind: "item", object: SECOND.key };
   const author = { role: "author", family: "Asked", given: "Someone", pids: [PERSON] };
   await addItems(page, "books", [{ ...FIRST, creators: [author], statements: [statement] }, SECOND]);

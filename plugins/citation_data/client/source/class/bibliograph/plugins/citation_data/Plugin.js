@@ -49,7 +49,7 @@ class Plugin extends bibliograph.Plugin {
   /**
    * @returns {Array<{id: string, widget: qx.ui.menu.Button, section: string, order: number}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.toolsMenu)
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.queryMenu)
   tools() {
     const button = new qx.ui.menu.Button(null, null, this.#openCommand(this.tr("Find citations …")));
     return [{ id: "citation_data", widget: button, section: "items", order: 20 }];

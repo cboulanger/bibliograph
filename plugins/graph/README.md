@@ -27,7 +27,7 @@ An item has the address `https://library.example.org/id/library/key`. In a brows
 
 ## Queries
 
-The menu "Tools" of the toolbar has the entry "Query the graph". It opens a window for questions that a search cannot answer, such as "Who cites this person?" or "Who has published together?".
+The menu "Query" of the toolbar has the entry "Query the graph". It opens a window for questions that a search cannot answer, such as "Who cites this person?" or "Who has published together?".
 
 1. Select an item with a linked name if the question is about a person.
 2. Choose a query under "Ready-made queries", and the libraries beside it.

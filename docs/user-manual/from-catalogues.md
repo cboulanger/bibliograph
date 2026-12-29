@@ -25,6 +25,6 @@ An ISBN or DOI finds the publication most exactly. If there is none, use the fam
 
 ## Completing items that you have already
 
-The same services can check and complete an item: "Find records …" on the page "Relations" of the editor looks for records of the item, and lets you take over what is missing. This also works for many items at once, with "Find records …" in the menu "Tools". See [Records in databases](../../plugins/records/README.md).
+The same services can check and complete an item: "Find records …" on the page "Relations" of the editor looks for records of the item, and lets you take over what is missing. This also works for many items at once, with "Find records …" in the menu "Query". See [Records in databases](../../plugins/records/README.md).
 
 Databases make mistakes too, so compare the title, the year and the edition.

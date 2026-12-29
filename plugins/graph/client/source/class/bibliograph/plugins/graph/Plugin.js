@@ -21,7 +21,7 @@ class Plugin extends bibliograph.Plugin {
   /**
    * @returns {Array<{id: string, widget: qx.ui.menu.Button, section: string}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.toolsMenu)
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.queryMenu)
   queryButton() {
     const queries = new bibliograph.plugins.graph.QueryWindow();
     this.queries = queries;

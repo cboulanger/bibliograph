@@ -3,10 +3,11 @@
  *
  * **Object IDs** that others may use: `application/workspace/references` (the page), and in it `list` and `editor`, see
  * {@link bibliograph.plugins.references.ListView} and {@link bibliograph.plugins.references.Editor};
- * `application/toolbar/references-new`, `references-import` and `references-tools`.
+ * `application/toolbar/references-new`, `references-import`, `references-query` and `references-tools`.
  *
- * **Places for other plugins:** actions with items belong to `points.itemMenu`, those that users should find easily also to
- * `points.toolsMenu`, and ways to get new items to `points.importMenu`.
+ * **Places for other plugins:** actions with items belong to `points.itemMenu`. Those that ask databases or the graph are also in
+ * `points.queryMenu`, and others that users should find easily in `points.toolsMenu`. Ways to get new items belong to
+ * `points.importMenu`.
  *
  * **Names:** a plugin can contribute to `points.names` how users link a name with entries of authority files. Then there is
  * a button beside each name.
@@ -49,9 +50,10 @@ class api {
    * - `itemMenu`, `importMenu`: entries of the menu below the table, which is also the context menu of the items, and of the
    *   menu "Import" in the toolbar. Contributions have the entries `id`, `widget` and `order`, as those to the parts of the
    *   window. Entries of `itemMenu` concern the state `selection`: a right click on another item selects it first
-   * - `newMenu`, `toolsMenu`: entries of the menus "New" and "Tools" in the toolbar, with a `section`. `newMenu` has the sections
-   *   `items` and `other`; `toolsMenu` has `items` for actions with the selected items, and `all` for what concerns all
-   *   libraries. An action with items has the same command in `itemMenu`
+   * - `newMenu`, `queryMenu`, `toolsMenu`: entries of the menus "New", "Query" and "Tools" in the toolbar, with a `section`.
+   *   `newMenu` has the sections `items` and `other`; the others have `items` for actions with the selected items, and `all` for
+   *   what concerns all libraries. An action with items has the same command in `itemMenu`. "Tools" is for what fits in no other
+   *   menu, and is hidden while no plugin contributes to it
    * - `location`: the same with labels that tell what the table shows, after the name of the library, for example "› Folder"
    * - `status`: the same with labels beside the number of items, for example for progress
    * - `names`: contributions have the entries `id`, `edit` and `files`. Only the first contribution is used.
@@ -84,6 +86,7 @@ class api {
     "itemMenu",
     "newMenu",
     "importMenu",
+    "queryMenu",
     "toolsMenu",
     "location",
     "status",

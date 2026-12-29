@@ -253,13 +253,14 @@ The window follows version 3: a toolbar, the projects with their libraries and f
 
 | What it concerns | Extension point |
 | --- | --- |
-| The selected items | `bibliograph.plugins.references.api.points.itemMenu`, the menu below the table, and context menu of the items. If users should find it easily, also `toolsMenu`, section `items`, with the same command |
+| The selected items | `bibliograph.plugins.references.api.points.itemMenu`, the menu below the table, and context menu of the items. If users should find it easily, also `queryMenu` or `toolsMenu`, section `items`, with the same command |
 | New objects | `bibliograph.plugins.references.api.points.newMenu`, the menu "New" |
 | New items from elsewhere | `bibliograph.plugins.references.api.points.importMenu`, the menu "Import" |
 | Another way to cite | `bibliograph.plugins.citations.api.points.citeMenu`, the menu "Cite" |
 | Another way to export | a file format on the server, see [Import and export](../../plugins/import_export/README.md), otherwise `bibliograph.plugins.import_export.api.points.exportMenu`, the menu "Export" |
 | Another way to search | `bibliograph.plugins.search.api.points.searchMenu`, the menu beside the search field |
-| Work with all libraries, or what is not needed every day | `bibliograph.plugins.references.api.points.toolsMenu`, section `all` |
+| Questions to databases or to the knowledge graph | `bibliograph.plugins.references.api.points.queryMenu`, the menu "Query", section `items` or `all` |
+| Other work with all libraries, or what is not needed every day | `bibliograph.plugins.references.api.points.toolsMenu`, the menu "Tools", section `all`. No plugin uses it at present, so the menu is hidden |
 | Folders, or the whole library as a tree | `bibliograph.plugins.folders.api.points.menu`, the menu below the tree and context menu of the folders, and `entries` for nodes below the open library, such as the trash |
 | What the table shows | `bibliograph.plugins.references.api.points.location`, the line above the table |
 | A part of an item with a form of its own | `bibliograph.plugins.references.api.points.editorPages`, pages beside "Main", "About", "Notes" and "Attachments" in the editor. The action `showPage` brings one to the front |
