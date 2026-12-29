@@ -16,6 +16,8 @@ class Toolbar extends qx.ui.toolbar.ToolBar {
   /** @type {qx.ui.container.SlideBar} has arrows at its ends if even the icons do not fit into the window */
   #bar = new qx.ui.container.SlideBar();
 
+  #root = qx.core.Init.getApplication().getRoot();
+  #onWindowResize = () => this.#fitLater();
   #timer = 0;
   #isFitting = false;
 
@@ -28,6 +30,15 @@ class Toolbar extends qx.ui.toolbar.ToolBar {
     others.forEach(widget => this.add(widget));
     // Also if a plugin is switched on or off, or with another language
     [this, this.#buttons, ...others].forEach(widget => widget.addListener("resize", () => this.#fitLater()));
+    // The toolbar keeps its smallest width if the window becomes even narrower
+    this.#root.addListener("resize", this.#onWindowResize);
+  }
+
+  destruct() {
+    window.clearTimeout(this.#timer);
+    if (!this.#root.isDisposed()) {
+      this.#root.removeListener("resize", this.#onWindowResize);
+    }
   }
 
   /** @returns {qx.ui.toolbar.Part} contains the buttons of plugins, which the toolbar owns */

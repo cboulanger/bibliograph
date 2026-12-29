@@ -73,7 +73,8 @@ test("a narrow window shows the buttons of the toolbar without their labels", as
   const features = () => page.evaluate(() => window.qx.core.Id.getQxObject("application/toolbar/library").getShowFeatures());
   const tooltip = () => page.evaluate(() => window.qx.core.Id.getQxObject("application/toolbar/library").getToolTipText()?.toString() ?? null);
   await expect(widget(page, "application/toolbar/library")).toContainText("Library");
-  await page.setViewportSize({ width: 400, height: 900 });
+  // Narrower than the toolbar can be, and with few plugins the labels need little space
+  await page.setViewportSize({ width: 250, height: 900 });
   await expect.poll(features).toBe("icon");
   expect(await tooltip()).toBe("Library");
   await page.setViewportSize({ width: 1280, height: 900 });
