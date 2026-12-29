@@ -239,3 +239,97 @@ msgid "1 copy was updated."
 msgid_plural "%1 copies were updated."
 msgstr[0] "1 Kopie wurde aktualisiert."
 msgstr[1] "%1 Kopien wurden aktualisiert."
+
+#: bibliograph/plugins/locations/Plugin.js
+msgid "Different copies"
+msgstr "Verschiedene Kopien"
+
+#: bibliograph/plugins/locations/Plugin.js
+msgid "Update copies …"
+msgstr "Kopien aktualisieren …"
+
+#: bibliograph/plugins/locations/Plugin.js
+msgid "Updating …"
+msgstr "Wird aktualisiert …"
+
+#: bibliograph/plugins/locations/Plugin.js
+msgid "Updating: %1 of %2"
+msgstr "Wird aktualisiert: %1 von %2"
+
+#: bibliograph/plugins/locations/Plugin.js
+msgid "These problems occurred:"
+msgstr "Diese Probleme sind aufgetreten:"
+
+#: bibliograph/plugins/locations/Plugin.js
+msgid "… and %1 more"
+msgstr "… und %1 weitere"
+
+#: bibliograph/plugins/locations/ManyWindow.xml
+msgid "Linked, newer and missing values"
+msgstr "Verknüpfte, neuere und fehlende Werte"
+
+#: bibliograph/plugins/locations/ManyWindow.xml
+msgid "Clear cases: linked with an authority file, changed in only one copy, or missing in the others"
+msgstr "Eindeutige Fälle: mit einer Normdatei verknüpft, nur in einer Kopie geändert oder in den anderen nicht vorhanden"
+
+#: bibliograph/plugins/locations/ManyWindow.xml
+msgid "More complete values"
+msgstr "Vollständigere Werte"
+
+#: bibliograph/plugins/locations/ManyWindow.xml
+msgid "For example “Luhmann, Niklas” instead of “Luhmann, N.”"
+msgstr "Zum Beispiel „Luhmann, Niklas“ statt „Luhmann, N.“"
+
+#: bibliograph/plugins/locations/ManyWindow.xml
+msgid "Everything else, such as changes in several copies"
+msgstr "Alles andere, etwa Änderungen in mehreren Kopien"
+
+#: bibliograph/plugins/locations/ManyWindow.xml
+msgid "Not updated here. These items stay in the list, for you to compare one by one"
+msgstr "Wird hier nicht aktualisiert. Diese Einträge bleiben in der Liste, damit Sie sie einzeln vergleichen können"
+
+#: bibliograph/plugins/locations/ManyWindow.xml
+msgid "Update in"
+msgstr "Aktualisieren in"
+
+#: bibliograph/plugins/locations/ManyWindow.xml
+msgid "This cannot be undone in one step. Tags, folders, notes and attachments stay as they are."
+msgstr "Das lässt sich nicht in einem Schritt rückgängig machen. Schlagwörter, Ordner, Notizen und Anhänge bleiben, wie sie sind."
+
+#: bibliograph/plugins/locations/ManyWindow.js
+msgid "Some items can have differences of several kinds."
+msgstr "Manche Einträge können Unterschiede mehrerer Arten haben."
+
+#: bibliograph/plugins/locations/ManyWindow.js
+msgid "The copies of these items do not differ."
+msgstr "Die Kopien dieser Einträge unterscheiden sich nicht."
+
+#: bibliograph/plugins/locations/ManyWindow.js
+msgid "Update copies of 1 item"
+msgid_plural "Update copies of %1 items"
+msgstr[0] "Kopien von 1 Eintrag aktualisieren"
+msgstr[1] "Kopien von %1 Einträgen aktualisieren"
+
+#: bibliograph/plugins/locations/ManyWindow.js
+msgid "1 item"
+msgid_plural "%1 items"
+msgstr[0] "1 Eintrag"
+msgstr[1] "%1 Einträge"
+
+#: bibliograph/plugins/locations/ManyWindow.js
+msgid "1 item changes"
+msgid_plural "%1 items change"
+msgstr[0] "1 Eintrag ändert sich"
+msgstr[1] "%1 Einträge ändern sich"
+
+#: bibliograph/plugins/locations/ManyWindow.js
+msgid "Update 1 item"
+msgid_plural "Update %1 items"
+msgstr[0] "1 Eintrag aktualisieren"
+msgstr[1] "%1 Einträge aktualisieren"
+
+#: bibliograph/plugins/locations/Plugin.js
+msgid "The copies of 1 item were updated."
+msgid_plural "The copies of %1 items were updated."
+msgstr[0] "Die Kopien von 1 Eintrag wurden aktualisiert."
+msgstr[1] "Die Kopien von %1 Einträgen wurden aktualisiert."

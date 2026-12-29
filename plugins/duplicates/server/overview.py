@@ -5,7 +5,7 @@ from collections import defaultdict
 from collections.abc import Collection, Iterable
 from itertools import batched
 
-from bibliograph.plugin_api import DIFFERENT_FROM, ItemSet, LibraryContent, PublicationIndexes, related
+from bibliograph.plugin_api import DIFFERENT_FROM, ItemSet, LibraryContent, PublicationIndexes, User, related
 from reference_matching import Index, Match
 
 BATCH_SIZE = 500
@@ -34,7 +34,7 @@ class DuplicateItems(ItemSet):
         self._indexes = indexes
         self._known: defaultdict[str, _Known] = defaultdict(_Known)
 
-    def keys(self, library: str, content: LibraryContent) -> Collection[str]:
+    def keys(self, library: str, content: LibraryContent, user: User | None) -> Collection[str]:
         known = self._known[library]
         with known.lock:
             changes = content.changes(known.version)

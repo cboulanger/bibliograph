@@ -262,12 +262,7 @@ class Updater:
         present = self._read_again(candidates)
         self._notes.update([present])
         if former:
-            holders = {
-                part.name: _holders(part, source, candidates, present)
-                for part, source in choices.items()
-                if part.name != TYPE_PART
-            }
-            self._notes.agree(holders, [each.place for each in present])
+            agree(self._notes, choices, candidates, present)
         if wanted.left:
             places = [each.place for each in present]
             self._notes.leave({parts[each].name: places for each in wanted.left}, left=True)
@@ -306,8 +301,8 @@ class Updater:
 
     # Leaving differences, and undoing
 
-    def compare_again(self, start: Place) -> None:
-        """Forget that copies shall stay different.
+    def compare_again(self, start: Place) -> list[Place]:
+        """Forget that copies shall stay different, and return where they are.
 
         Raises:
             Forbidden: If the user can change none of the copies
@@ -318,6 +313,7 @@ class Updater:
         places = [each.place for each in candidates]
         fields = {field for notes in self._notes.read(places).values() for field in notes.fields}
         self._notes.leave(dict.fromkeys(fields, places), left=False)
+        return places
 
     def undo(self, former: FormerCopies) -> list[str]:
         """Restore copies, except those that somebody has changed since then.
@@ -367,6 +363,23 @@ def comparison_of(candidates: list[Candidate], notes: Mapping[Place, ItemNotes])
             is_left = len(known) == len(cells) and all(note.left for note in known.values())
             (left if is_left else decisions).append(decision)
     return Comparison(candidates, decisions, left)
+
+
+def agree(
+    notes: Notes, choices: Mapping[ComparedPart, int], before: Sequence[Candidate], present: Sequence[Candidate]
+) -> None:
+    """Note that the chosen values are right.
+
+    Args:
+        notes: They contain the present values already
+        choices: The number of the copy with the right value, by the field
+        before: The copies before they were updated
+        present: The same copies now
+    """
+    holders = {
+        part.name: _holders(part, source, before, present) for part, source in choices.items() if part.name != TYPE_PART
+    }
+    notes.agree(holders, [each.place for each in present])
 
 
 def _holders(part: ComparedPart, source: int, before: Sequence[Candidate], present: Sequence[Candidate]) -> list[Place]:

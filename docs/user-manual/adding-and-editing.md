@@ -30,7 +30,7 @@ Drag them from the table to the other library in the sidebar, or to one of its f
 
 ## Keep copies up to date
 
-A copy in another library is an item of its own, so your corrections do not reach it. The page "Locations" below the editor tells which copies are outdated. "Compare and update …" shows where they differ and suggests a value for each field: names that are linked with an authority file first, then what was changed last. You choose, and can undo it. For the details, see [Locations](../../plugins/locations/README.md).
+A copy in another library is an item of its own, so your corrections do not reach it. The page "Locations" below the editor tells which copies are outdated. "Compare and update …" shows where they differ and suggests a value for each field: names that are linked with an authority file first, then what was changed last. You choose, and can undo it. "Different copies" in the sidebar lists all items of a library whose copies differ, and "Update copies …" in the menu below the table updates the clear cases of all selected items. For the details, see [Locations](../../plugins/locations/README.md).
 
 ## Find and merge duplicates
 

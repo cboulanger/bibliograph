@@ -38,6 +38,18 @@ Copies are separate items, so a correction in one library does not reach the oth
 - **"Leave different"** is for fields that should differ. The page then lists them under "Left different", for all users, until one of the values changes. "Compare again" takes this back.
 - **"Undo"** restores the copies, until you select another item. A copy that somebody has changed since then stays as it is.
 
+### Update many items at once
+
+If items of the open library have copies, the sidebar has the entry "Different copies" above the trash, with the number of items whose copies differ. A click shows them in the table, where you can sort and search them, and compare them one by one.
+
+To update many of them, select them and choose "Update copies …" in the menu below the table, or with a right click. This also works for any other selection. A window shows what can be updated:
+
+- **Linked, newer and missing values** are clear cases, which rules 1 to 3 below decide. Text that is newer than a linked name and differs from it does not belong to them, because the link could be wrong. Neither do values that were removed.
+- **More complete values** are only updated if you tick them, because the longer value is not always the better one.
+- **Everything else** needs your choice. These items stay in the list.
+
+Below, you choose the libraries that may change. While the copies are being updated, you can go on working. Many items cannot be restored in one step, so try it with a few first if you are not sure.
+
 ### Which value is suggested
 
 The first rule that fits counts:
@@ -55,7 +67,7 @@ Tags, folders, notes, attachments and relations are never compared, and neither 
 
 - Bibliograph can tell which value is newer only since it has first seen both copies. For copies that were different before, you often have to choose once.
 - Copies never update by themselves, because other people may work with them.
-
+- "Different copies" leaves out Zotero libraries that are used without a copy in Bibliograph. The page "Locations" includes them.
 - You see only libraries that you can open. If an item in another library connects two copies, they do not appear either.
 - Equal titles or identifiers are not enough. Items that only look the same are on the page "Duplicates", see [Duplicates](../duplicates/README.md). If they are the same, add the relation "is the same as" yourself on the page "Relations", see [Relations](../relations/README.md). There you can also remove it.
 - If an item is in the trash or was deleted, this is said instead of its folders. Copies in the trash appear only at the item that has the relation.

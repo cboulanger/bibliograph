@@ -163,7 +163,7 @@ class Store(LibraryStore):
             self._context.emit,
             self._authorities(),
             partial(self.files.of, library_id),
-            partial(self._among, library_id),
+            partial(self._among, library_id, user),
         )
 
     def renew_names(self, pids: Sequence[str], only: str | None = None) -> None:
@@ -188,17 +188,17 @@ class Store(LibraryStore):
                 self._context.emit,
                 self._authorities(),
                 partial(self.files.of, library.id),
-                partial(self._among, library.id),
+                partial(self._among, library.id, None),
             )
             content.renew_names(pids)
 
     def _authorities(self) -> Authorities | None:
         return next(iter(self._context.services(Authorities)), None)
 
-    def _among(self, library: str, set_id: str, content: LibraryContent) -> Collection[str]:
+    def _among(self, library: str, user: User | None, set_id: str, content: LibraryContent) -> Collection[str]:
         for each in self._context.services(ItemSet):
             if each.id == set_id:
-                return each.keys(library, content)
+                return each.keys(library, content, user)
         raise InvalidRequest(f"There are no items called '{set_id}'")
 
     def _parse(self, text: str, schema: Schema) -> Search | None:

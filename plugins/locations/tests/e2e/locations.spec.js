@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItems, EDITOR, login, openLibrary, row, treeNode, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, chooseItemAction, EDITOR, LIST, login, openLibrary, row, treeNode, widget } from "../../../../tests/e2e/helpers.js";
 
 const PAGE = `${EDITOR}/locations`;
 const SAME_AS = "http://www.w3.org/2002/07/owl#sameAs";
@@ -164,4 +164,62 @@ test("copies that the user cannot change", async ({ page, browser }) => {
   await expect(widget(bob, `${PAGE}/group-1/state`)).toContainText("Newest");
   await expect(widget(bob, `${PAGE}/locked`)).toContainText("because you cannot change their libraries: Books");
   await expect(widget(bob, `${PAGE}/update`)).toBeHidden();
+});
+
+test("update the copies of many items", async ({ page }) => {
+  await login(page, "ann");
+  const copyOf = key => [{ predicate: SAME_AS, kind: "item", object: `books/${key}` }];
+  const book = (key, title, fields, statements = []) => ({ key, type: "book", fields: { title, ...fields }, statements });
+  await addItems(page, "books", [
+    book("MANYA", "Many copies one", { publisher: "Rowohlt" }),
+    book("MANYB", "Many copies two", { date: "1972" }),
+    book("MANYC", "Many copies three", { date: "1972" }),
+    book("MANYD", "Many copies four", {})
+  ]);
+  await addItems(page, "remote", [
+    book("MANYA2", "Many copies one", {}, copyOf("MANYA")),
+    book("MANYB2", "Many copies two", { date: "1972-05" }, copyOf("MANYB")),
+    book("MANYC2", "Many copies three", { date: "1987" }, copyOf("MANYC")),
+    book("MANYD2", "Many copies four", {}, copyOf("MANYD"))
+  ]);
+  await openLibrary(page, "books");
+  await treeNode(page, "books", "locations-different").click();
+  await expect(widget(page, `${LIST}/location`)).toContainText("› Different copies");
+  await expect(row(page, "Many copies two")).toBeVisible();
+  await expect(row(page, "Many copies four")).toHaveCount(0);
+
+  await page.evaluate(async items => {
+    const manager = window.qx.core.Init.getApplication().getManager();
+    await manager.call(window.bibliograph.plugins.references.api.actions.select, items);
+  }, ["MANYA", "MANYB", "MANYC"]);
+  await chooseItemAction(page, "locations-update");
+  const dialog = `${LIST}/toolbar/menu/locations-update/window`;
+  await expect(widget(page, `${dialog}/clearCount`)).toHaveText("1 item");
+  await expect(widget(page, `${dialog}/completeCount`)).toHaveText("1 item");
+  await expect(widget(page, `${dialog}/openCount`)).toHaveText("1 item");
+  await expect(widget(page, `${dialog}/library-0`)).toContainText("Books");
+  await expect(widget(page, `${dialog}/library-0-count`)).toHaveText("0 items change");
+  await expect(widget(page, `${dialog}/library-1-count`)).toHaveText("1 item changes");
+  await expect(widget(page, `${dialog}/update`)).toHaveText("Update 1 item");
+  await widget(page, `${dialog}/complete`).click();
+  await expect(widget(page, `${dialog}/library-0-count`)).toHaveText("1 item changes");
+  await expect(widget(page, `${dialog}/update`)).toHaveText("Update 2 items");
+  await widget(page, `${dialog}/library-0`).click();
+  await expect(widget(page, `${dialog}/update`)).toHaveText("Update 1 item");
+  await widget(page, `${dialog}/library-0`).click();
+  await widget(page, `${dialog}/update`).click();
+
+  await expect(widget(page, "application/dialog/message")).toHaveText("The copies of 2 items were updated.");
+  await page.keyboard.press("Enter");
+  await expect(row(page, "Many copies one")).toHaveCount(0);
+  await expect(row(page, "Many copies two")).toHaveCount(0);
+  await expect(row(page, "Many copies three")).toBeVisible();
+  const read = async (library, key) => (await (await page.request.get(`/api/v1/plugins/references/libraries/${library}/items/${key}`)).json()).fields;
+  expect((await read("remote", "MANYA2")).publisher).toBe("Rowohlt");
+  expect((await read("books", "MANYB")).date).toBe("1972-05");
+
+  // A change in another library is noticed too
+  const { version } = await (await page.request.get("/api/v1/plugins/references/libraries/remote/items/MANYC2")).json();
+  await addItems(page, "remote", [{ key: "MANYC2", version, fields: { date: "1972" } }]);
+  await expect(row(page, "Many copies three")).toHaveCount(0);
 });
