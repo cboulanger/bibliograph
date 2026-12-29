@@ -1,10 +1,10 @@
 /**
- * Tells what has happened after merging, and offers to undo it.
+ * Tells what has happened, for example after merging, and offers to undo it.
  *
  * Object IDs: `text`, `undo`
  */
 @qx.define.Class({ events: { undo: "qx.event.type.Event" }, include: [qx.locale.MTranslation] })
-class MergeResult extends qx.ui.container.Composite {
+class ResultLine extends qx.ui.container.Composite {
   #icon = new qx.ui.basic.Image().set({ alignY: "middle" });
 
   constructor() {

@@ -87,3 +87,81 @@ test("an item without folders and copies", async ({ page }) => {
   await page.request.post("/api/v1/plugins/folders/libraries/books/membership", { data: { items: ["UNLOCATED"], add: [folder] } });
   await expect(widget(page, `${PAGE}/line-0`)).toContainText("Locations later");
 });
+
+/**
+ * Selects an item in the open library, and opens the page.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} key
+ * @returns {Promise<void>}
+ */
+async function openPage(page, key) {
+  await page.evaluate(async item => {
+    const manager = window.qx.core.Init.getApplication().getManager();
+    await manager.call(window.bibliograph.plugins.references.api.actions.select, [item]);
+  }, key);
+  await widget(page, `${EDITOR}/toolbar/locations`).click();
+}
+
+test("update the copies of an item, and undo it", async ({ page }) => {
+  await login(page, "ann");
+  const pid = "https://d-nb.info/gnd/118575147";
+  const person = { role: "author", family: "Luhmann", given: "Niklas" };
+  const same = [{ predicate: SAME_AS, kind: "item", object: "books/DRIFT" }];
+  await addItems(page, "books", [
+    { key: "DRIFT", type: "book", fields: { title: "Drifting <apart>", date: "1972", publisher: "Rowohlt" }, creators: [{ ...person, given: "N." }] }
+  ]);
+  await addItems(page, "remote", [
+    { key: "DRIFTED", type: "book", fields: { title: "Drifting", date: "1987" }, creators: [{ ...person, pids: [pid] }], statements: same }
+  ]);
+  await openLibrary(page, "books");
+  await openPage(page, "DRIFT");
+  await expect(widget(page, `${PAGE}/group-0/state`)).toContainText("Outdated: Persons · Differs: Date");
+  await expect(widget(page, `${PAGE}/group-1/state`)).toContainText("Outdated: Publisher · Differs: Title, Date");
+  await expect(widget(page, `${PAGE}/count`)).toHaveText("4 fields differ: 3 with a suggestion, 1 needs your choice.");
+
+  const dialog = `${PAGE}/update/window`;
+  await widget(page, `${PAGE}/update`).click();
+  await expect(widget(page, `${dialog}/title-reason/text`)).toHaveText("Most complete");
+  await expect(widget(page, `${dialog}/creators-reason/text`)).toHaveText("Linked with GND, in Remote books");
+  await expect(widget(page, `${dialog}/publisher-reason/text`)).toHaveText("Missing in Remote books");
+  await expect(widget(page, `${dialog}/date-reason/text`)).toHaveText("Different. Please choose");
+  await expect(widget(page, `${dialog}/title-0/text`)).toHaveText("Drifting <apart>");
+  await expect(widget(page, `${dialog}/summary`)).toContainText("1 field changes: Persons.");
+  await widget(page, `${dialog}/title-1`).click();
+  await expect(widget(page, `${dialog}/title-reason/text`)).toHaveText("Your choice");
+  await widget(page, `${dialog}/copy-0/all`).click();
+  await expect(widget(page, `${dialog}/update`)).toHaveText("Update 1 copy");
+  await widget(page, `${dialog}/creators-1`).click();
+  await widget(page, `${dialog}/date-reason/leave`).click();
+  await expect(widget(page, `${dialog}/date-reason/text`)).toHaveText("Stays different");
+  await expect(widget(page, `${dialog}/update`)).toHaveText("Update 2 copies");
+  await widget(page, `${dialog}/update`).click();
+
+  await expect(widget(page, `${PAGE}/updated/text`)).toHaveText("2 copies were updated.");
+  await expect(widget(page, `${PAGE}/group-0/state`)).toContainText("Up to date");
+  await expect(widget(page, `${PAGE}/left`)).toContainText("Left different: Date");
+  await expect(widget(page, `${PAGE}/update`)).toBeHidden();
+  const copy = await (await page.request.get("/api/v1/plugins/references/libraries/remote/items/DRIFTED")).json();
+  expect([copy.fields.title, copy.fields.publisher, copy.fields.date]).toEqual(["Drifting <apart>", "Rowohlt", "1987"]);
+
+  await widget(page, `${PAGE}/left/again`).click();
+  await expect(widget(page, `${PAGE}/count`)).toHaveText("1 field differs: 1 needs your choice.");
+  await widget(page, `${PAGE}/updated/undo`).click();
+  await expect(widget(page, `${PAGE}/updated/text`)).toHaveText("The update was undone.");
+  await expect(widget(page, `${PAGE}/count`)).toHaveText("4 fields differ: 3 with a suggestion, 1 needs your choice.");
+});
+
+test("copies that the user cannot change", async ({ page, browser }) => {
+  await login(page, "ann");
+  const same = [{ predicate: SAME_AS, kind: "item", object: "books/LOCKED" }];
+  await addItems(page, "books", [{ key: "LOCKED", type: "book", fields: { title: "Locked" } }]);
+  await addItems(page, "remote", [{ key: "LOCKEDCOPY", type: "book", fields: { title: "Locked", publisher: "Rowohlt" }, statements: same }]);
+  const bob = await (await browser.newContext()).newPage();
+  await login(bob, "bob");
+  await openLibrary(bob, "books");
+  await openPage(bob, "LOCKED");
+  await expect(widget(bob, `${PAGE}/group-1/state`)).toContainText("Newest");
+  await expect(widget(bob, `${PAGE}/locked`)).toContainText("because you cannot change their libraries: Books");
+  await expect(widget(bob, `${PAGE}/update`)).toBeHidden();
+});

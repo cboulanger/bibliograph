@@ -5,6 +5,7 @@ from typing import Annotated
 from bibliograph.plugin_api import (
     LOCAL,
     CurrentUser,
+    Former,
     InvalidRequest,
     ItemQuery,
     ItemSet,
@@ -12,19 +13,21 @@ from bibliograph.plugin_api import (
     LibraryRestored,
     LibraryStore,
     Permission,
+    Place,
     PublicationIndexes,
     User,
+    UserLibraries,
     get,
     on,
     post,
     provides,
+    restore_items,
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
 from pydantic import BaseModel, Field
 
 from .finding import Duplicates, Finder, mark
-from .libraries import Libraries, Place
-from .merging import Comparison, Former, Merged, Merger, Wanted, separate
+from .merging import Comparison, Merged, Merger, Wanted
 from .overview import DuplicateItems
 
 MAX_MARKED = 100
@@ -122,7 +125,7 @@ class Plugin(BasePlugin):
 
     @post("/libraries/{library}/items/{key}/merger", Permission.EDIT)
     def merge_items(self, library: str, key: str, wanted: Wanted, user: CurrentUser) -> Merged:
-        """Merge items with this one. Libraries that the user cannot change stay as they are."""
+        """Merge items with this one. UserLibraries that the user cannot change stay as they are."""
         if not 1 < len(wanted.items) <= MAX_MERGED or (wanted.items[0].library, wanted.items[0].key) != (library, key):
             raise InvalidRequest(f"State this item first, and at most {MAX_MERGED - 1} others")
         return self._merger(user, library).merge(wanted)
@@ -131,14 +134,14 @@ class Plugin(BasePlugin):
     @post("/libraries/{library}/separation", Permission.EDIT)
     def separate_items(self, library: str, separation: Separation, user: CurrentUser) -> Separated:
         """Undo a merger, except for items that somebody has changed since then."""
-        return Separated(failed=separate(self._libraries(user, library), separation.former))
+        return Separated(failed=restore_items(self._libraries(user, library), separation.former))
 
     def _merger(self, user: User, library: str) -> Merger:
         own = {each.id for each in self.context.libraries.list() if each.kind == LOCAL}
         return Merger(self._libraries(user, library), own)
 
-    def _libraries(self, user: User, library: str) -> Libraries:
+    def _libraries(self, user: User, library: str) -> UserLibraries:
         """What the user can open, without the libraries that plugins keep for themselves, unless one of them is open."""
         hidden = {each.id for each in self.context.libraries.list() if each.admin_only and each.id != library}
         accesses = [each for each in self.context.access.libraries(user) if each.id not in hidden]
-        return Libraries(self.context.service(LibraryStore), accesses, user)
+        return UserLibraries(self.context.service(LibraryStore), accesses, user)

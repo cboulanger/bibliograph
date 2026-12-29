@@ -3,7 +3,7 @@
  * what is going to happen.
  *
  * Object IDs: `message`, `item-<number>` for the heads of the columns, see {@link bibliograph.plugins.duplicates.ItemHeading},
- * `<row>-<number>` for the values, for example `title-0`, see {@link bibliograph.plugins.duplicates.ValueCell}, `summary`, `cancel`, `merge`.
+ * `<row>-<number>` for the values, for example `title-0`, see {@link bibliograph.plugins.references.ComparedValue}, `summary`, `cancel`, `merge`.
  */
 @qx.define.Class({
   events: {
@@ -15,7 +15,7 @@ class MergeWindow extends bibliograph.Window {
   static COLUMN_WIDTH = 210;
   static MAX_WIDTH = 1100;
 
-  #table = new qx.ui.container.Composite();
+  #table = new bibliograph.plugins.references.ComparisonTable();
   #content = new qx.ui.container.Composite(new qx.ui.layout.VBox(12));
 
   /** @type {qx.ui.core.Widget[]} widgets with an object ID that depend on the items */
@@ -103,28 +103,20 @@ class MergeWindow extends bibliograph.Window {
 
   /**
    * @param {bibliograph.plugins.duplicates.MergePlan.Comparison} comparison
+   * @param {bibliograph.plugins.references.ComparedValue.AuthorityFile[]} files to name the links
    */
-  showComparison(comparison) {
+  showComparison(comparison, files) {
     this.#shown.forEach(widget => this.removeOwnedQxObject(widget));
     this.#shown = [];
     this.#updates = [];
-    this.#table.removeAll().forEach(widget => widget.destroy());
     this.#plan = new bibliograph.plugins.duplicates.MergePlan(comparison);
-    const layout = new qx.ui.layout.Grid(0, 0);
-    layout.setColumnMaxWidth(0, 150);
-    comparison.items.forEach((item, index) => {
-      layout.setColumnFlex(index + 1, 1);
-      layout.setColumnMinWidth(index + 1, 150);
-    });
-    this.#table.setLayout(layout);
     this.showMessage(
       comparison.rows.length ?
         this.tr("Click on the values that you want to keep. Everything else is the same.") :
         this.tr("The items do not differ.")
     );
-    this.#addCell(new qx.ui.core.Spacer(), 0, 0, "background-header");
-    comparison.items.forEach((item, index) => this.#addHeading(comparison.items, item, index));
-    comparison.rows.forEach((row, number) => this.#addRow(row, number + 1, comparison.items));
+    this.#table.showHeadings(comparison.items.map((item, index) => this.#createHeading(comparison.items, item, index)), files);
+    comparison.rows.forEach(row => this.#addRow(row));
     this.#updates.push(() => this.#showSummary(comparison));
     this.#update();
     this.getQxObject("merge").setEnabled(true);
@@ -138,8 +130,9 @@ class MergeWindow extends bibliograph.Window {
    * @param {bibliograph.plugins.duplicates.MergePlan.Item[]} items
    * @param {bibliograph.plugins.duplicates.MergePlan.Item} item
    * @param {number} index
+   * @returns {bibliograph.plugins.duplicates.ItemHeading}
    */
-  #addHeading(items, item, index) {
+  #createHeading(items, item, index) {
     const plan = this.#plan;
     const { library, can_edit: canEdit } = item;
     const heading = new bibliograph.plugins.duplicates.ItemHeading(this.nameOf(library, item.library_name), item.label, {
@@ -157,69 +150,24 @@ class MergeWindow extends bibliograph.Window {
     });
     this.#updates.push(() => heading.showDecision(plan.isKept(index), plan.takesOver(library)));
     this.#name(heading, `item-${index}`);
-    this.#addCell(heading, 0, index + 1, "background-header");
+    return heading;
   }
 
   /**
    * @param {bibliograph.plugins.duplicates.MergePlan.Row} row
-   * @param {number} number
-   * @param {bibliograph.plugins.duplicates.MergePlan.Item[]} items
    */
-  #addRow(row, number, items) {
+  #addRow(row) {
     const plan = this.#plan;
-    const label = this.#labelOf(row);
-    this.#addCell(new qx.ui.basic.Label(qx.bom.String.escape(label)).set({ rich: true, wrap: true, textColor: "text-muted", padding: [8, 11] }), number, 0);
-    row.values.forEach((value, index) => {
-      if (!value.can_choose) {
-        this.#addCell(new qx.ui.core.Spacer(), number, index + 1);
-        return;
+    this.#table.addRow(row).forEach((cell, index) => {
+      if (cell) {
+        cell.addListener("choose", () => {
+          plan.choose(row.id, index);
+          this.#update();
+        });
+        this.#updates.push(() => cell.showChosen(plan.isChosen(row, index)));
+        this.#name(cell, `${row.name}-${index}`);
       }
-      const cell = new bibliograph.plugins.duplicates.ValueCell(this.#textOf(value), label);
-      cell.addListener("choose", () => {
-        plan.choose(row.id, index);
-        this.#update();
-      });
-      this.#updates.push(() => cell.showChosen(plan.isChosen(row, index)));
-      this.#name(cell, `${row.name}-${index}`);
-      this.#addCell(cell, number, index + 1);
     });
-  }
-
-  /**
-   * @param {qx.ui.core.LayoutItem} widget
-   * @param {number} row
-   * @param {number} column
-   * @param {string|null} [color]
-   */
-  #addCell(widget, row, column, color = null) {
-    const cell = new qx.ui.container.Composite(new qx.ui.layout.VBox()).set({ decorator: "border-bottom", backgroundColor: color });
-    cell.add(widget, { flex: 1 });
-    this.#table.add(cell, { row, column });
-  }
-
-  /**
-   * @param {bibliograph.plugins.duplicates.MergePlan.Row} row
-   * @returns {string}
-   */
-  #labelOf({ name, labels }) {
-    const known = { type: this.tr("Type"), creators: this.tr("Persons") };
-    return (known[name] ?? bibliograph.api.localize(labels)).toString();
-  }
-
-  /**
-   * @param {bibliograph.plugins.duplicates.MergePlan.Value} value
-   * @returns {string}
-   */
-  #textOf({ text, labels, persons }) {
-    if (persons.length) {
-      return persons
-        .map(({ name, role }) => {
-          const label = bibliograph.api.localize(role);
-          return label ? `${name} (${label})` : name;
-        })
-        .join("; ");
-    }
-    return bibliograph.api.localize(labels) || text;
   }
 
   /**
@@ -240,7 +188,7 @@ class MergeWindow extends bibliograph.Window {
     const nameOf = library => this.nameOf(library, items.find(each => each.library === library).library_name);
     for (const library of libraries) {
       const outcome = this.#plan.describe(library);
-      const lost = outcome.lost.map(each => this.#labelOf(each)).join(", ");
+      const lost = outcome.lost.map(each => this.#table.labelOf(each)).join(", ");
       add(nameOf(library), [
         { text: this.#describe(outcome) },
         lost && { text: this.tr("These values have no field there: %1", lost).toString(), isWarning: true }

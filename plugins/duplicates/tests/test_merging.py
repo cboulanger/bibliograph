@@ -142,9 +142,9 @@ def test_comparison(ann: TestClient) -> None:
     # The simulated system has no field for the place
     assert rows["place"]["missing"] == {"remote": ["book"]}
     assert [value["can_choose"] for value in rows["local:callNumber"]["values"]] == [True, True, False]
-    persons = [value["persons"] for value in rows["creators"]["values"]]
-    assert persons[0] == [{"name": "Luhmann, Niklas", "role": {}}]
-    assert persons[2] == [{"name": "Luhmann, N.", "role": {"en": "Editor"}}]
+    persons = [[(each["name"], each["role"]) for each in value["persons"]] for value in rows["creators"]["values"]]
+    assert persons[0] == [("Luhmann, Niklas", {})]
+    assert persons[2] == [("Luhmann, N.", {"en": "Editor"})]
     assert [value["same_as"] for value in rows["creators"]["values"]] == [0, 0, 2]
 
 

@@ -39,10 +39,6 @@ msgid "There are more. Only the first ones are shown."
 msgstr "Es gibt noch mehr. Nur die ersten werden gezeigt."
 
 #: bibliograph/plugins/locations/LocationsPage.js
-msgid "These libraries do not answer: %1"
-msgstr "Diese Bibliotheken antworten nicht: %1"
-
-#: bibliograph/plugins/locations/LocationsPage.js
 msgid "This item was deleted."
 msgstr "Dieser Eintrag wurde gelöscht."
 
@@ -53,3 +49,193 @@ msgstr "Diese Bibliothek"
 #: bibliograph/plugins/locations/LocationsPage.js
 msgid "Trash"
 msgstr "Papierkorb"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "Outdated: %1"
+msgstr "Veraltet: %1"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "Differs: %1"
+msgstr "Abweichend: %1"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "Newest"
+msgstr "Am neuesten"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "Up to date"
+msgstr "Aktuell"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "Left different: %1"
+msgstr "Bleibt verschieden: %1"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "Compare again"
+msgstr "Erneut vergleichen"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "Compare and update …"
+msgstr "Vergleichen und aktualisieren …"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "%1 with a suggestion"
+msgstr "%1 mit Vorschlag"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "These copies stay as they are, because you cannot change their libraries: %1"
+msgstr "Diese Kopien bleiben, wie sie sind, weil Sie ihre Bibliotheken nicht ändern können: %1"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "These libraries do not answer, so their copies are missing here and were not compared: %1"
+msgstr "Diese Bibliotheken antworten nicht. Ihre Kopien fehlen deshalb hier und wurden nicht verglichen: %1"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "Update copies"
+msgstr "Kopien aktualisieren"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "Comparing …"
+msgstr "Wird verglichen …"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "Update"
+msgstr "Aktualisieren"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "Save"
+msgstr "Speichern"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "Click on the values that all copies should have. Values that are linked with an authority file are preferred. Tags, folders, notes and attachments stay as they are."
+msgstr "Klicken Sie auf die Werte, die alle Kopien haben sollen. Werte, die mit einer Normdatei verknüpft sind, werden bevorzugt. Schlagwörter, Ordner, Notizen und Anhänge bleiben, wie sie sind."
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "The copies do not differ."
+msgstr "Die Kopien unterscheiden sich nicht."
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "Suggested because"
+msgstr "Grund des Vorschlags"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "Stays different"
+msgstr "Bleibt verschieden"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "Your choice"
+msgstr "Ihre Wahl"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "Linked with %1, in %2"
+msgstr "Verknüpft mit %1, in %2"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "The text in %1 is newer"
+msgstr "Der Text in %1 ist neuer"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "Changed last, in %1"
+msgstr "Zuletzt geändert, in %1"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "Removed last, in %1"
+msgstr "Zuletzt entfernt, in %1"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "Missing in %1"
+msgstr "Fehlt in %1"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "Most complete"
+msgstr "Am vollständigsten"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "Changed in several copies. Please choose"
+msgstr "In mehreren Kopien geändert. Bitte wählen"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "Linked with different entries. Please choose"
+msgstr "Mit verschiedenen Einträgen verknüpft. Bitte wählen"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "Different. Please choose"
+msgstr "Verschieden. Bitte wählen"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "What happens"
+msgstr "Was geschieht"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "Stays as it is."
+msgstr "Bleibt, wie sie ist."
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "Stays as it is, and stays outdated: %1."
+msgstr "Bleibt, wie sie ist, und bleibt veraltet: %1."
+
+#: bibliograph/plugins/locations/Plugin.js
+msgid "The update was undone."
+msgstr "Die Aktualisierung wurde rückgängig gemacht."
+
+#: bibliograph/plugins/locations/Plugin.js
+msgid "Saved."
+msgstr "Gespeichert."
+
+#: bibliograph/plugins/locations/Plugin.js
+msgid "These copies stay as they are, because they have changed since then: %1"
+msgstr "Diese Kopien bleiben, wie sie sind, weil sie seitdem geändert wurden: %1"
+
+#: bibliograph/plugins/locations/CopyHeading.js
+msgid "Update this copy"
+msgstr "Diese Kopie aktualisieren"
+
+#: bibliograph/plugins/locations/CopyHeading.js
+msgid "You cannot change it"
+msgstr "Sie können sie nicht ändern"
+
+#: bibliograph/plugins/locations/CopyHeading.js
+msgid "Take all values from here"
+msgstr "Alle Werte von hier übernehmen"
+
+#: bibliograph/plugins/locations/ReasonCell.js
+msgid "Choose a value"
+msgstr "Wert wählen"
+
+#: bibliograph/plugins/locations/ReasonCell.js
+msgid "Leave different"
+msgstr "Verschieden lassen"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "1 needs your choice"
+msgid_plural "%1 need your choice"
+msgstr[0] "1 braucht Ihre Wahl"
+msgstr[1] "%1 brauchen Ihre Wahl"
+
+#: bibliograph/plugins/locations/LocationsPage.js
+msgid "1 field differs"
+msgid_plural "%1 fields differ"
+msgstr[0] "1 Feld ist verschieden"
+msgstr[1] "%1 Felder sind verschieden"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "Update 1 copy"
+msgid_plural "Update %1 copies"
+msgstr[0] "1 Kopie aktualisieren"
+msgstr[1] "%1 Kopien aktualisieren"
+
+#: bibliograph/plugins/locations/UpdateWindow.js
+msgid "1 field changes: %2."
+msgid_plural "%1 fields change: %2."
+msgstr[0] "1 Feld ändert sich: %2."
+msgstr[1] "%1 Felder ändern sich: %2."
+
+#: bibliograph/plugins/locations/Plugin.js
+msgid "1 copy was updated."
+msgid_plural "%1 copies were updated."
+msgstr[0] "1 Kopie wurde aktualisiert."
+msgstr[1] "%1 Kopien wurden aktualisiert."

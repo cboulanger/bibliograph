@@ -5,10 +5,8 @@ from collections import defaultdict
 from collections.abc import Collection, Iterable
 from itertools import batched
 
-from bibliograph.plugin_api import ItemSet, LibraryContent, PublicationIndexes
+from bibliograph.plugin_api import DIFFERENT_FROM, ItemSet, LibraryContent, PublicationIndexes, related
 from reference_matching import Index, Match
-
-from .libraries import DIFFERENT_FROM, related
 
 BATCH_SIZE = 500
 """So many items are compared at once. In between, others can use the index"""

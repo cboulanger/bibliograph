@@ -8,31 +8,39 @@ nothing is lost, and merging again completes it.
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 
 from bibliograph.plugin_api import (
+    DIFFERENT_FROM,
     NO_PUBLICATIONS,
+    REPLACES,
+    SAME_AS,
     BibliographError,
+    Candidate,
+    ComparedRow,
     Conflict,
-    Creator,
+    Former,
+    FormerValues,
     InvalidRequest,
     Item,
     ItemChange,
     LibraryContent,
     NotFound,
     ObjectKind,
+    Place,
     Qualifier,
     ServiceUnavailable,
     Statement,
     Status,
+    UserLibraries,
     WriteResult,
+    change_items,
     copy_names,
     file_version,
+    merged_content,
+    related,
+    relation,
+    rows_of,
 )
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
-from .comparing import Candidate, Row, merged_content, rows_of
-from .libraries import DIFFERENT_FROM, REPLACES, SAME_AS, Libraries, Place, related, relation
-
-ATTEMPTS = 3
-"""How often to try again if somebody changes an item at the same moment"""
 FILE_NAME = "filename"
 
 
@@ -57,7 +65,7 @@ class Comparison(BaseModel):
     """What the user has to know before merging."""
 
     items: list[ComparedItem]
-    rows: list[Row]
+    rows: list[ComparedRow]
     types: dict[str, list[str]]
     """The types of these items that each library has"""
 
@@ -83,31 +91,6 @@ class Wanted(BaseModel):
     """The number of the item whose value is wanted, by the ID of the row"""
 
 
-class FormerValues(BaseModel):
-    """What users can choose, and what comes together from several items."""
-
-    type: str
-    fields: dict[str, str]
-    pids: dict[str, list[str]]
-    creators: list[Creator]
-    tags: list[str]
-    folders: list[str]
-
-
-class Former(BaseModel):
-    """What an item was like before. What is null was not changed."""
-
-    library: str
-    key: str
-    version: int = 0
-    """After merging. If it is another one now, somebody has changed the item since then"""
-    values: FormerValues | None = None
-    parent: str | None = None
-    statements: list[Statement] | None = Field(default=None, max_length=1000)
-    was_merged: bool = False
-    """Whether the item went to the trash"""
-
-
 class MergedLibrary(BaseModel):
     """What has happened in a library."""
 
@@ -130,7 +113,7 @@ class Merged(BaseModel):
 class Merger:
     """Compares and merges items in the libraries of a user."""
 
-    def __init__(self, libraries: Libraries, own: Collection[str]):
+    def __init__(self, libraries: UserLibraries, own: Collection[str]):
         """
         Args:
             libraries: What the user can open
@@ -281,14 +264,7 @@ class Merger:
         former = self._note(kept.place)
         if takes_over or others:
             change = merged_content(kept, others, candidates, choices, takes_over=takes_over)
-            former.values = FormerValues(
-                type=item.type,
-                fields=item.fields,
-                pids=item.pids,
-                creators=[Creator(**each.model_dump(exclude={"name"})) for each in item.creators],
-                tags=item.tags,
-                folders=item.folders,
-            )
+            former.values = FormerValues.of(item)
         if takes_over:
             for each in candidates:
                 if each.library != library:
@@ -315,7 +291,7 @@ class Merger:
         for each in children:
             self._note(Place(kept.library, each.key)).parent = each.parent
         _check(
-            _change(
+            change_items(
                 content,
                 [each.key for each in children],
                 lambda item: ItemChange(key=item.key, version=item.version, parent=kept.key),
@@ -383,9 +359,9 @@ class Merger:
         ]
         for each in items:
             self._note(Place(library, each.key)).statements = each.statements
-        refused = [each.key for each in _change(content, [each.key for each in items], change)]
+        refused = [each.key for each in change_items(content, [each.key for each in items], change)]
         # Zotero does not let us remove what it has noted itself
-        _change(content, refused, add)
+        change_items(content, refused, add)
 
     def _trash(self, library: str, merged: Sequence[Candidate]) -> None:
         for each in merged:
@@ -395,7 +371,7 @@ class Merger:
                 # Relations that Zotero keeps at both ends have changed too
                 former.statements = each.item.statements
         _check(
-            _change(
+            change_items(
                 self._libraries.open(library),
                 [each.place.key for each in merged],
                 lambda item: ItemChange(key=item.key, version=item.version, trashed=True),
@@ -429,23 +405,6 @@ def _check(results: Iterable[WriteResult[Item]]) -> None:
     failed = next((each for each in results if each.status is not Status.SAVED), None)
     if failed:
         raise ServiceUnavailable(failed.message or "An item could not be changed")
-
-
-def _change(
-    content: LibraryContent, keys: Sequence[str], build: Callable[[Item], ItemChange]
-) -> list[WriteResult[Item]]:
-    """Change items, again if somebody else changes them at the same moment, and return what has failed."""
-    failed: list[WriteResult[Item]] = []
-    left = list(keys)
-    for _ in range(ATTEMPTS):
-        changes = [build(item) for item in content.get(left)] if left else []
-        results = content.save(changes) if changes else []
-        conflicts = [each for each in results if each.status is Status.CONFLICT]
-        failed += [each for each in results if each.status not in (Status.SAVED, Status.CONFLICT)]
-        left = [each.key for each in conflicts]
-        if not left:
-            return failed
-    return [*failed, *conflicts]
 
 
 def _without_same_files(content: LibraryContent, present: Iterable[Item], added: Iterable[Item]) -> list[Item]:
@@ -525,55 +484,3 @@ def _redirected(statement: Statement, library: str, moved: Mapping[Place, Place]
 def _distinct(statements: Iterable[Statement]) -> list[Statement]:
     """The statements without those that say the same."""
     return list({each.model_dump_json(exclude={"id"}): each for each in reversed(list(statements))}.values())[::-1]
-
-
-# Undo
-
-
-def separate(libraries: Libraries, former: Sequence[Former]) -> list[str]:
-    """Undo a merger, except for items that somebody has changed since then.
-
-    Returns:
-        What to call the items that stay as they are now
-    """
-    failed: list[str] = []
-    ready: list[Former] = []
-    for each in former:
-        place = Place(each.library, each.key)
-        try:
-            item = libraries.read(place)
-            can_change = libraries.can_edit(each.library)
-        except BibliographError:
-            failed.append(each.key)
-            continue
-        if can_change and item.version == each.version:
-            ready.append(each)
-        else:
-            failed.append(_label(libraries, each.library, item))
-    # The items come back first, because their notes belong to them
-    for each in reversed(ready):
-        content = libraries.open(each.library)
-        problems = _change(content, [each.key], lambda item, each=each: _restored(item, each))  # type: ignore[misc]
-        if problems:
-            failed.append(_label(libraries, each.library, libraries.read(Place(each.library, each.key))))
-    return list(dict.fromkeys(failed))
-
-
-def _restored(item: Item, former: Former) -> ItemChange:
-    change = ItemChange(key=item.key, version=item.version, statements=former.statements)
-    if former.was_merged:
-        change.trashed = False
-    if former.parent:
-        change.parent = former.parent
-    if former.values:
-        values = former.values
-        change.type = values.type
-        change.fields = dict.fromkeys(item.fields, "") | values.fields
-        empty: dict[str, list[str]] = {name: [] for name in item.pids}
-        change.pids = empty | values.pids
-        change.creators, change.tags, change.folders = values.creators, values.tags, values.folders
-    return change
-
-
-def _label(libraries: Libraries, library: str, item: Item) -> str:
-    return libraries.describe(library, item).label or item.fields.get("title") or item.key
