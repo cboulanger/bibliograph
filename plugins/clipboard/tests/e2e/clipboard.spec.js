@@ -64,7 +64,7 @@ test("drag to a folder of another library", async ({ page }) => {
   await expect(item).toBeVisible();
 
   await folder.click();
-  await expect(widget(page, "application/toolbar/library")).toContainText("Remote books");
+  await expect(widget(page, "application/workspace/references/list/location/library")).toContainText("Remote books");
   await item.click();
   await widget(page, `${EDITOR}/toolbar/relations`).click();
   const relations = `${EDITOR}/relations`;

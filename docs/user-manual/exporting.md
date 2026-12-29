@@ -1,6 +1,6 @@
 # Exporting
 
-"Export" in the menu below the table writes the selected items, or all items that the table shows, to a file. To export the result of a search, search first.
+"Export" in the toolbar writes the selected items to a file, or all items that the table shows if none is selected. The arrow beside it lets you choose the format; the next click uses it again. The menu below the table has the same entries. To export the result of a search, search first.
 
 | Format | For |
 | --- | --- |

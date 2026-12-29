@@ -4,7 +4,7 @@ Saves the content of libraries regularly, and restores it.
 
 ## What you can do
 
-Open the menu with the name of the library and choose "Backups". The window lists the snapshots of this library. You can create one, go back to an older one, or delete one. This needs the role "Manager".
+Open the menu "Library" in the toolbar and choose "Backups". The window lists the snapshots of this library. You can create one, go back to an older one, or delete one. This needs the role "Manager".
 
 Restoring replaces the whole content of the library, also for all other users. The present content is saved before, so you can go back.
 

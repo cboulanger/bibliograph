@@ -5,7 +5,7 @@ Library catalogues and databases know most publications already, so take over th
 ## Adding a publication
 
 1. Open the folder into which it should go.
-2. Choose "From other services …" in the menu "Import".
+2. Choose "From catalogues and databases …" in the menu "Import".
 3. Choose a service, and enter words from the title, names, a DOI or an ISBN.
 4. Select what you need, and press "Add to the library".
 
@@ -25,6 +25,6 @@ An ISBN or DOI finds the publication most exactly. If there is none, use the fam
 
 ## Completing items that you have already
 
-The same services can check and complete an item: "Find records …" on the page "Relations" of the editor looks for records of the item, and lets you take over what is missing. This also works for many items at once, with the menu below the table. See [Records in databases](../../plugins/records/README.md).
+The same services can check and complete an item: "Find records …" on the page "Relations" of the editor looks for records of the item, and lets you take over what is missing. This also works for many items at once, with "Find records …" in the menu "Tools". See [Records in databases](../../plugins/records/README.md).
 
 Databases make mistakes too, so compare the title, the year and the edition.

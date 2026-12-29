@@ -7,7 +7,7 @@ An item is a publication with its fields, persons, tags, notes and files. You ne
 Often you need not type anything: [catalogues and databases](from-catalogues.md) have the data of most publications. To enter an item yourself:
 
 1. Open the library, and the folder in which the item should be.
-2. Press "New", the plus sign below the table, and choose the type, such as book or article.
+2. Press "New" in the toolbar. The arrow beside it lets you choose the type, such as book or article. The plus sign below the table does the same.
 3. Fill in the fields in the editor.
 
 A field is saved when you leave it. The type decides which fields there are. You can change it later, and Bibliograph asks before anything is lost.

@@ -4,7 +4,9 @@ Formats items as a bibliography or as references for a text, in many citation st
 
 ## What you can do
 
-Select up to 100 items in the table and choose "Cite" in the menu below it. Choose a style, and copy the bibliography or the references into your text. Word processors receive the formatted text, others plain text.
+Select up to 100 items in the table and press "Cite" in the toolbar, or choose "Cite" in the menu below the table. Choose a style, and copy the bibliography or the references into your text. Word processors receive the formatted text, others plain text.
+
+The arrow beside "Cite" copies the bibliography or the references at once, in the style that you have used last.
 
 The words of a style, such as "and" or "edited by", follow the language of the interface, unless the style is made for one language.
 

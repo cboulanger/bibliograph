@@ -63,5 +63,13 @@ msgid "Enter search term"
 msgstr "Suchbegriff eingeben"
 
 #: bibliograph/plugins/search/SearchBox.js
-msgid "Search in all libraries"
-msgstr "In allen Bibliotheken suchen"
+msgid "Search in %1"
+msgstr "In %1 suchen"
+
+#: bibliograph/plugins/search/SearchBox.js
+msgid "In this library"
+msgstr "In dieser Bibliothek"
+
+#: bibliograph/plugins/search/SearchBox.js
+msgid "In all libraries"
+msgstr "In allen Bibliotheken"

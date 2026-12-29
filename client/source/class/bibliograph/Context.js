@@ -104,6 +104,38 @@ class Context extends bibliograph.runtime.Context {
   }
 
   /**
+   * Fills the menu of a button in the toolbar with what plugins contribute to an extension point of this one, and with
+   * entries of this plugin. A contribution has the entries `id`, `widget` (a `qx.ui.menu.Button`), `order`, and `section`, if
+   * the menu has sections. Lines and headings follow the visibility of the entries, and the button is there only while it has
+   * visible ones. Administrators see beside each entry which plugin it comes from.
+   *
+   * @param {bibliograph.runtime.Declaration} point
+   * @param {bibliograph.SplitButton|qx.ui.toolbar.MenuButton} button
+   * @param {object} [options]
+   * @param {Array<{id: string, label?: string}>} [options.sections] in the order of display
+   * @returns {{setOwn: (entries: Array<{id: string, widget: qx.ui.menu.Button, order?: number, section?: string,
+   *   source?: string}>) => void}} replaces the entries of this plugin. `source` is the plugin that an entry comes from, if it is
+   *   another one
+   */
+  fillMenu(point, button, { sections } = {}) {
+    const menu = button.getMenu();
+    // A menu is no child of its button. Without this, the next login has the same object IDs twice
+    this.onStop(() => menu.isDisposed() || menu.destroy());
+    const slot = new bibliograph.ui.MenuSlot(button, menu, {
+      sections,
+      showsSources: () => this.#application.isAdmin(),
+      onChange: entries => {
+        button.setVisibility(entries.length ? "visible" : "excluded");
+        if (button instanceof bibliograph.SplitButton) {
+          button.setEntries(entries);
+        }
+      }
+    });
+    this.watch(point, contributions => slot.show(contributions));
+    return { setOwn: entries => slot.setOwn(entries.map(entry => ({ ...entry, plugin: this.id }))) };
+  }
+
+  /**
    * Creates a command for buttons and menu entries. It is enabled only if the user has the right, and shows errors in a
    * dialog.
    *

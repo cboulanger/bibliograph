@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { choose, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
+import { chooseAlternative, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
 
 const IMPORT = "application/toolbar/references-import";
 const WINDOW = `${IMPORT}/sources/window`;
@@ -9,7 +9,7 @@ for (const library of ["books", "remote"]) {
   test(`find an article in Crossref and add it to the library “${library}”`, async ({ page }) => {
     await login(page, "ann");
     await openLibrary(page, library);
-    await choose(page, IMPORT, "sources");
+    await chooseAlternative(page, IMPORT, "sources");
     await widget(page, `${WINDOW}/source`).click();
     await page.getByText("Crossref", { exact: true }).last().click();
     await widget(page, `${WINDOW}/text`).fill("findings");

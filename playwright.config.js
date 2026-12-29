@@ -12,7 +12,7 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${port}`,
     trace: "retain-on-failure",
     // The table creates only the rows that fit, and all tests add items to the same libraries
-    viewport: { width: 1280, height: 1400 }
+    viewport: { width: 1280, height: 2200 }
   },
   webServer: {
     command: `uv run python tests/e2e/server.py ${port}`,

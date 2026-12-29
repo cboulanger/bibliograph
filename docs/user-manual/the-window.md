@@ -6,11 +6,24 @@ After you have logged in, you see three parts below the toolbar: the sidebar, th
 
 ## Toolbar
 
-- **Import** adds items from [catalogues and databases](from-catalogues.md), [files](from-files.md) and [texts](from-pdfs.md).
-- **The name of the open library** is a menu with what concerns this library.
-- **The search field** searches in the open library, see [Search](../../plugins/search/README.md).
+The buttons at the left are for what you do most often. The first four have two parts: a click on the button does the first entry of its menu, and the arrow opens the menu with the alternatives. Point at a button to see what a click does.
+
+| Button | A click | Also in the menu |
+| --- | --- | --- |
+| New | creates an item of the type that you have used last | all other types, and a new folder |
+| Import | opens the search in [catalogues and databases](from-catalogues.md) | [files](from-files.md) and [texts](from-pdfs.md) |
+| Cite | opens the window for [bibliographies and references](citing.md) | copying them at once |
+| Export | writes a [file](exporting.md) in the format that you have used last | all other formats |
+| Tools | opens the menu | what else you can do with the selected items, and the [knowledge graph](knowledge-graph.md) |
+| Library | opens the menu | what concerns the open library |
+
+In a narrow window, the buttons have only their icons. Buttons are grey while they cannot be used, for example "Cite" if no item is selected.
+
+At the right there are:
+
+- **The search field** searches in the open library. The arrow beside it has the search in all libraries, see [Search](../../plugins/search/README.md).
 - **The question mark** opens this manual. The key F1 does the same.
-- **Admin** is only there if you are an administrator, see [Administration](../../plugins/access_admin/README.md).
+- **Admin** is only there if you are an administrator. For them, the menus of the toolbar also name the plugin that each entry comes from. See [Administration](../../plugins/access_admin/README.md).
 - **Your name** is a menu with your settings, your keys for services, and the entry to log out.
 
 ## Sidebar

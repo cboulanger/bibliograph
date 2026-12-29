@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { addItems, choose, login, openLibrary, widget } from "../../../../tests/e2e/helpers.js";
 import { startService } from "../../../inference/tests/e2e/service.js";
 
-const WINDOW = "application/toolbar/library/graph/window";
+const WINDOW = "application/toolbar/references-tools/graph/window";
 const ITEM = { key: "ASKED", type: "book", fields: { title: "Found by a question" } };
 const GOOD = "# Books with this title\nSELECT ?item { ?item dcterms:title 'Found by a question' }";
 const WRONG = "# First attempt\nSELECT ?item { ?item }";
@@ -26,7 +26,7 @@ test("ask the graph in your own words", async ({ page, browser }) => {
     await login(ann, "ann");
     await openLibrary(ann, "books");
     await addItems(ann, "books", [ITEM]);
-    await choose(ann, "application/toolbar/library", "graph");
+    await choose(ann, "application/toolbar/references-tools", "graph");
     await expect(widget(ann, `${WINDOW}/text`)).toBeVisible();
     await expect(widget(ann, `${WINDOW}/graph_questions`)).toBeHidden();
 

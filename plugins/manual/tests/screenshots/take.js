@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
-import { choose, chooseItemAction, EDITOR, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
+import { chooseItemAction, EDITOR, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
 
 const LIBRARY = "books";
 const FOLDERS = `/api/v1/plugins/folders/libraries/${LIBRARY}`;
@@ -61,7 +61,7 @@ test("screenshots of the manual", async ({ page }) => {
   await widget(page, `${cite}/close`).click();
 
   const services = "application/toolbar/references-import";
-  await choose(page, services, "sources");
+  await widget(page, `${services}/button`).click();
   const search = `${services}/sources/window`;
   await widget(page, `${search}/source`).click();
   await page.getByText("Crossref", { exact: true }).last().click();

@@ -58,7 +58,8 @@ test("the address of an item opens it after the login", async ({ page }) => {
   expect(answer.status()).toBe(404);
 });
 
-const QUERIES = "application/toolbar/library/graph/window";
+const TOOLS = "application/toolbar/references-tools";
+const QUERIES = `${TOOLS}/graph/window`;
 const PERSON = "https://d-nb.info/gnd/999999990";
 
 test.beforeAll(async ({ playwright, baseURL }) => {
@@ -76,7 +77,13 @@ test.beforeAll(async ({ playwright, baseURL }) => {
  * @returns {Promise<void>}
  */
 async function openQueries(page) {
-  await choose(page, "application/toolbar/library", "graph");
+  const heading = page.getByText("All libraries", { exact: true }).filter({ visible: true }).first();
+  // While plugins are loading, new buttons can move this one away before the click
+  await expect(async () => {
+    await widget(page, TOOLS).click();
+    await expect(heading).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15000 });
+  await widget(page, `${TOOLS}/graph`).click();
   await expect(widget(page, QUERIES)).toBeVisible();
 }
 

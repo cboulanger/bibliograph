@@ -1,11 +1,16 @@
 /**
  * The client side: table and editor.
  *
- * @asset(qx/icon/${qx.icontheme}/16/places/network-server.png)
  */
 @qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.references.api.state;
+
+  /** Key of the types of items that the user has created last, among the values of the plugin `preferences` */
+  static RECENT_TYPES = "references.recent_types";
+
+  /** The menu "New" starts with these, until the user has created others */
+  static USUAL_TYPES = ["journalArticle", "book", "bookSection"];
 
   /** @type {bibliograph.plugins.references.Draft|null} the item in the editor */
   #draft = null;
@@ -25,22 +30,27 @@ class Plugin extends bibliograph.Plugin {
   /** @type {bibliograph.plugins.references.ChildView.Viewer[]} what other plugins contribute */
   #viewers = [];
 
+  /** @type {Array<{id: string, widget: qx.ui.menu.Button, section: string}>} the present entries for types in the menu "New" */
+  #recent = [];
+
   /** Whether the window about the library is open */
   #hasInfo = false;
 
   // Interface
 
   /**
-   * @returns {Array<{id: string, widget: qx.ui.core.Widget}>}
+   * @returns {Array<{id: string, widget: qx.ui.core.Widget, section: string}>}
    */
   @bibliograph.annotation.contributes(bibliograph.api.points.toolbar)
   buttons() {
-    this.importButton = new qx.ui.toolbar.MenuButton(
-      this.tr("Import"),
-      "icon/16/places/network-server.png",
-      new qx.ui.menu.Menu()
-    ).set({ showArrow: true });
-    return [{ id: "references-import", widget: this.importButton, order: 10 }];
+    this.newButton = new bibliograph.SplitButton(this.tr("New"), "@BootstrapIcons/plus-lg/16");
+    this.importButton = new bibliograph.SplitButton(this.tr("Import"), "@BootstrapIcons/download/16");
+    this.toolsButton = new qx.ui.toolbar.MenuButton(this.tr("Tools"), "@BootstrapIcons/wrench/16", new qx.ui.menu.Menu());
+    return [
+      { id: "references-new", widget: this.newButton, section: "add" },
+      { id: "references-import", widget: this.importButton, section: "add" },
+      { id: "references-tools", widget: this.toolsButton, section: "more" }
+    ];
   }
 
   /**
@@ -234,21 +244,33 @@ class Plugin extends bibliograph.Plugin {
   offerTypes({ info, editable }) {
     const add = this.list.getQxObject("toolbar/add");
     add.setEnabled(editable);
-    add.getOwnedQxObjects().forEach(button => add.removeOwnedQxObject(button));
-    add.getMenu()?.destroy();
-    const menu = new qx.ui.menu.Menu();
-    add.setMenu(menu);
-    if (info) {
-      for (const { type, label } of bibliograph.plugins.references.Schema.types(info.schema)) {
-        if (!info.schema.types[type].creators.length) {
-          continue; // Notes and attachments belong to an item
-        }
-        const button = new qx.ui.menu.Button(label);
-        button.addListener("execute", () => this.#attempt(() => this.context.call(bibliograph.plugins.references.api.actions.add, type)));
-        menu.add(button);
-        add.addOwnedQxObject(button, type);
-      }
-    }
+    this.#offerAllTypes(add, info);
+  }
+
+  /**
+   * Fills the menu "New" of the toolbar. The type that the user has created last is at the top, so a click on the button
+   * creates another one
+   *
+   * @param {{info: {schema: bibliograph.plugins.references.Schema.SchemaData}|null, editable: boolean,
+   *   values: Record<string, unknown>}} state
+   */
+  @bibliograph.annotation.observe(
+    bibliograph.plugins.references.api.state.info,
+    bibliograph.plugins.references.api.state.editable,
+    bibliograph.plugins.preferences.api.state.values
+  )
+  offerRecentTypes({ info, editable }) {
+    const types = info ? Plugin.#types(info) : [];
+    const known = this.#recentTypes().filter(type => types.some(each => each.type === type));
+    const entries = known.map(type => {
+      const { label } = types.find(each => each.type === type);
+      return { id: `references-${type}`, widget: this.#createTypeButton(type, label).set({ enabled: editable }), section: "items" };
+    });
+    const all = new qx.ui.menu.Button(this.tr("All types")).set({ enabled: editable });
+    this.#offerAllTypes(all, info);
+    // `setOwn` is there from the phase `ready` on
+    this.#recent = [...entries, { id: "references-types", widget: all, section: "items", order: 10 }];
+    this.newMenu?.setOwn(this.#recent);
   }
 
   /** Loads the rows */
@@ -330,7 +352,15 @@ class Plugin extends bibliograph.Plugin {
     this.context.fill(points.location, location, { container: this.list.getLabels("location") });
     this.context.fill(points.status, status, { container: this.list.getLabels("status") });
     this.context.fill(points.itemMenu, menu, { container: menu.getMenu(), frame: menu });
-    this.context.fill(points.importMenu, this.importButton, { container: this.importButton.getMenu(), frame: this.importButton });
+    this.context.fillMenu(points.importMenu, this.importButton);
+    this.newMenu = this.context.fillMenu(points.newMenu, this.newButton, { sections: [{ id: "items" }, { id: "other" }] });
+    this.newMenu.setOwn(this.#recent);
+    this.context.fillMenu(points.toolsMenu, this.toolsButton, {
+      sections: [
+        { id: "items", label: this.tr("Selected items") },
+        { id: "all", label: this.tr("All libraries") }
+      ]
+    });
     this.context.fill(points.editorPages, this.editor, { container: this.editor.getPages() });
     this.context.watch(points.editorPages, pages => {
       this.editor.setOtherPages(pages);
@@ -412,6 +442,7 @@ class Plugin extends bibliograph.Plugin {
     if (result.status !== "saved") {
       throw new Error(result.message);
     }
+    this.#rememberType(type);
     if (library === this.context.get(bibliograph.api.state.library)) {
       const same = JSON.stringify(query) === JSON.stringify(this.context.get(state.query));
       set({ query: same ? this.context.get(state.query) : query, selection: [result.key] });
@@ -513,6 +544,62 @@ class Plugin extends bibliograph.Plugin {
   }
 
   // Helpers
+
+  /**
+   * @param {{schema: bibliograph.plugins.references.Schema.SchemaData}} info
+   * @returns {Array<{type: string, label: string}>} without notes and attachments, which belong to an item
+   */
+  static #types({ schema }) {
+    return bibliograph.plugins.references.Schema.types(schema).filter(({ type }) => schema.types[type].creators.length);
+  }
+
+  /** @returns {string[]} the types that the menu "New" shows first */
+  #recentTypes() {
+    const stored = this.context.get(bibliograph.plugins.preferences.api.state.values)[Plugin.RECENT_TYPES];
+    const recent = Array.isArray(stored) ? stored : [];
+    return [...new Set([...recent, ...Plugin.USUAL_TYPES])].slice(0, Plugin.USUAL_TYPES.length);
+  }
+
+  /**
+   * @param {string} type
+   */
+  #rememberType(type) {
+    const recent = this.#recentTypes();
+    if (type !== recent[0]) {
+      const types = [type, ...recent.filter(each => each !== type)].slice(0, Plugin.USUAL_TYPES.length);
+      // The item is there, so a failure here does not matter
+      this.context.call(bibliograph.plugins.preferences.api.actions.set, { [Plugin.RECENT_TYPES]: types }).catch(() => {});
+    }
+  }
+
+  /**
+   * @param {string} type
+   * @param {string} label
+   * @returns {qx.ui.menu.Button} creates an item of this type
+   */
+  #createTypeButton(type, label) {
+    const button = new qx.ui.menu.Button(label);
+    button.addListener("execute", () => this.#attempt(() => this.context.call(bibliograph.plugins.references.api.actions.add, type)));
+    return button;
+  }
+
+  /**
+   * Gives a button a new menu with all types. The button owns their entries
+   *
+   * @param {qx.ui.form.MenuButton|qx.ui.menu.Button} owner
+   * @param {{schema: bibliograph.plugins.references.Schema.SchemaData}|null} info
+   */
+  #offerAllTypes(owner, info) {
+    owner.getOwnedQxObjects().forEach(button => owner.removeOwnedQxObject(button));
+    owner.getMenu()?.destroy();
+    const menu = new qx.ui.menu.Menu();
+    owner.setMenu(menu);
+    for (const { type, label } of info ? Plugin.#types(info) : []) {
+      const button = this.#createTypeButton(type, label);
+      menu.add(button);
+      owner.addOwnedQxObject(button, type);
+    }
+  }
 
   /**
    * Another plugin may move the selected items into a trash. Otherwise, they are deleted for good

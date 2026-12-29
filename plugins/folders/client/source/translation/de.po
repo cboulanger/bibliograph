@@ -49,3 +49,7 @@ msgstr "Alle Bibliotheken und Ordner einklappen"
 #: bibliograph/plugins/folders/ProjectPanel.js
 msgid "This project has no libraries."
 msgstr "Dieses Projekt hat keine Bibliotheken."
+
+#: bibliograph/plugins/folders/Plugin.js
+msgid "Folder …"
+msgstr "Ordner …"

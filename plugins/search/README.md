@@ -20,8 +20,8 @@ Enter words in the search field of the toolbar. All of them have to occur in an 
 
 Operators are written in capitals. In German, `ODER`, `NICHT` and `UND` work too.
 
-- **Search in all libraries** shows the results on a page of their own. A double click opens an item in its library.
-- **Save search** stores the present search below the library in the sidebar, for all users of this library.
+- **In all libraries**, in the menu of the arrow beside the field, shows the results on a page of their own. A double click opens an item in its library.
+- **Save search**, in the same menu, stores the present search below the library in the sidebar, for all users of this library.
 
 ## Good to know
 

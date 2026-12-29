@@ -1,6 +1,6 @@
 # Questions to the knowledge graph
 
-Items, persons, places and relations form a network. "Query the graph", in the menu with the name of the library, answers questions about it that a search cannot answer, such as "Who cites this person?" or "Who has published together?".
+Items, persons, places and relations form a network. "Query the graph", in the menu "Tools", answers questions about it that a search cannot answer, such as "Who cites this person?" or "Who has published together?".
 
 > [!NOTE]
 > This works only if an administrator has entered the base address in the settings of the [Knowledge graph](../../plugins/graph/README.md#setting-it-up).

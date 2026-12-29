@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItems, choose, EDITOR, LIST, login, openLibrary, row, treeNode, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, choose, EDITOR, LIST, login, openAlternatives, openLibrary, row, treeNode, widget } from "../../../../tests/e2e/helpers.js";
 
 const TITLE = `${EDITOR}/main/field-title`;
 const DATE = `${EDITOR}/main/field-date`;
@@ -160,9 +160,9 @@ for (const library of ["books", "remote"]) {
 
 test("another library is opened in the tree", async ({ page }) => {
   await open(page, "ann", "books");
-  await expect(widget(page, "application/toolbar/library")).toContainText("Books");
+  await expect(widget(page, "application/workspace/references/list/location/library")).toContainText("Books");
   await treeNode(page, "remote").click();
-  await expect(widget(page, "application/toolbar/library")).toContainText("Remote books");
+  await expect(widget(page, "application/workspace/references/list/location/library")).toContainText("Remote books");
   await expect(widget(page, `${LIST}/location/library`)).toHaveText("Remote books");
 });
 
@@ -386,4 +386,32 @@ test("tags are badges that can be added and deleted", async ({ page }) => {
   await expect(widget(page, `${TAGS}/tag-0/remove`)).toHaveCount(0);
   await expect(widget(page, `${TAGS}/add`)).toBeHidden();
   expect(errors).toEqual([]);
+});
+
+test("create items with the button in the toolbar, which remembers the type", async ({ page }) => {
+  const button = "application/toolbar/references-new";
+  const ITEMS = "/api/v1/plugins/references/libraries/books/items";
+  // Another user, because the types are remembered
+  await login(page, "carl");
+  await openLibrary(page, "books");
+  await openAlternatives(page, button);
+  await widget(page, `${button}/references-types`).click();
+  await widget(page, `${button}/references-types/report`).click();
+  await expect(widget(page, TITLE)).toHaveValue("");
+  await expect(widget(page, `${EDITOR}/title`)).toBeVisible();
+  const tooltip = () => page.evaluate(id => window.qx.core.Id.getQxObject(id).getToolTipText(), `${button}/button`);
+  await expect.poll(tooltip).toBe("New: Report");
+  const types = () => page.evaluate(() => {
+    const { state } = window.bibliograph.plugins.references.api;
+    return window.qx.core.Init.getApplication().getManager().store.get(state.item);
+  });
+  const { key } = await types();
+  await widget(page, `${button}/button`).click();
+  await expect.poll(async () => (await types())?.key ?? key).not.toBe(key);
+  expect((await types()).type).toBe("report");
+  // Items without names are at the top of the table, where they would hide those of other tests
+  for (const created of [key, (await types()).key]) {
+    const item = await (await page.request.get(`${ITEMS}/${created}`)).json();
+    expect((await page.request.post("/api/v1/plugins/references/libraries/books/deleted-items", { data: { [created]: item.version } })).status()).toBe(200);
+  }
 });

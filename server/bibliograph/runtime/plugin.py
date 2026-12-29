@@ -108,6 +108,10 @@ class PluginContext:
         """The implementations of an interface that the active plugins provide."""
         return [service for _, service in self._core.services.all(interface)]
 
+    def providers[T](self, interface: type[T]) -> Sequence[tuple[str, T]]:
+        """The same with the IDs of the plugins, for example to tell administrators where something comes from."""
+        return self._core.services.all(interface)
+
     def service[T](self, interface: type[T]) -> T:
         """The implementation of an interface. If there are several, the settings of the core have to name one."""
         return self._core.services.one(interface)

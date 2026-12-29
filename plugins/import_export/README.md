@@ -11,7 +11,7 @@ Reads and writes files with bibliographic data.
 ## What you can do
 
 - **Import:** choose "From a file …" in the menu "Import". Bibliograph recognizes the format and asks which folder the items should go to. A new folder makes it easy to check the result.
-- **Export:** choose "Export" in the menu below the table, for the selected items or for all items that the table shows.
+- **Export:** press "Export" in the toolbar for the selected items, or for all items that the table shows if none is selected. The arrow beside it lets you choose the format, and the next click uses it again. The menu below the table has the same entries.
 
 ## Good to know
 

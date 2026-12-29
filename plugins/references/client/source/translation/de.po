@@ -321,3 +321,19 @@ msgstr "„%1“ wurde nicht gespeichert: %2"
 #: bibliograph/plugins/references/Plugin.js
 msgid "The server has answered with the error %1"
 msgstr "Der Server hat mit dem Fehler %1 geantwortet"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Tools"
+msgstr "Werkzeuge"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "All types"
+msgstr "Alle Typen"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "Selected items"
+msgstr "Ausgewählte Einträge"
+
+#: bibliograph/plugins/references/Plugin.js
+msgid "All libraries"
+msgstr "Alle Bibliotheken"

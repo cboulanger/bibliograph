@@ -21,6 +21,6 @@ If you delete a folder, the folders in it are deleted too. The items stay in the
 
 ## A whole library
 
-Managers can go back to an earlier state of a library: "Backups" in the menu with the name of the library lists the snapshots. This replaces everything in the library, for all its users. The present state is saved before. See [Backup](../../plugins/backup/README.md).
+Managers can go back to an earlier state of a library: "Backups" in the menu "Library" lists the snapshots. This replaces everything in the library, for all its users. The present state is saved before. See [Backup](../../plugins/backup/README.md).
 
 Libraries in Zotero have no snapshots here. Zotero has a trash of its own.

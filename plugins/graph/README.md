@@ -12,7 +12,7 @@ An administrator opens the menu "Admin", "Plugins", and enters the settings of "
 
 ## Export
 
-The menu below the table has the entry "Export" if the plugin [Import and export](../import_export/README.md) is switched on. It offers the selected items, or all items in the table, in two formats:
+The formats are in the menu "Export" of the toolbar and in the menu below the table if the plugin [Import and export](../import_export/README.md) is switched on, for the selected items or for all items in the table:
 
 | Format | For |
 | --- | --- |
@@ -27,7 +27,7 @@ An item has the address `https://library.example.org/id/library/key`. In a brows
 
 ## Queries
 
-The menu with the name of the open library has the entry "Query the graph". It opens a window for questions that a search cannot answer, such as "Who cites this person?" or "Who has published together?".
+The menu "Tools" of the toolbar has the entry "Query the graph". It opens a window for questions that a search cannot answer, such as "Who cites this person?" or "Who has published together?".
 
 1. Select an item with a linked name if the question is about a person.
 2. Choose a query under "Ready-made queries", and the libraries beside it.

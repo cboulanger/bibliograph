@@ -19,9 +19,9 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @returns {Array<{id: string, widget: qx.ui.menu.Button, order: number}>}
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, section: string}>}
    */
-  @bibliograph.annotation.contributes(bibliograph.api.points.libraryMenu)
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.toolsMenu)
   queryButton() {
     const queries = new bibliograph.plugins.graph.QueryWindow();
     this.queries = queries;
@@ -45,7 +45,7 @@ class Plugin extends bibliograph.Plugin {
     });
     const button = new qx.ui.menu.Button(null, null, open);
     button.addOwnedQxObject(queries, "window");
-    return [{ id: "graph", widget: button, order: 10 }];
+    return [{ id: "graph", widget: button, section: "all" }];
   }
 
   /**

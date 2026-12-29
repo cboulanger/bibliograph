@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItems, choose, EDITOR, login, openLibrary, PROJECTS, row, treeNode, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, choose, chooseAlternative, EDITOR, login, openLibrary, PROJECTS, row, treeNode, widget } from "../../../../tests/e2e/helpers.js";
 
 const BOX = "application/toolbar/end/search";
 const FOLDERS = "application/sidebar/folders";
@@ -34,11 +34,12 @@ test("search in a library, saved searches", async ({ page }) => {
   await widget(page, "application/dialog/ok").click();
   await expect(row(page, "Aardvarks")).toBeVisible();
 
-  await choose(page, `${FOLDERS}/toolbar/menu`, "search-save");
+  await chooseAlternative(page, `${BOX}/find`, "search-save");
   await widget(page, "application/dialog/input").fill("Early aardvarks");
   await widget(page, "application/dialog/ok").click();
   await widget(page, `${BOX}/clear`).click();
   await expect(widget(page, FIELD)).toHaveValue("");
+  await expect(widget(page, `${BOX}/clear`)).toBeHidden();
   await expect(row(page, "Aardvark tales")).toBeVisible();
 
   const saved = widget(page, PROJECTS).getByText("Early aardvarks");
@@ -60,7 +61,7 @@ test("search in all libraries", async ({ page }) => {
   await addItems(page, "books", [{ type: "book", fields: { title: "Zebras here" } }]);
   await addItems(page, "remote", [{ type: "book", fields: { title: "Zebras there" } }]);
   await widget(page, FIELD).fill("zebras");
-  await widget(page, `${BOX}/all`).click();
+  await chooseAlternative(page, `${BOX}/find`, "search-all");
   const table = widget(page, `${BOX}/window/table`);
   await expect(table.getByText("Zebras here")).toBeVisible();
   await table.getByText("Zebras there").dblclick();

@@ -45,3 +45,11 @@ msgstr "Kopiert."
 #: bibliograph/plugins/citations/Window.js
 msgid "There is nothing to cite."
 msgstr "Es gibt nichts zu zitieren."
+
+#: bibliograph/plugins/citations/Plugin.js
+msgid "Bibliography and references …"
+msgstr "Literaturverzeichnis und Verweise …"
+
+#: bibliograph/plugins/citations/Plugin.js
+msgid "Copy references in the text"
+msgstr "Verweise im Text kopieren"
