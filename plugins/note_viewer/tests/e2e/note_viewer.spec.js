@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItems, EDITOR, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, detachEditorPage, EDITOR, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
 
 const NOTES = `${EDITOR}/notes`;
 const VIEW = `${NOTES}/viewer/note_viewer`;
@@ -49,6 +49,14 @@ test("a note with its formatting, but without anything dangerous", async ({ page
   await expect(other.locator("h1")).toHaveText("Changed");
   await expect(popup).toHaveTitle("Changed");
   await popup.close();
+
+  // The whole page can move too, with the note that it shows
+  await widget(page, `${NOTES}/list/item-0`).click();
+  await expect(frame.locator("h1")).toHaveText("Changed");
+  const notes = await detachEditorPage(page, "notes");
+  await expect(widget(notes, VIEW).contentFrame().locator("h1")).toHaveText("Changed");
+  await notes.close();
+  await expect(frame.locator("h1")).toHaveText("Changed");
   expect(loaded).toEqual([]);
   await ann.close();
 });

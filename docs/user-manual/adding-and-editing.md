@@ -18,6 +18,8 @@ Select it in the table, and change its fields in the editor. Others see the chan
 
 If you and somebody else change the same field at the same time, Bibliograph asks which version to keep. See [Working in one library](working-together.md).
 
+The names below the editor show its pages, such as "Main" and "Notes". The button beside the name of the present page moves it to a window of its own, so that you can see several pages at once. When you close the window, the page returns to the editor.
+
 ## Persons and other names
 
 Enter names as they are printed. The button `…` beside a name links it with an entry in an authority file, so that it is clear who is meant. See [Names and authority files](names.md).

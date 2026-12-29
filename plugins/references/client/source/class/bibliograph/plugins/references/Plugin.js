@@ -87,6 +87,8 @@ class Plugin extends bibliograph.Plugin {
     this.editor = new Editor({ notes: this.notes, attachments: this.attachments });
     this.editor.addListener("edited", event => this.#save(this.#draft, event.getData()));
     this.editor.addListener("convert", event => this.#convert(this.#draft, event.getData()));
+    this.editor.addListener("blocked", () => this.#explainBlocking());
+    this.context.signal.addEventListener("abort", () => this.editor.closeWindows(), { once: true });
     this.panes = new qx.ui.splitpane.Pane("vertical").set({ decorator: null });
     this.panes.add(this.list, 1);
     this.panes.add(this.editor, 1);
@@ -937,8 +939,13 @@ class Plugin extends bibliograph.Plugin {
       this.context.signal.addEventListener("abort", () => native.close(), { once: true });
     } else {
       remove();
-      this.context.dialogs.alert(this.tr("The browser has blocked the new window. Allow windows for this page, and try again."));
+      this.#explainBlocking();
     }
+  }
+
+  /** Tells what to do if the browser does not allow a new window */
+  #explainBlocking() {
+    this.context.dialogs.alert(this.tr("The browser has blocked the new window. Allow windows for this page, and try again."));
   }
 
   /**

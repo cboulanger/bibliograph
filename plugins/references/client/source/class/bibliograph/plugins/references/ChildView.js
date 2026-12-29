@@ -171,6 +171,13 @@ class ChildView extends qx.ui.container.Composite {
     }
   }
 
+  /** Saves what the user is writing, and goes on showing the child. Viewers that change nothing keep their state */
+  save() {
+    if (this.#current?.isEditor) {
+      this.finish();
+    }
+  }
+
   /**
    * @param {Viewer} viewer
    * @returns {boolean|string} whether it can show the child. A text tells why not

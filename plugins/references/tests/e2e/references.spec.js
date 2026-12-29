@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItems, choose, EDITOR, LIST, login, openAlternatives, openLibrary, row, treeNode, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, choose, detachEditorPage, EDITOR, LIST, login, openAlternatives, openLibrary, row, treeNode, widget } from "../../../../tests/e2e/helpers.js";
 
 const TITLE = `${EDITOR}/main/field-title`;
 const DATE = `${EDITOR}/main/field-date`;
@@ -226,7 +226,7 @@ for (const library of ["books", "remote"]) {
     await expect(widget(page, `${NOTES}/viewer/message`)).toHaveText("This item has no notes.");
     await widget(page, `${NOTES}/toolbar/add`).click();
     await expect(widget(page, `${NOTES}/list/item-0`)).toContainText("Empty note");
-    await expect(widget(page, `${EDITOR}/toolbar/notes`)).toHaveText("Notes (1)");
+    await expect(widget(page, `${EDITOR}/toolbar/notes`)).toContainText("Notes (1)");
 
     // Somebody else sees it, and adds another one
     const other = await (await browser.newContext()).newPage();
@@ -241,7 +241,7 @@ for (const library of ["books", "remote"]) {
     await widget(other, `${NOTES}/toolbar/delete`).click();
     await expect(widget(page, `${NOTES}/list/item-1`)).toHaveCount(0);
     await expect(widget(other, `${NOTES}/viewer/message`)).toHaveText("Select a note to see it here.");
-    await expect(widget(other, `${EDITOR}/toolbar/notes`)).toHaveText("Notes (1)");
+    await expect(widget(other, `${EDITOR}/toolbar/notes`)).toContainText("Notes (1)");
     await other.context().close();
   });
 }
@@ -256,7 +256,7 @@ test("notes and attachments of an item", async ({ page }) => {
     { type: "book", fields: { title: "Without notes" } }
   ]);
   await row(page, "From Zotero").click();
-  await expect(widget(page, `${EDITOR}/toolbar/notes`)).toHaveText("Notes (1)");
+  await expect(widget(page, `${EDITOR}/toolbar/notes`)).toContainText("Notes (1)");
   await widget(page, `${EDITOR}/toolbar/notes`).click();
   await expect(widget(page, `${NOTES}/list/item-0`)).toContainText("An important note");
 
@@ -275,7 +275,7 @@ test("notes and attachments of an item", async ({ page }) => {
   await expect(popup).toHaveTitle("Bad");
   await expect(widget(page, `${ATTACHMENTS}/viewer/message`)).toHaveText("Select an attachment to see it here.");
   await row(page, "Without notes").click();
-  await expect(widget(page, `${EDITOR}/toolbar/attachments`)).toHaveText("Attachments");
+  await expect(widget(page, `${EDITOR}/toolbar/attachments`)).not.toContainText("(");
   await expect(popup.locator('[data-qx-object-id$="/viewer/toolbar/link"]')).toHaveText("Bad");
   const url = "/api/v1/plugins/references/libraries/books";
   const { version } = await (await page.request.get(`${url}/items/FORMATTED`)).json();
@@ -414,4 +414,65 @@ test("create items with the button in the toolbar, which remembers the type", as
     const item = await (await page.request.get(`${ITEMS}/${created}`)).json();
     expect((await page.request.post("/api/v1/plugins/references/libraries/books/deleted-items", { data: { [created]: item.version } })).status()).toBe(200);
   }
+});
+
+test("move pages of the editor to browser windows", async ({ page }) => {
+  await open(page, "ann", "books");
+  await addItems(page, "books", [
+    { type: "book", fields: { title: "In a window", date: "1990" }, tags: ["first"] },
+    { type: "book", fields: { title: "In a window too" }, tags: ["second"] }
+  ]);
+  await select(page, "In a window");
+  const button = id => widget(page, `${EDITOR}/toolbar/${id}`);
+  await expect(widget(page, `${EDITOR}/toolbar/about/detach`)).toBeHidden();
+
+  // The page before takes the place of the one that has moved
+  await button("about").click();
+  const main = await detachEditorPage(page, "main");
+  await expect(main).toHaveTitle(/^Main – .*In a window$/);
+  await expect(widget(main, TITLE)).toHaveValue("In a window");
+  await expect(widget(page, TITLE)).toHaveCount(0);
+  await expect(widget(page, `${EDITOR}/about/tags`)).toContainText("first");
+
+  // A click on its button does not take it back
+  await button("main").click();
+  await expect(widget(page, `${EDITOR}/about/tags`)).toBeVisible();
+  await expect(widget(main, TITLE)).toBeVisible();
+
+  // The window follows the selection, and changes are saved
+  await row(page, "In a window too").click();
+  await expect(widget(main, TITLE)).toHaveValue("In a window too");
+  await expect(widget(page, `${EDITOR}/about/tags`)).toContainText("second");
+  await expect(main).toHaveTitle(/In a window too$/);
+  await enter(main, DATE, "1991");
+  await expect(row(page, "1991")).toBeVisible();
+
+  // Several windows, until nothing is left
+  const others = [];
+  for (const id of await page.evaluate(id => window.qx.core.Id.getQxObject(id).getChildren().filter(child => child.isVisible()).map(child => child.getModel()), `${EDITOR}/toolbar`)) {
+    if (id !== "main") {
+      others.push(await detachEditorPage(page, id));
+    }
+  }
+  await expect(widget(page, `${EDITOR}/elsewhere`)).toBeVisible();
+  await others.pop().close();
+  await expect(widget(page, `${EDITOR}/elsewhere`)).toBeHidden();
+  await Promise.all(others.map(other => other.close()));
+
+  // Closing brings the page back, and keeps what the user is just entering
+  await widget(main, DATE).fill("1992");
+  await main.close();
+  await expect(widget(page, DATE)).toHaveValue("1992");
+  await expect(widget(page, `${EDITOR}/toolbar/main/detach`)).toBeVisible();
+  await expect(row(page, "1992")).toBeVisible();
+
+  // Without an item, the window tells why it is empty
+  const again = await detachEditorPage(page, "about");
+  await openLibrary(page, "remote");
+  await expect(widget(again, `${EDITOR}/window-about/message`)).toBeVisible();
+  await expect(widget(again, `${EDITOR}/about`)).toBeHidden();
+  const closed = again.waitForEvent("close");
+  await choose(page, "application/toolbar/user", "logout");
+  await closed;
+  expect(errors).toEqual([]);
 });

@@ -10,6 +10,7 @@ The heart of Bibliograph: stores the items of the libraries, and shows them in t
 - **Do something with items:** a right click shows the same menu as the button with the gear below the table. If several items are selected, it is for all of them.
 - **Tag an item:** on the page "About" of the editor, type a tag and press Enter. The `×` on a tag deletes it from the item.
 - **Notes and attachments** have pages of their own below the editor. Click one in the list to see it at the right. The button at the upper right moves it to a window of its own.
+- **Pages in windows of their own:** the name of the page that you see below the editor has a button that moves the page to a window of its own, for example to another screen. The window always shows the item that is selected in the table. Close it, and the page is back in the editor. A click on the name of the page brings its window to the front.
 - **Delete** the selected items. With the plugin [Trash](../trash/README.md) you can restore them.
 
 Types and fields are those of [Zotero](https://www.zotero.org).

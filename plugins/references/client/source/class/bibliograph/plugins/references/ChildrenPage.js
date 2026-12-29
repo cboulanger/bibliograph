@@ -181,6 +181,11 @@ class ChildrenPage extends qx.ui.container.Composite {
     this.#select(null, false);
   }
 
+  /** Saves what the user is writing. Call this when the page moves to another browser window */
+  save() {
+    this.getQxObject("viewer").save();
+  }
+
   /** Removes everything. What the user is writing is saved */
   clear() {
     this.#next = null;

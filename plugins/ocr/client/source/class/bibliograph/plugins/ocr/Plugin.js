@@ -130,6 +130,7 @@ class Plugin extends bibliograph.Plugin {
     const { languages, selected } = await this.context.request("list_languages", { library, key: attachment });
     const dialog = new bibliograph.plugins.ocr.RecognizeDialog(languages, reason);
     this.button.addOwnedQxObject(dialog, "dialog");
+    this.context.dialogs.place(dialog.getWidget()); // The list of attachments can be in a browser window
     const values = await dialog.edit({ languages: selected, rebuild: false, keep_old: false });
     return values && this.context.call(actions.recognize, { library, attachment, name, ...values });
   }

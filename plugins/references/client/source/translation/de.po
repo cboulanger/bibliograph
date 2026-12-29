@@ -187,16 +187,8 @@ msgid "Notes"
 msgstr "Notizen"
 
 #: bibliograph/plugins/references/Editor.js
-msgid "Notes (%1)"
-msgstr "Notizen (%1)"
-
-#: bibliograph/plugins/references/Editor.js
 msgid "Attachments"
 msgstr "Anhänge"
-
-#: bibliograph/plugins/references/Editor.js
-msgid "Attachments (%1)"
-msgstr "Anhänge (%1)"
 
 #: bibliograph/plugins/references/ChildrenPage.js
 msgid "Empty note"
@@ -217,6 +209,14 @@ msgstr "Wählen Sie einen Anhang aus, um ihn hier zu sehen."
 #: bibliograph/plugins/references/ChildrenPage.js
 msgid "This item has no attachments."
 msgstr "Dieser Titel hat keine Anhänge."
+
+#: bibliograph/plugins/references/Editor.js
+msgid "All pages are in windows of their own. Close one to see it here again."
+msgstr "Alle Seiten sind in eigenen Fenstern. Schließen Sie eines, um die Seite wieder hier zu sehen."
+
+#: bibliograph/plugins/references/PageButton.js
+msgid "This page is in a window of its own. Click to see it."
+msgstr "Diese Seite ist in einem eigenen Fenster. Klicken Sie, um es zu sehen."
 
 #: bibliograph/plugins/references/ChildView.js
 msgid "Open in a new window"

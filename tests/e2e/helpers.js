@@ -220,6 +220,21 @@ export async function detachWindow(page, id) {
 }
 
 /**
+ * Shows a page of the editor, and moves it to a browser window of its own with the button beside its name.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {string} id of the page, for example `notes`
+ * @returns {Promise<import("@playwright/test").Page>} the new browser window. Object IDs are the same there
+ */
+export async function detachEditorPage(page, id) {
+  await widget(page, `${EDITOR}/toolbar/${id}`).click();
+  const button = widget(page, `${EDITOR}/toolbar/${id}/detach`);
+  const [popup] = await Promise.all([page.waitForEvent("popup"), button.click()]);
+  await expect(button).toBeHidden();
+  return popup;
+}
+
+/**
  * Drags with the mouse, in steps that qooxdoo notices. It starts in the middle, because the border of
  * a table column changes the width of the column.
  *

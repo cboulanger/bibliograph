@@ -11,9 +11,18 @@
  * - `notes`, `attachments`: pages with a list, see {@link bibliograph.plugins.references.ChildrenPage}
  * - `toolbar`: below the form, with `main`, `about`, `notes` and `attachments`, which show the pages
  * - the pages of other plugins have the ID of the contribution, and so have their buttons below `toolbar`
+ * - `window-<id>`: the browser window with a page that the user has moved there. The page keeps its own ID. The window has
+ *   `message`, which repeats the one of the editor
+ * - `elsewhere`: tells that all pages are in browser windows
  */
 @qx.define.Class({
-  events: { edited: "qx.event.type.Data", convert: "qx.event.type.Data" },
+  events: {
+    edited: "qx.event.type.Data",
+    convert: "qx.event.type.Data",
+
+    /** The browser has not allowed a window for a page */
+    blocked: "qx.event.type.Event"
+  },
   include: [qx.locale.MTranslation]
 })
 class Editor extends qx.ui.container.Composite {
@@ -47,8 +56,14 @@ class Editor extends qx.ui.container.Composite {
   /** @type {qx.ui.container.Stack} */
   #pages = new qx.ui.container.Stack();
 
-  /** @type {qx.ui.form.RadioGroup} the buttons that show the pages */
-  #buttons = new qx.ui.form.RadioGroup();
+  /** @type {qx.ui.form.RadioGroup} the buttons that show the pages. None is selected while all pages are in browser windows */
+  #buttons = new qx.ui.form.RadioGroup().set({ allowEmptySelection: true });
+
+  /** @type {string} ID of the page that was shown before the present one */
+  #before = "main";
+
+  /** @type {Map<string, {native: qx.ui.window.NativeWindow, page: qx.ui.core.Widget}>} the pages in browser windows, by their IDs */
+  #windows = new Map();
 
   /** @type {Page[]} what other plugins contribute */
   #others = [];
@@ -88,7 +103,10 @@ class Editor extends qx.ui.container.Composite {
       this.addOwnedQxObject(page, id);
     }
     this.add(this.#pages, { flex: 1 });
+    this.add(this.getQxObject("elsewhere"), { flex: 1 });
     this.add(this.getQxObject("toolbar"));
+    this.getQxObject("title").addListener("changeValue", () => this.#windows.forEach((_, id) => this.#showCaption(id)));
+    this.#showAnother();
     this.clear();
   }
 
@@ -131,10 +149,156 @@ class Editor extends qx.ui.container.Composite {
     this.#addPageButton(toolbar, "about", this.tr("About"));
     this.#addPageButton(toolbar, "notes", this.tr("Notes"));
     this.#addPageButton(toolbar, "attachments", this.tr("Attachments"));
-    this.#buttons.addListener("changeSelection", event =>
-      this.#pages.setSelection([this.getQxObject(event.getData()[0].getModel())])
-    );
+    this.#buttons.addListener("changeSelection", event => {
+      const [old] = event.getOldData();
+      this.#before = old?.getModel() ?? this.#before;
+      this.#showSelected();
+    });
     return toolbar;
+  }
+
+  /** Shows the page whose button is selected */
+  #showSelected() {
+    const [button] = this.#buttons.getSelection();
+    if (button) {
+      this.#pages.setSelection([this.getQxObject(button.getModel())]);
+    } else {
+      this.#pages.resetSelection();
+    }
+    const hasItem = this.getQxObject("toolbar").isVisible();
+    this.#pages.setVisibility(hasItem && button ? "visible" : "excluded");
+    this.getQxObject("elsewhere").setVisibility(hasItem && !button ? "visible" : "excluded");
+  }
+
+  /** Shows the page that was shown before, or the first one that is not in a browser window */
+  #showAnother() {
+    const buttons = this.#buttons.getChildren().filter(button => button.isVisible() && !button.isDetached());
+    const next = buttons.find(button => button.getModel() === this.#before) ?? buttons[0];
+    this.#buttons.setSelection(next ? [next] : []);
+  }
+
+  /** @returns {qx.ui.basic.Label} */
+  @qx.define.Object()
+  elsewhere() {
+    const text = this.tr("All pages are in windows of their own. Close one to see it here again.");
+    return new qx.ui.basic.Label(text).set({ rich: true, padding: 10, textColor: "text-muted", visibility: "excluded" });
+  }
+
+  // Pages in browser windows
+
+  /**
+   * Moves a page to a browser window. Browsers allow this only as a reaction to a click. The page goes on to show the item in
+   * the editor. When the user closes the window, the page returns.
+   *
+   * @param {string} id of the page
+   */
+  #detach(id) {
+    const page = this.getQxObject(id);
+    const button = this.getQxObject("toolbar").getQxObject(id);
+    const native = new qx.ui.window.NativeWindow().set(Editor.#boundsOf(page));
+    if (!native.open()) {
+      native.destroy();
+      this.fireEvent("blocked");
+      return;
+    }
+    page.save?.();
+    button.setDetached(true);
+    this.#windows.set(id, { native, page });
+    this.addOwnedQxObject(native, `window-${id}`);
+    this.#pages.remove(page);
+    const content = new qx.ui.container.Composite(new qx.ui.layout.VBox()).set({ backgroundColor: "background-application" });
+    content.add(this.#repeatMessage(native));
+    content.add(page, { flex: 1 });
+    page.show();
+    native.add(content, { edge: 0 });
+    this.#showCaption(id);
+    this.#showAnother();
+    native.addListenerOnce("close", () => this.#attach(id));
+  }
+
+  /**
+   * Takes a page back whose window was closed, and shows it
+   *
+   * @param {string} id
+   */
+  #attach(id) {
+    const { native, page } = this.#windows.get(id);
+    const button = this.getQxObject("toolbar").getQxObject(id);
+    this.#windows.delete(id);
+    button.setDetached(false);
+    this.removeOwnedQxObject(native);
+    // The page is gone if the plugin that it comes from was switched off
+    if (!page.isDisposed() && page.getLayoutParent()) {
+      page.save?.();
+      this.#pages.add(page);
+      if (button.isVisible()) {
+        this.#buttons.setSelection([button]);
+      }
+      // A field does not notice that the user has left it if its window is closed
+      [...this.#parts.keys()].forEach(part => this.#edited(part));
+    }
+    this.#showSelected();
+    // Not now, because the window is still being closed
+    qx.event.Timer.once(() => native.destroy(), this, 0);
+  }
+
+  /** Closes the browser windows. The pages return to the editor */
+  closeWindows() {
+    [...this.#windows.values()].forEach(({ native }) => native.close());
+  }
+
+  /**
+   * @param {string} id of a page in a browser window
+   */
+  #showCaption(id) {
+    const name = this.getQxObject("toolbar").getQxObject(id).getName();
+    const title = this.getQxObject("title").getValue();
+    this.#windows.get(id).native.setCaption(title ? `${name} – ${title}` : String(name));
+  }
+
+  /**
+   * @param {qx.ui.window.NativeWindow} native
+   * @returns {qx.ui.basic.Label} the message of the editor, for users who look at the browser window
+   */
+  #repeatMessage(native) {
+    const message = this.getQxObject("message");
+    const label = new qx.ui.basic.Label().set({ rich: true, padding: 10 });
+    ["value", "visibility", "textColor"].forEach(property => message.bind(property, label, property));
+    native.addOwnedQxObject(label, "message");
+    return label;
+  }
+
+  /**
+   * @param {qx.ui.core.Widget} page
+   * @returns {{width: number, height: number, screenLeft: number, screenTop: number}} where the page is on the screen. The
+   *   window is higher than a small editor
+   */
+  static #boundsOf(page) {
+    const { left, top, width, height } = page.getContentElement().getDomElement().getBoundingClientRect();
+    // The browser's tabs and toolbars are above the page
+    const border = (window.outerWidth - window.innerWidth) / 2;
+    return {
+      width: Math.round(width),
+      height: Math.max(Math.round(height), 400),
+      screenLeft: Math.round(window.screenX + border + left),
+      screenTop: Math.round(window.screenY + window.outerHeight - window.innerHeight - border + top)
+    };
+  }
+
+  /** @returns {qx.ui.core.Widget[]} all pages, also those in browser windows */
+  #allPages() {
+    return this.#buttons.getChildren().map(button => this.getQxObject(button.getModel()));
+  }
+
+  /**
+   * Shows the pages, or hides them while there is no item
+   *
+   * @param {boolean} hasItem
+   */
+  #setPagesVisible(hasItem) {
+    this.getQxObject("toolbar").setVisibility(hasItem ? "visible" : "excluded");
+    this.#windows.forEach(({ page }) => page.setVisibility(hasItem ? "visible" : "excluded"));
+    this.#showSelected();
   }
 
   /**
@@ -143,8 +307,9 @@ class Editor extends qx.ui.container.Composite {
    * @param {string} label
    */
   #addPageButton(toolbar, id, label) {
-    const button = new qx.ui.toolbar.RadioButton(label);
-    button.setModel(id);
+    const button = new bibliograph.plugins.references.PageButton(id, label);
+    button.addListener("detach", () => this.#detach(id));
+    button.addListener("recall", () => this.#windows.get(id).native.toFront());
     this.#buttons.add(button);
     toolbar.add(button);
     toolbar.addOwnedQxObject(button, id);
@@ -166,7 +331,7 @@ class Editor extends qx.ui.container.Composite {
     const toolbar = this.getQxObject("toolbar");
     for (const { id } of this.#others.filter(page => !pages.includes(page))) {
       const button = toolbar.getQxObject(id);
-      this.#showMain(button);
+      this.#withdraw(button);
       this.#buttons.remove(button);
       toolbar.removeOwnedQxObject(button);
       button.destroy();
@@ -176,13 +341,15 @@ class Editor extends qx.ui.container.Composite {
   }
 
   /**
-   * Shows the first page if the present one goes away
+   * Hides the button of a page that goes away. If the page is shown, another one takes its place, and its window is closed
    *
-   * @param {qx.ui.toolbar.RadioButton} button of the page that goes away
+   * @param {bibliograph.plugins.references.PageButton} button
    */
-  #showMain(button) {
+  #withdraw(button) {
+    button.exclude();
+    this.#windows.get(button.getModel())?.native.close();
     if (this.#buttons.isSelected(button)) {
-      this.#buttons.setSelection([this.getQxObject("toolbar").getQxObject("main")]);
+      this.#showAnother();
     }
   }
 
@@ -208,20 +375,18 @@ class Editor extends qx.ui.container.Composite {
    * @param {number} number
    */
   #showNumber(id, number) {
-    const page = this.#others.find(other => other.id === id);
-    const button = this.getQxObject("toolbar").getQxObject(id);
-    button?.setLabel(number ? `${page.label} (${number})` : page.label);
+    this.getQxObject("toolbar").getQxObject(id)?.showNumber(number);
   }
 
   /**
-   * Shows a page, if the library has it
+   * Shows a page, if the library has it. If it is in a browser window, this comes to the front
    *
    * @param {string} id of the page, for example `main`
    */
   showPage(id) {
     const button = this.getQxObject("toolbar").getQxObject(id);
     if (button?.isVisible()) {
-      this.#buttons.setSelection([button]);
+      button.execute();
     }
   }
 
@@ -233,9 +398,10 @@ class Editor extends qx.ui.container.Composite {
    */
   #offer(id, offered) {
     const button = this.getQxObject("toolbar").getQxObject(id);
-    button.setVisibility(offered ? "visible" : "excluded");
-    if (!offered) {
-      this.#showMain(button);
+    if (offered) {
+      button.show();
+    } else {
+      this.#withdraw(button);
     }
   }
 
@@ -247,8 +413,8 @@ class Editor extends qx.ui.container.Composite {
    */
   showNumbers(notes, attachments) {
     const toolbar = this.getQxObject("toolbar");
-    toolbar.getQxObject("notes").setLabel(notes ? this.tr("Notes (%1)", notes) : this.tr("Notes"));
-    toolbar.getQxObject("attachments").setLabel(attachments ? this.tr("Attachments (%1)", attachments) : this.tr("Attachments"));
+    toolbar.getQxObject("notes").showNumber(notes);
+    toolbar.getQxObject("attachments").showNumber(attachments);
   }
 
   /** Removes the notes and attachments, which are loaded separately */
@@ -310,8 +476,7 @@ class Editor extends qx.ui.container.Composite {
       show(null, false, () => {});
       this.#showNumber(id, 0);
     });
-    this.#pages.exclude();
-    this.getQxObject("toolbar").exclude();
+    this.#setPagesVisible(false);
   }
 
   /**
@@ -351,12 +516,11 @@ class Editor extends qx.ui.container.Composite {
     this.#offer("attachments", Boolean(schema.types.attachment));
     this.#showOthers(item, schema, editable);
     this.getQxObject("title").setValue(bibliograph.plugins.references.Schema.describe(schema, item));
-    this.#pages.show();
-    this.getQxObject("toolbar").show();
+    this.#setPagesVisible(true);
     if (other) {
       // They are loaded separately
       this.#clearChildren();
-      this.#pages.getChildren().forEach(page => page.scrollToY?.(0));
+      this.#allPages().forEach(page => page.scrollToY?.(0));
     }
   }
 

@@ -330,6 +330,14 @@ Windows are of the class `bibliograph.Window` or extend it. It is a `qx.ui.windo
 
 In end-to-end tests, `detachWindow(page, id)` presses the button and returns the new page.
 
+Users can move the pages of the editor to browser windows too, also those that plugins contribute to `editorPages`. The page is the same widget with the same object ID, and `show` is called as before. For its code, the points about `document`, `navigator` and `context.dialogs` above apply, and also:
+
+- Ask `isSeeable()` or listen to `appear` before loading what the page shows. Do not ask whether the page is the selected one.
+- If the page opens a window, call `context.dialogs.place(window)` before, so that it appears where the user is working.
+- If users can write longer texts on the page, give it a method `save()`. It is called when the page moves, because a field does not notice that the user has left it if its browser window is closed.
+
+In end-to-end tests, `detachEditorPage(page, id)` moves a page and returns the new browser window.
+
 ### Dialogs and forms
 
 Write dialogs and forms that are built by hand as XML files, with the library [qxl.markup](../../client/libraries/qxl.markup/README.md). The compiler checks the files and reports mistakes with file and line. The plugin `sample` has an example: [NoteDialog.xml](../../plugins/sample/client/source/class/bibliograph/plugins/sample/NoteDialog.xml) contains the widgets, and [NoteDialog.js](../../plugins/sample/client/source/class/bibliograph/plugins/sample/NoteDialog.js) beside it the behavior:

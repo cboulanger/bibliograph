@@ -74,7 +74,8 @@ class api {
    *   sees the button disabled, with the text as the reason. The first one that returns true is used at first.
    *   `create()` returns a new widget, because each window needs its own. The widget has the method `showChild(child)`, which is
    *   called for another child, and again whenever the present one has changed. It can have the method `finish()`, which is
-   *   called before the child is replaced or the window is closed, and saves what the user has not finished. If it is `focusable`,
+   *   called before the child is replaced or the window is closed, for an editor also when its page moves to another browser
+   *   window, and saves what the user has not finished. If it is `focusable`,
    *   it gets the focus in a new window.
    *   `isEditor` is true if the user can change the child in it, with `child.saveNote(from, to)`. New notes are opened with
    *   the first editor

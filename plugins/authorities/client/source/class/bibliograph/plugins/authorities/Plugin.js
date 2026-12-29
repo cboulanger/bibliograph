@@ -52,6 +52,7 @@ class Plugin extends bibliograph.Plugin {
     });
     const page = qx.core.Id.getQxObject("application/workspace/references");
     page.addOwnedQxObject(links, "authorities");
+    this.context.dialogs.place(links); // The editor can be in a browser window
     const stop = () => links.close();
     this.context.signal.addEventListener("abort", stop);
     try {
