@@ -186,10 +186,11 @@ class Plugin extends bibliograph.Plugin {
       await this.context.request("check_search", { library, search });
     }
     if (library === this.context.get(bibliograph.api.state.library)) {
-      const { folder, trashed } = this.context.get(state.query);
+      const { folder, trashed, among } = this.context.get(state.query);
       await this.context.call(actions.show, {
         ...(folder ? { folder } : {}),
         ...(trashed ? { trashed } : {}),
+        ...(among ? { among } : {}),
         ...(search ? { search } : {})
       });
       this.#showTable();
@@ -283,9 +284,9 @@ class Plugin extends bibliograph.Plugin {
 
   /** @returns {{id: string, name: string, text: string}|undefined} the saved search that the table shows */
   #openSearch() {
-    const { search, folder, trashed } = this.context.get(bibliograph.plugins.references.api.state.query);
+    const { search, folder, trashed, among } = this.context.get(bibliograph.plugins.references.api.state.query);
     const saved = this.context.get(bibliograph.plugins.search.api.state.saved);
-    return folder || trashed ? undefined : saved.find(({ text }) => text === search);
+    return folder || trashed || among ? undefined : saved.find(({ text }) => text === search);
   }
 
   /**

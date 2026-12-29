@@ -247,6 +247,15 @@ def test_order_of_all_matches() -> None:
     assert [each.key for each in index.matches(WANTED, but_not=["B", "UNKNOWN"])] == ["A", "POSSIBLE", "EDITION"]
 
 
+def test_duplicates_in_an_index() -> None:
+    index = Index()
+    for key, title in (("A", "Law and Society"), ("B", "Law and Socety"), ("C", "Something else")):
+        index.put(key, Work(title=title, author="Müller", year="1999"))
+    assert [each.key for each in index.duplicates("A")] == ["B"]
+    assert [each.key for each in index.duplicates("B")] == ["A"]
+    assert index.duplicates("C") == index.duplicates("UNKNOWN") == []
+
+
 def test_all_matches_of_long_titles_take_no_time() -> None:
     index = Index()
     for number in range(200):

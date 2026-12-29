@@ -6,12 +6,18 @@ from bibliograph.plugin_api import (
     LOCAL,
     CurrentUser,
     InvalidRequest,
+    ItemQuery,
+    ItemSet,
+    LibraryDeleted,
+    LibraryRestored,
     LibraryStore,
     Permission,
     PublicationIndexes,
     User,
     get,
+    on,
     post,
+    provides,
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
 from pydantic import BaseModel, Field
@@ -19,6 +25,7 @@ from pydantic import BaseModel, Field
 from .finding import Duplicates, Finder, mark
 from .libraries import Libraries, Place
 from .merging import Comparison, Former, Merged, Merger, Wanted, separate
+from .overview import DuplicateItems
 
 MAX_MARKED = 100
 MAX_MERGED = 20
@@ -60,8 +67,39 @@ class Separated(BaseModel):
     """What to call the items that stay as they are, because somebody has changed them since then"""
 
 
+class NumberOfDuplicates(BaseModel):
+    """How many items of a library have duplicates in it."""
+
+    total: int | None
+    """Null: it is not known, because there is no copy of the library here"""
+
+
 class Plugin(BasePlugin):
     """The server side of the plugin."""
+
+    @provides(ItemSet)
+    def items(self) -> ItemSet:
+        """The table can show all items that have duplicates."""
+        self._items = DuplicateItems(self.context.service(PublicationIndexes))
+        return self._items
+
+    @on(LibraryRestored)
+    def forget_restored(self, event: LibraryRestored) -> None:
+        """Items can have disappeared without a trace."""
+        self._items.forget(event.library)
+
+    @on(LibraryDeleted)
+    def forget_deleted(self, event: LibraryDeleted) -> None:
+        """A new library can have the same ID."""
+        self._items.forget(event.library)
+
+    @get("/libraries/{library}/duplicates", Permission.VIEW)
+    def count_duplicates(self, library: str, user: CurrentUser) -> NumberOfDuplicates:
+        """How many items the table shows with the query `among=duplicates`."""
+        content = self.context.service(LibraryStore).open(library, user)
+        if not content.can_read_all():
+            return NumberOfDuplicates(total=None)
+        return NumberOfDuplicates(total=content.find(ItemQuery(among=DuplicateItems.id, limit=1)).total)
 
     @get("/libraries/{library}/items/{key}/duplicates", Permission.VIEW)
     def list_duplicates(self, library: str, key: str, user: CurrentUser) -> Duplicates:

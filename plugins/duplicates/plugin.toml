@@ -10,4 +10,4 @@ repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/duplic
 python = ["reference-matching"]
 
 [dependencies]
-required = ["references", "relations", "trash"]
+required = ["folders", "references", "relations", "trash"]

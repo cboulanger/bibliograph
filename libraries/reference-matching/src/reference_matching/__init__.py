@@ -190,8 +190,15 @@ class Index:
             work: What to look for
             but_not: Keys that are of no interest
         """
-        entry = _entry(work)
-        keys = {key: None for each in work.ids for key in self._by_id.get(each, ())}
+        return self._matches(_entry(work), but_not)
+
+    def duplicates(self, key: str) -> list[Found]:
+        """What `matches()` returns for a publication of this index, without itself. Empty if there is none with this key."""
+        entry = self._entries.get(key)
+        return self._matches(entry, [key]) if entry else []
+
+    def _matches(self, entry: _Entry, but_not: Iterable[str]) -> list[Found]:
+        keys = {key: None for each in entry.work.ids for key in self._by_id.get(each, ())}
         keys |= self._by_author.get(entry.author, {})
         for key in but_not:
             keys.pop(key, None)

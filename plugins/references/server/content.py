@@ -1,7 +1,7 @@
 """The content of a library: checks changes, passes them on to the other system if there is one, and stores them."""
 
 import threading
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
@@ -87,6 +87,7 @@ class Content(LibraryContent):
         emit: Callable[[LibraryChanged], None],
         authorities: Authorities | None,
         files: Callable[[], LibraryFiles],
+        among: Callable[[str, LibraryContent], Collection[str]],
     ):
         """
         Args:
@@ -99,6 +100,7 @@ class Content(LibraryContent):
             emit: Announces changes
             authorities: Knows names from authority files
             files: Returns the files of a library of our own
+            among: Returns the keys of the items in an `ItemSet`
         """
         self._library_id = library_id
         self._database = database
@@ -109,6 +111,7 @@ class Content(LibraryContent):
         self._emit = emit
         self._authorities = authorities
         self._files = files
+        self._among = among
 
     # Reading
 
@@ -121,13 +124,15 @@ class Content(LibraryContent):
 
     def find(self, query: ItemQuery) -> ItemPage:
         search = self._parse(query.search, self._schema)
+        among = None if query.among is None else self._among(query.among, self)
         with self._reading() as copy:
-            return copy.find(query, search, self._equivalents(query.pids))
+            return copy.find(query, search, self._equivalents(query.pids), among)
 
     def find_keys(self, query: ItemQuery) -> list[str]:
         search = self._parse(query.search, self._schema)
+        among = None if query.among is None else self._among(query.among, self)
         with self._reading() as copy:
-            return copy.find_keys(query, search, self._equivalents(query.pids))
+            return copy.find_keys(query, search, self._equivalents(query.pids), among)
 
     def get(self, keys: Sequence[str]) -> list[Item]:
         with self._reading() as copy:

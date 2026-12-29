@@ -1,6 +1,6 @@
 # The page "Duplicates"
 
-Status: steps 1 and 2, finding and merging, were built on 2026-12-29. Christian approved the recommendations of the [spec](https://claude.ai/artifact/688C9KcVvZeyGNQf34QzZ8) and its [visual concept](https://claude.ai/artifact/5HSUfJegysxKzPVwPsrgTc).
+Status: built on 2026-12-29. Christian approved the recommendations of the [spec](https://claude.ai/artifact/688C9KcVvZeyGNQf34QzZ8) and its [visual concept](https://claude.ai/artifact/5HSUfJegysxKzPVwPsrgTc).
 
 ## Goal
 
@@ -51,3 +51,12 @@ Zotero searches only within one library, accepts any common author and a year of
 - **Zotero's own `owl:sameAs`** cannot be removed. If it leads to a merged item, it stays, and the new relation is added.
 - **Libraries in Zotero without a copy** cannot search for relations. There, only those relations of other items are redirected that the merged item has too, such as "related".
 - **`copy_names` and `new_pids`** moved from `clipboard` and `records` to the plugin API.
+
+### A whole library
+
+- **A new parameter `among` of `ItemQuery`** names a set of items that a plugin determines, through the interface `ItemSet`. `references` knows nothing about duplicates, and sorting, searching, export and pages of the table work as in a folder. A route of the plugin's own would have needed all of this again.
+- **What counts:** probable and possible duplicates in the same library that nobody has marked as something else. Other editions and items in other libraries do not count, so the number tells what can be cleaned up here.
+- **Only what has changed is compared again.** The plugin remembers which items look the same, for each library, in memory. The first time after a start of the server, all items are compared, in parts of 500, so that others can use the index in between.
+- **The time depends on the first authors,** because only items with the same one or with the same identifier are compared. In a trial with 62,000 invented items, comparing all took 6 s. Many thousand items with the same first author, such as "Anonymous", take longer.
+- **The entry always appears,** also with the number 0, as in Zotero. It is missing for libraries without a copy, and until the items are counted.
+- **The groups are not marked in the table.** The columns can be sorted freely, and with the usual order by author, duplicates are mostly next to each other. The page shows the group of the selected item.

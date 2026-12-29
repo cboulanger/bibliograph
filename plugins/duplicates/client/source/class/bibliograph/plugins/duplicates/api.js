@@ -5,4 +5,14 @@
  * {@link bibliograph.plugins.duplicates.DuplicatesPage}.
  */
 @qx.define.Class({ type: "static" })
-class api {}
+class api {
+  /**
+   * State of the plugin.
+   *
+   * - `overview`: `{total}`, how many items of the open library have duplicates in it, or null while they are counted. The number
+   *   is null if there is no copy of the library on the server
+   */
+  static state = bibliograph.declare.state("duplicates", {
+    overview: { check: "Object", nullable: true }
+  });
+}

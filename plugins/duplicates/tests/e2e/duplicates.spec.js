@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItems, EDITOR, login, openLibrary, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, EDITOR, login, openLibrary, row, treeNode, widget } from "../../../../tests/e2e/helpers.js";
 
 const PAGE = `${EDITOR}/duplicates`;
 
@@ -163,4 +163,42 @@ test("merging starts again if somebody has changed an item", async ({ page }) =>
   await expect(widget(page, `${window}/publisher-1`)).toContainText("Rowohlt");
   await widget(page, `${window}/merge`).click();
   await expect(widget(page, `${PAGE}/merged/text`)).toHaveText("Merged. 1 item is in the trash.");
+});
+
+test("all duplicates of a library", async ({ page }) => {
+  /** @type {string[]} */
+  const errors = [];
+  page.on("pageerror", error => errors.push(String(error)));
+  await login(page, "ann");
+  await addItems(page, "books", [
+    book("DUPVA", "Overview of everything"),
+    book("DUPVB", "Overview of everything: With a subtitle"),
+    book("DUPVC", "Not twice in the overview")
+  ]);
+  await openLibrary(page, "books");
+  await treeNode(page, "books", "duplicates").click();
+  await expect(widget(page, "application/workspace/references/list/location")).toContainText("› Duplicates");
+  await expect(row(page, "Overview of everything: With a subtitle")).toBeVisible();
+  await expect(row(page, "Not twice in the overview")).toHaveCount(0);
+
+  // A search stays among them
+  await page.evaluate(async () => {
+    const manager = window.qx.core.Init.getApplication().getManager();
+    await manager.call(window.bibliograph.plugins.search.api.actions.find, "overview");
+  });
+  await expect(widget(page, "application/workspace/references/list/location")).toContainText("› Duplicates");
+  await expect(row(page, "Not twice in the overview")).toHaveCount(0);
+
+  // What was merged disappears from the table, but the item that remains stays in the editor
+  await row(page, "Overview of everything: With a subtitle").click();
+  await widget(page, `${EDITOR}/toolbar/duplicates`).click();
+  await widget(page, `${PAGE}/merge`).click();
+  await expect(widget(page, `${PAGE}/merge/window/title-0`)).toBeVisible();
+  await widget(page, `${PAGE}/merge/window/merge`).click();
+  await expect(widget(page, `${PAGE}/merged/text`)).toHaveText("Merged. 1 item is in the trash.");
+  await expect(row(page, "Overview of everything")).toHaveCount(0);
+  await expect(widget(page, `${PAGE}/merged/undo`)).toBeVisible();
+  await widget(page, `${PAGE}/merged/undo`).click();
+  await expect(row(page, "Overview of everything: With a subtitle")).toBeVisible();
+  expect(errors).toEqual([]);
 });

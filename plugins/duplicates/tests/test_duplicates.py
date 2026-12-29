@@ -227,3 +227,48 @@ def test_very_many(ann: TestClient) -> None:
     save(ann, "local", *(book(f"I{number}") for number in range(120)))
     found = find(ann, "local", "I0")
     assert (len(found["entries"]), found["more"]) == (100, True)
+
+
+def overview(client: TestClient, library: str, **more: str) -> tuple[int | None, set[str]]:
+    """The number in the sidebar, and what the table shows."""
+    total: int | None = client.get(f"{DUPLICATES}/{library}/duplicates").json()["total"]
+    response = client.get(f"{ITEMS}/{library}/items", params={"among": "duplicates", **more})
+    assert response.status_code == 200, response.text
+    return total, {row["key"] for row in response.json()["items"]}
+
+
+@pytest.mark.parametrize("library", ["local", "remote"])
+def test_all_duplicates_of_a_library(ann: TestClient, library: str) -> None:
+    assert overview(ann, library) == (0, set())
+    save(ann, library, book("A"), book("B", "Rechtssoziolgie"), book("C", year="1999"), book("D", "Something else"))
+    save(ann, "second", book("E", "Something else"))
+    assert overview(ann, library) == (2, {"A", "B"})
+
+    # It follows the changes
+    save(ann, library, book("F", "Something else"), book("G", "The third thing", "Weber"))
+    assert overview(ann, library) == (4, {"A", "B", "D", "F"})
+    assert overview(ann, library, search="something") == (4, {"D", "F"})
+    found = ann.get(f"{ITEMS}/{library}/items/F").json()
+    save(ann, library, {"key": "F", "version": found["version"], "trashed": True})
+    assert overview(ann, library) == (2, {"A", "B"})
+
+
+def test_marked_items_are_not_in_the_overview(ann: TestClient) -> None:
+    save(ann, "local", book("A"), book("B"), book("C"))
+    assert overview(ann, "local") == (3, {"A", "B", "C"})
+    decision = {"items": [{"library": "local", "key": "B"}, {"library": "local", "key": "C"}], "are_different": True}
+    assert ann.post(f"{DUPLICATES}/local/items/A/difference", json=decision).status_code == 204
+    assert overview(ann, "local") == (2, {"B", "C"})
+    taken_back = {**decision, "are_different": False}
+    assert ann.post(f"{DUPLICATES}/local/items/A/difference", json=taken_back).status_code == 204
+    assert overview(ann, "local") == (3, {"A", "B", "C"})
+
+
+def test_no_overview_without_a_copy(ann: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(LibraryContent, "can_read_all", lambda content: False)
+    assert ann.get(f"{DUPLICATES}/local/duplicates").json() == {"total": None}
+
+
+def test_an_unknown_set_of_items(ann: TestClient) -> None:
+    response = ann.get(f"{ITEMS}/local/items", params={"among": "nonsense"})
+    assert response.status_code == 400, response.text
