@@ -246,6 +246,7 @@ class Plugin extends bibliograph.Plugin {
     });
     const page = qx.core.Id.getQxObject("application/workspace/references");
     page.addOwnedQxObject(relation, "relation");
+    this.context.dialogs.place(relation); // The page can be in a browser window
     const stop = () => relation.close();
     this.context.signal.addEventListener("abort", stop);
     try {

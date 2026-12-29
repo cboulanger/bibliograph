@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItems, EDITOR, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, detachEditorPage, EDITOR, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
 
 const NOTES = `${EDITOR}/notes`;
 const MARKDOWN = `${NOTES}/viewer/markdown_editor/editor`;
@@ -107,6 +107,15 @@ test("what the user is writing is saved when the window is closed", async ({ pag
   await expect.poll(() => readNotes(page, "books", "MARKWIND")).toEqual([
     '<div data-schema-version="9"><p>One</p>\n<ul>\n<li>two</li>\n<li>three</li>\n</ul></div>'
   ]);
+
+  // The same with the whole page
+  await widget(page, `${NOTES}/list/item-0`).click();
+  await widget(page, `${NOTES}/viewer/toolbar/markdown_editor`).click();
+  const notes = await detachEditorPage(page, "notes");
+  await widget(notes, TEXT).fill("Only this");
+  await notes.close();
+  await expect(widget(page, TEXT)).toHaveValue("Only this");
+  await expect.poll(() => readNotes(page, "books", "MARKWIND")).toEqual(['<div data-schema-version="9"><p>Only this</p></div>']);
 });
 
 test("notes that Markdown cannot express are not changed", async ({ page }) => {

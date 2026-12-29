@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItems, EDITOR, expectDropTarget, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, detachEditorPage, EDITOR, expectDropTarget, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
 
 const PAGE = `${EDITOR}/relations`;
 const WINDOW = "application/workspace/references/relation";
@@ -218,6 +218,23 @@ test("drag an item to the page, and look at it without the right to edit", async
   await expect(widget(viewer, `${PAGE}/add`)).toBeHidden();
   await expect(widget(viewer, `${PAGE}/relation-0/remove`)).toHaveCount(0);
   await context.close();
+});
+
+test("edit relations in a browser window", async ({ page }) => {
+  await login(page, "ann");
+  const statements = [{ predicate: "http://purl.org/dc/terms/relation", kind: "iri", object: "https://example.org/page" }];
+  await addForNow(page, "books", [{ key: "RELWIND2", type: "book", fields: { title: "Relations in a window" }, statements }]);
+  await openLibrary(page, "books");
+  await openRelations(page, "Relations in a window");
+  const popup = await detachEditorPage(page, "relations");
+  await expect(widget(popup, `${PAGE}/relation-0/target`)).toHaveText("https://example.org/page");
+  await widget(popup, `${PAGE}/relation-0/edit`).click();
+  await expect(widget(popup, `${WINDOW}/save`)).toBeVisible();
+  // If the browser window is closed meanwhile, the question goes on in the main window
+  await popup.close();
+  await expect(widget(page, `${WINDOW}/save`)).toBeVisible();
+  await widget(page, `${WINDOW}/cancel`).click();
+  await expect(widget(page, `${PAGE}/relation-0/target`)).toBeVisible();
 });
 
 test("find a kind of relation", async ({ page }) => {

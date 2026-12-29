@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItems, EDITOR, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, detachEditorPage, EDITOR, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
 
 const ATTACHMENTS = `${EDITOR}/attachments`;
 const VIEW = `${ATTACHMENTS}/viewer/pdf_viewer`;
@@ -106,6 +106,18 @@ test("the pages of a PDF file, with zoom and in a window", async ({ page }) => {
   await popup.keyboard.press("PageDown");
   await expect.poll(() => look(other)).toEqual({ color: [0, 0, 255], hasText: true });
   await popup.close();
+
+  // The whole page can move too, with the file that it shows
+  await widget(page, `${ATTACHMENTS}/list/item-0`).click();
+  await expect.poll(() => look(canvas)).toEqual({ color: [255, 0, 0], hasText: true });
+  const attachments = await detachEditorPage(page, "attachments");
+  const moved = widget(attachments, `${VIEW}/canvas`).locator("canvas");
+  await expect.poll(() => look(moved)).toEqual({ color: [255, 0, 0], hasText: true });
+  await attachments.keyboard.press("Escape");
+  await widget(attachments, `${VIEW}/toolbar/next`).click();
+  await expect.poll(() => look(moved)).toEqual({ color: [0, 0, 255], hasText: true });
+  await attachments.close();
+  await expect.poll(() => look(canvas)).toEqual({ color: [0, 0, 255], hasText: true });
 
   await widget(page, `${ATTACHMENTS}/list/item-1`).click();
   await expect(widget(page, `${VIEW}/message`)).toHaveText("This file is damaged, or no PDF file.");

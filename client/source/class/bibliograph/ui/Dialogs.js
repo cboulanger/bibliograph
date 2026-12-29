@@ -78,11 +78,12 @@ class Dialogs {
   }
 
   /**
-   * Puts a dialog into the browser window in which the user is working, and back into the main window when that is closed
+   * Puts a window into the browser window in which the user is working, and back into the main window when that is closed. Call
+   * this before the window is opened, if users can also open it from a browser window of its own, and for a new window each time.
    *
-   * @param {bibliograph.ui.Dialog} dialog
+   * @param {qx.ui.window.Window} dialog
    */
-  #place(dialog) {
+  place(dialog) {
     const main = dialog.getLayoutParent();
     const native = qx.ui.core.Widget.getWidgetByElement(this.#window.document.body.firstElementChild);
     if (this.#window !== window && native instanceof qx.ui.window.NativeWindow) {
@@ -113,7 +114,7 @@ class Dialogs {
             dialog.close();
             dialog.destroy();
           });
-          this.#place(dialog);
+          this.place(dialog);
           dialog.open();
         })
     );

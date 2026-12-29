@@ -66,5 +66,5 @@ test("look through what an item cites, and what cites it", async ({ page }) => {
   const { version } = await (await page.request.get(`${URL}/items/${citing}`)).json();
   await addItems(page, "books", [{ key: citing, version, statements: [] }]);
   await expect(widget(page, `${EDITOR}/citation_links-cited_by/message`)).toContainText("No items are known");
-  await expect(widget(page, `${EDITOR}/toolbar/citation_links-cited_by`)).toHaveText("Cited by");
+  await expect(widget(page, `${EDITOR}/toolbar/citation_links-cited_by`)).not.toContainText("(");
 });

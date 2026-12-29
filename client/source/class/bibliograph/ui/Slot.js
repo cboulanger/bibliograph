@@ -32,7 +32,9 @@ class Slot {
     const gone = this.#shown.filter(shown => !contributions.includes(shown));
     this.#shown = this.#shown.filter(shown => contributions.includes(shown));
     for (const { widget } of gone) {
-      this.#container.remove(widget);
+      if (this.#container.getChildren().includes(widget)) {
+        this.#container.remove(widget); // The plugin can have moved it to a browser window
+      }
       this.#owner.removeOwnedQxObject(widget);
       widget.destroy();
     }
