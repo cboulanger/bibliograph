@@ -1,6 +1,6 @@
 # The page "Duplicates"
 
-Status: step 1, finding duplicates, was built on 2026-12-29. Christian approved the recommendations of the [spec](https://claude.ai/artifact/688C9KcVvZeyGNQf34QzZ8) and its [visual concept](https://claude.ai/artifact/5HSUfJegysxKzPVwPsrgTc).
+Status: steps 1 and 2, finding and merging, were built on 2026-12-29. Christian approved the recommendations of the [spec](https://claude.ai/artifact/688C9KcVvZeyGNQf34QzZ8) and its [visual concept](https://claude.ai/artifact/5HSUfJegysxKzPVwPsrgTc).
 
 ## Goal
 
@@ -22,6 +22,11 @@ A page of the editor lists the items that look like the selected one, in all lib
 - **"Not the same" is the relation `owl:differentFrom`** at the selected item, so it holds for all users and appears in the knowledge graph. If the user cannot change the open library, the other item gets it.
 - **Libraries without a copy are not searched.** `LibraryContent.can_read_all()` tells which these are, at present those in Zotero in the mode "direct". The page names them.
 
+- **Merging across libraries deletes nothing** in the other libraries, because their users would lose the item.
+- **The chosen values are written into the other libraries too,** with a tick for each. Without it, an item there gets only the relation.
+- **Notes and attachments do not go to other libraries.** They can be private. Copying by dragging does this already.
+- **Different types can be merged,** with a warning about values that get lost.
+
 ## Differences from Zotero
 
 Zotero searches only within one library, accepts any common author and a year of difference, and drops pairs with different DOIs or ISBNs. Here these are "possible", because hardcover and paperback have different ISBNs.
@@ -33,3 +38,16 @@ Zotero searches only within one library, accepts any common author and a year of
 - **"Already linked" contains only similar items in other libraries.** Two copies in the same library can still be merged, whatever connects them. How items are connected is a matter of "Locations", to which the heading leads.
 - **Libraries that plugins keep for themselves,** such as "Cited references", are searched only while one of them is open.
 - **The number is loaded for every selected item,** after 0.3 s, because users go through the table with the arrow keys. In a trial with 62,000 invented items, the search took 0.1 ms for one item, and reading them into the index 2.6 s once.
+
+### Merging
+
+- **The server gets choices, not values:** the versions of the items that the user has seen, and for each line the number of the item whose value is wanted. So nothing can be written that no item has.
+- **Values count as different if they are not exactly the same.** "Compare with Crossref" ignores case and dashes, but here the user chooses between two ways of writing.
+- **A library without the tick that has several of the items** is cleaned up all the same. The item that remains there keeps its values, and only its gaps are filled from the others of this library.
+- **The order of writing:** the item that remains, its notes and attachments, relations of other items, and the trash last. If one step fails, this library keeps all its items, and merging again completes it. A relation that cannot be redirected leads to an item in the trash, and the one that remains has the relation "replaces" to it.
+- **Undo:** the server returns what each changed item was like, only the parts that were changed, and the client sends it back. Nothing is stored on the server. The items come back first, then relations and notes, then the values.
+- **`dcterms:replaces` is the trace of a merger.** The plugin `zotero` keeps it in Zotero's own property `dc:replaces`, by which Zotero finds the item that remains. A test with the real server on 2026-12-29 showed that it accepts the property from us, for new and existing items, with one or several entries, and that it can be removed. Whether the Zotero application follows it was not tested.
+- **Items that were merged in Zotero** therefore have the relation "replaces" in Bibliograph too. Before, it was not shown. `RemoteItem.removed_statements` tells which relations the user has removed, because a copy that was read earlier does not know this one and must not delete it.
+- **Zotero's own `owl:sameAs`** cannot be removed. If it leads to a merged item, it stays, and the new relation is added.
+- **Libraries in Zotero without a copy** cannot search for relations. There, only those relations of other items are redirected that the merged item has too, such as "related".
+- **`copy_names` and `new_pids`** moved from `clipboard` and `records` to the plugin API.

@@ -91,3 +91,76 @@ test("an item without duplicates, until somebody adds one", async ({ page }) => 
   await widget(page, `${PAGE}/linked/link`).click();
   await expect(widget(page, `${EDITOR}/locations/group-1/name`)).toHaveText("Remote books");
 });
+
+test("compare and merge items of two libraries, and undo it", async ({ page }) => {
+  await login(page, "ann");
+  const title = "Merging things into one";
+  await addItems(page, "books", [
+    { ...book("MRGA", title), tags: ["one"] },
+    { ...book("MRGB", title), fields: { title: `${title}: Subtitle`, date: "1972", publisher: "Rowohlt" }, tags: ["two"] },
+    { key: "MRGN", type: "note", parent: "MRGB", fields: { note: "<p>Text</p>" } }
+  ]);
+  await addItems(page, "remote", [{ ...book("MRGC", title), fields: { title, date: "1972", publisher: "Rororo" } }]);
+  await openLibrary(page, "books");
+  await select(page, "MRGA");
+  await widget(page, `${EDITOR}/toolbar/duplicates`).click();
+  await expect(widget(page, `${PAGE}/count`)).toHaveText("2 selected");
+  await widget(page, `${PAGE}/merge`).click();
+
+  const window = `${PAGE}/merge/window`;
+  await expect(widget(page, `${window}/item-0/keep`)).toContainText("Keep this item");
+  await expect(widget(page, `${window}/item-1/keep`)).toContainText("Into the trash");
+  await expect(widget(page, `${window}/item-2/take`)).toContainText("Take over the values");
+  await expect(widget(page, `${window}/publisher-0`)).toContainText("(empty)");
+  const summary = widget(page, `${window}/summary`);
+  await expect(summary).toContainText("What belongs to it moves to the item that you keep: 1 tag, 1 note.");
+  await expect(summary).toContainText("All 2 items that remain are related to each other");
+
+  // The summary follows what the user chooses
+  await expect(summary).toContainText("1 item goes into the trash. What belongs to it moves to the item that you keep: 1 tag, 1 note. 1 field changes.");
+  await widget(page, `${window}/title-1`).click();
+  await expect(summary).toContainText("2 fields change.");
+  await widget(page, `${window}/item-2/take`).click();
+  await expect(summary).toContainText("It keeps its own values.");
+  await widget(page, `${window}/item-1/keep`).click();
+  await expect(widget(page, `${window}/item-0/keep`)).toContainText("Into the trash");
+  await widget(page, `${window}/merge`).click();
+
+  // The item that remains is in the editor
+  await expect(widget(page, `${PAGE}/merged/text`)).toHaveText("Merged. 1 item is in the trash. 2 items in different libraries are related to each other.");
+  await expect(widget(page, EDITOR)).toContainText("Subtitle");
+  await expect(widget(page, `${PAGE}/linked/heading`)).toContainText("Already linked (1)");
+  const read = async (library, key) =>
+    await page.evaluate(async path => await (await fetch(path)).json(), `/api/v1/plugins/references/libraries/${library}/items/${key}`);
+  expect((await read("books", "MRGB")).tags).toEqual(["two", "one"]);
+  expect((await read("books", "MRGA")).trashed).toBe(true);
+  expect((await read("remote", "MRGC")).fields.publisher).toBe("Rororo");
+
+  await widget(page, `${PAGE}/merged/undo`).click();
+  await expect(widget(page, `${PAGE}/merged/text`)).toHaveText("The merger was undone.");
+  await expect(widget(page, `${PAGE}/count`)).toHaveText("2 selected");
+  expect((await read("books", "MRGA")).trashed).toBe(false);
+  expect((await read("books", "MRGB")).tags).toEqual(["two"]);
+
+  // Another item has nothing to do with it
+  await select(page, "MRGB");
+  await expect(widget(page, `${PAGE}/merged`)).toBeHidden();
+});
+
+test("merging starts again if somebody has changed an item", async ({ page }) => {
+  await login(page, "ann");
+  await addItems(page, "books", [book("MRGX", "Somebody else is faster"), book("MRGY", "Somebody else is faster")]);
+  await openLibrary(page, "books");
+  await select(page, "MRGX");
+  await widget(page, `${EDITOR}/toolbar/duplicates`).click();
+  await widget(page, `${PAGE}/merge`).click();
+  const window = `${PAGE}/merge/window`;
+  await expect(widget(page, `${window}/message`)).toHaveText("The items do not differ.");
+  const { version } = await page.evaluate(async () => await (await fetch("/api/v1/plugins/references/libraries/books/items/MRGY")).json());
+  await addItems(page, "books", [{ key: "MRGY", version, fields: { publisher: "Rowohlt" } }]);
+  await widget(page, `${window}/merge`).click();
+  await expect(widget(page, `${window}/message`)).toHaveText("Somebody else has changed one of the items in the meantime");
+  await expect(widget(page, `${window}/publisher-1`)).toContainText("Rowohlt");
+  await widget(page, `${window}/merge`).click();
+  await expect(widget(page, `${PAGE}/merged/text`)).toHaveText("Merged. 1 item is in the trash.");
+});

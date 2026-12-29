@@ -100,7 +100,7 @@ def zotero() -> Iterator[FakeZotero]:
 @pytest.fixture
 def app(start_app: StartApp, zotero: FakeZotero) -> RunningApp:
     """An application with an empty library of the kind `zotero`, which has no settings yet."""
-    app = start_app("access_admin", "clipboard", "folders", "search", "zotero", "trash")
+    app = start_app("access_admin", "clipboard", "duplicates", "folders", "search", "zotero", "trash")
     admin = app.login("admin")
     response = admin.put(f"{ADMIN}/plugin-settings/zotero", json={"endpoint": zotero.endpoint})
     assert response.status_code == 204, response.text
@@ -544,6 +544,7 @@ RELATED = "http://purl.org/dc/elements/1.1/relation"
 CITES = "http://purl.org/spar/cito/citesAsEvidence"
 PAGES = "http://purl.org/ontology/bibo/pages"
 SAME = "http://www.w3.org/2002/07/owl#sameAs"
+REPLACES = "http://purl.org/dc/terms/replaces"
 OWN = "http://zotero.org/groups/7/items/"
 PAGE = {"predicate": PAGES, "kind": "text", "object": "4"}
 
@@ -743,12 +744,68 @@ def test_several_notes_and_merged_items(setup: Setup) -> None:
     setup.library.delete("items", two_)
     setup.sync()
     item = setup.item(one)
-    assert sorted(each["object"] for each in item["statements"]) == ["urn:x:1", "urn:x:2"]
+    replaces = {"predicate": REPLACES, "kind": "item", "object": two_}
+    assert sorted(stated(setup, one)) == [(REPLACES, two_), (CITES, "urn:x:1"), (CITES, "urn:x:2")]
     assert not any(each["subject"] for each in item["statements"])
 
-    state(setup, one, to_iri("urn:x:2"), to_iri("urn:x:3"))
-    assert sorted(stated(setup, one)) == [(CITES, "urn:x:2"), (CITES, "urn:x:3")]
+    state(setup, one, to_iri("urn:x:2"), to_iri("urn:x:3"), replaces)
+    assert sorted(stated(setup, one)) == [(REPLACES, two_), (CITES, "urn:x:2"), (CITES, "urn:x:3")]
     assert related(setup, one) == {"dc:replaces": OWN + two_}
+
+    # Without the property, the statements must not be about an item that is gone
+    state(setup, one, to_iri("urn:x:2"))
+    assert related(setup, one) == {}
+    setup.library.change(one, {"extra": "New"})
+    setup.sync()
+    [statement] = setup.item(one)["statements"]
+    assert (statement["object"], statement["subject"]) == ("urn:x:2", "")
+
+
+def test_items_that_were_merged(setup: Setup) -> None:
+    """Zotero has a property of its own for them, by which it finds the item that remains."""
+    one, two_ = two(setup)
+    replaces = {"predicate": REPLACES, "kind": "item", "object": two_}
+    state(setup, one, replaces, to_iri("urn:x:1"))
+    assert related(setup, one) == {"dc:replaces": OWN + two_}
+    assert "replaces" not in notes(setup, one)[0]["note"]
+    assert sorted(stated(setup, one)) == [(REPLACES, two_), (CITES, "urn:x:1")]
+    # Of an item in another library, Zotero knows nothing
+    state(setup, one, {**replaces, "object": "elsewhere/ABCD2345"})
+    assert related(setup, one) == {}
+    assert [predicate for predicate, _ in stated(setup, one)] == [REPLACES]
+
+
+def test_merge_two_items_and_undo(setup: Setup) -> None:
+    """The plugin `duplicates` knows nothing about Zotero, but Zotero has to understand the result."""
+    one, two_ = two(setup)
+    other = setup.library.put("items", book("Other"))
+    note = setup.library.put("items", {"itemType": "note", "note": "<p>Text</p>", "parentItem": two_})
+    setup.sync()
+    state(setup, two_, {"predicate": RELATED, "kind": "item", "object": other}, to_iri("urn:x:1"))
+    before = {key: stated(setup, key) for key in (one, two_, other)}
+
+    path = f"/api/v1/plugins/duplicates/libraries/books/items/{one}"
+    others = {"items": [{"library": "books", "key": two_}]}
+    items = setup.ann.post(f"{path}/comparison", json=others).json()["items"]
+    chosen = [{name: each[name] for name in ("library", "key", "version")} for each in items]
+    merged = setup.ann.post(f"{path}/merger", json={"items": chosen, "choices": {"title": 1}}).json()
+    assert merged["libraries"] == [{"name": "Books", "trashed": 1, "problem": ""}]
+    setup.sync()
+    objects = setup.library.objects["items"]
+    assert objects[one]["title"] == "Two & <more>"
+    assert related(setup, one) == {"dc:relation": OWN + other, "dc:replaces": OWN + two_}
+    assert related(setup, other) == {"dc:relation": OWN + one}
+    assert objects[note]["parentItem"] == one
+    assert objects[two_]["deleted"]
+    assert sorted(stated(setup, one)) == [(RELATED, other), (REPLACES, two_), (CITES, "urn:x:1")]
+
+    undone = setup.ann.post("/api/v1/plugins/duplicates/libraries/books/separation", json={"former": merged["former"]})
+    assert undone.json() == {"failed": []}
+    setup.sync()
+    assert {key: stated(setup, key) for key in before} == before
+    assert (objects[one]["title"], objects[note]["parentItem"]) == ("One", two_)
+    assert not objects[two_].get("deleted")
+    assert related(setup, one) == {}
 
 
 def test_what_belongs_to_zotero(setup: Setup) -> None:

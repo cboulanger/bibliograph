@@ -22,7 +22,7 @@ from bibliograph.access import (
     Right,
     User,
 )
-from bibliograph.adapting import adapt, title_of
+from bibliograph.adapting import adapt, copy_names, new_pids, title_of
 from bibliograph.authority_facts import (
     AFFILIATION,
     BORN,
@@ -401,6 +401,7 @@ __all__ = [
     "add_citation",
     "arrange_statements",
     "cites",
+    "copy_names",
     "date_fact",
     "delete",
     "describe",
@@ -418,6 +419,7 @@ __all__ = [
     "label_of",
     "migration",
     "new_key",
+    "new_pids",
     "node_fact",
     "note_from_text",
     "note_text",

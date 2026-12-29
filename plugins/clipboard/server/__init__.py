@@ -24,6 +24,7 @@ from bibliograph.plugin_api import (
     Status,
     User,
     WriteResult,
+    copy_names,
     job,
     post,
 )
@@ -110,7 +111,7 @@ class Plugin(BasePlugin):
             everything = [*items, *source.get(children)]
             changes = _changes(everything, context.job_id, params, source, target, problems)
             present = {item.key for item in target.get([change.key for change in changes if change.key])}
-            _copy_names(everything, source, target)
+            copy_names(everything, source, target)
             files = _files(everything, context.job_id, target)
             results = target.save([change for change in changes if change.key not in present | files.keys()])
             saved = {result.key for result in results if result.status is Status.SAVED} | present
@@ -255,14 +256,3 @@ def _new_key(job_id: str, key: str) -> str:
     """The key of a copy. It is always the same within a job, so that the job can be repeated."""
     digest = hashlib.sha256(f"{job_id} {key}".encode()).digest()
     return "".join(KEY_LETTERS[byte % len(KEY_LETTERS)] for byte in digest[:8])
-
-
-def _copy_names(items: list[Item], source: LibraryContent, target: LibraryContent) -> None:
-    """Copy the names that the source knows for identifiers, unless the target has its own."""
-    used = {pid for item in items for pids in item.pids.values() for pid in pids}
-    used |= {pid for item in items for creator in item.creators for pid in creator.pids}
-    if used and target.schema.identifiers:
-        known = {entity.pid for entity in target.entities()}
-        for entity in source.entities():
-            if entity.pid in used - known:
-                target.save_entity(entity)

@@ -3,7 +3,7 @@ name = "Duplicates"
 version = "1.0.0"
 api = 1
 category = "library"
-description = "Finds items that describe the same publication, in all libraries of the user."
+description = "Finds and merges items that describe the same publication, in all libraries of the user."
 repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/duplicates"
 
 [packages]

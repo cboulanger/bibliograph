@@ -117,7 +117,7 @@ class SyncedLibrary(RemoteLibrary):
             if change.has_statements:
                 notes = _relations_notes(writer.children_of([change.key], MARK).get(change.key, ()))
                 titles = self._titles(writer, change.content.statements)
-                plan = self._translator.plan(data, notes, change.content.statements, titles)
+                plan = self._translator.plan(data, notes, change.content.statements, titles, change.removed_statements)
                 if plan.relations is not None:
                     data["relations"] = plan.relations
                 plans[change.key] = plan
