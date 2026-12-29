@@ -65,13 +65,13 @@ zotero-storage = { path = "libraries/zotero-storage", editable = true }
 
 [tool.pytest.ini_options]
 pythonpath = [".", "server"]
-testpaths = ["server", "plugins", "libraries"]
+testpaths = ["server", "plugins", "libraries", "scripts"]
 addopts = "--import-mode=importlib"
 
 [tool.mypy]
 strict = true
 mypy_path = "server:libraries/reference-matching/src:libraries/sru-marc/src:libraries/tei-references/src:libraries/zotero-replica/src:libraries/zotero-replica/tests:libraries/zotero-storage/src"
-files = ["server", "plugins", "libraries", "tests", ".husky", "conftest.py"]
+files = ["server", "plugins", "libraries", "scripts", "tests", ".husky", "conftest.py"]
 exclude = ["/node_modules/"]
 explicit_package_bases = true
 # Services are found by their interface, which is an abstract class

@@ -36,6 +36,7 @@ If the documentation does not match the code, or you learn something that is mis
 - `themes/bootlace/`: Git submodule with [qxl.theme-bootlace](https://github.com/cboulanger/qxl.theme-bootlace), the theme in a light and a dark version, see its [README](themes/bootlace/README.md)
 - `plugins/<id>/`: one directory per feature, with `server/`, `client/` and `extensions/`
 - `deploy/`: templates and scripts for installing Bibliograph on a server, tested by `tests/deploy/test.sh`. They have to work with Podman, the primary engine, and with Docker
+- `scripts/migration/`: scripts that administrators run once, such as the import of a database of Bibliograph 3, see [Import from Bibliograph 3](docs/history/2026-12/2026-12-29-import-bibliograph3.md). It is the only place that knows the data of version 3
 - `tests/e2e/`: end-to-end tests of the core
 - `tests/plugins/`: plugins that exist only for tests, such as `simulated_remote`, a system like Zotero in memory
 
