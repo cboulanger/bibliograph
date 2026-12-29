@@ -100,15 +100,15 @@ for (const library of ["books", "remote"]) {
       await widget(page, `${EDITOR}/main/creators/add-person`).click();
       await enter(page, `${EDITOR}/main/creators/family-0`, "Smith");
       await enter(page, `${EDITOR}/main/creators/given-0`, "Jane");
-      await enter(page, DATE, "May 1993");
+      await enter(page, DATE, "May 1961");
       await expect(row(page, "Smith, Jane")).toBeVisible();
-      await expect(row(page, "1993")).toBeVisible();
+      await expect(row(page, "1961")).toBeVisible();
 
       await page.reload();
       await openLibrary(page, library);
       await select(page, "First title");
       await expect(widget(page, `${EDITOR}/main/creators/given-0`)).toHaveValue("Jane");
-      await expect(widget(page, DATE)).toHaveValue("May 1993");
+      await expect(widget(page, DATE)).toHaveValue("May 1961");
 
       await deleteSelected(page);
       await expect(row(page, "First title")).toHaveCount(0);
