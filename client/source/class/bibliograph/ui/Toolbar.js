@@ -74,13 +74,15 @@ class Toolbar extends qx.ui.toolbar.ToolBar {
   /** Shows the labels if there is enough space. The browser paints only the result */
   #fit() {
     this.#isFitting = true;
+    // In a very narrow window, the toolbar is wider than the window, and labels make it even wider
+    const available = Math.min(this.getBounds().width, qx.bom.Viewport.getWidth());
     this.#showLabels(true);
     qx.ui.core.queue.Manager.flush();
     const content = [this.#buttons, ...["library", "end", "admin", "user"].map(id => this.getQxObject(id))];
     const visible = content.filter(widget => widget.getVisibility() !== "excluded");
     const needed = visible.reduce((sum, widget) => sum + widget.getSizeHint().width + widget.getMarginLeft() + widget.getMarginRight(), 0);
     const { left, right } = this.getInsets();
-    if (needed > this.getBounds().width - left - right) {
+    if (needed > available - left - right) {
       this.#showLabels(false);
       qx.ui.core.queue.Manager.flush();
     }
