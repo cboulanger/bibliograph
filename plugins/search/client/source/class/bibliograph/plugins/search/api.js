@@ -8,7 +8,7 @@
  *
  * What the table shows is part of the state `query` of the plugin `references`.
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class api {
   /**
    * - `saved`: saved searches of the open library, as `{id, name, text}`

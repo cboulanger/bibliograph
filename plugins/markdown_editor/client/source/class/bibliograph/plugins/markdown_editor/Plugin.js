@@ -1,6 +1,6 @@
 /* global qxl */
 /** The client side: edits notes in the editor of `references`. */
-@qx.decorator.Class()
+@qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   /**
    * @returns {bibliograph.plugins.references.ChildView.Viewer[]}

@@ -4,7 +4,7 @@
  *
  * Object IDs: `name`, `printed`, `file-<number>` for each authority file, and `unlink`.
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: { unlink: "qx.event.type.Event" },
   include: [qx.locale.MTranslation]
 })
@@ -31,19 +31,19 @@ class LinkedName extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.basic.Label} the name of the entry */
-  @qx.decorator.Object("name")
+  @qx.define.Object("name")
   nameLabel() {
     return new qx.ui.basic.Label().set({ font: "bold", alignY: "middle" });
   }
 
   /** @returns {qx.ui.basic.Label} the printed name, if it is another one */
-  @qx.decorator.Object()
+  @qx.define.Object()
   printed() {
     return new qx.ui.basic.Label().set({ textColor: "text-muted", alignY: "middle" });
   }
 
   /** @returns {qx.ui.form.Button} removes the links. Only necessary if no plugin offers to edit them */
-  @qx.decorator.Object()
+  @qx.define.Object()
   unlink() {
     const button = new qx.ui.form.Button(this.tr("Remove the links")).set({ appearance: "flat-button", alignY: "middle" });
     button.exclude();

@@ -1,7 +1,7 @@
 /**
  * A window with a message, an optional text field, and buttons.
  */
-@qx.decorator.Class({ events: { done: "qx.event.type.Data" } })
+@qx.define.Class({ events: { done: "qx.event.type.Data" } })
 class Dialog extends qx.ui.window.Window {
   #input;
 
@@ -69,19 +69,19 @@ class Dialog extends qx.ui.window.Window {
   }
 
   /** @returns {qx.ui.basic.Label} the text */
-  @qx.decorator.Object()
+  @qx.define.Object()
   message() {
     return new qx.ui.basic.Label().set({ rich: true, wrap: true, selectable: true });
   }
 
   /** @returns {qx.ui.form.TextField} the field for the answer */
-  @qx.decorator.Object()
+  @qx.define.Object()
   input() {
     return this.#input === "password" ? new qx.ui.form.PasswordField() : new qx.ui.form.TextField();
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   ok() {
     const button = new qx.ui.form.Button(this.tr("OK")).set({ appearance: "primary-button" });
     button.addListener("execute", () => this.#finish(this.#input ? this.getQxObject("input").getValue() ?? "" : true));
@@ -89,7 +89,7 @@ class Dialog extends qx.ui.window.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   cancel() {
     const button = new qx.ui.form.Button(this.tr("Cancel"));
     button.addListener("execute", () => this.close());

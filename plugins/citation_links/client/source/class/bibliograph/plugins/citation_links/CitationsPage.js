@@ -15,7 +15,7 @@
  * @typedef {{total: number, items: Publication[], labels: Record<string, Record<string, string>>,
  *   states: Record<string, number>, records: Record<string, number>, known: number[], unknown: number[]}} Rows
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: {
     open: "qx.event.type.Data",
 
@@ -134,7 +134,7 @@ class CitationsPage extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.container.Composite} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   filters() {
     const bar = new qx.ui.container.Composite(new qx.ui.layout.HBox(5).set({ alignY: "middle" }));
     bar.set({ padding: [0, 10, 6, 10], visibility: "excluded" });
@@ -158,7 +158,7 @@ class CitationsPage extends qx.ui.container.Composite {
   #group;
 
   /** @returns {qx.ui.form.TextField} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   search() {
     const field = new qx.ui.form.TextField().set({ width: 200, placeholder: this.tr("Search"), liveUpdate: true });
     field.addListener("changeValue", () => this.#reloadSoon());
@@ -166,13 +166,13 @@ class CitationsPage extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   message() {
     return new qx.ui.basic.Label().set({ rich: true, padding: 10, textColor: "text-muted", visibility: "excluded" });
   }
 
   /** @returns {qx.ui.table.Table} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   table() {
     const { TableModel, LinkCell } = bibliograph.plugins.references;
     const labels = {

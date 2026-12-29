@@ -10,7 +10,7 @@
  *
  * @typedef {bibliograph.plugins.references.Child} Child
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: {
     /** The user wants to add a note or a file */
     add: "qx.event.type.Event",
@@ -67,7 +67,7 @@ class ChildrenPage extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.List} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   list() {
     const list = new qx.ui.form.List().set({ decorator: null, backgroundColor: "background" });
     list.addListener("changeSelection", () => {
@@ -79,7 +79,7 @@ class ChildrenPage extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.toolbar.ToolBar} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   toolbar() {
     const toolbar = new qx.ui.toolbar.ToolBar();
     const add = (id, label, icon, execute) => {
@@ -99,7 +99,7 @@ class ChildrenPage extends qx.ui.container.Composite {
   }
 
   /** @returns {bibliograph.plugins.references.ChildView} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   viewer() {
     const viewer = new bibliograph.plugins.references.ChildView(true);
     viewer.addListener("detach", event => this.fireDataEvent("detach", { child: viewer.getChild(), viewer: event.getData() }));

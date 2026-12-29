@@ -1,6 +1,6 @@
 /* global qxl */
 /** Unit tests of the addresses, the history and the highlighting */
-@qx.decorator.Class()
+@qx.define.Class()
 class Manual extends qx.dev.unit.TestCase {
   /**
    * @param {unknown} expected

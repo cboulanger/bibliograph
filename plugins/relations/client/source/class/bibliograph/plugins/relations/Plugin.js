@@ -1,7 +1,7 @@
 /**
  * The client side: the page "Relations" in the editor of `references`.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   /** @type {bibliograph.plugins.references.Draft.Item|null} the item in the editor */
   #item = null;

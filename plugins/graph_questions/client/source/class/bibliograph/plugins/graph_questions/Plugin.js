@@ -1,7 +1,7 @@
 /**
  * The client side: a page in the window "Query the graph" for questions in natural language.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   /**
    * @returns {Array<{id: string, widget: qx.ui.tabview.Page}>}

@@ -16,7 +16,7 @@
  * @typedef {{label: string, show: () => unknown}} Elsewhere
  * @typedef {{predicate: string, outgoing: Elsewhere, incoming: Elsewhere}} Folded
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: { add: "qx.event.type.Data", edit: "qx.event.type.Data", remove: "qx.event.type.Data", open: "qx.event.type.Data", fold: "qx.event.type.Event" },
   include: [qx.locale.MTranslation]
 })
@@ -137,7 +137,7 @@ class RelationsPage extends qx.ui.container.Scroll {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("add")
+  @qx.define.Object("add")
   addRelationButton() {
     const button = new qx.ui.form.Button(this.tr("Add relation"));
     button.addListener("execute", () => this.fireDataEvent("add", []));

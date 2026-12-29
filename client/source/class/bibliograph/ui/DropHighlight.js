@@ -4,7 +4,7 @@
  *
  * Also shows beside the pointer what the drop does, see {@link bibliograph.api.showDropAction}.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class DropHighlight extends qx.core.Object {
   /** The state for the appearance of the widget */
   static STATE = "dragover";

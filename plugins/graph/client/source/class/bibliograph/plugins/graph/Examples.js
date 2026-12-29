@@ -1,7 +1,7 @@
 /**
  * The ready-made queries. Usual prefixes, such as `dcterms:`, are known to the server.
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class Examples {
   /** Stands for a person if the selected item has none with a link */
   static PERSON = "https://d-nb.info/gnd/118540238";

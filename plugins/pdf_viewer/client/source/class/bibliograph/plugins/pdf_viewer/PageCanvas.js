@@ -1,5 +1,5 @@
 /** The picture of a page, which can be larger than what is visible. Dragging moves it. */
-@qx.decorator.Class({
+@qx.define.Class({
   events: {
     /** The user turns the wheel with the key for zoom. The data is `{steps, x, y}`, with the place in the visible part */
     zoom: "qx.event.type.Data",

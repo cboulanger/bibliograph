@@ -4,7 +4,7 @@
  * **Object IDs** that others may use: `application/workspace/references/editor/citation_links-citing` and `…/citation_links-cited_by`, see
  * {@link bibliograph.plugins.citation_links.CitationsPage}.
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class api {
   /**
    * What the user does with the references that were found in the PDF of the item, see `KeptReferences` in

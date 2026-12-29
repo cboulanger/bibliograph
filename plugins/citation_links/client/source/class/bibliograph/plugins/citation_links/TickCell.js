@@ -1,7 +1,7 @@
 /**
  * Shows whether a row is ticked. Rows with `undefined` cannot be ticked and stay empty.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class TickCell extends qx.ui.table.cellrenderer.Default {
   static ICONS = { true: "@BootstrapIcons/check-square-fill", false: "@BootstrapIcons/square" };
 

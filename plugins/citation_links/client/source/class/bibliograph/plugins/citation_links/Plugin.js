@@ -4,7 +4,7 @@
  *
  * @ignore(AbortController)
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.citation_links.api.state;
 

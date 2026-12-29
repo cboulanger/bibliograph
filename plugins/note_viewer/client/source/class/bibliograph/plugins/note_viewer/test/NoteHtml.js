@@ -1,5 +1,5 @@
 /** Unit tests of {@link bibliograph.plugins.note_viewer.NoteHtml} */
-@qx.decorator.Class()
+@qx.define.Class()
 class NoteHtml extends qx.dev.unit.TestCase {
   /**
    * @param {string} html

@@ -7,7 +7,7 @@
  * @ignore(URL)
  * @asset(bibliograph/plugins/pdf_viewer/pdfjs/*)
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class PdfFile {
   static #DIRECTORY = "bibliograph/plugins/pdf_viewer/pdfjs/";
 

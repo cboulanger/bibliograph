@@ -1,6 +1,6 @@
 /* global qxl */
 /** What the buttons and keys of the editor do, see {@link qxl.mdeditor.Text} */
-@qx.decorator.Class()
+@qx.define.Class()
 class Buttons extends qx.dev.unit.TestCase {
   /**
    * Carries out an edit. In the texts, `[` and `]` are the ends of the selection, and `|` is the cursor

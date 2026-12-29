@@ -2,7 +2,7 @@
 /**
  * Shows the README of a plugin. Links open a new tab of the browser, except those to the README of another plugin.
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: {
     /** The user follows a link to the README of another plugin. The data are its ID */
     openPlugin: "qx.event.type.Data"

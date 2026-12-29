@@ -17,7 +17,7 @@
  *   tryOut: (values: Record<string, string>, text: string) => Promise<bibliograph.plugins.access_admin.EntryDialog.Trial>,
  *   attempt: (run: () => Promise<void>) => Promise<void>}} Handlers `attempt` runs something and shows its errors
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class ListSetting extends qx.ui.container.Composite {
   /** Type of the data when an entry is dragged */
   static ENTRY = "bibliograph/setting-entry";
@@ -70,7 +70,7 @@ class ListSetting extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("add")
+  @qx.define.Object("add")
   addButton() {
     const label = `${bibliograph.api.localize(this.#description.add)} …`;
     const button = new qx.ui.form.Button(label, "@BootstrapIcons/plus-lg/14");
@@ -79,7 +79,7 @@ class ListSetting extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.container.Composite} tells what was removed */
-  @qx.decorator.Object()
+  @qx.define.Object()
   removed() {
     const row = new qx.ui.container.Composite(new qx.ui.layout.HBox(8)).set({ visibility: "excluded" });
     const label = new qx.ui.basic.Label().set({ alignY: "middle" });
@@ -91,7 +91,7 @@ class ListSetting extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   undo() {
     const button = new qx.ui.form.Button(this.tr("Undo"));
     button.addListener("execute", () => {

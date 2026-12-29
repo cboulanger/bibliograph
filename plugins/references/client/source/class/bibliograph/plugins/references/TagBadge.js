@@ -3,7 +3,7 @@
  *
  * Object IDs: `remove`
  */
-@qx.decorator.Class({ include: [qx.locale.MTranslation] })
+@qx.define.Class({ include: [qx.locale.MTranslation] })
 class TagBadge extends qx.ui.container.Composite {
   /**
    * @param {string} tag
@@ -22,7 +22,7 @@ class TagBadge extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   remove() {
     return new qx.ui.form.Button(null, "@BootstrapIcons/x/14").set({ appearance: "flat-button", padding: 1, alignY: "middle" });
   }

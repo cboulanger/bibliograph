@@ -5,7 +5,7 @@
  * `application/workspace/references/list/toolbar/menu`, and `clipboard` below `application/workspace/references/list/toolbar/status`,
  * which shows the progress.
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class api {
   /**
    * - `content`: `{library, items}`, what was copied, or null

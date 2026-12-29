@@ -7,7 +7,7 @@
  *
  * @typedef {bibliograph.plugins.references.Child} Child
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class NoteView extends qx.ui.core.Widget {
   /** What the frame may do: open links in new tabs, and nothing else */
   static #SANDBOX = "allow-popups allow-popups-to-escape-sandbox";

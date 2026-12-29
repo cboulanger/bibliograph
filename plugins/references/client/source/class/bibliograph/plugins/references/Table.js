@@ -7,7 +7,7 @@
  * - `menu`: `{left, top}`, the user wants the context menu of the selection, at this place in the document. If the item under
  *   the pointer was not selected, `select` comes first
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: { select: "qx.event.type.Data", menu: "qx.event.type.Data" }
 })
 class Table extends qx.ui.table.Table {

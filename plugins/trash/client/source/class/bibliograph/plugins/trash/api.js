@@ -4,7 +4,7 @@
  * **Object IDs** that others may use: `trash` below the open library in the tree of `folders`, on which items can be dropped,
  * `application/sidebar/folders/toolbar/menu/trash-empty` and `application/workspace/references/list/toolbar/menu/trash-restore`.
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class api {
   /** - `total`: number of items in the trash of the open library, or null while it is loaded */
   static state = bibliograph.declare.state("trash", { total: { check: "Integer", nullable: true } });

@@ -1,5 +1,5 @@
 /** The client side: shows attached PDF files in the editor of `references`. */
-@qx.decorator.Class()
+@qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   /**
    * @returns {bibliograph.plugins.references.ChildView.Viewer[]}

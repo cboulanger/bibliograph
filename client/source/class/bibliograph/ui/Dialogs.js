@@ -3,7 +3,7 @@
  *
  * They open in the browser window in which the user is working, because the content of a window can be in one of its own.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Dialogs {
   /** @type {Promise<unknown>} */
   #last = Promise.resolve();

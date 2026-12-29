@@ -1,5 +1,5 @@
 /** Unit tests of {@link bibliograph.plugins.relations.Period} */
-@qx.decorator.Class()
+@qx.define.Class()
 class Period extends qx.dev.unit.TestCase {
   "test dates"() {
     const { Period } = bibliograph.plugins.relations;

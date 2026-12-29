@@ -6,7 +6,7 @@
  *
  * @typedef {bibliograph.plugins.references.Child} Child
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class NoteEditor extends qx.ui.container.Composite {
   /** Icons of the buttons, by their IDs */
   static #ICONS = {
@@ -41,7 +41,7 @@ class NoteEditor extends qx.ui.container.Composite {
   }
 
   /** @returns {qxl.mdeditor.Editor} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   editor() {
     const icons = Object.entries(NoteEditor.#ICONS).map(([id, icon]) => [id, `@BootstrapIcons/${icon}/16`]);
     const editor = new qxl.mdeditor.Editor(Object.fromEntries(icons));

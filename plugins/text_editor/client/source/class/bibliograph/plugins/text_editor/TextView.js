@@ -13,7 +13,7 @@
  *   isOutdated: boolean}} OpenFile `version` is that of the file, `saved` its text, and `wanted` the text that is being saved.
  *   `isOutdated`: there may be a newer version, which was not shown because the user had changed the text
  */
-@qx.decorator.Class({ include: [qx.locale.MTranslation] })
+@qx.define.Class({ include: [qx.locale.MTranslation] })
 class TextView extends qx.ui.container.Composite {
   /** Larger files make browsers slow */
   static #MAX_SIZE = 5_000_000;
@@ -41,13 +41,13 @@ class TextView extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   message() {
     return new qx.ui.basic.Label().set({ rich: true, padding: 10, textColor: "text-muted", visibility: "excluded" });
   }
 
   /** @returns {qx.ui.form.TextArea} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   text() {
     const text = new qx.ui.form.TextArea().set({ minHeight: 60, font: "monospace", visibility: "excluded" });
     text.addListener("changeValue", () => this.#save());

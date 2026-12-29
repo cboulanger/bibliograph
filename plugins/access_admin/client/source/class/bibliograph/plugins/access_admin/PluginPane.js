@@ -12,7 +12,7 @@
  *   python_packages: Array<{requirement: string, installed: string|null, is_met: boolean}>, node_packages: Record<string, string>}}
  *   Description `uses` has the optional dependencies, `node_packages` the versions by name
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: {
     /** The user has pressed the switch. The data are whether the plugin will be on */
     switchPlugin: "qx.event.type.Data",
@@ -39,7 +39,7 @@ class PluginPane extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   title() {
     const label = new qx.ui.basic.Label().set({ font: "headline", alignY: "middle", allowGrowX: true });
     label.getContentElement().setAttributes({ role: "heading", "aria-level": "2" });
@@ -47,7 +47,7 @@ class PluginPane extends qx.ui.container.Composite {
   }
 
   /** @returns {bibliograph.plugins.access_admin.Switch} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   enabled() {
     const widget = new bibliograph.plugins.access_admin.Switch();
     widget.addListener("changeValue", event => this.#isShowing || this.fireDataEvent("switchPlugin", event.getData()));
@@ -55,7 +55,7 @@ class PluginPane extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   problem() {
     const label = new qx.ui.basic.Label().set({ rich: true, wrap: true, selectable: true, padding: [0, 10] });
     label.getContentElement().setAttribute("role", "status");
@@ -63,7 +63,7 @@ class PluginPane extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.tabview.TabView} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   tabs() {
     const tabs = new qx.ui.tabview.TabView();
     const add = (id, label, content) => {
@@ -80,25 +80,25 @@ class PluginPane extends qx.ui.container.Composite {
   }
 
   /** @returns {bibliograph.plugins.access_admin.Details} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   system() {
     return new bibliograph.plugins.access_admin.Details();
   }
 
   /** @returns {bibliograph.plugins.access_admin.Details} the owner of the pane adds the fields */
-  @qx.decorator.Object()
+  @qx.define.Object()
   settings() {
     return new bibliograph.plugins.access_admin.Details();
   }
 
   /** @returns {qx.ui.container.Composite} buttons that stay visible while the settings scroll, see {@link #setFooter} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   footer() {
     return new qx.ui.container.Composite(new qx.ui.layout.Grow()).set({ decorator: "border-top", paddingTop: 10, visibility: "excluded" });
   }
 
   /** @returns {bibliograph.plugins.access_admin.ReadmeView} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   readme() {
     const view = new bibliograph.plugins.access_admin.ReadmeView();
     view.addListener("openPlugin", event => this.fireDataEvent("openPlugin", event.getData()));

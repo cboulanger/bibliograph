@@ -3,7 +3,7 @@
  *
  * @typedef {{role: string, family: string, given: string|null, pids: string[]}} Creator
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: { edited: "qx.event.type.Event" },
   include: [qx.locale.MTranslation]
 })
@@ -46,13 +46,13 @@ class CreatorsField extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("add-person")
+  @qx.define.Object("add-person")
   addPerson() {
     return this.#addButton(this.tr("Add person"), "");
   }
 
   /** @returns {qx.ui.form.Button} for names that have only one part */
-  @qx.decorator.Object("add-organization")
+  @qx.define.Object("add-organization")
   addOrganization() {
     return this.#addButton(this.tr("Add organisation"), null);
   }

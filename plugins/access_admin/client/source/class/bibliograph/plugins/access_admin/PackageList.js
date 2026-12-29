@@ -6,7 +6,7 @@
  * @typedef {{name: string, note: string|qx.locale.LocalizedString, isUnmet: boolean}} Package `name` can contain the
  *   version that is needed
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class PackageList extends qx.ui.container.Composite {
   /** @type {Package[]} */
   #packages;
@@ -23,7 +23,7 @@ class PackageList extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   header() {
     const { length } = this.#packages;
     const unmet = this.#packages.filter(({ isUnmet }) => isUnmet).length;
@@ -38,7 +38,7 @@ class PackageList extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.container.Composite} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   rows() {
     const layout = new qx.ui.layout.Grid(16, 4);
     layout.setColumnFlex(1, 1);

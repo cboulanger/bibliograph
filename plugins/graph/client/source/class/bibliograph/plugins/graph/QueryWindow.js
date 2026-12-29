@@ -14,7 +14,7 @@
  * @typedef {{text: string, label: string, address: string, pids: string[], library: string, key: string}} Cell
  * @typedef {{columns: string[], rows: Cell[][], turtle: string|null, cut: boolean}} Results
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: {
     example: "qx.event.type.Data",
     run: "qx.event.type.Data",
@@ -71,13 +71,13 @@ class QueryWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.tabview.TabView} ways to ask. It has tabs only if there are several */
-  @qx.decorator.Object()
+  @qx.define.Object()
   pages() {
     return new qx.ui.tabview.TabView();
   }
 
   /** @returns {qx.ui.form.MenuButton} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   examples() {
     const menu = new qx.ui.menu.Menu();
     const button = new qx.ui.form.MenuButton(this.tr("Ready-made queries"), null, menu);
@@ -91,13 +91,13 @@ class QueryWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.MenuButton} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   libraries() {
     return new qx.ui.form.MenuButton("", "@BootstrapIcons/book/16", new qx.ui.menu.Menu());
   }
 
   /** @returns {qx.ui.form.TextArea} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   text() {
     const area = new qx.ui.form.TextArea().set({
       font: "monospace",
@@ -115,7 +115,7 @@ class QueryWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   run() {
     const button = new qx.ui.form.Button(this.tr("Run"), "@BootstrapIcons/play-fill/16").set({
       appearance: "primary-button",
@@ -126,7 +126,7 @@ class QueryWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   save() {
     const button = new qx.ui.form.Button(this.tr("Save as file"), "@BootstrapIcons/download/16").set({ enabled: false });
     button.addListener("execute", () => this.fireDataEvent("save", QueryWindow.toFile(this.#results)));
@@ -134,13 +134,13 @@ class QueryWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   message() {
     return new qx.ui.basic.Label("").set({ rich: true, wrap: true, selectable: true, allowGrowX: true });
   }
 
   /** @returns {qx.ui.form.TextArea} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   turtle() {
     return new qx.ui.form.TextArea().set({ font: "monospace", wrap: false, readOnly: true, visibility: "excluded" });
   }

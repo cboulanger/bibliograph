@@ -7,7 +7,7 @@
  * @typedef {bibliograph.plugins.records.RecordsSection.Database} Database
  * @typedef {{address: string, title: string, creators: string, date: string, details: string, is_certain: boolean}} FoundRecord
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class FindWindow extends bibliograph.plugins.records.ChoiceWindow {
   /** @type {Map<string, qx.ui.container.Composite>} the records of each database, in the order of the administrator */
   #lists;

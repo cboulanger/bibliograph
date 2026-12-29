@@ -3,7 +3,7 @@
  *
  * Object IDs are given by the page, because the parts belong to its hierarchy: `getHeading()`, `getLink()`.
  */
-@qx.decorator.Class({ events: { toggle: "qx.event.type.Data" } })
+@qx.define.Class({ events: { toggle: "qx.event.type.Data" } })
 class RelationGroup extends qx.ui.container.Composite {
   /** @type {qx.ui.form.Button} */
   #heading;

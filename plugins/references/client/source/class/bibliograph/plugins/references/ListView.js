@@ -9,7 +9,7 @@
  * @asset(qx/icon/${qx.icontheme}/16/actions/list-remove.png)
  * @asset(qx/icon/${qx.icontheme}/16/actions/system-run.png)
  */
-@qx.decorator.Class({ include: [qx.locale.MTranslation] })
+@qx.define.Class({ include: [qx.locale.MTranslation] })
 class ListView extends qx.ui.container.Composite {
   /** @type {Map<string, qx.ui.container.Composite>} what contains the labels of other plugins, by the ID of the line */
   #labels = new Map();
@@ -37,13 +37,13 @@ class ListView extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.container.Composite} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   location() {
     return this.#createLine("location", "library");
   }
 
   /** @returns {qx.ui.toolbar.ToolBar} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   toolbar() {
     const toolbar = new qx.ui.toolbar.ToolBar();
     const add = (id, button, toolTipText, options) => {

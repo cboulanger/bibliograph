@@ -6,7 +6,7 @@
  * @typedef {{path: string, title: string, group: string, category: string|null, parent: string, is_off: boolean}} PageInfo
  * @typedef {{level: number, text: string, anchor: string}} Heading
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: {
     /** The user has chosen a page or a heading, `{page, anchor}` */
     openPage: "qx.event.type.Data"

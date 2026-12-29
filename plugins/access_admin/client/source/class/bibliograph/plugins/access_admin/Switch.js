@@ -2,7 +2,7 @@
  * A switch: a check box that looks like the switch of a device, for something that changes at once. For screen readers it is a
  * switch too. It has no label, so give it a name with `setAriaLabel`.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Switch extends qx.ui.form.CheckBox {
   static WIDTH = 40;
 

@@ -5,7 +5,7 @@
  *
  * @typedef {bibliograph.plugins.references.Statements.Statement} Statement
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class TextWindow extends qxl.markup.Dialog {
   static markup = bibliograph.plugins.graph.markup.TextWindow;
 

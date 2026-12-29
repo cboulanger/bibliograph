@@ -3,7 +3,7 @@
  *
  * Object IDs: `label` and `cancel`.
  */
-@qx.decorator.Class({ events: { cancel: "qx.event.type.Event" }, include: [qx.locale.MTranslation] })
+@qx.define.Class({ events: { cancel: "qx.event.type.Event" }, include: [qx.locale.MTranslation] })
 class SearchStatus extends qx.ui.container.Composite {
   constructor() {
     super(new qx.ui.layout.HBox(6).set({ alignY: "middle" }));
@@ -12,13 +12,13 @@ class SearchStatus extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   label() {
     return new qx.ui.basic.Label();
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   cancel() {
     const button = new qx.ui.form.Button(this.tr("Cancel"));
     button.addListener("execute", () => this.fireEvent("cancel"));

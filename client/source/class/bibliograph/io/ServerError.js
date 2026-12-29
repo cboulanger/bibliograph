@@ -1,7 +1,7 @@
 /**
  * The server has refused a request, or cannot be reached.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class ServerError extends qx.type.BaseError {
   /**
    * @param {number} status HTTP status, 0 if there was no answer

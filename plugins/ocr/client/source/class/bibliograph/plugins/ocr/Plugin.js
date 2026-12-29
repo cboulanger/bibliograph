@@ -1,7 +1,7 @@
 /**
  * The client side: recognizes the text of attached PDFs.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.ocr.api.state;
 

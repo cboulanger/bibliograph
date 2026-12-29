@@ -6,7 +6,7 @@
  * {@link bibliograph.plugins.citation_data.Window}, and `application/workspace/references/editor/citation_links-citing/citation_data`
  * and `…/citation_links-cited_by/citation_data`, which open it too.
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class api {
   /**
    * - `sources`: services, as `{id, label}`

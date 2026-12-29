@@ -5,7 +5,7 @@
  * **Object IDs** that others may use: `application/toolbar/references-import/sources/window`, and in it `source`, `text`, `search`,
  * `summary`, `table`, `more`, `open` and `import`.
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class api {
   /**
    * - `sources`: services, as `{id, label}`

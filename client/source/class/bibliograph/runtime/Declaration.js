@@ -4,7 +4,7 @@
  * Declarations are created with {@link bibliograph.declare}. Since code refers to the object and not to its name, a typo
  * is found when the class is loaded.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Declaration {
   /**
    * @param {"state"|"point"|"action"|"event"|"phase"} kind

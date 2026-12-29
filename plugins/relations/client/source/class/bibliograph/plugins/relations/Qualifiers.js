@@ -6,7 +6,7 @@
  * @typedef {{predicate: string, text: string, original: Qualifier|null}} Entry what a line of the form contains. `original` is
  *   the qualifier that the line has shown first
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class Qualifiers {
   /**
    * The qualifiers in the lines of a form. Lines without a text are left out, and those that have not changed stay exactly as

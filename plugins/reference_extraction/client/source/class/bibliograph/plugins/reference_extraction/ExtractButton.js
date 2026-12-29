@@ -6,7 +6,7 @@
  *
  * @typedef {{id: string, label: string, description: Record<string, string>}} Service
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: {
     /** `{service, attachment}`. The attachment is null if the user has to choose a file on the computer */
     extract: "qx.event.type.Data",
@@ -21,19 +21,19 @@ class ExtractButton extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.MenuButton} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   button() {
     return new qx.ui.form.MenuButton(this.tr("Extract references"), null, new qx.ui.menu.Menu());
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   progress() {
     return new qx.ui.basic.Label().set({ textColor: "text-muted", visibility: "excluded" });
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   cancel() {
     const button = new qx.ui.form.Button(this.tr("Cancel")).set({ visibility: "excluded" });
     button.addListener("execute", () => this.fireEvent("cancel"));

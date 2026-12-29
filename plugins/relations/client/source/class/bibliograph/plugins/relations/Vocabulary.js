@@ -7,7 +7,7 @@
  * @typedef {{iri: string, label: string, short: string, acronym: string, names: string, expects: string, isDate: boolean}} OfferedTerm
  *   `names` has everything by which users can find it, in lower case, with a space before each word
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Vocabulary {
   #vocabularies;
   #language;

@@ -4,7 +4,7 @@
  *
  * Object IDs: `note`.
  */
-@qx.decorator.Class({ events: { open: "qx.event.type.Event" } })
+@qx.define.Class({ events: { open: "qx.event.type.Event" } })
 class LocationLine extends qx.ui.container.Composite {
   /** @type {qx.ui.basic.Image} */
   #icon;
@@ -49,7 +49,7 @@ class LocationLine extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   note() {
     return new qx.ui.basic.Label().set({ alignY: "middle", font: "small" });
   }
