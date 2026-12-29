@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 from bibliograph.access import Right
 from bibliograph.config import ROOT
+from bibliograph.library_api import LibraryStore
 from bibliograph.testing import RunningApp
 from fastapi.testclient import TestClient
 
@@ -82,6 +83,10 @@ def test_copy_to_another_library(app: RunningApp, ann: TestClient, source: str, 
     assert children["total"] == 1
     [same] = copied["statements"]
     assert (same["predicate"], same["kind"], same["object"]) == (SAME_AS, "item", f"{source}/BOOK")
+    [original] = items(ann, source)
+    assert [(each["predicate"], each["object"]) for each in original["statements"]] == [
+        (SAME_AS, f"{target}/{copied['key']}")
+    ], "Both point to each other"
     [note] = [ann.get(f"{REFERENCES}/{target}/items/{row['key']}").json() for row in children["items"]]
     assert note["statements"] == [], "The relation of the item is enough"
 
@@ -134,6 +139,7 @@ def test_repeating_the_job_changes_nothing(app: RunningApp, ann: TestClient) -> 
     ann.post(f"{REFERENCES}/local/items", json=[{"key": "BOOK", "type": "book", "fields": {"title": "A"}}])
     copy(app, ann, "local", "second", items=["BOOK"])
     [copied] = items(ann, "second")
+    [original] = items(ann, "local")
     manager = app.core.jobs.manager
     [finished] = manager.store.list()
 
@@ -148,6 +154,7 @@ def test_repeating_the_job_changes_nothing(app: RunningApp, ann: TestClient) -> 
     again = asyncio.run(job_type.handler(Context(), job_type.params_model.model_validate(finished.params)))
     assert again["copied"] == 1
     assert items(ann, "second") == [copied]
+    assert items(ann, "local") == [original]
 
 
 def test_rights(app: RunningApp, ann: TestClient) -> None:
@@ -179,3 +186,45 @@ def test_relations(app: RunningApp, ann: TestClient) -> None:
     [original] = [item for item in items(ann, "local") if item["key"] == "A"]
     ids = [item["statements"][1]["id"] for item in (first, original)]
     assert all(ids) and ids[0] != ids[1], "It is another statement"
+
+
+def same(item: Json) -> list[str]:
+    return [each["object"] for each in item["statements"] if each["predicate"] == SAME_AS]
+
+
+def test_every_pair_points_to_each_other(app: RunningApp, ann: TestClient) -> None:
+    ann.post(f"{REFERENCES}/local/items", json=[{"key": "A", "type": "book", "fields": {"title": "A"}}])
+    copy(app, ann, "local", "second", items=["A"])
+    copy(app, ann, "local", "remote", items=["A"])
+    [original], [second], [remote] = (items(ann, library) for library in ("local", "second", "remote"))
+    assert same(original) == [f"second/{second['key']}", f"remote/{remote['key']}"]
+    assert same(second) == same(remote) == ["local/A"]
+
+
+def test_without_the_right_to_change_the_originals(app: RunningApp, ann: TestClient) -> None:
+    ann.post(f"{REFERENCES}/local/items", json=[{"key": "A", "type": "book", "fields": {"title": "A"}}])
+    project = app.core.access.find_project("books")
+    app.core.access.set_library(project.id, "local", read_only=True)
+    result = copy(app, ann, "local", "second", items=["A"])
+    assert (result["copied"], result["problems"]) == (1, [])
+    assert [same(item) for item in items(ann, "second")] == [["local/A"]]
+    assert [same(item) for item in items(ann, "local")] == [[]]
+
+
+def test_somebody_else_changes_the_original(app: RunningApp, ann: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    ann.post(f"{REFERENCES}/local/items", json=[{"key": "A", "type": "book", "fields": {"title": "A"}}])
+    content = type(app.core.services.one(LibraryStore).open("local", None))
+    save = content.save
+    changed: list[bool] = []
+
+    def save_later(self: Any, changes: Any) -> Any:
+        # Before the first change of the original
+        if not changed and changes[0].key == "A":
+            changed.append(True)
+            save(self, [changes[0].model_copy(update={"statements": None, "fields": {"title": "B"}})])
+        return save(self, changes)
+
+    monkeypatch.setattr(content, "save", save_later)
+    assert copy(app, ann, "local", "second", items=["A"])["problems"] == []
+    [original] = items(ann, "local")
+    assert changed and original["fields"]["title"] == "B" and len(same(original)) == 1

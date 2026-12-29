@@ -17,7 +17,7 @@ Items in other libraries appear if the relation "is the same as" connects them. 
 | Text | Meaning |
 | --- | --- |
 | is the same as | The item in the editor has the relation |
-| is the same as, linked from there | The other item has the relation, because it is a copy |
+| is the same as, linked from there | Only the other item has the relation, for example because it is a copy, and the original could not be changed |
 | is the same as, through "…" | An item in the library that is named here connects the two |
 
 ## Good to know

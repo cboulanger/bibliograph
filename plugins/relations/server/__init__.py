@@ -31,7 +31,7 @@ from bibliograph.plugin_api import Plugin as BasePlugin
 from fastapi import Query
 from pydantic import BaseModel
 
-from .vocabularies import RELATED, VOCABULARIES
+from .vocabularies import RELATED, SAME_AS, VOCABULARIES
 
 FOUND = 20
 
@@ -150,5 +150,5 @@ class Plugin(BasePlugin, Vocabularies):
 
 def is_mutual(statement: Statement) -> bool:
     """Whether a statement says the same at both ends, and nothing more."""
-    is_related = statement.predicate == RELATED and statement.kind is ObjectKind.ITEM
+    is_related = statement.predicate in (RELATED, SAME_AS) and statement.kind is ObjectKind.ITEM
     return is_related and not statement.subject and not statement.qualifiers

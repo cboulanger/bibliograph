@@ -100,7 +100,7 @@ def zotero() -> Iterator[FakeZotero]:
 @pytest.fixture
 def app(start_app: StartApp, zotero: FakeZotero) -> RunningApp:
     """An application with an empty library of the kind `zotero`, which has no settings yet."""
-    app = start_app("access_admin", "folders", "search", "zotero", "trash")
+    app = start_app("access_admin", "clipboard", "folders", "search", "zotero", "trash")
     admin = app.login("admin")
     response = admin.put(f"{ADMIN}/plugin-settings/zotero", json={"endpoint": zotero.endpoint})
     assert response.status_code == 204, response.text
@@ -783,6 +783,26 @@ def test_a_new_copy(setup: Setup) -> None:
     assert related(setup, one) == {} and stated(setup, one) == [(SAME, original)]
     state(setup, one)
     assert stated(setup, one) == []
+
+
+def test_an_original_and_its_copy(setup: Setup) -> None:
+    app = setup.app
+    app.core.libraries.add("own", "Own")
+    app.core.access.set_library(app.core.access.find_project("books").id, "own")
+    one, _ = two(setup)
+    body = {"library": "books", "items": [one]}
+    job = setup.ann.post("/api/v1/plugins/clipboard/libraries/own/copies", json=body).json()["job"]
+    store = app.core.jobs.manager.store
+    wait_until(lambda: (found := store.get(job)) and found.finished)
+    found = store.get(job)
+    assert found and isinstance(found.result, dict), found
+    assert found.result["problems"] == []
+    setup.sync()
+    own = "/api/v1/plugins/references/libraries/own/items"
+    [row] = setup.ann.get(own).json()["items"]
+    [same] = setup.ann.get(f"{own}/{row['key']}").json()["statements"]
+    assert (same["predicate"], same["object"]) == (SAME, f"books/{one}")
+    assert stated(setup, one) == [(SAME, f"own/{row['key']}")]
 
 
 def test_items_in_other_libraries(setup: Setup) -> None:

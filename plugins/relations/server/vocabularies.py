@@ -14,6 +14,8 @@ BIBO = "http://purl.org/ontology/bibo/"
 OWL = "http://www.w3.org/2002/07/owl#"
 RELATED = f"{DC}relation"
 """The predicate of Zotero's related items"""
+SAME_AS = f"{OWL}sameAs"
+"""Connects copies of an item in different libraries, at both ends"""
 RDFS = "http://www.w3.org/2000/01/rdf-schema#"
 
 _Labels = tuple[str, str, str, str]
