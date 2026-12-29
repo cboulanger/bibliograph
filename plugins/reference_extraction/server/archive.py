@@ -17,15 +17,15 @@ from bibliograph.plugin_api import (
     LibraryStore,
     NotFound,
     PluginContext,
+    PublicationIndexes,
     ServiceUnavailable,
     Status,
     User,
     adapt,
     new_key,
+    publication_of,
 )
 from reference_matching import Index
-
-from .indexes import Indexes, work_of
 
 SETTING = "library"
 LIBRARY_ID = "cited-references"
@@ -66,7 +66,7 @@ class Matches:
 class Archive:
     """Keeps publications once, however many items cite them."""
 
-    def __init__(self, context: PluginContext, indexes: Indexes):
+    def __init__(self, context: PluginContext, indexes: PublicationIndexes):
         self._context = context
         self._indexes = indexes
         self.lock = threading.RLock()
@@ -154,7 +154,7 @@ class Archive:
             ).fetchall()
         found = {row["entry"] for row in rows if row["is_same"]}
         different = {row["entry"] for row in rows if not row["is_same"]}
-        entry = self._indexes.use(own, self._content(), lambda index: index.same(work_of(item, content.schema)))
+        entry = self._indexes.use(own, self._content(), lambda index: index.same(publication_of(item, content.schema)))
         return sorted(found | ({entry} if entry and entry not in different else set()))
 
     # Writing
@@ -339,7 +339,7 @@ def _entry_for(reference: ExtractedReference, content: LibraryContent, index: In
     change = adapt(wanted, content.schema) or adapt(wanted.model_copy(update={"type": "document"}), content.schema)
     assert change
     change.key = new_key()
-    work = work_of(as_item(change), content.schema)
+    work = publication_of(as_item(change), content.schema)
     present = index.same(work) or index.similar(work)
     if present:
         return present

@@ -1,0 +1,91 @@
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "%1 selected"
+msgstr "%1 ausgewählt"
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "Already linked (%1)"
+msgstr "Bereits verknüpft (%1)"
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "Do not suggest the selected items here any more"
+msgstr "Die ausgewählten Einträge hier nicht mehr vorschlagen"
+
+#: bibliograph/plugins/duplicates/Plugin.js
+msgid "Duplicates"
+msgstr "Dubletten"
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "Marked as not the same (%1)"
+msgstr "Als nicht dasselbe markiert (%1)"
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "No duplicates were found."
+msgstr "Es wurden keine Dubletten gefunden."
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "Not searched, because there is no copy of them in Bibliograph: %1"
+msgstr "Nicht durchsucht, weil es keine Kopie davon in Bibliograph gibt: %1"
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "Not the same"
+msgstr "Nicht dasselbe"
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "Other editions (%1)"
+msgstr "Andere Auflagen (%1)"
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "Possible: almost the same title"
+msgstr "Möglich: fast derselbe Titel"
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "Possible: not the same journal or book"
+msgstr "Möglich: nicht dieselbe Zeitschrift oder dasselbe Buch"
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "Possible: other %1"
+msgstr "Möglich: andere %1"
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "Possible: same %1, but not the same title"
+msgstr "Möglich: gleiche %1, aber nicht derselbe Titel"
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "Possible: the year is missing"
+msgstr "Möglich: das Jahr fehlt"
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "Same %1"
+msgstr "Gleiche %1"
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "Same title, author and year"
+msgstr "Titel, Autor und Jahr gleich"
+
+#: bibliograph/plugins/duplicates/Plugin.js
+msgid "Searching …"
+msgstr "Suche läuft …"
+
+#: bibliograph/plugins/duplicates/Plugin.js
+msgid "Show in “%1”"
+msgstr "In „%1“ zeigen"
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "Take back"
+msgstr "Zurücknehmen"
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "There are more. Only the first ones are shown."
+msgstr "Es gibt noch mehr. Nur die ersten werden gezeigt."
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "These libraries do not answer: %1"
+msgstr "Diese Bibliotheken antworten nicht: %1"
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "You can change neither of the two libraries"
+msgstr "Sie können keine der beiden Bibliotheken ändern"
+
+#: bibliograph/plugins/duplicates/DuplicatesPage.js
+msgid "You cannot change this library"
+msgstr "Sie können diese Bibliothek nicht ändern"

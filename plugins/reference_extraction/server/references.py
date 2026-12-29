@@ -10,25 +10,26 @@ from bibliograph.plugin_api import (
     LibraryContent,
     LibraryStore,
     PluginContext,
+    PublicationIndexes,
     ReferenceState,
     User,
     adapt,
     cites,
     describe,
     ids_of,
+    publication_of,
     work_address,
 )
 from reference_matching import Index, Work
 
 from .archive import Archive, Citation, Matches, as_item
-from .indexes import Indexes, work_of
 from .records import Records
 
 
 class References(KeptReferences):
     """Compares the kept references with libraries. This happens for each request, because libraries change."""
 
-    def __init__(self, context: PluginContext, archive: Archive, indexes: Indexes, records: Records):
+    def __init__(self, context: PluginContext, archive: Archive, indexes: PublicationIndexes, records: Records):
         self._context = context
         self._archive = archive
         self._indexes = indexes
@@ -48,7 +49,7 @@ class References(KeptReferences):
         if not citations:
             return []
         entries, archive = self._archive.entries(citation.entry for citation in citations)
-        works = {entry: work_of(item, archive.schema) for entry, item in entries.items()}
+        works = {entry: publication_of(item, archive.schema) for entry, item in entries.items()}
         matches = self._archive.matches(works, library)
 
         def find(index: Index) -> dict[str, tuple[ReferenceState, str]]:
@@ -112,7 +113,7 @@ class References(KeptReferences):
     ) -> list[ExtractedReference]:
         """Leave out the citing publication itself, which some services find at the beginning of the PDF."""
         own = Index()
-        own.put(citing.key, work_of(citing, content.schema))
+        own.put(citing.key, publication_of(citing, content.schema))
         works = [_work(reference, content) for reference in references]
         return [
             reference
@@ -144,4 +145,4 @@ def _find(index: Index, work: Work, matches: Matches | None, citing: str) -> tup
 
 def _work(reference: ExtractedReference, content: LibraryContent) -> Work:
     change = adapt(reference.item, content.schema)
-    return work_of(as_item(change), content.schema) if change else Work()
+    return publication_of(as_item(change), content.schema) if change else Work()

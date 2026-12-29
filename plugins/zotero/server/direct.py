@@ -126,6 +126,9 @@ class DirectLibrary(LibraryContent):
 
     # Items
 
+    def can_read_all(self) -> bool:
+        return False
+
     def find(self, query: ItemQuery) -> ItemPage:
         if query.parent:
             found = [item for item in self.children([query.parent]) if item.trashed == query.trashed]

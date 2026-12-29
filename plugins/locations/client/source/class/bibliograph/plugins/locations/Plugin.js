@@ -114,11 +114,8 @@ class Plugin extends bibliograph.Plugin {
    * @returns {string} the name of a library, with its projects if another one has the same name
    */
   #nameOf(id, name) {
-    if (this.context.get(bibliograph.api.state.libraries).filter(library => library.name === name).length < 2) {
-      return name;
-    }
-    const projects = this.context.get(bibliograph.api.state.projects).filter(({ libraries }) => libraries.includes(id));
-    return projects.length ? `${name} (${projects.map(project => project.name).join(", ")})` : name;
+    const { libraries, projects } = bibliograph.api.state;
+    return bibliograph.api.nameOfLibrary({ libraries: this.context.get(libraries), projects: this.context.get(projects) }, id, name);
   }
 
   /**

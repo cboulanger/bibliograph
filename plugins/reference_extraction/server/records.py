@@ -16,6 +16,7 @@ from bibliograph.plugin_api import (
     LibraryContent,
     NotFound,
     PluginContext,
+    PublicationIndexes,
     RecordDatabase,
     RecordFinder,
     RecordKeeper,
@@ -24,11 +25,11 @@ from bibliograph.plugin_api import (
     Schema,
     Status,
     adapt,
+    publication_of,
 )
 from pydantic import TypeAdapter
 
 from .archive import Archive, as_item
-from .indexes import Indexes, work_of
 
 ASK_AGAIN = timedelta(days=90)
 """After this time, a database can have what it did not have before"""
@@ -60,7 +61,7 @@ class Known:
 class Records:
     """Stores what is known, and gives entries the data of their records."""
 
-    def __init__(self, context: PluginContext, archive: Archive, indexes: Indexes):
+    def __init__(self, context: PluginContext, archive: Archive, indexes: PublicationIndexes):
         self._context = context
         self._archive = archive
         self._indexes = indexes
@@ -209,7 +210,7 @@ class Records:
 
     def _twin(self, entry: str, change: ItemChange, content: LibraryContent) -> str | None:
         """Another entry with an identifier of the record."""
-        work = work_of(as_item(change), content.schema)
+        work = publication_of(as_item(change), content.schema)
         return self._indexes.use(self._archive.library, content, lambda index: index.same(work, but_not=[entry]))
 
     def _write(self) -> AbstractContextManager[sqlite3.Connection]:

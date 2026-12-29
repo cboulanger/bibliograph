@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 from bibliograph.access import Right
-from bibliograph.plugin_api import ItemAddresses
+from bibliograph.plugin_api import ItemAddresses, LibraryStore
 from bibliograph.testing import RunningApp
 from fastapi.testclient import TestClient
 from zotero_replica import Replica
@@ -496,6 +496,11 @@ def test_nothing_is_stored(direct: Setup) -> None:
     assert not list((direct.app.core.settings.data_dir / "plugins" / "zotero").glob("*/*"))
     with direct.app.core.libraries.open("books").read() as connection:
         assert connection.execute("SELECT COUNT(*) FROM references_items").fetchone()[0] == 0
+
+
+def test_only_a_copy_can_be_read_at_once(setup: Setup) -> None:
+    content = setup.app.core.services.one(LibraryStore).open("books", None)
+    assert content.can_read_all() == (setup.mode == "copy")
 
 
 def test_what_zotero_cannot_do(direct: Setup) -> None:

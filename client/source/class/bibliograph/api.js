@@ -112,6 +112,22 @@ class api {
   }
 
   /**
+   * The name of a library that tells it from all others: with its projects if another one has the same name.
+   *
+   * @param {{libraries: Array<{id: string, name: string}>, projects: Array<{name: string, libraries: string[]}>}} state of the core
+   * @param {string} id
+   * @param {string} name
+   * @returns {string}
+   */
+  static nameOfLibrary({ libraries, projects }, id, name) {
+    if (libraries.filter(library => library.name === name).length < 2) {
+      return name;
+    }
+    const names = projects.filter(project => project.libraries.includes(id)).map(project => project.name);
+    return names.length ? `${name} (${names.join(", ")})` : name;
+  }
+
+  /**
    * Tells the user what a drop would do here. Call it in the listener for `dragover` of a widget that always does the same,
    * whatever keys are pressed. Otherwise, the pointer shows the action that qooxdoo derives from the keys.
    *

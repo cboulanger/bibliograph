@@ -33,13 +33,13 @@ from bibliograph.plugin_api import (
     LibraryContent,
     LibraryDeleted,
     LibraryEvent,
-    LibraryRestored,
     LibraryStore,
     NoTextLayer,
     NotFound,
     ObjectKind,
     Permission,
     PluginSettings,
+    PublicationIndexes,
     RecordDatabase,
     RecordState,
     ReferenceExtractor,
@@ -66,7 +66,6 @@ from fastapi import Body, Query
 from pydantic import BaseModel, Field, JsonValue
 
 from .archive import Archive, Citation
-from .indexes import Indexes
 from .pdf import MAX_SIZE, check_pdf, describe_damage
 from .records import Record, Records, copy_of, suggestions
 from .references import References
@@ -300,10 +299,10 @@ class Plugin(BasePlugin):
     @provides(KeptReferences)
     def kept_references(self) -> KeptReferences:
         """For the pages that list citations."""
-        self._indexes = Indexes()
-        self._archive = Archive(self.context, self._indexes)
-        self._records = Records(self.context, self._archive, self._indexes)
-        self._references = References(self.context, self._archive, self._indexes, self._records)
+        indexes = self.context.service(PublicationIndexes)
+        self._archive = Archive(self.context, indexes)
+        self._records = Records(self.context, self._archive, indexes)
+        self._references = References(self.context, self._archive, indexes, self._records)
         return self._references
 
     @on_start
@@ -328,13 +327,7 @@ class Plugin(BasePlugin):
     @on(LibraryDeleted)
     def notice_deleted_library(self, event: LibraryDeleted) -> None:
         """Forget what the items of the library cite."""
-        self._indexes.forget(event.library)
         self._archive.library_deleted(event.library)
-
-    @on(LibraryRestored)
-    def notice_restored_library(self, event: LibraryRestored) -> None:
-        """Items can have disappeared without a trace."""
-        self._indexes.forget(event.library)
 
     @get("/libraries/{library}/items/{key}/label", Permission.VIEW)
     def describe_item(self, library: str, key: str, user: CurrentUser) -> str:
