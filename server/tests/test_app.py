@@ -21,6 +21,21 @@ def test_serves_the_client(tmp_path: Path) -> None:
     assert client.get("/api/v1/unknown").json()["code"] == "not_found"
 
 
+def test_browsers_ask_for_changes_of_the_client(tmp_path: Path) -> None:
+    script = tmp_path / "index.js"
+    script.write_text("old")
+    client = TestClient(create_app(Settings(data_dir=tmp_path / "data", client_dir=tmp_path)))
+    response = client.get("/index.js")
+    assert response.headers["cache-control"] == "no-cache"
+
+    known = {"if-none-match": response.headers["etag"]}
+    unchanged = client.get("/index.js", headers=known)
+    assert (unchanged.status_code, unchanged.headers["cache-control"]) == (304, "no-cache")
+
+    script.write_text("new client")
+    assert client.get("/index.js", headers=known).text == "new client"
+
+
 def test_starts_without_a_compiled_client(start_app: StartApp) -> None:
     assert start_app().client.get("/").status_code == 404
 

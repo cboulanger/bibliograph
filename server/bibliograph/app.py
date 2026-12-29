@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from os import PathLike, stat_result
 
 from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.responses import JSONResponse
@@ -63,7 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         raise NotFound(f"There is nothing at /api/{path}")
 
     if settings.client_dir.is_dir():
-        app.mount("/", StaticFiles(directory=settings.client_dir, html=True), name="client")
+        app.mount("/", ClientFiles(directory=settings.client_dir, html=True), name="client")
     return app
 
 
@@ -75,6 +76,19 @@ def _error_response(_: Request, error: Exception) -> Response:
     assert isinstance(error, BibliographError)
     content = {**error.details, "code": error.code, "message": error.message}
     return JSONResponse(content, status_code=error.status_code)
+
+
+class ClientFiles(StaticFiles):
+    """The compiled client. Browsers ask each time whether a file has changed, so that no old client runs after an update."""
+
+    def file_response(
+        self, full_path: str | PathLike[str], stat_result: stat_result, scope: Scope, status_code: int = 200
+    ) -> Response:
+        """Answer with a file, or with 304 if the browser has it already."""
+        response = super().file_response(full_path, stat_result, scope, status_code)
+        # Without this header, browsers guess how long they can use a file without asking
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 class SessionCookie:
