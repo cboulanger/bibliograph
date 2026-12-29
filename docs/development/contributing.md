@@ -55,7 +55,7 @@ npm run watch       # compiles the client on every change
 npm run start:dev   # the server with automatic reload; serves the client's source target
 ```
 
-Start the server after the first compilation has finished, since it looks for the client only at startup.
+Start the server after the first compilation has finished, since it looks for the client only at startup. After that, reload the page to get what was compiled since; the browser asks for changes of every file.
 
 ### Users and libraries
 
