@@ -324,6 +324,8 @@ class DirectLibrary(LibraryContent):
         """Where Zotero lists the items that a query asks for."""
         if query.pids:
             raise InvalidRequest(_NO_IDENTIFIERS)
+        if query.among is not None:
+            raise InvalidRequest("This needs a copy of the library in Bibliograph")
         parameters: dict[str, str | int] = {
             "sort": _SORT[query.sort],
             "direction": "desc" if query.descending else "asc",

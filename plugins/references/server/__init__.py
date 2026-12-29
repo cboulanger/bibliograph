@@ -4,7 +4,7 @@ import sqlite3
 import tempfile
 import threading
 from collections import defaultdict
-from collections.abc import AsyncIterator, Iterator, Sequence
+from collections.abc import AsyncIterator, Collection, Iterator, Sequence
 from contextlib import ExitStack, asynccontextmanager
 from functools import partial
 from pathlib import Path
@@ -24,6 +24,7 @@ from bibliograph.plugin_api import (
     ItemFile,
     ItemPage,
     ItemQuery,
+    ItemSet,
     Library,
     LibraryChanged,
     LibraryContent,
@@ -162,6 +163,7 @@ class Store(LibraryStore):
             self._context.emit,
             self._authorities(),
             partial(self.files.of, library_id),
+            partial(self._among, library_id),
         )
 
     def renew_names(self, pids: Sequence[str], only: str | None = None) -> None:
@@ -186,11 +188,18 @@ class Store(LibraryStore):
                 self._context.emit,
                 self._authorities(),
                 partial(self.files.of, library.id),
+                partial(self._among, library.id),
             )
             content.renew_names(pids)
 
     def _authorities(self) -> Authorities | None:
         return next(iter(self._context.services(Authorities)), None)
+
+    def _among(self, library: str, set_id: str, content: LibraryContent) -> Collection[str]:
+        for each in self._context.services(ItemSet):
+            if each.id == set_id:
+                return each.keys(library, content)
+        raise InvalidRequest(f"There are no items called '{set_id}'")
 
     def _parse(self, text: str, schema: Schema) -> Search | None:
         if not text.strip():

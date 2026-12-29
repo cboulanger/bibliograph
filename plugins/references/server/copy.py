@@ -2,7 +2,7 @@
 
 import json
 import sqlite3
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 from itertools import batched
@@ -128,15 +128,18 @@ class Copy:
 
     # Items
 
-    def find(self, query: ItemQuery, search: Search | None, pids: Sequence[str]) -> ItemPage:
+    def find(
+        self, query: ItemQuery, search: Search | None, pids: Sequence[str], among: Collection[str] | None
+    ) -> ItemPage:
         """Search and sort items.
 
         Args:
             query: What is wanted
             search: Translation of the text in the query
             pids: The identifiers in the query, and equivalent ones
+            among: The keys of the items in the `ItemSet` of the query, or None
         """
-        where, values = self._where(query, search, pids)
+        where, values = self._where(query, search, pids, among)
         total = self._connection.execute(f"SELECT COUNT(*) FROM references_items items WHERE {where}", values)
         rows = self._connection.execute(
             f"""
@@ -153,9 +156,11 @@ class Copy:
             items=[ItemRow(**row, creators=_summary(creators.get(row["key"], []))) for row in rows],
         )
 
-    def find_keys(self, query: ItemQuery, search: Search | None, pids: Sequence[str]) -> list[str]:
+    def find_keys(
+        self, query: ItemQuery, search: Search | None, pids: Sequence[str], among: Collection[str] | None
+    ) -> list[str]:
         """The keys of all items that `find` returns page by page."""
-        where, values = self._where(query, search, pids)
+        where, values = self._where(query, search, pids, among)
         return [
             row["key"] for row in self._connection.execute(f"SELECT items.key {self._sorted(query, where)}", values)
         ]
@@ -173,10 +178,12 @@ class Copy:
         return {row["folder"]: row["number"] for row in rows}
 
     @staticmethod
-    def _where(query: ItemQuery, search: Search | None, pids: Sequence[str]) -> tuple[str, dict[str, str | int | None]]:
+    def _where(
+        query: ItemQuery, search: Search | None, pids: Sequence[str], among: Collection[str] | None
+    ) -> tuple[str, dict[str, str | int | None]]:
         """The condition for a query, with its values."""
         conditions = ["items.parent IS :parent", "items.trashed = :trashed"]
-        values: dict[str, str | int | None] = query.model_dump(mode="json", exclude={"pids"})
+        values: dict[str, str | int | None] = query.model_dump(mode="json", exclude={"pids", "among"})
         if query.folder is not None:
             conditions.append("items.key IN (SELECT item FROM references_folder_items WHERE folder = :folder)")
         if query.pids:
@@ -184,6 +191,9 @@ class Copy:
                 "items.key IN (SELECT item FROM references_links WHERE pid IN (SELECT value FROM json_each(:pids)))"
             )
             values["pids"] = json.dumps(list(pids))
+        if among is not None:
+            conditions.append("items.key IN (SELECT value FROM json_each(:among))")
+            values["among"] = json.dumps(list(among))
         if search is not None:
             conditions.append(condition(search, values))
         return " AND ".join(conditions), values

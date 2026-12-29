@@ -22,7 +22,7 @@ import secrets
 import sqlite3
 import unicodedata
 from abc import ABC, abstractmethod
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from enum import StrEnum
@@ -370,6 +370,8 @@ class ItemQuery(BaseModel):
     """Only items that contain one of these identifiers or an equivalent one, see `Authorities`"""
     trashed: bool = False
     """Only items in the trash. Otherwise, these are left out"""
+    among: Annotated[str, Field(max_length=100)] | None = None
+    """Only items of the `ItemSet` with this ID"""
     search: Annotated[str, Field(max_length=1000)] = ""
     """What to search for, in the language of the `QueryLanguage`"""
     sort: SortKey = SortKey.CREATORS
@@ -684,6 +686,25 @@ class QueryLanguage(ABC):
 
         Raises:
             InvalidRequest: If the text makes no sense, with a message for the user
+        """
+
+
+class ItemSet(ABC):
+    """Items that only a plugin can determine, such as duplicates.
+
+    With `ItemQuery.among`, they can be shown, sorted and searched like those in a folder.
+    """
+
+    id: str
+    """The ID of the plugin, or starts with it and a hyphen"""
+
+    @abstractmethod
+    def keys(self, library: str, content: LibraryContent) -> Collection[str]:
+        """The keys of the items. Called for each part of a list, so keep the result until the library changes.
+
+        Args:
+            library: ID of the library
+            content: Its content
         """
 
 

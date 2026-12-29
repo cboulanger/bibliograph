@@ -1,16 +1,29 @@
 /* global AbortController */
 /**
- * The client side: the page "Duplicates" in the editor of `references`.
+ * The client side: the page "Duplicates" in the editor of `references`, and an entry for all duplicates of the library in the
+ * tree of folders.
  *
+ * @asset(qx/icon/${qx.icontheme}/16/actions/edit-copy.png)
  * @ignore(AbortController)
  */
 @qx.define.Class()
 class Plugin extends bibliograph.Plugin {
+  static state = bibliograph.plugins.duplicates.api.state;
+
   /** The search waits so long, because users go through the table with the arrow keys, and changes often come in rapid succession */
   static DELAY = 300;
 
   /** ID of the page that shows how items are connected, if the plugin `locations` is on */
   static LOCATIONS = "locations";
+
+  /** What the table shows if the entry in the tree is selected */
+  static QUERY = Object.freeze({ among: "duplicates" });
+
+  /** The entry in the tree of folders. It is missing if the number is not known */
+  #entries = new qx.data.Array();
+
+  /** @type {string|null} the library to which the entry belongs */
+  #counted = null;
 
   /** @type {string|null} key of the item in the editor */
   #key = null;
@@ -50,6 +63,73 @@ class Plugin extends bibliograph.Plugin {
         show: (item, editable, setNumber) => this.#show(item, editable, setNumber)
       }
     ];
+  }
+
+  /**
+   * @returns {Array<{id: string, entries: qx.data.Array, order: number}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.folders.api.points.entries)
+  treeEntry() {
+    this.context.onStop(() => this.#entries.dispose());
+    return [{ id: "duplicates", entries: this.#entries, order: 90 }];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.basic.Label}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.location)
+  location() {
+    this.label = new qx.ui.basic.Label();
+    return [{ id: "duplicates", widget: this.label }];
+  }
+
+  /**
+   * @param {{query: {among?: string}}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.plugins.references.api.state.query)
+  showLocation({ query }) {
+    this.label.setValue(query.among === Plugin.QUERY.among ? `› ${this.tr("Duplicates")}` : "");
+  }
+
+  /**
+   * @param {{library: string|null}} state
+   * @param {{signal: AbortSignal}} helpers
+   * @returns {Promise<{total: number|null}>|null}
+   */
+  @bibliograph.annotation.loaded(bibliograph.plugins.duplicates.api.state.overview, [
+    bibliograph.api.state.library,
+    bibliograph.plugins.references.api.state.revision
+  ])
+  countItems({ library }, { signal }) {
+    return library ? this.context.request("count_duplicates", { library }, { signal }) : null;
+  }
+
+  /**
+   * While the items are counted again, the old number stays. In a large library, the first time takes seconds
+   *
+   * @param {{library: string|null, info: Record<string, unknown>|null, overview: {total: number|null}|null}} state
+   */
+  @bibliograph.annotation.observe(
+    bibliograph.api.state.library,
+    bibliograph.plugins.references.api.state.info,
+    bibliograph.plugins.duplicates.api.state.overview
+  )
+  showEntry({ library, info, overview }) {
+    if (library !== this.#counted) {
+      this.#counted = library;
+      this.#entries.removeAll();
+    }
+    if (!info || !overview) {
+      return; // They are being loaded
+    }
+    const entry = {
+      id: "duplicates",
+      label: this.tr("Duplicates").toString(),
+      icon: "icon/16/actions/edit-copy.png",
+      query: Plugin.QUERY,
+      count: overview.total
+    };
+    this.#entries.replace(overview.total === null ? [] : [entry]);
   }
 
   /**

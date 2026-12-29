@@ -10,6 +10,8 @@ Select an item, and click "Duplicates" below the editor. The number beside the n
 - **Merge items:** tick them, and click "Compare and merge …", see below.
 - **Say that items are not the same:** tick them, and click "Not the same". They are not suggested any more, neither to you nor to others who use the library. To take it back, open "Marked as not the same" below the list.
 
+**To go through a whole library,** click "Duplicates" above the trash in the sidebar. The table then shows all items that have probable or possible duplicates in this library, and the page lists those of the selected item. What you merge or mark disappears from the table. A search there finds only among these items.
+
 ## What counts as a duplicate
 
 The text at the right tells why an item is in the list. Probable duplicates are ticked at first, possible ones are not.
@@ -46,4 +48,5 @@ The window has a column for each item, and a line for each field in which they d
 - **You see only libraries that you can open.** If others have marked something as not the same, you see that too.
 - **"Not the same" is a relation,** which you also find on the page "Relations", see [Relations](../relations/README.md). It belongs to the selected item. If you cannot change the open library, it belongs to the other item.
 - **Not found** are notes, attachments and items in the trash. Zotero libraries without a copy in Bibliograph are not searched either, because all their items would have to be fetched first. The page names them.
-- **After a start of the server,** the first search takes longer, because the libraries have to be read.
+- **"Duplicates" in the sidebar** counts only what is in the open library, so an item with a duplicate in another library is not there. The entry is missing for Zotero libraries without a copy.
+- **After a start of the server,** the first search takes longer, because the libraries have to be read. In a library with many thousand items, the entry in the sidebar appears after some seconds.

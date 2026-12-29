@@ -42,7 +42,7 @@ found.key, found.match, found.reason  # "A", Match.PROBABLE, Reason.ALMOST_SAME_
 | `PROBABLE` | `ALMOST_SAME_TITLE` | The same author, and 90 % of the title. The numbers in both titles, also Roman ones, have to be the same, the years may differ by one, and no identifiers may differ |
 | `OTHER_EDITION` | `OTHER_YEAR` | The same title and author, but another year |
 
-`kind` is the kind of the identifier that is the same or differs, such as `doi`. The key of the publication itself belongs into `but_not`.
+`kind` is the kind of the identifier that is the same or differs, such as `doi`. The key of the publication itself belongs into `but_not`. For publications that are in the index, `duplicates(key)` is simpler.
 
 ## Records from a database
 
