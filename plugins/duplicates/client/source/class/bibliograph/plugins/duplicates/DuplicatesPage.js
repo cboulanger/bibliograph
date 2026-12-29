@@ -68,10 +68,10 @@ class DuplicatesPage extends qx.ui.container.Composite {
     this.add(this.#bar);
   }
 
-  /** @returns {bibliograph.plugins.duplicates.MergeResult} */
+  /** @returns {bibliograph.plugins.references.ResultLine} */
   @qx.define.Object()
   merged() {
-    const result = new bibliograph.plugins.duplicates.MergeResult();
+    const result = new bibliograph.plugins.references.ResultLine();
     result.addListener("undo", () => this.fireEvent("undo"));
     return result;
   }

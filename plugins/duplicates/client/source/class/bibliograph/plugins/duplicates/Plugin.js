@@ -258,9 +258,12 @@ class Plugin extends bibliograph.Plugin {
     const stop = () => dialog.close();
     const compare = async () => {
       const items = others.map(each => ({ library: each.library, key: each.key }));
-      const comparison = await this.context.request("compare_items", { library, key, body: { items } });
+      const [comparison, files] = await Promise.all([
+        this.context.request("compare_items", { library, key, body: { items } }),
+        this.context.call(bibliograph.plugins.references.api.actions.listAuthorityFiles)
+      ]);
       if (isOpen) {
-        dialog.showComparison(comparison);
+        dialog.showComparison(comparison, files);
       }
     };
     const attempt = async run => {

@@ -5,27 +5,24 @@ identifiers are not compared.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import NamedTuple
 
 from bibliograph.plugin_api import (
+    SAME_AS,
     BibliographError,
     Folder,
     Item,
-    LibraryAccess,
-    LibraryStore,
-    LinkedItems,
     NotFound,
     ObjectKind,
+    Place,
     Target,
     TargetState,
-    User,
+    UserLibraries,
     sort_text,
 )
 from pydantic import BaseModel
 
-SAME_AS = "http://www.w3.org/2002/07/owl#sameAs"
 MAX_ITEMS = 100
 """One wrong relation can connect very many items"""
 
@@ -50,6 +47,23 @@ class PathPart(BaseModel):
     name: str
 
 
+class FieldName(BaseModel):
+    """What to call a field."""
+
+    name: str
+    labels: dict[str, str]
+    """By language. Empty for the type and the persons"""
+
+
+class State(BaseModel):
+    """How the values of a copy compare with those of the others."""
+
+    outdated: list[FieldName] = []
+    """Another copy has a linked or newer value, or fills a gap"""
+    differs: list[FieldName] = []
+    """The user has to look at them"""
+
+
 class Location(BaseModel):
     """An item with its folders."""
 
@@ -60,6 +74,22 @@ class Location(BaseModel):
     link: Link
     through: str = ""
     """The library of the item that connects the two"""
+    state: State | None = None
+    """Null if there is nothing to compare it with"""
+
+
+class Difference(BaseModel):
+    """How the copies differ."""
+
+    fields: int
+    suggested: int
+    """For how many of these fields there is a suggestion"""
+    can_update: bool
+    """Whether the user can change a copy that is outdated or differs"""
+    left: list[FieldName] = []
+    """Fields that somebody has left different"""
+    can_leave: bool = False
+    """Whether the user may compare them again"""
 
 
 class Locations(BaseModel):
@@ -73,149 +103,145 @@ class Locations(BaseModel):
     """Names of libraries that did not answer"""
     more: bool
     """Whether there are more than `MAX_ITEMS`"""
-
-
-class _Place(NamedTuple):
-    library: str
-    key: str
+    difference: Difference | None = None
+    """Null if there is nothing to compare"""
 
 
 @dataclass
-class _Found:
+class Found:
+    """An item that is the same as the one in question."""
+
     link: Link
-    through: str
+    through: str = ""
     item: Item | None = None
+    """None if it was deleted, or if its library does not answer"""
+
+
+@dataclass
+class Group:
+    """An item and everything that is the same."""
+
+    found: dict[Place, Found]
+    """The item in question comes first"""
+    outside: dict[str, None] = field(default_factory=dict)
+    more: bool = False
 
 
 class Finder:
     """Follows the relations through the libraries that a user can open."""
 
-    def __init__(self, store: LibraryStore, libraries: Iterable[LibraryAccess], user: User):
-        self._store = store
-        self._user = user
-        self._accesses = {access.id: access for access in libraries}
-        self._opened: dict[str, LinkedItems] = {}
-        self._silent: set[str] = set()
+    def __init__(self, libraries: UserLibraries):
+        self._libraries = libraries
 
-    def find(self, library: str, key: str) -> Locations:
-        """The places of an item.
+    def find(self, start: Place) -> Group:
+        """The copies of an item.
 
         Raises:
             NotFound: If there is no such item
         """
-        start = _Place(library, key)
         # An error of this library is not hidden
-        own = LinkedItems(self._store, self._accesses.values(), self._user, library)
-        self._opened[library] = own
-        items = own.content.get([key])
+        items = self._libraries.open(start.library).get([start.key])
         if not items:
             raise NotFound("This item does not exist any more")
-        found = {start: _Found(Link.OWN, "", items[0])}
-        outside: dict[str, None] = {}
+        group = Group({start: Found(Link.OWN, "", items[0])})
+        found = group.found
         step = [start]
-        more = False
-        while step and not more:
-            following: dict[_Place, _Found] = {}
-            for place, other, is_outgoing in self._neighbours(step, found, outside):
+        while step and not group.more:
+            following: dict[Place, Found] = {}
+            for place, other, is_outgoing in self._neighbours(step, group):
                 if other in found or other in following:
                     continue
                 if place == start:
-                    following[other] = _Found(Link.OUTGOING if is_outgoing else Link.INCOMING, "")
+                    following[other] = Found(Link.OUTGOING if is_outgoing else Link.INCOMING)
                 else:
-                    following[other] = _Found(Link.THROUGH, self._accesses[place.library].name)
-            more = len(found) + len(following) > MAX_ITEMS
+                    following[other] = Found(Link.THROUGH, self._libraries.name(place.library))
+            group.more = len(found) + len(following) > MAX_ITEMS
             added = dict(list(following.items())[: MAX_ITEMS - len(found)])
             self._read(added)
             found |= added
             step = list(added)  # Copies of the same item belong together even if that was deleted
-        entries = [entry for place, each in found.items() if (entry := self._describe(place, each))]
-        others = sorted(entries[1:], key=lambda each: (sort_text(each.item.library_name), sort_text(each.item.label)))
-        names = sorted((self._accesses[each].name for each in self._silent), key=sort_text)
-        return Locations(entries=[entries[0], *others], outside=list(outside), silent=names, more=more)
+        return group
 
-    def _neighbours(
-        self, step: Sequence[_Place], found: Mapping[_Place, _Found], outside: dict[str, None]
-    ) -> list[tuple[_Place, _Place, bool]]:
+    def describe(self, group: Group) -> Locations:
+        """What the page shows of the copies."""
+        entries = [entry for place, each in group.found.items() if (entry := self._describe(place, each))]
+        others = sorted(entries[1:], key=lambda each: (sort_text(each.item.library_name), sort_text(each.item.label)))
+        return Locations(
+            entries=[entries[0], *others],
+            outside=list(group.outside),
+            silent=self._libraries.silent_names(),
+            more=group.more,
+        )
+
+    def _neighbours(self, step: Sequence[Place], group: Group) -> list[tuple[Place, Place, bool]]:
         """What is directly connected with some items: one of them, the other one, and whether the first has the relation.
 
         Args:
             step: The items, which have been read. Some do not exist any more
-            found: All items that are known
-            outside: Gets the addresses that belong to no library
+            group: All items that are known. Gets the addresses that belong to no library
         """
-        pairs: list[tuple[_Place, _Place, bool]] = []
+        pairs: list[tuple[Place, Place, bool]] = []
         for place in step:
-            item = found[place].item
+            item = group.found[place].item
             for kind, value in _same(item) if item else []:
                 if kind is ObjectKind.ITEM:
-                    other = _place(value, place.library)
-                    if other.library in self._accesses:
+                    other = Place.of(value, place.library)
+                    if other.library in self._libraries:
                         pairs.append((place, other, True))
                 elif value.startswith(("http://", "https://")):
-                    outside[value] = None
+                    group.outside[value] = None
         wanted = set(step)
-        for library in self._accesses:
+        for library in self._libraries:
             objects = [f"{place.library}/{place.key}" for place in step]
             objects += [place.key for place in step if place.library == library]
             for item in self._referring(library, objects):
                 for kind, value in _same(item):
-                    if kind is ObjectKind.ITEM and (target := _place(value, library)) in wanted:
-                        pairs.append((target, _Place(library, item.key), False))
+                    if kind is ObjectKind.ITEM and (target := Place.of(value, library)) in wanted:
+                        pairs.append((target, Place(library, item.key), False))
         return pairs
 
-    def _open(self, library: str) -> LinkedItems | None:
-        """A library, or None if it does not answer."""
-        if library in self._silent:
-            return None
-        if library not in self._opened:
-            try:
-                self._opened[library] = LinkedItems(self._store, self._accesses.values(), self._user, library)
-            except BibliographError:
-                self._silent.add(library)
-                return None
-        return self._opened[library]
-
     def _referring(self, library: str, objects: Sequence[str]) -> list[Item]:
-        linked = self._open(library)
+        if self._libraries.is_silent(library):
+            return []
         try:
-            return linked.content.referring(objects) if linked else []
+            return self._libraries.open(library).referring(objects)
         except BibliographError:
-            self._silent.add(library)
+            self._libraries.give_up(library)
             return []
 
-    def _read(self, found: Mapping[_Place, _Found]) -> None:
+    def _read(self, found: Mapping[Place, Found]) -> None:
         """Get the items of places that were found. Those that were deleted stay None."""
         by_library: dict[str, list[str]] = {}
         for place in found:
             by_library.setdefault(place.library, []).append(place.key)
         for library, keys in by_library.items():
-            linked = self._open(library)
+            if self._libraries.is_silent(library):
+                continue
             try:
-                items = linked.content.get(keys) if linked else []
+                items = self._libraries.open(library).get(keys)
             except BibliographError:
-                self._silent.add(library)
+                self._libraries.give_up(library)
                 continue
             for item in items:
-                found[_Place(library, item.key)].item = item
+                found[Place(library, item.key)].item = item
 
-    def _describe(self, place: _Place, found: _Found) -> Location | None:
+    def _describe(self, place: Place, found: Found) -> Location | None:
         """An entry, or None if there is nothing to show."""
-        name = self._accesses[place.library].name
         if found.item is None:
             # Only the item in question can correct its relation to something that was deleted
-            if found.link is not Link.OUTGOING or place.library in self._silent:
+            if found.link is not Link.OUTGOING or self._libraries.is_silent(place.library):
                 return None
+            name = self._libraries.name(place.library)
             missing = Target(state=TargetState.MISSING, library=place.library, library_name=name, key=place.key)
             return Location(item=missing, link=found.link)
-        linked = self._opened[place.library]
         folders: list[Folder] = []
         if found.item.folders and not found.item.trashed:
             try:
-                folders = linked.content.folders()
+                folders = self._libraries.open(place.library).folders()
             except BibliographError:
-                self._silent.add(place.library)
+                self._libraries.give_up(place.library)
         return Location(
-            item=linked.item(found.item).model_copy(update={"library_name": name}),
+            item=self._libraries.describe(place.library, found.item),
             folders=paths(folders, found.item.folders),
             link=found.link,
             through=found.through,
@@ -244,9 +270,3 @@ def _same(item: Item) -> list[tuple[ObjectKind, str]]:
     """What an item says to be the same as itself."""
     # A statement with a subject is about something else
     return [(each.kind, each.object) for each in item.statements if each.predicate == SAME_AS and not each.subject]
-
-
-def _place(value: str, library: str) -> _Place:
-    """The place of an item that a statement of an item in a library names."""
-    own, _, key = value.rpartition("/")
-    return _Place(own or library, key)

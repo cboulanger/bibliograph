@@ -8,16 +8,17 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import NamedTuple
 
-from bibliograph.plugin_api import Creator, Item, ItemChange, Schema, new_pids
 from pydantic import BaseModel
 
-from .libraries import Place
+from bibliograph.adapting import new_pids
+from bibliograph.library_api import Creator, Item, ItemChange, Schema
+from bibliograph.user_libraries import Place
 
 OF_THE_COPY = frozenset({"extra", "libraryCatalog", "accessDate", "archive", "archiveLocation", "callNumber", "rights"})
 """What describes a copy or a catalogue, and not the publication. It stays in its library"""
 
-TYPE = "type"
-CREATORS = "creators"
+TYPE_PART = "type"
+CREATORS_PART = "creators"
 
 
 class Candidate(NamedTuple):
@@ -45,11 +46,11 @@ def _general(name: str, item_type: str, schema: Schema) -> str:
 
 
 @dataclass(frozen=True)
-class Part:
+class ComparedPart:
     """Something in which the items can differ."""
 
     name: str
-    """`TYPE`, `CREATORS`, or the general name of a field"""
+    """`TYPE_PART`, `CREATORS_PART`, or the general name of a field"""
     library: str = ""
     """Only for what describes a copy: the library to which it belongs"""
 
@@ -64,9 +65,9 @@ class Part:
 
     def value(self, candidate: Candidate) -> object:
         """What an item has here, to compare it with others."""
-        if self.name == TYPE:
+        if self.name == TYPE_PART:
             return candidate.item.type
-        if self.name == CREATORS:
+        if self.name == CREATORS_PART:
             return tuple((each.role, each.family, each.given) for each in candidate.item.creators)
         return candidate.item.fields.get(candidate.fields().get(self.name, ""), "")
 
@@ -76,7 +77,7 @@ class Part:
         return next((each for each in own if self.value(each)), own[0])
 
 
-def parts_of(candidates: Sequence[Candidate]) -> list[Part]:
+def parts_of(candidates: Sequence[Candidate]) -> list[ComparedPart]:
     """Everything that at least one of the items has, in the order of the form."""
     order: dict[str, None] = {}
     for each in candidates:
@@ -85,16 +86,16 @@ def parts_of(candidates: Sequence[Candidate]) -> list[Part]:
         order |= known | dict.fromkeys(each.fields())
     used = {name for each in candidates for name in each.fields()}
     libraries = list(dict.fromkeys(each.library for each in candidates))
-    result = [Part(TYPE), Part(CREATORS)]
+    result = [ComparedPart(TYPE_PART), ComparedPart(CREATORS_PART)]
     for name in order:
         if name in OF_THE_COPY:
             result += [
-                Part(name, library)
+                ComparedPart(name, library)
                 for library in libraries
                 if any(each.library == library and name in each.fields() for each in candidates)
             ]
         elif name in used:
-            result.append(Part(name))
+            result.append(ComparedPart(name))
     return result
 
 
@@ -107,9 +108,12 @@ class Person(BaseModel):
     name: str
     role: dict[str, str]
     """By language. Empty if it is the usual one of the type"""
+    entity: str = ""
+    """The name that belongs to the identifiers"""
+    pids: list[str] = []
 
 
-class Value(BaseModel):
+class ComparedValue(BaseModel):
     """What an item has in a line of the comparison."""
 
     text: str = ""
@@ -117,19 +121,23 @@ class Value(BaseModel):
     """By language, instead of the text"""
     persons: list[Person] = []
     """Instead of the text"""
+    entity: str = ""
+    """The name that belongs to the identifiers"""
+    pids: list[str] = []
+    """Entries of authority files for which the text stands"""
     can_choose: bool = True
     same_as: int = 0
     """Number of the first item with the same value"""
 
 
-class Row(BaseModel):
+class ComparedRow(BaseModel):
     """A line of the comparison."""
 
     id: str
     name: str
     labels: dict[str, str]
     """By language"""
-    values: list[Value]
+    values: list[ComparedValue]
     """In the order of the items"""
     chosen: int
     """Number of the item whose value is suggested"""
@@ -137,7 +145,7 @@ class Row(BaseModel):
     """The types that have no such field, by library"""
 
 
-def rows_of(candidates: Sequence[Candidate]) -> list[Row]:
+def rows_of(candidates: Sequence[Candidate]) -> list[ComparedRow]:
     """The lines in which the items differ."""
     rows = []
     for part in parts_of(candidates):
@@ -146,12 +154,12 @@ def rows_of(candidates: Sequence[Candidate]) -> list[Row]:
         if len(set(concerned)) < 2:
             continue
         rows.append(
-            Row(
+            ComparedRow(
                 id=part.id,
                 name=part.name,
-                labels=_labels(part, candidates),
+                labels=labels_of(part, candidates),
                 values=[
-                    _shown(part, each).model_copy(
+                    shown_value(part, each).model_copy(
                         update={"can_choose": part.concerns(each), "same_as": values.index(part.value(each))}
                     )
                     for each in candidates
@@ -163,12 +171,13 @@ def rows_of(candidates: Sequence[Candidate]) -> list[Row]:
     return rows
 
 
-def _shown(part: Part, candidate: Candidate) -> Value:
+def shown_value(part: ComparedPart, candidate: Candidate) -> ComparedValue:
+    """What an item has here, for users."""
     schema, item = candidate.schema, candidate.item
-    if part.name == TYPE:
+    if part.name == TYPE_PART:
         labels = {language: each.types.get(item.type, item.type) for language, each in schema.labels.items()}
-        return Value(text=item.type, labels=labels)
-    if part.name == CREATORS:
+        return ComparedValue(text=item.type, labels=labels)
+    if part.name == CREATORS_PART:
         info = schema.types.get(item.type)
         usual = info.creators[0] if info and info.creators else ""
         persons = [
@@ -177,14 +186,18 @@ def _shown(part: Part, candidate: Candidate) -> Value:
                 role={}
                 if each.role == usual
                 else {language: names.creators.get(each.role, each.role) for language, names in schema.labels.items()},
+                entity=each.name if each.pids else "",
+                pids=each.pids,
             )
             for each in item.creators
         ]
-        return Value(persons=persons)
-    return Value(text=str(part.value(candidate)))
+        return ComparedValue(persons=persons)
+    name = candidate.fields().get(part.name, "")
+    return ComparedValue(text=str(part.value(candidate)), entity=item.names.get(name, ""), pids=item.pids.get(name, []))
 
 
-def _labels(part: Part, candidates: Sequence[Candidate]) -> dict[str, str]:
+def labels_of(part: ComparedPart, candidates: Sequence[Candidate]) -> dict[str, str]:
+    """What to call a field, by language. Empty for the type and the persons."""
     for each in candidates:
         name = each.fields().get(part.name)
         if name and part.concerns(each):
@@ -192,14 +205,14 @@ def _labels(part: Part, candidates: Sequence[Candidate]) -> dict[str, str]:
     return {}
 
 
-def _missing(part: Part, candidates: Sequence[Candidate]) -> dict[str, list[str]]:
-    if part.name == TYPE:
+def _missing(part: ComparedPart, candidates: Sequence[Candidate]) -> dict[str, list[str]]:
+    if part.name == TYPE_PART:
         return {}
     types = sorted({each.item.type for each in candidates})
     schemas = {each.library: each.schema for each in candidates if part.concerns(each)}
 
     def has(schema: Schema, item_type: str) -> bool:
-        if part.name == CREATORS:
+        if part.name == CREATORS_PART:
             return bool(schema.types[item_type].creators)
         return schema.field_for(item_type, part.name) is not None
 
@@ -233,7 +246,7 @@ def merged_content(
     own = [kept, *others]
     sources = [*own, *(each for each in candidates if each not in own)] if takes_over else own
 
-    def source(part: Part) -> Candidate:
+    def source(part: ComparedPart) -> Candidate:
         number = choices.get(part.id)
         if number is not None and (takes_over or part.library):
             return candidates[number]
@@ -241,14 +254,14 @@ def merged_content(
 
     schema, item = kept.schema, kept.item
     parts = [part for part in parts_of(sources) if part.library in ("", kept.library)]
-    wanted = source(Part(TYPE)).item.type if takes_over else item.type
+    wanted = source(ComparedPart(TYPE_PART)).item.type if takes_over else item.type
     item_type = wanted if wanted in schema.types else item.type
     info = schema.types.get(item_type)
 
     fields: dict[str, str] = {}
     pids: dict[str, list[str]] = {}
     for part in parts:
-        if part.name in (TYPE, CREATORS):
+        if part.name in (TYPE_PART, CREATORS_PART):
             continue
         name = schema.field_for(item_type, part.name)
         if name is None or name in fields:
@@ -268,10 +281,12 @@ def merged_content(
                 "pids": _links(creator, sources) if schema.identifiers else [],
             }
         )
-        for creator in (Creator(**each.model_dump(exclude={"name"})) for each in source(Part(CREATORS)).item.creators)
+        for creator in (
+            Creator(**each.model_dump(exclude={"name"})) for each in source(ComparedPart(CREATORS_PART)).item.creators
+        )
         if info is None or info.creators
     ]
-    if item_type == item.type and source(Part(CREATORS)) == kept:
+    if item_type == item.type and source(ComparedPart(CREATORS_PART)) == kept:
         # Another system can know more roles than its schema
         creators = [new.model_copy(update={"role": old.role}) for new, old in zip(creators, item.creators, strict=True)]
     return ItemChange(

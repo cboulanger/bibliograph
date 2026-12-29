@@ -341,3 +341,11 @@ msgstr "Ausgewählte Einträge"
 #: bibliograph/plugins/references/Plugin.js
 msgid "All libraries"
 msgstr "Alle Bibliotheken"
+
+#: bibliograph/plugins/references/ComparedValue.js
+msgid "(empty)"
+msgstr "(leer)"
+
+#: bibliograph/plugins/references/ResultLine.js
+msgid "Undo"
+msgstr "Rückgängig"

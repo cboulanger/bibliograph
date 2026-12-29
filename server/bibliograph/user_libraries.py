@@ -3,20 +3,10 @@
 from collections.abc import Iterable, Iterator
 from typing import NamedTuple
 
-from bibliograph.plugin_api import (
-    Item,
-    LibraryAccess,
-    LibraryContent,
-    LibraryStore,
-    LinkedItems,
-    NotFound,
-    ObjectKind,
-    Right,
-    Statement,
-    Target,
-    User,
-    sort_text,
-)
+from bibliograph.access import LibraryAccess, Right, User
+from bibliograph.errors import NotFound
+from bibliograph.library_api import Item, LibraryContent, LibraryStore, ObjectKind, Statement, sort_text
+from bibliograph.linked_items import LinkedItems, Target
 
 SAME_AS = "http://www.w3.org/2002/07/owl#sameAs"
 DIFFERENT_FROM = "http://www.w3.org/2002/07/owl#differentFrom"
@@ -61,7 +51,7 @@ def relation(predicate: str, other: Place, library: str) -> Statement:
     return Statement(predicate=predicate, kind=ObjectKind.ITEM, object=other.seen_from(library))
 
 
-class Libraries:
+class UserLibraries:
     """What a user can open."""
 
     def __init__(self, store: LibraryStore, accesses: Iterable[LibraryAccess], user: User):

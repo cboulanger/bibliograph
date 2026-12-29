@@ -8,22 +8,26 @@ from collections.abc import Iterable, Mapping
 from enum import StrEnum
 
 from bibliograph.plugin_api import (
+    DIFFERENT_FROM,
     NO_PUBLICATIONS,
+    SAME_AS,
     BibliographError,
     Forbidden,
     Item,
     ItemChange,
+    Place,
     PublicationIndexes,
     ServiceUnavailable,
     Status,
     Target,
+    UserLibraries,
     publication_of,
+    related,
+    relation,
     sort_text,
 )
 from pydantic import BaseModel
 from reference_matching import Found, Match
-
-from .libraries import DIFFERENT_FROM, SAME_AS, Libraries, Place, related, relation
 
 MAX_ITEMS = 100
 ATTEMPTS = 3
@@ -77,7 +81,7 @@ class Duplicates(BaseModel):
 class Finder:
     """Searches all libraries that a user can open."""
 
-    def __init__(self, libraries: Libraries, indexes: PublicationIndexes):
+    def __init__(self, libraries: UserLibraries, indexes: PublicationIndexes):
         self._libraries = libraries
         self._indexes = indexes
 
@@ -166,7 +170,7 @@ def _connected(start: Place, item: Item, others: Mapping[Place, Item]) -> set[Pl
     return connected - {start}
 
 
-def mark(libraries: Libraries, start: Place, others: Iterable[Place], *, are_different: bool) -> None:
+def mark(libraries: UserLibraries, start: Place, others: Iterable[Place], *, are_different: bool) -> None:
     """Note that items are not the same as another one, or take this back.
 
     The first item gets the relation. If the user cannot change it, the others do.
@@ -197,7 +201,7 @@ def mark(libraries: Libraries, start: Place, others: Iterable[Place], *, are_dif
         _change(libraries, place, targets, are_different=are_different)
 
 
-def _change(libraries: Libraries, place: Place, targets: set[Place], *, are_different: bool) -> None:
+def _change(libraries: UserLibraries, place: Place, targets: set[Place], *, are_different: bool) -> None:
     for _ in range(ATTEMPTS):
         item = libraries.read(place)
         kept = [

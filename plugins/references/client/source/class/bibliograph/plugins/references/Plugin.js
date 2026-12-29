@@ -510,6 +510,15 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
+   * @returns {Promise<Array<{prefix: string, label: string}>>}
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.references.api.actions.listAuthorityFiles)
+  async listAuthorityFiles() {
+    // Without them, the links show where the identifiers come from
+    return this.#linker ? this.#linker.files().catch(() => []) : [];
+  }
+
+  /**
    * @param {{set: Function}} helpers
    */
   @bibliograph.annotation.handles(bibliograph.plugins.references.api.actions.refresh)

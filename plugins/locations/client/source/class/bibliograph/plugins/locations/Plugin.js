@@ -11,6 +11,13 @@ class Plugin extends bibliograph.Plugin {
   /** @type {string|null} key of the item in the editor */
   #key = null;
 
+  /**
+   * The last update. It can be undone until the user selects another item
+   *
+   * @type {{former: object[], notes: object[]}|null}
+   */
+  #updated = null;
+
   /** @type {AbortController|null} of the present request */
   #loading = null;
 
@@ -22,6 +29,9 @@ class Plugin extends bibliograph.Plugin {
     this.page = new bibliograph.plugins.locations.LocationsPage();
     this.page.addListener("appear", () => this.#load());
     this.page.addListener("open", event => this.#open(event.getData()));
+    this.page.addListener("update", () => this.#update());
+    this.page.addListener("undo", () => this.#undo());
+    this.page.addListener("again", () => this.#compareAgain());
     return [
       {
         id: "locations",
@@ -77,6 +87,7 @@ class Plugin extends bibliograph.Plugin {
     const key = item?.key ?? null;
     if (key !== this.#key) {
       this.#key = key;
+      this.#updated = null;
       this.page.clear();
     }
     this.#load();
@@ -103,6 +114,128 @@ class Plugin extends bibliograph.Plugin {
     } catch (error) {
       // The item can have been deleted in the meantime, and the editor tells so
       if (error.code !== "not_found" && !signal.aborted && !this.context.signal.aborted) {
+        await this.context.dialogs.alert(error.message);
+      }
+    }
+  }
+
+  /**
+   * Compares the copies of the item in the editor, and updates them if the user wants it
+   *
+   * @returns {Promise<void>}
+   */
+  async #update() {
+    const library = this.context.get(bibliograph.api.state.library);
+    const key = this.#key;
+    const { listAuthorityFiles } = bibliograph.plugins.references.api.actions;
+    const dialog = new bibliograph.plugins.locations.UpdateWindow((id, name) => this.#nameOf(id, name));
+    const button = this.page.getQxObject("update");
+    button.addOwnedQxObject(dialog, "window");
+    const closed = Promise.withResolvers();
+    let isOpen = true;
+    let result = null;
+    const stop = () => dialog.close();
+    const compare = async () => {
+      const [copies, files] = await Promise.all([this.context.request("compare_copies", { library, key }), this.context.call(listAuthorityFiles)]);
+      if (isOpen) {
+        dialog.showCopies(copies, files);
+      }
+    };
+    const attempt = async run => {
+      try {
+        await run();
+      } catch (error) {
+        if (isOpen) {
+          dialog.showMessage(error.message, true);
+        }
+      }
+    };
+    dialog.addListener("close", () => closed.resolve());
+    dialog.addListener("update", event => {
+      const body = event.getData().toRequest();
+      attempt(async () => {
+        dialog.setBusy(true);
+        try {
+          result = await this.context.request("update_copies", { library, key, body });
+          dialog.close();
+        } catch (error) {
+          if (isOpen && error.code === "conflict") {
+            await compare();
+          }
+          throw error;
+        } finally {
+          dialog.setBusy(false);
+        }
+      });
+    });
+    this.context.signal.addEventListener("abort", stop);
+    this.context.dialogs.place(dialog); // The page can be in a browser window
+    dialog.open();
+    attempt(compare);
+    await closed.promise;
+    isOpen = false;
+    this.context.signal.removeEventListener("abort", stop);
+    button.removeOwnedQxObject(dialog);
+    // The event that has closed it is not over yet
+    qx.event.Timer.once(dialog.destroy, dialog, 0);
+    if (result && !this.context.signal.aborted && key === this.#key && library === this.context.get(bibliograph.api.state.library)) {
+      const { updated, problems, former, notes } = result;
+      this.#updated = { former, notes };
+      const done = updated || problems.length ? this.trn("1 copy was updated.", "%1 copies were updated.", updated, updated) : this.tr("Saved.");
+      this.#showResult([done.toString(), ...problems], { isProblem: problems.length > 0, canUndo: true });
+      this.#load(); // Nothing else tells that fields were left different
+    }
+  }
+
+  /**
+   * Restores what the last update has changed
+   *
+   * @returns {Promise<void>}
+   */
+  async #undo() {
+    const library = this.context.get(bibliograph.api.state.library);
+    const key = this.#key;
+    const body = this.#updated;
+    this.page.getQxObject("updated/undo").setEnabled(false);
+    await this.#attempt(async () => {
+      const { failed } = await this.context.request("restore_copies", { library, body });
+      if (key === this.#key) {
+        const text =
+          failed.length ? this.tr("These copies stay as they are, because they have changed since then: %1", failed.join("; ")) : this.tr("The update was undone.");
+        this.#showResult([text.toString()], { isProblem: failed.length > 0, canUndo: false });
+        this.#load();
+      }
+    });
+    this.page.getQxObject("updated/undo").setEnabled(true);
+  }
+
+  /**
+   * @returns {Promise<void>}
+   */
+  async #compareAgain() {
+    await this.#attempt(async () => {
+      await this.context.request("compare_again", { library: this.context.get(bibliograph.api.state.library), key: this.#key });
+      this.#load();
+    });
+  }
+
+  /**
+   * @param {string[]} texts
+   * @param {{isProblem: boolean, canUndo: boolean}} options
+   */
+  #showResult(texts, options) {
+    this.page.getQxObject("updated").showResult(texts, options);
+  }
+
+  /**
+   * @param {() => Promise<void>} run
+   * @returns {Promise<void>}
+   */
+  async #attempt(run) {
+    try {
+      await run();
+    } catch (error) {
+      if (!this.context.signal.aborted) {
         await this.context.dialogs.alert(error.message);
       }
     }

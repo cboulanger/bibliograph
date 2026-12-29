@@ -12,6 +12,9 @@
  * **Names:** a plugin can contribute to `points.names` how users link a name with entries of authority files. Then there is
  * a button beside each name.
  *
+ * **Comparing items:** {@link bibliograph.plugins.references.ComparisonTable} shows items side by side and lets the user choose values,
+ * and {@link bibliograph.plugins.references.ResultLine} tells what has happened, with a button to undo it.
+ *
  * **Drag and drop:** rows of the table can be dragged. The data has the type {@link #ITEMS}.
  */
 @qx.define.Class({ type: "static" })
@@ -113,6 +116,8 @@ class api {
    * - `recognizeText({key, reason})`: a plugin needs the text of an attached PDF that has none. `reason` tells this to the user. A
    *   plugin with text recognition asks how to do it, and returns the key of the attachment with the text when it is ready, or null
    *   if the user has stopped it. Without such a plugin, the result is undefined
+   * - `listAuthorityFiles()`: returns a promise of `{prefix, label}` for each authority file, see `points.names`, to name the links of
+   *   items as the editor does
    * - `refresh()`: fetches the latest changes from the system that the library belongs to
    */
   static actions = bibliograph.declare.actions("references", {
@@ -125,6 +130,7 @@ class api {
     remove: {},
     reload: {},
     recognizeText: { optional: true },
+    listAuthorityFiles: {},
     refresh: {}
   });
 
