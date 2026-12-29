@@ -3,7 +3,7 @@
  *
  * Object IDs: `submit`, `search`, `message` and `cancel`.
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: {
     /** Look up all references in databases */
     search: "qx.event.type.Event",
@@ -36,13 +36,13 @@ class Actions extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   submit() {
     return new qx.ui.form.Button();
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   search() {
     const button = new qx.ui.form.Button(this.tr("Find records")).set({ visibility: "excluded" });
     button.addListener("execute", () => this.fireEvent("search"));
@@ -50,7 +50,7 @@ class Actions extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   cancel() {
     const button = new qx.ui.form.Button(this.tr("Cancel")).set({ visibility: "excluded" });
     button.addListener("execute", () => this.fireEvent("cancel"));
@@ -58,7 +58,7 @@ class Actions extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   message() {
     return new qx.ui.basic.Label().set({ rich: true, textColor: "text-muted" });
   }

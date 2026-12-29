@@ -1,5 +1,5 @@
 /** Unit tests of {@link bibliograph.plugins.references.Draft} */
-@qx.decorator.Class()
+@qx.define.Class()
 class Draft extends qx.dev.unit.TestCase {
   /** Creates a server that somebody else uses too */
   setUp() {

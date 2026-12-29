@@ -2,7 +2,7 @@
  * The client side: table and editor.
  *
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.references.api.state;
 

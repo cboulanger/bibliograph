@@ -9,7 +9,7 @@
  *
  * @require(bibliograph.runtime.Declaration)
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class declare {
   /**
    * @type {Map<string, bibliograph.runtime.Declaration>} events that the server sends, by their names there

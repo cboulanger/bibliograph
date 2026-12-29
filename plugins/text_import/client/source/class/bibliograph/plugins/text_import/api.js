@@ -4,7 +4,7 @@
  * **Object IDs** that others may use: `application/toolbar/references-import/text_import/window`, see
  * {@link bibliograph.plugins.text_import.Window}.
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class api {
   /**
    * - `found`: `{items, problems}`, the references that the window shows, or null. The items are new ones in the words of the

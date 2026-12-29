@@ -3,7 +3,7 @@
  *
  * @asset(qx/icon/${qx.icontheme}/16/actions/application-exit.png)
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class CorePlugin extends bibliograph.Plugin {
   static state = bibliograph.api.state;
 

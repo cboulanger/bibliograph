@@ -8,7 +8,7 @@
  * @typedef {bibliograph.plugins.references.Statements.Statement} Statement
  * @typedef {{library: string, key: string, label: string}} Choice
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class RelationWindow extends bibliograph.Window {
   #options;
 
@@ -170,26 +170,26 @@ class RelationWindow extends bibliograph.Window {
   }
 
   /** @returns {bibliograph.plugins.relations.TermField} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   predicate() {
     const { vocabulary } = this.#options;
     return new bibliograph.plugins.relations.TermField(vocabulary, vocabulary.terms());
   }
 
   /** @returns {qx.ui.form.SelectBox} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   kind() {
     return new qx.ui.form.SelectBox();
   }
 
   /** @returns {qx.ui.form.SelectBox} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   library() {
     return new qx.ui.form.SelectBox().set({ width: 150 });
   }
 
   /** @returns {qx.ui.form.TextField} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   search() {
     const field = new qx.ui.form.TextField().set({ placeholder: this.tr("Person, title or year") });
     field.addListener("keypress", event => {
@@ -201,7 +201,7 @@ class RelationWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("find")
+  @qx.define.Object("find")
   findButton() {
     const button = new qx.ui.form.Button(this.tr("Search"));
     button.addListener("execute", () => this.#find());
@@ -209,13 +209,13 @@ class RelationWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.List} the items that were found. The selected one is the object */
-  @qx.decorator.Object()
+  @qx.define.Object()
   found() {
     return new qx.ui.form.List().set({ height: null, minHeight: 60, allowGrowY: true });
   }
 
   /** @returns {qx.ui.form.SelectBox} what to look for in the authority files */
-  @qx.decorator.Object("entry-kind")
+  @qx.define.Object("entry-kind")
   entryKind() {
     const box = new qx.ui.form.SelectBox().set({ width: 150 });
     const kinds = {
@@ -230,7 +230,7 @@ class RelationWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   entries() {
     const button = new qx.ui.form.Button(this.tr("Choose …"));
     button.addListener("execute", () =>
@@ -246,43 +246,43 @@ class RelationWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.basic.Label} the chosen entry */
-  @qx.decorator.Object("entry")
+  @qx.define.Object("entry")
   entryLabel() {
     return new qx.ui.basic.Label(this.tr("Nothing is chosen yet.")).set({ rich: true });
   }
 
   /** @returns {qx.ui.form.TextField} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   iri() {
     return new qx.ui.form.TextField().set({ placeholder: "https://" });
   }
 
   /** @returns {qx.ui.form.TextArea} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   text() {
     return new qx.ui.form.TextArea().set({ maxLength: 1000 });
   }
 
   /** @returns {qx.ui.form.TextField} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   language() {
     return new qx.ui.form.TextField().set({ width: 80, placeholder: this.tr("e.g. en") });
   }
 
   /** @returns {bibliograph.plugins.relations.QualifierList} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   qualifiers() {
     return new bibliograph.plugins.relations.QualifierList(this.#options.vocabulary, () => this.getQxObject("predicate").getIri());
   }
 
   /** @returns {qx.ui.basic.Label} what is missing, or why something has failed */
-  @qx.decorator.Object()
+  @qx.define.Object()
   message() {
     return new qx.ui.basic.Label("").set({ rich: true, textColor: "invalid", visibility: "excluded" });
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("cancel")
+  @qx.define.Object("cancel")
   cancelButton() {
     const button = new qx.ui.form.Button(this.tr("Cancel"));
     button.addListener("execute", () => this.close());
@@ -290,7 +290,7 @@ class RelationWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("save")
+  @qx.define.Object("save")
   saveButton() {
     const button = new qx.ui.form.Button(this.tr("Save")).set({ appearance: "primary-button" });
     button.addListener("execute", () => this.#attempt(() => this.#save()));

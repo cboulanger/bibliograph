@@ -5,7 +5,7 @@
  * @typedef {{seq: number, status: string, progress: {value: number|null, done: number|null, total: number|null},
  *   result: unknown, error: {message: string}|null}} Job
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Jobs {
   /** @type {Set<{id: string, update: (job: Job) => void, ask: () => Promise<void>}>} */
   #waiting = new Set();

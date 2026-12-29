@@ -6,7 +6,7 @@
  * @asset(qx/icon/${qx.icontheme}/16/apps/utilities-archiver.png)
  * @asset(qx/icon/${qx.icontheme}/16/places/network-workgroup.png)
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.access_admin.api.state;
 

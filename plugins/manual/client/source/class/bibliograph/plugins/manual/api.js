@@ -4,7 +4,7 @@
  * **Object IDs** that others may use: `application/toolbar/end/manual` is the button, and `window` below it the window, see
  * {@link bibliograph.plugins.manual.ManualWindow}.
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class api {
   /**
    * - `open({page, anchor})`: opens the manual. `page` is the path of a file in the repository, such as

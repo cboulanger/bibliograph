@@ -1,7 +1,7 @@
 /**
  * The setting for the light and the dark version of the theme.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   static SETTING = "color_scheme.choice";
 

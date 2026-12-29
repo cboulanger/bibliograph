@@ -3,7 +3,7 @@
  *
  * @typedef {{id: string, name: string, needs: string[], enabled: boolean, status: "running"|"stopped"|"blocked"|"failed"}} PluginInfo
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class Dependencies {
   /**
    * @param {PluginInfo[]} plugins all that are installed

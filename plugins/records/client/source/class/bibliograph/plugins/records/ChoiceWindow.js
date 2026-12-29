@@ -3,7 +3,7 @@
  *
  * Object IDs: `message`, `save`, `cancel`, and the check boxes that subclasses add with {@link #addChoice}.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class ChoiceWindow extends bibliograph.Window {
   /** @type {PromiseWithResolvers<unknown[]|null>} */
   #answer = Promise.withResolvers();
@@ -36,13 +36,13 @@ class ChoiceWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   message() {
     return new qx.ui.basic.Label().set({ rich: true, wrap: true });
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   cancel() {
     const button = new qx.ui.form.Button(this.tr("Cancel"));
     button.addListener("execute", () => this.close());
@@ -50,7 +50,7 @@ class ChoiceWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   save() {
     const button = new qx.ui.form.Button().set({ enabled: false });
     button.addListener("execute", () => {

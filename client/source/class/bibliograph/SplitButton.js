@@ -4,7 +4,7 @@
  *
  * Object IDs: `button` and `arrow`, beside the entries of the menu, which the button owns.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class SplitButton extends qx.ui.toolbar.SplitButton {
   /** @type {qx.ui.command.Command|null} what a click does, if not the same as the first entry */
   #command = null;

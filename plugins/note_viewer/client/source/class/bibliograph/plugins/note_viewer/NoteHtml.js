@@ -5,7 +5,7 @@
  *
  * @ignore(DOMParser)
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class NoteHtml {
   /** Elements that stay, with their attributes */
   static #ALLOWED = {

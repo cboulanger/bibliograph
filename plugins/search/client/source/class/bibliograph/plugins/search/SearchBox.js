@@ -5,7 +5,7 @@
  *
  * @asset(qx/icon/${qx.icontheme}/16/actions/edit-find.png)
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: { find: "qx.event.type.Data", findInAll: "qx.event.type.Data", clear: "qx.event.type.Event" },
   include: [qx.locale.MTranslation]
 })
@@ -20,7 +20,7 @@ class SearchBox extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.TextField} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   text() {
     const field = new qx.ui.form.TextField().set({
       width: 230,
@@ -34,7 +34,7 @@ class SearchBox extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.toolbar.Button} is in the field, while there is a text */
-  @qx.decorator.Object("clear")
+  @qx.define.Object("clear")
   clearButton() {
     const button = new qx.ui.toolbar.Button(this.tr("Clear"), "@BootstrapIcons/x-lg/12").set({
       showFeatures: "icon",
@@ -53,13 +53,13 @@ class SearchBox extends qx.ui.container.Composite {
   }
 
   /** @returns {bibliograph.SplitButton} its menu has other ways to search */
-  @qx.decorator.Object()
+  @qx.define.Object()
   find() {
     return new bibliograph.SplitButton(this.tr("Search"), "icon/16/actions/edit-find.png").set({ showFeatures: "icon" });
   }
 
   /** @returns {bibliograph.plugins.search.ResultsWindow} */
-  @qx.decorator.Object("window")
+  @qx.define.Object("window")
   resultsWindow() {
     return new bibliograph.plugins.search.ResultsWindow();
   }

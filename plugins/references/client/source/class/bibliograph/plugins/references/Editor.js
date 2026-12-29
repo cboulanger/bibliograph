@@ -12,7 +12,7 @@
  * - `toolbar`: below the form, with `main`, `about`, `notes` and `attachments`, which show the pages
  * - the pages of other plugins have the ID of the contribution, and so have their buttons below `toolbar`
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: { edited: "qx.event.type.Data", convert: "qx.event.type.Data" },
   include: [qx.locale.MTranslation]
 })
@@ -93,13 +93,13 @@ class Editor extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.basic.Label} persons, year and title of the item */
-  @qx.decorator.Object()
+  @qx.define.Object()
   title() {
     return new qx.ui.basic.Label().set({ font: "bold", padding: 5, allowGrowX: true });
   }
 
   /** @returns {qx.ui.container.Scroll} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   main() {
     // Pairs of a label and a field, two in each row
     const layout = new qx.ui.layout.Grid(8, 6);
@@ -110,7 +110,7 @@ class Editor extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.container.Scroll} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   about() {
     this.#texts = new qx.ui.container.Composite(new qx.ui.layout.VBox(4));
     this.#tags = new qx.ui.container.Composite(new qx.ui.layout.VBox(4));
@@ -124,7 +124,7 @@ class Editor extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.toolbar.ToolBar} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   toolbar() {
     const toolbar = new qx.ui.toolbar.ToolBar();
     this.#addPageButton(toolbar, "main", this.tr("Main"));
@@ -258,7 +258,7 @@ class Editor extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.basic.Label} what is selected, and whether saving was successful */
-  @qx.decorator.Object()
+  @qx.define.Object()
   message() {
     return new qx.ui.basic.Label().set({ rich: true, padding: 10, visibility: "excluded" });
   }

@@ -7,7 +7,7 @@
  * @typedef {{address: string, page: string, database: string, creators: string, title: string, date: string, details: string,
  *   is_other_edition: boolean}} Suggestion
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: {
     /** The address of the record that describes the reference, or an empty text if none of them does */
     choose: "qx.event.type.Data",
@@ -35,13 +35,13 @@ class RecordPane extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   status() {
     return new qx.ui.basic.Label().set({ rich: true, selectable: true });
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   undo() {
     const button = new qx.ui.form.Button(this.tr("Undo the match"));
     button.setToolTipText(this.tr("The reference gets the data from the PDF again, for all who cite this publication."));
@@ -50,7 +50,7 @@ class RecordPane extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   none() {
     const button = new qx.ui.form.Button(this.tr("None of these"));
     button.addListener("execute", () => this.fireDataEvent("choose", ""));
@@ -58,7 +58,7 @@ class RecordPane extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   again() {
     const button = new qx.ui.form.Button(this.tr("Search again"));
     button.addListener("execute", () => this.fireEvent("searchAgain"));

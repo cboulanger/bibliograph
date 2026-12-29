@@ -6,7 +6,7 @@
  * {@link bibliograph.plugins.inference.Models}, and `application/toolbar/admin/inference/window` with the pages `usage` and
  * `services`.
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class api {
   /**
    * - `allowed`: whether language models may be used for the open library. Offer functions that need them only then

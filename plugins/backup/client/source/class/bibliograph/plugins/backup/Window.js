@@ -6,7 +6,7 @@
  *
  * @ignore(Intl.DateTimeFormat)
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Window extends bibliograph.Window {
   #options;
 
@@ -66,7 +66,7 @@ class Window extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.List} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   list() {
     const list = new qx.ui.form.List();
     list.addListener("changeSelection", () => this.#update());
@@ -74,13 +74,13 @@ class Window extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   message() {
     return new qx.ui.basic.Label("");
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("create")
+  @qx.define.Object("create")
   createButton() {
     return this.#button(this.tr("Create backup"), async () => {
       await this.#options.create();
@@ -90,7 +90,7 @@ class Window extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("restore")
+  @qx.define.Object("restore")
   restoreButton() {
     return this.#button(this.tr("Restore"), async () => {
       const snapshot = this.#selected();
@@ -105,7 +105,7 @@ class Window extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("delete")
+  @qx.define.Object("delete")
   deleteButton() {
     return this.#button(this.tr("Delete"), async () => {
       const snapshot = this.#selected();
@@ -118,7 +118,7 @@ class Window extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("close")
+  @qx.define.Object("close")
   closeButton() {
     const button = new qx.ui.form.Button(this.tr("Close"));
     button.addListener("execute", () => this.close());

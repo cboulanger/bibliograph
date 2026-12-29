@@ -5,7 +5,7 @@
  * @ignore(TextDecoder)
  * @ignore(TextEncoder)
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class TextFile extends qx.dev.unit.TestCase {
   /**
    * @param {string|number[]} content text in UTF-8, or bytes

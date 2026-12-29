@@ -10,7 +10,7 @@
  *   statements?: bibliograph.plugins.references.Statements.Statement[]}} Item
  * @typedef {{status: "saved"|"conflict"|"missing"|"invalid"|"refused", current: Item|null, message: string}} Result
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Draft {
   /** @type {Item} */
   #item;

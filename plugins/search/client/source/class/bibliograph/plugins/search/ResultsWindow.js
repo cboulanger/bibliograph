@@ -3,7 +3,7 @@
  *
  * Object IDs: `summary` and `table`.
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: { openResult: "qx.event.type.Data" },
   include: [qx.locale.MTranslation]
 })
@@ -27,13 +27,13 @@ class ResultsWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   summary() {
     return new qx.ui.basic.Label().set({ rich: true, padding: 5 });
   }
 
   /** @returns {qx.ui.table.Table} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   table() {
     const model = new qx.ui.table.model.Simple();
     model.setColumns(

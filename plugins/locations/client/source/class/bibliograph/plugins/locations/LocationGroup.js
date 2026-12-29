@@ -4,7 +4,7 @@
  *
  * Object IDs: `name`, `about`, `relation`, `message`.
  */
-@qx.decorator.Class({ events: { open: "qx.event.type.Event" } })
+@qx.define.Class({ events: { open: "qx.event.type.Event" } })
 class LocationGroup extends qx.ui.container.Composite {
   /**
    * @param {object} options plain texts
@@ -47,25 +47,25 @@ class LocationGroup extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   name() {
     return new qx.ui.basic.Label().set({ font: "bold", alignY: "middle" });
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   about() {
     return new qx.ui.basic.Label().set({ textColor: "text-muted", alignY: "middle", allowGrowX: true });
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   relation() {
     return new qx.ui.basic.Label().set({ textColor: "text-muted", alignY: "middle" });
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   message() {
     return new qx.ui.basic.Label().set({ textColor: "text-muted", padding: [4, 10, 4, 28] });
   }

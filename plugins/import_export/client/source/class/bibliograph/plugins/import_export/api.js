@@ -6,7 +6,7 @@
  * `application/workspace/references/list/toolbar/menu/import_export` with `<format>-selection` and `<format>-shown`; and
  * `application/workspace/references/list/toolbar/status/import_export`, which shows the progress.
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class api {
   /**
    * - `formats`: formats for import and export, as `{id, label, extensions, can_read, plugin}`. Those without `can_read` are only for export

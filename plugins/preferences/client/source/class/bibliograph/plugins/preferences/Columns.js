@@ -6,7 +6,7 @@
  *
  * @typedef {{id: string, visible: boolean, width: number|string}} Column
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class Columns {
   /**
    * The widths after the user has changed some of them. Columns that share the remaining space still do so, in the

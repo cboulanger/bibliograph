@@ -10,7 +10,7 @@
  * @typedef {{text: string, format: Format|null}} Content `text` has `\n` at the end of each line. Without a format, the file
  *   can only be read
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class TextFile {
   /** Files with these endings contain plain text. Web pages are missing, because Zotero can pack them together with images */
   static #ENDINGS = new Set(

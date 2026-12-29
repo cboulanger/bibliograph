@@ -2,7 +2,7 @@
  * What a plugin receives in its constructor: its only access to the application. Everything that is added through it
  * disappears when the plugin stops.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Context {
   /** @type {bibliograph.runtime.Manager} */
   #manager;

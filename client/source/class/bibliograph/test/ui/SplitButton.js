@@ -1,5 +1,5 @@
 /** Unit tests of {@link bibliograph.SplitButton} */
-@qx.decorator.Class()
+@qx.define.Class()
 class SplitButton extends qx.dev.unit.TestCase {
   /** @type {bibliograph.SplitButton} */
   #button;

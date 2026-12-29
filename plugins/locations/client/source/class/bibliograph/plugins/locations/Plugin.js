@@ -4,7 +4,7 @@
  *
  * @ignore(AbortController)
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   static SAME_AS = "http://www.w3.org/2002/07/owl#sameAs";
 

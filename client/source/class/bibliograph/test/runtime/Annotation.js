@@ -1,5 +1,5 @@
 /** Unit tests of {@link bibliograph.annotation} */
-@qx.decorator.Class()
+@qx.define.Class()
 class Annotation extends qx.dev.unit.TestCase {
   static state = bibliograph.declare.state("test", { a: {}, b: {} });
   static points = bibliograph.declare.points("test", ["bar"]);

@@ -1,5 +1,5 @@
 /** Unit tests of {@link bibliograph.plugins.preferences.Columns} */
-@qx.decorator.Class()
+@qx.define.Class()
 class Columns extends qx.dev.unit.TestCase {
   /** Fixed columns keep pixels, the others share what remains */
   "test widths after a change"() {

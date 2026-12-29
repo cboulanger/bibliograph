@@ -1,5 +1,5 @@
 /** Unit tests of {@link bibliograph.plugins.references.NoteText} */
-@qx.decorator.Class()
+@qx.define.Class()
 class NoteText extends qx.dev.unit.TestCase {
   /** Paragraphs become lines, and the format is lost */
   "test notes become text"() {

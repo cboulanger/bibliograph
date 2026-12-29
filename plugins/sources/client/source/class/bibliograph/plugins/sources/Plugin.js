@@ -1,7 +1,7 @@
 /**
  * The client side: a window to search in other services and to add what was found to the open library.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.sources.api.state;
 

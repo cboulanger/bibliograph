@@ -10,7 +10,7 @@
  * @typedef {{id: string, label: string, kind: "note"|"attachment", isEditor?: boolean,
  *   accepts: (child: Child) => boolean|string, create: () => ViewerWidget}} Viewer
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: {
     /** The user wants to see it in a browser window. The data is the ID of the viewer, or null */
     detach: "qx.event.type.Data"
@@ -59,7 +59,7 @@ class ChildView extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.toolbar.ToolBar} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   toolbar() {
     const toolbar = new qx.ui.toolbar.ToolBar();
     const link = new qx.ui.basic.Label().set({ rich: true, wrap: false, padding: 6, alignY: "middle", allowGrowX: true });
@@ -75,7 +75,7 @@ class ChildView extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.basic.Label} why nothing is shown */
-  @qx.decorator.Object()
+  @qx.define.Object()
   message() {
     return new qx.ui.basic.Label().set({ rich: true, padding: 10, textColor: "text-muted" });
   }

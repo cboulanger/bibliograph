@@ -6,7 +6,7 @@
  *
  * @typedef {bibliograph.plugins.citation_links.CitationsPage.Reference} Reference
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: {
     /** Whether the reference is the similar item */
     decide: "qx.event.type.Data",
@@ -38,43 +38,43 @@ class Details extends qx.ui.container.Scroll {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   text() {
     return Details.#label();
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   similar() {
     return Details.#label();
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   origin() {
     return Details.#label();
   }
 
   /** @returns {bibliograph.plugins.reference_extraction.RecordPane} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   record() {
     return new bibliograph.plugins.reference_extraction.RecordPane();
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   same() {
     return this.#decision(this.tr("It is the same"), true);
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   different() {
     return this.#decision(this.tr("Not the same"), false);
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   forget() {
     const button = new qx.ui.form.Button(this.tr("Remove from the list")).set({ alignX: "left", marginTop: 12 });
     button.addListener("execute", () => this.fireEvent("remove"));

@@ -3,7 +3,7 @@
  *
  * Object IDs: `toggle`, `collapse` and `tree`.
  */
-@qx.decorator.Class({
+@qx.define.Class({
   include: [qx.locale.MTranslation]
 })
 class ProjectPanel extends qx.ui.container.Composite {
@@ -30,7 +30,7 @@ class ProjectPanel extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.Button} the name of the project */
-  @qx.decorator.Object()
+  @qx.define.Object()
   toggle() {
     const button = new qx.ui.form.Button().set({ appearance: "toolbar-button", font: "bold" });
     button.addListener("execute", () => this.setOpened(!this.#opened));
@@ -38,7 +38,7 @@ class ProjectPanel extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   collapse() {
     const button = new qx.ui.form.Button(this.tr("Collapse all libraries and folders"), "@BootstrapIcons/arrows-collapse/16");
     button.set({ appearance: "toolbar-button", showFeatures: "icon", toolTipText: button.getLabel() });
@@ -47,7 +47,7 @@ class ProjectPanel extends qx.ui.container.Composite {
   }
 
   /** @returns {bibliograph.plugins.folders.Tree} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   tree() {
     return new bibliograph.plugins.folders.Tree();
   }

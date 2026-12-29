@@ -7,7 +7,7 @@
  * @typedef {bibliograph.plugins.references.Draft.Item} Item
  * @typedef {{bytes: ArrayBuffer|null, version: string}} FileContent `bytes` is null if the file is larger than wanted
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: {
     /** Fired after there is a new version, or after the right to change it has changed */
     change: "qx.event.type.Event"

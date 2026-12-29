@@ -1,5 +1,5 @@
 /** Unit tests of {@link bibliograph.runtime.Manager} */
-@qx.decorator.Class()
+@qx.define.Class()
 class Manager extends qx.dev.unit.TestCase {
   static phases = bibliograph.declare.phases(["first", "second"]);
   static points = bibliograph.declare.points("core", ["bar"]);

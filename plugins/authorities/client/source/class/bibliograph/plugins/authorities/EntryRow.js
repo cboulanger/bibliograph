@@ -3,7 +3,7 @@
  *
  * Object IDs: `name`, `badge`, `note`, `address`, and those of the buttons.
  */
-@qx.decorator.Class({ include: [qx.locale.MTranslation] })
+@qx.define.Class({ include: [qx.locale.MTranslation] })
 class EntryRow extends qx.ui.container.Composite {
   /**
    * @param {{pid: string|null, file: string}} entry the identifier, or null if it does not exist yet, and the name of the
@@ -36,25 +36,25 @@ class EntryRow extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object("name")
+  @qx.define.Object("name")
   nameLabel() {
     return new qx.ui.basic.Label().set({ font: "bold" });
   }
 
   /** @returns {qx.ui.basic.Atom} tells that the library shows the name of this entry */
-  @qx.decorator.Object()
+  @qx.define.Object()
   badge() {
     return new qx.ui.basic.Atom(this.tr("Name shown")).set({ appearance: "tag", visibility: "excluded" });
   }
 
   /** @returns {qx.ui.basic.Label} for example dates of life and profession, or why they are missing */
-  @qx.decorator.Object()
+  @qx.define.Object()
   note() {
     return new qx.ui.basic.Label().set({ rich: true, visibility: "excluded" });
   }
 
   /** @returns {qx.ui.basic.Label} the identifier */
-  @qx.decorator.Object()
+  @qx.define.Object()
   address() {
     return new qx.ui.basic.Label().set({ font: "small", textColor: "text-muted" });
   }

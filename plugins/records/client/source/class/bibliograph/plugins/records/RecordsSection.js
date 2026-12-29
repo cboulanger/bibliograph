@@ -7,7 +7,7 @@
  * @typedef {{id: string, label: string}} Database
  * @typedef {{address: string, database: Database}} RecordLink
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: { find: "qx.event.type.Event", compare: "qx.event.type.Data", remove: "qx.event.type.Data" },
   include: [qx.locale.MTranslation]
 })
@@ -28,7 +28,7 @@ class RecordsSection extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("find")
+  @qx.define.Object("find")
   findButton() {
     const button = new qx.ui.form.Button(this.tr("Find records …"));
     button.addListener("execute", () => this.fireEvent("find"));

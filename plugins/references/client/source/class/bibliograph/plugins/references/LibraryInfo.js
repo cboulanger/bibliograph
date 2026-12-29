@@ -3,7 +3,7 @@
  * Tells users about a library. The widgets are in `LibraryInfo.xml`: `type`, `page`, `projects`, `right`, `items`, `files`,
  * `names` and `close`.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class LibraryInfo extends qxl.markup.Dialog {
   static markup = bibliograph.plugins.references.markup.LibraryInfo;
 

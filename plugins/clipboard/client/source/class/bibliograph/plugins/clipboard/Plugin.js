@@ -1,7 +1,7 @@
 /**
  * The client side: buttons to copy items and to paste them in another folder or library.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.clipboard.api.state;
 

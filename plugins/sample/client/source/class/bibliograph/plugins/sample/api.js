@@ -1,7 +1,7 @@
 /**
  * What the sample plugin offers to its extensions and to plugins that require it.
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class api {
   /**
    * State of the plugin.

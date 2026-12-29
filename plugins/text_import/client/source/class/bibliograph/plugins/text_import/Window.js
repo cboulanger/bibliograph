@@ -4,7 +4,7 @@
  *
  * @typedef {{type: string, fields: Record<string, string>, creators: Array<{family: string, given: string|null}>}} Reference
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Window extends bibliograph.Window {
   /** Longer lists of names are cut */
   static SHOWN_NAMES = 3;
@@ -42,7 +42,7 @@ class Window extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.TextArea} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   text() {
     return new qx.ui.form.TextArea().set({
       placeholder: this.tr("Paste a bibliography or footnotes here, or choose a PDF"),
@@ -51,7 +51,7 @@ class Window extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("choose")
+  @qx.define.Object("choose")
   chooseButton() {
     const button = new qx.ui.form.Button(this.tr("Choose PDF …"));
     button.addListener("execute", () => (this.#file ? this.#setFile(null) : this.#chooseFile()));
@@ -59,25 +59,25 @@ class Window extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   file() {
     return new qx.ui.basic.Label();
   }
 
   /** @returns {qx.ui.form.TextField} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   pages() {
     return new qx.ui.form.TextField().set({ width: 90, placeholder: this.tr("all"), visibility: "excluded" });
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("read")
+  @qx.define.Object("read")
   readButton() {
     return new qx.ui.form.Button();
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   message() {
     return new qx.ui.basic.Label(
       this.tr("The text is sent to the provider of your language model. Nothing is stored until you add the references.")
@@ -85,7 +85,7 @@ class Window extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.table.Table} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   table() {
     const model = new qx.ui.table.model.Simple();
     model.setColumns(
@@ -104,7 +104,7 @@ class Window extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("import")
+  @qx.define.Object("import")
   importButton() {
     return new qx.ui.form.Button();
   }

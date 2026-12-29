@@ -223,7 +223,7 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 - `bibliograph.plugins.<id>.Plugin` extends `bibliograph.Plugin` and is started after login.
 - `bibliograph.plugins.<id>.api` declares what others can use: `state`, `points`, `actions` and `events`, see `bibliograph.declare`.
 
-**Names of classes:** write `@qx.decorator.Class()` without a `name`. The class has the name of its file, and the compiler takes the full name from the path: `class Plugin` in `source/class/bibliograph/plugins/sample/Plugin.js` is `bibliograph.plugins.sample.Plugin`. This also applies to unit tests. A field must not have the name of a property of the class or its superclasses, for example `label` in a subclass of a button. In the source version, creating such an object fails.
+**Names of classes:** write `@qx.define.Class()` without a `name`. The class has the name of its file, and the compiler takes the full name from the path: `class Plugin` in `source/class/bibliograph/plugins/sample/Plugin.js` is `bibliograph.plugins.sample.Plugin`. This also applies to unit tests. A field must not have the name of a property of the class or its superclasses, for example `label` in a subclass of a button. In the source version, creating such an object fails.
 
 | Annotation | The method |
 | --- | --- |
@@ -335,7 +335,7 @@ Write dialogs and forms that are built by hand as XML files, with the library [q
 
 ```javascript
 /* global qxl */
-@qx.decorator.Class()
+@qx.define.Class()
 class NoteDialog extends qxl.markup.Dialog {
   static markup = bibliograph.plugins.sample.markup.NoteDialog; // generated from NoteDialog.xml
 }
@@ -432,7 +432,7 @@ The theme [Bootlace](../../themes/bootlace/README.md) has a light and a dark ver
 
 The interface is a tree of qooxdoo objects, and the object IDs follow what the user sees: the button "New" is in the toolbar of the list on the page "references", so it is `application/workspace/references/list/toolbar/add`.
 
-- **Write a class for every pane, window and group of widgets.** Its parts are methods with the decorator `@qx.decorator.Object()`, which create a widget when `getQxObject()` asks for it for the first time. The class then owns it. [ListView](../../plugins/references/client/source/class/bibliograph/plugins/references/ListView.js) and [SearchBox](../../plugins/search/client/source/class/bibliograph/plugins/search/SearchBox.js) are examples.
+- **Write a class for every pane, window and group of widgets.** Its parts are methods with the decorator `@qx.define.Object()`, which create a widget when `getQxObject()` asks for it for the first time. The class then owns it. [ListView](../../plugins/references/client/source/class/bibliograph/plugins/references/ListView.js) and [SearchBox](../../plugins/search/client/source/class/bibliograph/plugins/search/SearchBox.js) are examples.
 - **Such a class knows neither state nor context.** It announces what the user does with events, or offers its buttons. The class `Plugin` connects both: `list.getQxObject("toolbar/delete").setCommand(command)`.
 - **Use `addOwnedQxObject(widget, id)`** only for widgets that depend on data, such as the fields of the editor, or if several are created in the same way.
 - **Call `removeOwnedQxObject(widget)` before `destroy()`** when new widgets with the same IDs replace old ones. `destroy()` keeps the ID until later, so `addOwnedQxObject()` would throw an error.

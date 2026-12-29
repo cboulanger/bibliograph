@@ -2,7 +2,7 @@
  * The style of notes. It follows the look of notes in Zotero: its fonts, sizes and distances. The rules are written for this plugin,
  * because Zotero's own style sheets have a licence (AGPL) that Bibliograph cannot take over. The colors are those of the theme.
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class NoteStyle {
   /**
    * @returns {string} CSS with the colors of the present theme

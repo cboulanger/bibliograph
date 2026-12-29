@@ -6,7 +6,7 @@
  * @typedef {{id: string, widget: qx.ui.core.Widget, plugin: string, order?: number, section?: string, source?: string}} Entry
  *   `source` is the plugin that an entry comes from, if another one has made the widget
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class MenuSlot {
   /** @type {Entry[]} */
   #contributed = [];

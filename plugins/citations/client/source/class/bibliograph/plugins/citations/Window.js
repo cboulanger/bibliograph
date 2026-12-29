@@ -4,7 +4,7 @@
  *
  * @typedef {{key: string, html: string, text: string, citation_html: string, citation_text: string}} Entry
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Window extends bibliograph.Window {
   #options;
 
@@ -82,43 +82,43 @@ class Window extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.SelectBox} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   style() {
     return new qx.ui.form.SelectBox();
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   bibliography() {
     return new qx.ui.basic.Label("").set({ rich: true, selectable: true, allowGrowX: true });
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   references() {
     return new qx.ui.basic.Label("").set({ rich: true, selectable: true, allowGrowX: true });
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   message() {
     return new qx.ui.basic.Label("");
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("copy-bibliography")
+  @qx.define.Object("copy-bibliography")
   copyBibliography() {
     return this.#button(this.tr("Copy bibliography"), () => this.#copy("bibliography"));
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("copy-references")
+  @qx.define.Object("copy-references")
   copyReferences() {
     return this.#button(this.tr("Copy references"), () => this.#copy("references"));
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("close")
+  @qx.define.Object("close")
   closeButton() {
     return this.#button(this.tr("Close"), () => this.close());
   }

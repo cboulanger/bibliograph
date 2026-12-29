@@ -1,5 +1,5 @@
 /** What the plugin manager knows about dependencies, see {@link bibliograph.plugins.access_admin.Dependencies} */
-@qx.decorator.Class()
+@qx.define.Class()
 class Dependencies extends qx.dev.unit.TestCase {
   /**
    * @param {string} id

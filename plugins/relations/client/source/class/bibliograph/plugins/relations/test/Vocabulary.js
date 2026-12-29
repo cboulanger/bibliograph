@@ -1,5 +1,5 @@
 /** Unit tests of {@link bibliograph.plugins.relations.Vocabulary} */
-@qx.decorator.Class()
+@qx.define.Class()
 class Vocabulary extends qx.dev.unit.TestCase {
   "test labels"() {
     const terms = [{ iri: "http://x.org/cites", labels: { en: "cites", de: "zitiert" }, inverse: { en: "is cited by" }, expects: "item" }];

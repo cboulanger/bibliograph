@@ -9,7 +9,7 @@
  * - `find`: the user has entered a text to search for
  * - `copy`: the user wants a text in the clipboard, `{text}` or `{anchor}` for the address of a heading
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: {
     openPage: "qx.event.type.Data",
     go: "qx.event.type.Data",
@@ -54,19 +54,19 @@ class ManualWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   back() {
     return this.#createStep(this.tr("Back"), "arrow-left", -1);
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   forward() {
     return this.#createStep(this.tr("Forward"), "arrow-right", 1);
   }
 
   /** @returns {qx.ui.form.TextField} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   search() {
     const field = new qx.ui.form.TextField().set({ placeholder: this.tr("Search in the manual"), liveUpdate: true, maxLength: 200 });
     field.addListener("changeValue", event => this.#search(event.getData() ?? ""));
@@ -85,7 +85,7 @@ class ManualWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   version() {
     const button = new qx.ui.form.Button().set({ appearance: "label", cursor: "pointer", toolTipText: this.tr("Copy the version") });
     button.addListener("execute", () => this.fireDataEvent("copy", { text: this.#version }));
@@ -93,7 +93,7 @@ class ManualWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.splitpane.Pane} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   panes() {
     const panes = new qx.ui.splitpane.Pane("horizontal").set({ decorator: null });
     const left = new qx.ui.container.Composite(new qx.ui.layout.Grow()).set({ minWidth: 150, width: 260 });
@@ -111,7 +111,7 @@ class ManualWindow extends bibliograph.Window {
   }
 
   /** @returns {bibliograph.plugins.manual.ContentsTree} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   contents() {
     const tree = new bibliograph.plugins.manual.ContentsTree();
     tree.addListener("openPage", event => this.fireDataEvent("openPage", event.getData()));
@@ -119,7 +119,7 @@ class ManualWindow extends bibliograph.Window {
   }
 
   /** @returns {bibliograph.plugins.manual.ResultsList} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   results() {
     const list = new bibliograph.plugins.manual.ResultsList();
     list.exclude();
@@ -129,7 +129,7 @@ class ManualWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   nothing() {
     return new qx.ui.basic.Label(this.tr("Nothing found. All words have to occur in a section.")).set({
       rich: true,
@@ -140,7 +140,7 @@ class ManualWindow extends bibliograph.Window {
   }
 
   /** @returns {bibliograph.plugins.manual.PageView} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   page() {
     const view = new bibliograph.plugins.manual.PageView();
     view.addListener("openPage", event => this.fireDataEvent("openPage", event.getData()));
@@ -150,19 +150,19 @@ class ManualWindow extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.basic.Label} the plugin that the page describes */
-  @qx.decorator.Object()
+  @qx.define.Object()
   plugin() {
     return new qx.ui.basic.Label().set({ textColor: "text-disabled", allowGrowX: true });
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   source() {
     return new qx.ui.basic.Label().set({ rich: true });
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   edit() {
     return new qx.ui.basic.Label().set({ rich: true });
   }

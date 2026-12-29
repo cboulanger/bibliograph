@@ -4,7 +4,7 @@
  *
  * @ignore(Blob)
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class Clipboard {
   /**
    * @param {bibliograph.plugins.citations.Window.Entry[]} entries

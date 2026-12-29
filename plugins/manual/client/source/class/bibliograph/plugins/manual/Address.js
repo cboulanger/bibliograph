@@ -1,7 +1,7 @@
 /**
  * The part of the address that opens a page of the manual, such as `#manual=user-manual/searching.md:single-fields`
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class Address {
   static START = "#manual=";
 

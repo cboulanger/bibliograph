@@ -1,7 +1,7 @@
 /**
  * The page with what all users have used. Object IDs: `period` and `table`.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Usage extends qx.ui.tabview.Page {
   /**
    * @param {() => void} changed called when the user chooses another period
@@ -17,7 +17,7 @@ class Usage extends qx.ui.tabview.Page {
   }
 
   /** @returns {qx.ui.form.SelectBox} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   period() {
     const box = new qx.ui.form.SelectBox().set({ width: 180 });
     const periods = [[30, this.tr("Last 30 days")], [365, this.tr("Last year")], [730, this.tr("Last two years")]];
@@ -26,7 +26,7 @@ class Usage extends qx.ui.tabview.Page {
   }
 
   /** @returns {qx.ui.table.Table} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   table() {
     const model = new qx.ui.table.model.Simple();
     model.setColumns(

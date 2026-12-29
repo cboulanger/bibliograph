@@ -5,7 +5,7 @@
  * @typedef {{id: string, labels: Record<string, string>, scope: string, description: Record<string, string>,
  *   help_url: string, stored: boolean}} Service
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Keys extends bibliograph.Window {
   #createCommand;
 
@@ -55,19 +55,19 @@ class Keys extends bibliograph.Window {
   }
 
   /** @returns {qx.ui.container.Scroll} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   services() {
     return new qx.ui.container.Scroll();
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("remove-all")
+  @qx.define.Object("remove-all")
   removeAllButton() {
     return new qx.ui.form.Button();
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("close")
+  @qx.define.Object("close")
   closeButton() {
     const button = new qx.ui.form.Button(this.tr("Close"));
     button.addListener("execute", () => this.close());

@@ -8,7 +8,7 @@
  *
  * @typedef {{method: string, path: string, parameters: Array<{name: string, in: string}>}} Operation
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Server {
   /** @type {Promise<Map<string, Operation>>|null} */
   #operations = null;

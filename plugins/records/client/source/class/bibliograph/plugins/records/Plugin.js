@@ -2,7 +2,7 @@
  * The client side: a section on the page "Relations" of the editor, with windows to find records and to compare them, and an
  * entry in the menu of the table to find the records of many items.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.records.api.state;
 

@@ -77,8 +77,12 @@ test.beforeAll(async ({ playwright, baseURL }) => {
  * @returns {Promise<void>}
  */
 async function openQueries(page) {
-  await widget(page, TOOLS).click();
-  await expect(page.getByText("All libraries", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  const heading = page.getByText("All libraries", { exact: true }).filter({ visible: true }).first();
+  // While plugins are loading, new buttons can move this one away before the click
+  await expect(async () => {
+    await widget(page, TOOLS).click();
+    await expect(heading).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15000 });
   await widget(page, `${TOOLS}/graph`).click();
   await expect(widget(page, QUERIES)).toBeVisible();
 }

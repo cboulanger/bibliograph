@@ -7,7 +7,7 @@
  * `application/workspace/references/records-find` and `application/workspace/references/records-compare`. The menu of the table has the
  * entry `records`, and the labels beside the number of items `records`, see {@link bibliograph.plugins.records.SearchStatus}.
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class api {
   /**
    * - `searching`: `{library, job, done, total}`, the search for the records of many items that is under way, or null

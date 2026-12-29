@@ -6,7 +6,7 @@
  * @typedef {{models: Model[], problems: Array<{provider: string, message: string, needs_key: boolean}>, chosen: string|null,
  *   default: string|null}} Choice
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Models extends qx.ui.container.Composite {
   /**
    * @param {object} options the functions show errors themselves
@@ -31,37 +31,37 @@ class Models extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.List} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   list() {
     return new qx.ui.form.List().set({ height: 160 });
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("use")
+  @qx.define.Object("use")
   useButton() {
     return new qx.ui.form.Button(this.tr("Use this model"));
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("default")
+  @qx.define.Object("default")
   defaultButton() {
     return new qx.ui.form.Button(this.tr("Default for all users")).set({ visibility: "excluded" });
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   message() {
     return new qx.ui.basic.Label().set({ rich: true, wrap: true });
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   problems() {
     return new qx.ui.basic.Label().set({ rich: true, wrap: true, textColor: "text-muted" });
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   usage() {
     return new qx.ui.basic.Label().set({ rich: true, wrap: true });
   }

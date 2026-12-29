@@ -1,7 +1,7 @@
 /**
  * The client side: an entry in the menu "Import", with a window to find references in a text.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.text_import.api.state;
 

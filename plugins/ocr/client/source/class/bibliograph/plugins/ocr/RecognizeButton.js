@@ -3,7 +3,7 @@
  *
  * Object IDs: `button`, `progress` and `cancel`. The plugin adds `dialog` while it asks for the languages.
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: {
     recognize: "qx.event.type.Event",
     cancel: "qx.event.type.Event"
@@ -18,7 +18,7 @@ class RecognizeButton extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.toolbar.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   button() {
     const label = this.tr("Recognize text …");
     const button = new qx.ui.toolbar.Button(label, "@BootstrapIcons/body-text/16").set({ showFeatures: "icon", toolTipText: label });
@@ -27,13 +27,13 @@ class RecognizeButton extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   progress() {
     return new qx.ui.basic.Label().set({ textColor: "text-muted" });
   }
 
   /** @returns {qx.ui.toolbar.Button} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   cancel() {
     const label = this.tr("Stop the text recognition");
     const button = new qx.ui.toolbar.Button(label, "@BootstrapIcons/x-lg/14").set({ showFeatures: "icon", toolTipText: label });

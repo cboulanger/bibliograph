@@ -6,7 +6,7 @@
  * @property {Record<string, {kind: "text"|"long"|"date"|"url", names: string|null, base: string|null}>} fields
  * @property {Record<string, Record<"types"|"fields"|"creators", Record<string, string>>>} labels by language
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class Schema {
   /**
    * The name of a type, field or role in the language of the user

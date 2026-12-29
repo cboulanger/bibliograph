@@ -3,7 +3,7 @@
  *
  * @typedef {{page: string, anchor: string, scrollTop: number|null}} Place `scrollTop` is known when the user has left it
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class History extends qx.core.Object {
   /** @type {Place[]} */
   #places = [];

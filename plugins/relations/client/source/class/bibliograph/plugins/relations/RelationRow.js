@@ -3,7 +3,7 @@
  *
  * Object IDs: `target`, `note`, and those of the buttons.
  */
-@qx.decorator.Class({ include: [qx.locale.MTranslation] })
+@qx.define.Class({ include: [qx.locale.MTranslation] })
 class RelationRow extends qx.ui.container.Composite {
   /**
    * @param {{label: string, note: string, isProblem?: boolean, open?: (() => unknown)|null, toolTip?: string}} content plain
@@ -28,13 +28,13 @@ class RelationRow extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   target() {
     return new qx.ui.basic.Label().set({ rich: true });
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   note() {
     return new qx.ui.basic.Label().set({ rich: true, font: "small", textColor: "text-muted" });
   }

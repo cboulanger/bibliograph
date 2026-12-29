@@ -6,7 +6,7 @@
  * `reference_extraction-actions`, see {@link bibliograph.plugins.reference_extraction.Details} and
  * {@link bibliograph.plugins.reference_extraction.Actions}.
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class api {
   /**
    * - `services`: `{id, label, description}` of the services that the user can use for the open library

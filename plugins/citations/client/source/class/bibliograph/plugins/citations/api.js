@@ -5,7 +5,7 @@
  * `citations-bibliography` and `citations-references`; `application/workspace/references/list/toolbar/menu/citations`; and
  * `application/workspace/references/citations`, see {@link bibliograph.plugins.citations.Window}.
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class api {
   /**
    * `citeMenu`: entries of the menu "Cite" in the toolbar, for what can be done with the selected items as citations.

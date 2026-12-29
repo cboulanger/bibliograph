@@ -1,5 +1,5 @@
 /** The short name of the vocabulary that a relation comes from, such as `CiTO`. It stays in the background. */
-@qx.decorator.Class()
+@qx.define.Class()
 class Badge extends qx.ui.form.Tag {
   /**
    * @param {string} acronym empty if the vocabulary is not known. Nothing is visible then

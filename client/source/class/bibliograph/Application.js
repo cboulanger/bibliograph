@@ -6,7 +6,7 @@
  *
  * @asset(bibliograph/*)
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Application extends qx.application.Standalone {
   /** The only URL besides the API description in {@link bibliograph.io.Server}; EventSource needs one */
   static EVENTS_URL = "/api/v1/events";
@@ -176,7 +176,7 @@ class Application extends qx.application.Standalone {
   }
 
   /** @returns {bibliograph.ui.Login} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   login() {
     const login = new bibliograph.ui.Login();
     login.exclude();
@@ -192,7 +192,7 @@ class Application extends qx.application.Standalone {
   }
 
   /** @returns {qx.ui.container.Composite} everything that is visible after login */
-  @qx.decorator.Object()
+  @qx.define.Object()
   window() {
     const window = new qx.ui.container.Composite(new qx.ui.layout.VBox());
     window.exclude();
@@ -203,7 +203,7 @@ class Application extends qx.application.Standalone {
   }
 
   /** @returns {qx.ui.splitpane.Pane} sidebar and workspace */
-  @qx.decorator.Object()
+  @qx.define.Object()
   panes() {
     const panes = new qx.ui.splitpane.Pane("horizontal").set({ decorator: null });
     panes.add(this.getQxObject("sidebar"), 1);
@@ -212,25 +212,25 @@ class Application extends qx.application.Standalone {
   }
 
   /** @returns {bibliograph.ui.Toolbar} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   toolbar() {
     return new bibliograph.ui.Toolbar();
   }
 
   /** @returns {qx.ui.container.Composite} panels of plugins at the left edge */
-  @qx.decorator.Object()
+  @qx.define.Object()
   sidebar() {
     return new qx.ui.container.Composite(new qx.ui.layout.VBox()).set({ minWidth: 150, width: 280 });
   }
 
   /** @returns {qx.ui.tabview.TabView} pages of plugins */
-  @qx.decorator.Object()
+  @qx.define.Object()
   workspace() {
     return new qx.ui.tabview.TabView().set({ contentPadding: 0, minWidth: 300 });
   }
 
   /** @returns {qx.ui.container.Composite} short information of plugins */
-  @qx.decorator.Object()
+  @qx.define.Object()
   statusbar() {
     return new qx.ui.container.Composite(new qx.ui.layout.HBox(15)).set({ padding: 5 });
   }

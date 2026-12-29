@@ -5,7 +5,7 @@
  * @typedef {{id: string, label: string, kind: "boolean"|"choice"|"text", init: unknown,
  *   choices?: Array<{id: string, label: string}>}} Setting
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Fields extends qx.ui.container.Composite {
   #change;
 

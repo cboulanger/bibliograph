@@ -4,7 +4,7 @@
  * @typedef {{predicate: string, kind: "item"|"iri"|"text", object: string, datatype: string, language: string}} Qualifier
  * @typedef {Qualifier & {id: string, subject: string, qualifiers: Qualifier[]}} Statement
  */
-@qx.decorator.Class({ type: "static" })
+@qx.define.Class({ type: "static" })
 class Statements {
   /**
    * What a statement says, without its qualifiers

@@ -3,7 +3,7 @@
  *
  * Object IDs: `tag-<number>` for each badge, see {@link bibliograph.plugins.references.TagBadge}, and `add` for the field
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: { edited: "qx.event.type.Event" },
   include: [qx.locale.MTranslation]
 })
@@ -30,7 +30,7 @@ class TagsField extends qx.ui.container.Composite {
   }
 
   /** @returns {qx.ui.form.TextField} adds a tag when the user presses Enter or leaves the field */
-  @qx.decorator.Object("add")
+  @qx.define.Object("add")
   addField() {
     const field = new qx.ui.form.TextField().set({ placeholder: this.tr("Add tag") });
     field.addListener("changeValue", event => {

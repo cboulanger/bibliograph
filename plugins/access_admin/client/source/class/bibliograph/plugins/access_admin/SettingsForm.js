@@ -14,7 +14,7 @@
  *   for something new, and all its values are changes. `stored` has the IDs of passwords and keys whose value the server has,
  *   but does not tell
  */
-@qx.decorator.Class({
+@qx.define.Class({
   events: {
     /** What the user has entered was stored */
     settled: "qx.event.type.Event"
@@ -56,19 +56,19 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
   }
 
   /** @returns {qx.ui.form.Button} the owner of the form adds what it does */
-  @qx.decorator.Object("save")
+  @qx.define.Object("save")
   saveButton() {
     return new qx.ui.form.Button(this.tr("Save"));
   }
 
   /** @returns {qx.ui.form.Button} the owner of the form adds what it does */
-  @qx.decorator.Object("check")
+  @qx.define.Object("check")
   checkButton() {
     return new qx.ui.form.Button(this.tr("Save and check"));
   }
 
   /** @returns {qx.ui.form.Button} returns all settings to their default, except passwords, keys and lists */
-  @qx.decorator.Object("reset")
+  @qx.define.Object("reset")
   resetButton() {
     const button = new qx.ui.form.Button(this.tr("Reset all")).set({
       toolTipText: this.tr("Return all settings to their defaults, except passwords, keys and lists. It applies when you save.")
@@ -84,7 +84,7 @@ class SettingsForm extends bibliograph.plugins.access_admin.Details {
   }
 
   /** @returns {qx.ui.container.Composite} the buttons for the whole form */
-  @qx.decorator.Object()
+  @qx.define.Object()
   buttons() {
     const row = new qx.ui.container.Composite(new qx.ui.layout.HBox(6));
     ["save", ...(this.#settings.can_check ? ["check"] : [])].forEach(id => row.add(this.getQxObject(id)));

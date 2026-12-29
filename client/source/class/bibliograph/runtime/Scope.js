@@ -3,7 +3,7 @@
  *
  * @ignore(AbortController)
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class Scope {
   /** @type {Array<() => unknown>} */
   #undo = [];

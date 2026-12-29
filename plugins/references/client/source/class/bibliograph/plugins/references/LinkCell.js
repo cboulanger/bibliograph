@@ -1,7 +1,7 @@
 /**
  * Shows a cell in the color of a link if a click leads somewhere.
  */
-@qx.decorator.Class()
+@qx.define.Class()
 class LinkCell extends qx.ui.table.cellrenderer.Default {
   #isLink;
 

@@ -1,5 +1,5 @@
 /** Unit tests of {@link bibliograph.io.Jobs} */
-@qx.decorator.Class()
+@qx.define.Class()
 class Jobs extends qx.dev.unit.TestCase {
   /** Creates jobs whose present state is in `this.job` */
   setUp() {

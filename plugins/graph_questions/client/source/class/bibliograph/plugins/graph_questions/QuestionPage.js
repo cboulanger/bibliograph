@@ -1,7 +1,7 @@
 /**
  * The page for questions in natural language. Object IDs: `question`, `ask` and `message`. The event `ask` has the question.
  */
-@qx.decorator.Class({ events: { ask: "qx.event.type.Data" } })
+@qx.define.Class({ events: { ask: "qx.event.type.Data" } })
 class QuestionPage extends qx.ui.tabview.Page {
   constructor() {
     super(qx.locale.Manager.tr("In your own words"));
@@ -14,7 +14,7 @@ class QuestionPage extends qx.ui.tabview.Page {
   }
 
   /** @returns {qx.ui.form.TextArea} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   question() {
     const area = new qx.ui.form.TextArea().set({
       minHeight: 60,
@@ -31,7 +31,7 @@ class QuestionPage extends qx.ui.tabview.Page {
   }
 
   /** @returns {qx.ui.form.Button} */
-  @qx.decorator.Object("ask")
+  @qx.define.Object("ask")
   askButton() {
     const button = new qx.ui.form.Button(this.tr("Ask"), "@BootstrapIcons/chat-square-text/16").set({
       appearance: "primary-button",
@@ -42,7 +42,7 @@ class QuestionPage extends qx.ui.tabview.Page {
   }
 
   /** @returns {qx.ui.basic.Label} */
-  @qx.decorator.Object()
+  @qx.define.Object()
   message() {
     const hint = this.tr("A language model translates the question into a query. Only the question is sent to it, nothing from the library.");
     return new qx.ui.basic.Label(hint).set({ rich: true, wrap: true, selectable: true, allowGrowX: true, textColor: "text-muted" });
