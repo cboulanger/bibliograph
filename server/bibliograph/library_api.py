@@ -699,12 +699,13 @@ class ItemSet(ABC):
     """The ID of the plugin, or starts with it and a hyphen"""
 
     @abstractmethod
-    def keys(self, library: str, content: LibraryContent) -> Collection[str]:
+    def keys(self, library: str, content: LibraryContent, user: User | None) -> Collection[str]:
         """The keys of the items. Called for each part of a list, so keep the result until the library changes.
 
         Args:
             library: ID of the library
             content: Its content
+            user: Who asks. The items must not depend on what this user cannot see. None: the application itself
         """
 
 

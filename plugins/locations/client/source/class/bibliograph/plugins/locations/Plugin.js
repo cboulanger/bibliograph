@@ -1,12 +1,33 @@
 /* global AbortController */
 /**
- * The client side: the page "Locations" in the editor of `references`.
+ * The client side: the page "Locations" in the editor of `references`, an entry for all items whose copies differ in the tree of
+ * folders, and an entry in the menu of the items to update many of them.
  *
  * @ignore(AbortController)
  */
 @qx.define.Class()
 class Plugin extends bibliograph.Plugin {
+  static state = bibliograph.plugins.locations.api.state;
+
   static SAME_AS = "http://www.w3.org/2002/07/owl#sameAs";
+
+  /** What the table shows if the entry in the tree is selected */
+  static QUERY = Object.freeze({ among: "locations-different" });
+
+  /** Changes in other libraries often come in rapid succession, so counting waits so long */
+  static DELAY = 1000;
+
+  /** Longer lists of problems do not fit on the screen */
+  static SHOWN_PROBLEMS = 10;
+
+  /** The entry in the tree of folders. It is missing if no item has copies */
+  #entries = new qx.data.Array();
+
+  /** @type {string|null} the library to which the entry belongs */
+  #counted = null;
+
+  /** @type {number|null} timer for counting again */
+  #timer = null;
 
   /** @type {string|null} key of the item in the editor */
   #key = null;
@@ -55,20 +76,198 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
+   * @returns {Array<{id: string, entries: qx.data.Array, order: number}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.folders.api.points.entries)
+  treeEntry() {
+    this.context.onStop(() => {
+      window.clearTimeout(this.#timer);
+      this.#entries.dispose();
+    });
+    return [{ id: "locations-different", entries: this.#entries, order: 95 }];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.basic.Label}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.location)
+  location() {
+    this.label = new qx.ui.basic.Label();
+    return [{ id: "locations-different", widget: this.label }];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.basic.Label}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.status)
+  status() {
+    const label = new qx.ui.basic.Label();
+    this.context.bind(bibliograph.plugins.locations.api.state.progress, label, "value");
+    return [{ id: "locations", widget: label }];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, order: number}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.plugins.references.api.points.itemMenu)
+  itemActions() {
+    const { overview, progress } = bibliograph.plugins.locations.api.state;
+    const { selection, query } = bibliograph.plugins.references.api.state;
+    const command = this.context.command({
+      label: this.tr("Update copies …"),
+      when: {
+        keys: [overview, progress, selection, query],
+        test: state => Boolean(state.overview?.total) && !state.progress && state.selection.length > 0 && !state.query.trashed
+      },
+      execute: () => this.#updateMany()
+    });
+    this.menuButton = new qx.ui.menu.Button(null, null, command);
+    return [{ id: "locations-update", widget: this.menuButton, order: 20 }];
+  }
+
+  /**
    * @param {{library: string|null, query: Record<string, unknown>}} state
    */
   @bibliograph.annotation.observe(bibliograph.api.state.library, bibliograph.plugins.references.api.state.query)
   showPlace({ library, query }) {
     this.page.setCurrent(library, query);
+    const isShown = query.among === Plugin.QUERY.among;
+    this.label.set({ value: isShown ? `› ${this.tr("Different copies")}` : "", visibility: isShown ? "visible" : "excluded" });
+  }
+
+  /**
+   * @param {{library: string|null}} state
+   * @param {{signal: AbortSignal}} helpers
+   * @returns {Promise<{total: number|null}>|null}
+   */
+  @bibliograph.annotation.loaded(bibliograph.plugins.locations.api.state.overview, [
+    bibliograph.api.state.library,
+    bibliograph.plugins.references.api.state.revision,
+    bibliograph.plugins.locations.api.state.countRevision
+  ])
+  countItems({ library }, { signal }) {
+    return library ? this.context.request("count_different", { library }, { signal }) : null;
+  }
+
+  /**
+   * While the items are counted again, the old number stays
+   *
+   * @param {{library: string|null, info: Record<string, unknown>|null, overview: {total: number|null}|null}} state
+   */
+  @bibliograph.annotation.observe(
+    bibliograph.api.state.library,
+    bibliograph.plugins.references.api.state.info,
+    bibliograph.plugins.locations.api.state.overview
+  )
+  showEntry({ library, info, overview }) {
+    if (library !== this.#counted) {
+      this.#counted = library;
+      this.#entries.removeAll();
+    }
+    if (!info || !overview) {
+      return; // They are being loaded
+    }
+    const entry = {
+      id: "locations-different",
+      label: this.tr("Different copies").toString(),
+      icon: "@BootstrapIcons/arrow-repeat/16",
+      query: Plugin.QUERY,
+      count: overview.total
+    };
+    this.#entries.replace(overview.total === null ? [] : [entry]);
+  }
+
+  /**
+   * @param {{set: Function}} helpers
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.locations.api.actions.count)
+  count({ set }) {
+    set({ countRevision: this.context.get(bibliograph.plugins.locations.api.state.countRevision) + 1 });
+  }
+
+  /**
+   * @param {{items: string[], clear: boolean, complete: boolean, libraries: string[]}} wanted
+   * @param {{set: Function}} helpers
+   * @returns {Promise<{items: number, problems: string[], more_problems: number}>}
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.locations.api.actions.update)
+  async updateMany(wanted, { set }) {
+    const library = this.context.get(bibliograph.api.state.library);
+    set({ progress: this.tr("Updating …").toString() });
+    try {
+      const { job } = await this.context.request("update_many", { library, body: wanted });
+      return await this.context.waitForJob(job, ({ done, total }) => {
+        if (total) {
+          set({ progress: this.tr("Updating: %1 of %2", done, total).toString() });
+        }
+      });
+    } finally {
+      if (!this.context.signal.aborted) {
+        set({ progress: "" });
+      }
+    }
+  }
+
+  /**
+   * Asks what to update in the selected items, does it, and tells what has happened
+   *
+   * @returns {Promise<void>}
+   */
+  async #updateMany() {
+    const library = this.context.get(bibliograph.api.state.library);
+    const items = this.context.get(bibliograph.plugins.references.api.state.selection);
+    await this.#attempt(async () => {
+      const differences = await this.context.request("summarize_differences", { library, body: { items } });
+      if (this.context.signal.aborted || library !== this.context.get(bibliograph.api.state.library)) {
+        return;
+      }
+      const dialog = new bibliograph.plugins.locations.ManyWindow(differences, (id, name) => this.#nameOf(id, name));
+      this.menuButton.addOwnedQxObject(dialog, "window");
+      const values = await dialog.edit({ clear: true, complete: false });
+      if (!values) {
+        return;
+      }
+      const wanted = { items, libraries: dialog.getLibraries(), clear: values.clear, complete: values.complete };
+      const result = await this.context.call(bibliograph.plugins.locations.api.actions.update, wanted);
+      this.#recount(0);
+      const shown = result.problems.slice(0, Plugin.SHOWN_PROBLEMS);
+      const more = result.problems.length - shown.length + result.more_problems;
+      const lines = [this.trn("The copies of 1 item were updated.", "The copies of %1 items were updated.", result.items, result.items)];
+      if (shown.length) {
+        lines.push("", this.tr("These problems occurred:"), ...shown, more ? this.tr("… and %1 more", more) : "");
+      }
+      await this.context.dialogs.alert(lines.join("\n"), this.tr("Update copies").toString());
+    });
+  }
+
+  /**
+   * Counts the items again whose copies differ, and shows them if the table contains them
+   *
+   * @param {number} [delay]
+   */
+  #recount(delay = Plugin.DELAY) {
+    window.clearTimeout(this.#timer);
+    this.#timer = window.setTimeout(() => {
+      const { state, actions } = bibliograph.plugins.references.api;
+      if (this.context.get(state.query).among === Plugin.QUERY.among) {
+        this.context.call(actions.reload, {}); // This counts them too
+      } else {
+        this.context.call(bibliograph.plugins.locations.api.actions.count);
+      }
+    }, delay);
   }
 
   /**
    * Items can have got copies or other folders, and folders another name, in all libraries
    *
-   * @param {{items: string[], many: boolean, folders: boolean, names: boolean}} event
+   * @param {{library: string, items: string[], many: boolean, folders: boolean, names: boolean}} event
    */
   @bibliograph.annotation.on(bibliograph.plugins.references.api.events.changed)
-  noticeChange({ items, many, folders, names }) {
+  noticeChange({ library, items, many, folders, names }) {
+    // The table notices changes of its own library itself
+    if (library !== this.context.get(bibliograph.api.state.library) && (items.length || many)) {
+      this.#recount();
+    }
     if (items.length || many || folders || names) {
       this.#load();
     }
@@ -184,6 +383,7 @@ class Plugin extends bibliograph.Plugin {
       const done = updated || problems.length ? this.trn("1 copy was updated.", "%1 copies were updated.", updated, updated) : this.tr("Saved.");
       this.#showResult([done.toString(), ...problems], { isProblem: problems.length > 0, canUndo: true });
       this.#load(); // Nothing else tells that fields were left different
+      this.#recount(0);
     }
   }
 
@@ -204,6 +404,7 @@ class Plugin extends bibliograph.Plugin {
           failed.length ? this.tr("These copies stay as they are, because they have changed since then: %1", failed.join("; ")) : this.tr("The update was undone.");
         this.#showResult([text.toString()], { isProblem: failed.length > 0, canUndo: false });
         this.#load();
+        this.#recount(0);
       }
     });
     this.page.getQxObject("updated/undo").setEnabled(true);
@@ -216,6 +417,7 @@ class Plugin extends bibliograph.Plugin {
     await this.#attempt(async () => {
       await this.context.request("compare_again", { library: this.context.get(bibliograph.api.state.library), key: this.#key });
       this.#load();
+      this.#recount(0);
     });
   }
 

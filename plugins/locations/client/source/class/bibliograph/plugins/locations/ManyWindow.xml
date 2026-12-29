@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qx:window xmlns:qx="https://qooxdoo.org/ns/markup" id="window" width="560" contentPadding="16">
+  <qx:label id="message" rich="true" wrap="true"/>
+  <qx:vbox id="kinds">
+    <qx:hbox>
+      <qx:checkbox id="clear" name="clear">Linked, newer and missing values</qx:checkbox>
+      <qx:spacer layout.flex="1"/>
+      <qx:label id="clearCount"/>
+    </qx:hbox>
+    <qx:label rich="true" wrap="true" textColor="text-muted" marginLeft="22">Clear cases: linked with an authority file, changed in only one copy, or missing in the others</qx:label>
+    <qx:hbox marginTop="8">
+      <qx:checkbox id="complete" name="complete">More complete values</qx:checkbox>
+      <qx:spacer layout.flex="1"/>
+      <qx:label id="completeCount"/>
+    </qx:hbox>
+    <qx:label rich="true" wrap="true" textColor="text-muted" marginLeft="22">For example “Luhmann, Niklas” instead of “Luhmann, N.”</qx:label>
+    <qx:vbox id="open" marginTop="8">
+      <qx:hbox>
+        <qx:image source="@BootstrapIcons/exclamation-triangle/14" textColor="invalid" alignY="middle"/>
+        <qx:label marginLeft="2">Everything else, such as changes in several copies</qx:label>
+        <qx:spacer layout.flex="1"/>
+        <qx:label id="openCount"/>
+      </qx:hbox>
+      <qx:label rich="true" wrap="true" textColor="text-muted" marginLeft="22">Not updated here. These items stay in the list, for you to compare one by one</qx:label>
+    </qx:vbox>
+  </qx:vbox>
+  <qx:vbox id="targets" marginTop="8">
+    <qx:label font="bold">Update in</qx:label>
+    <qx:vbox id="libraries"/>
+  </qx:vbox>
+  <qx:label id="hint" rich="true" wrap="true" textColor="text-muted">This cannot be undone in one step. Tags, folders, notes and attachments stay as they are.</qx:label>
+  <qx:buttons>
+    <qx:button id="cancel" on.execute="cancel">Cancel</qx:button>
+    <qx:button id="update" appearance="primary-button" on.execute="submit"/>
+  </qx:buttons>
+</qx:window>

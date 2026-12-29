@@ -32,3 +32,16 @@ The notes are in the table `locations_notes` of `app.db`. They are written after
 - **An older value that the user chooses** counts as newer than all others from then on. A copy that could not be updated is therefore "outdated".
 - **Undoing restores the notes too.** The client sends them back, as with merging. They are accepted only for copies that the user may change.
 - **The shared code** for comparing, changing and undoing came from `duplicates` and is part of the plugin API now, because it works with its types. The table for comparisons is in `references`. The window for merging therefore shows links too.
+
+## Many items
+
+"Different copies" in the sidebar lists all items of a library whose copies differ, and "Update copies …" updates the clear cases of the selected items as a job. Only what needs no choice is updated: names that are linked with an authority file, values that were changed in one copy only, and values that are missing elsewhere. More complete values are updated if the user ticks them.
+
+- **`ItemSet.keys()` receives the user now.** Whether copies differ depends on other libraries, and nobody must learn anything about those that they cannot open. Copies are therefore only searched in the libraries of the user, also in the job.
+- **The relations of all items are kept in `app.db`,** in the tables `locations_links` and `locations_read`, and follow the versions of the libraries. Otherwise, all items of all libraries would have to be read after each start of the server. A restored or deleted library is forgotten.
+- **Whether copies differ is remembered in memory,** until one of them or a decision about them changes.
+- **Libraries in Zotero without a copy** are left out, because all of their items would have to be fetched. The page "Locations" of an item includes them.
+- **The entry in the sidebar is missing if no item has copies.** If all copies are up to date, it stays, with the number 0.
+- **There is no undo for many items.** The former values would have to be kept somewhere for a long time. The window says so.
+- **After a restart, the job runs again.** What it has updated does not differ any more, so nothing is done twice.
+- **A copy that somebody changes at the same time** is not overwritten. It is named in the result, and stays in the list.
