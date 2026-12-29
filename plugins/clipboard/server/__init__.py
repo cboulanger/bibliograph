@@ -2,6 +2,7 @@
 
 import asyncio
 import hashlib
+from collections.abc import Mapping
 from itertools import batched
 
 from bibliograph.plugin_api import (
@@ -21,6 +22,7 @@ from bibliograph.plugin_api import (
     Right,
     Statement,
     Status,
+    User,
     WriteResult,
     job,
     post,
@@ -34,7 +36,9 @@ BATCH_SIZE = 100
 LISTED_PROBLEMS = 50
 FILE_NAME = "filename"
 SAME_AS = "http://www.w3.org/2002/07/owl#sameAs"
-"""Zotero too relates a copy with this predicate to the original, and stores it at the copy"""
+"""Relates a copy and its original, at both. Zotero uses the same predicate, but stores it at one of them"""
+ATTEMPTS = 3
+"""How often to relate an original to its copy while others are changing it"""
 
 
 class Source(BaseModel):
@@ -74,7 +78,7 @@ class Plugin(BasePlugin):
 
     @post("/libraries/{library}/copies", Permission.EDIT)
     async def copy_items(self, library: str, source: Source, user: CurrentUser) -> Started:
-        """Copy items of another library, with their notes and attachments, into this one. Each copy is related to its original."""
+        """Copy items of another library, with their notes and attachments, into this one. Each copy and its original are related to each other."""
         if source.library == library:
             raise InvalidRequest("The items are in this library already")
         await asyncio.to_thread(self.context.access.require, user, source.library, Right.VIEW)
@@ -95,6 +99,8 @@ class Plugin(BasePlugin):
         self.context.access.require(user, params.target, Right.EDIT)
         store = self.context.service(LibraryStore)
         source, target = store.open(params.library, user), store.open(params.target, user)
+        # Copying needs no right to change the originals. Then only the copies have the relation
+        may_relate = source.schema.statements and source.can_edit() and self._can_edit(user, params.library)
         problems: list[str] = []
         copied = 0
         for number, keys in enumerate(batched(params.items, BATCH_SIZE, strict=False)):
@@ -112,13 +118,24 @@ class Plugin(BasePlugin):
                 if change.key in files and change.key not in present and change.parent in saved:
                     results += _copy_file(files[change.key], change, source, target, problems)
             problems += [result.message for result in results if result.status is not Status.SAVED]
-            copied += len(saved & {_new_key(context.job_id, item.key) for item in items})
+            copies = {item.key: key for item in items if (key := _new_key(context.job_id, item.key)) in saved}
+            copied += len(copies)
+            if may_relate:
+                related = {
+                    item.key: f"{params.target}/{copies[item.key]}"
+                    for item in items
+                    if item.key in copies and not item.parent
+                }
+                problems += _relate_originals(source, related)
         return Copied(
             library=params.target,
             copied=copied,
             problems=problems[:LISTED_PROBLEMS],
             more_problems=max(0, len(problems) - LISTED_PROBLEMS),
         )
+
+    def _can_edit(self, user: User, library: str) -> bool:
+        return any(each.id == library and each.right >= Right.EDIT for each in self.context.access.libraries(user))
 
 
 def _changes(
@@ -147,14 +164,53 @@ def _changes(
         elif params.folder:
             change.folders = [params.folder]
         if target.schema.statements:
-            change.statements = [_copy_statement(each, job_id, params, copied) for each in item.statements]
+            # The copy points to its original only, and not to other copies of it, which do not point back
+            kept = [each for each in item.statements if not _is_copy_relation(each)]
+            change.statements = [_copy_statement(each, job_id, params, copied) for each in kept]
             if not item.parent:
-                original = f"{params.library}/{item.key}"
-                change.statements.append(Statement(predicate=SAME_AS, kind=ObjectKind.ITEM, object=original))
+                change.statements.append(_same_as(f"{params.library}/{item.key}"))
         elif item.statements:
             problems.append(f"{title or item.type}: the library cannot store relations")
         changes.append(change)
     return changes
+
+
+def _same_as(item: str) -> Statement:
+    return Statement(predicate=SAME_AS, kind=ObjectKind.ITEM, object=item)
+
+
+def _is_copy_relation(statement: Statement) -> bool:
+    return statement.predicate == SAME_AS and statement.kind is ObjectKind.ITEM and not statement.subject
+
+
+def _relate_originals(source: LibraryContent, copies: Mapping[str, str]) -> list[str]:
+    """Relate originals to their copies.
+
+    Args:
+        source: The library of the originals
+        copies: The copies as `library/key`, by the keys of the originals
+
+    Returns:
+        What went wrong
+    """
+    left = dict(copies)
+    results: list[WriteResult[Item]] = []
+    for _ in range(ATTEMPTS):
+        changes = [
+            ItemChange(key=item.key, version=item.version, statements=[*item.statements, _same_as(left[item.key])])
+            for item in source.get(list(left))
+            if not any(_is_copy_relation(each) and each.object == left[item.key] for each in item.statements)
+        ]
+        try:
+            results = source.save(changes) if changes else []
+        except BibliographError as error:
+            return [f"The originals were not related to their copies. {error}"]
+        # Somebody else has changed these in the meantime
+        left = {result.key: left[result.key] for result in results if result.status is Status.CONFLICT}
+        if not left:
+            break
+    failed = [result for result in results if result.status is not Status.SAVED]
+    return [f"The original was not related to its copy. {result.message}" for result in failed]
 
 
 def _files(items: list[Item], job_id: str, target: LibraryContent) -> dict[str, Item]:

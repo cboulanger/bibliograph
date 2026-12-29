@@ -44,7 +44,7 @@ The [relations](../relations/README.md) of an item are stored in Zotero, so that
 - The note has a list to read, and below it the lines that Bibliograph reads. Please leave these lines and the tag as they are. You can write something before and after them.
 - Bibliograph does not show this note among the notes of the item. When the last relation is removed, the note goes to Zotero's trash.
 - If the lines are missing, the relations cannot be changed until you restore the note in Zotero or delete it there.
-- Zotero notes itself that an item is a copy of one in another library ("is the same as"). This cannot be removed in Bibliograph. Bibliograph does the same when you copy an item from another library in Zotero. If the original is in a library that is not in Zotero, the relation is in the note.
+- Zotero notes itself that an item is a copy of one in another library ("is the same as"). This cannot be removed in Bibliograph. Bibliograph does the same when you copy an item from another library in Zotero. If the original is in a library that is not in Zotero, the relation is in the note. An item that you copy from Zotero to another library also gets its relation in the note.
 - Notes and attachments can only be related to other items of the library, because they cannot have notes.
 - Without a copy, "Linked from" stays empty.
 
