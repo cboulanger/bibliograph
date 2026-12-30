@@ -12,6 +12,7 @@ CITO = "http://purl.org/spar/cito/"
 SCHEMA = "http://schema.org/"
 BIBO = "http://purl.org/ontology/bibo/"
 OWL = "http://www.w3.org/2002/07/owl#"
+BIBFRAME = "http://id.loc.gov/ontologies/bibframe/"
 RELATED = f"{DC}relation"
 """The predicate of Zotero's related items"""
 SAME_AS = f"{OWL}sameAs"
@@ -182,6 +183,7 @@ VOCABULARIES = (
             *_terms(SCHEMA, _SCHEMA),
             *_terms(SCHEMA, _SCHEMA_RECORD, ObjectKind.IRI),
             *_qualifiers(SCHEMA, {"startDate": ("from", "von"), "endDate": ("until", "bis")}, is_date=True),
+            *_qualifiers(SCHEMA, {"name": ("name shown", "angezeigter Name")}),
         ],
     ),
     Vocabulary(
@@ -205,6 +207,21 @@ VOCABULARIES = (
         ),
     ),
     Vocabulary(prefix="cito", namespace=CITO, label="CiTO", acronym="CiTO", terms=_terms(CITO, _CITO)),
+    # The editor writes these for library catalogues and call numbers, see `Holdings` in the client of `references`
+    Vocabulary(
+        prefix="bf",
+        namespace=BIBFRAME,
+        label="BIBFRAME",
+        acronym="BIBFRAME",
+        terms=_terms(BIBFRAME, {"heldBy": ("is held by", "ist vorhanden in", "holds", "besitzt")}, ObjectKind.IRI),
+    ),
+    Vocabulary(
+        prefix="dcterms",
+        namespace=DCTERMS,
+        label="Dublin Core Terms",
+        acronym="DCTERMS",
+        terms=_qualifiers(DCTERMS, {"identifier": ("call number", "Signatur")}),
+    ),
     # Places in the object of the relation, as in the citations of citation styles
     Vocabulary(
         prefix="bibo",

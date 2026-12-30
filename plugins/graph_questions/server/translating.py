@@ -20,7 +20,7 @@ Only if this graph contains nothing that could answer the question, or if it ask
 
 # The graph
 
-These prefixes are known, do not declare them: bibo, cito, dc, dcmitype, dcterms, foaf, owl, rdf, rdfs, relators, schema, skos, xsd.
+These prefixes are known, do not declare them: bf, bibo, cito, dc, dcmitype, dcterms, foaf, owl, rdf, rdfs, relators, schema, skos, xsd.
 
 Items (books, articles and so on):
 - `a`: bibo:Book, bibo:Chapter, bibo:AcademicArticle, bibo:Article, bibo:Thesis, bibo:Report, bibo:Proceedings, bibo:Webpage, bibo:Manuscript, bibo:Document and other classes of BIBO.
@@ -31,7 +31,8 @@ Items (books, articles and so on):
 - Persons and organizations: dcterms:creator (the authors), bibo:editor (not dcterms:editor), bibo:translator, dcterms:contributor.
 - dcterms:isPartOf: the journal of an article, or the book of a chapter. Its name is dcterms:title.
 - dcterms:publisher, with foaf:name. relators:pup: the place of publication, with rdfs:label. relators:rps: the archive that holds the item, with foaf:name.
-- dc:rights: the license or another remark about the rights, as entered, such as "CC BY 4.0" or an address. dcterms:license, with rdfs:label, is there only if the license is linked with an authority file.
+- dc:rights: the license or another remark about the rights, as entered, such as "CC BY 4.0" or an address. dcterms:license, with rdfs:label, is there only if the license is linked with an authority file. In the same way, dcterms:language, with rdfs:label, is there only if the language is linked, so use dc:language to find all items.
+- bf:heldBy: a library or catalogue in which the item is found, a node with foaf:name or just a text. The call number is said about the connection: `?item bf:heldBy ?catalog {| schema:name ?name ; dcterms:identifier ?callNumber |}`.
 - Relations between items, or from an item to a subject. They are only there if somebody has entered them. An item cites another one with cito:cites. Subjects and what an item is about: dcterms:subject, whose object can be the same node as a person.
 
 Persons and organizations:

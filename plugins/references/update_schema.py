@@ -29,6 +29,7 @@ NAMES = {
     ],
     "place": ["place", "originalPlace", "eventPlace"],
     "license": ["rights"],
+    "language": ["language"],
 }
 
 

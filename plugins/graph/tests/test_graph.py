@@ -24,6 +24,7 @@ ORCID = "https://orcid.org/0000-0002-1825-0097"
 GND = "https://d-nb.info/gnd/118540238"
 ARCHIVE = "https://ror.org/999999999"
 LICENSE = "http://www.wikidata.org/entity/Q999999998"
+LANGUAGE = "http://www.wikidata.org/entity/Q999999997"
 
 Json = dict[str, Any]
 
@@ -76,8 +77,9 @@ ARTICLE: Json = {
         "publisher": "Clay",
         "archive": "Pot Archive",
         "rights": "CC BY 4.0",
+        "language": "en",
     },
-    "pids": {"archive": [ARCHIVE], "rights": [LICENSE]},
+    "pids": {"archive": [ARCHIVE], "rights": [LICENSE], "language": [LANGUAGE]},
     "creators": [
         {"role": "author", "family": "Carberry", "given": "Josiah", "pids": [ORCID, GND]},
         {"role": "author", "family": "Pot Society"},
@@ -155,6 +157,8 @@ def test_export(ann: TestClient, format: str) -> None:
         f'{article} relators:rps <{ARCHIVE}> . <{ARCHIVE}> a foaf:Organization ; foaf:name "Pot Archive"',
         f'{article} dcterms:license <{LICENSE}> . <{LICENSE}> a dcterms:LicenseDocument ; rdfs:label "CC BY 4.0"',
         f'{article} <http://purl.org/dc/elements/1.1/rights> "CC BY 4.0"',
+        f'{article} dcterms:language <{LANGUAGE}> . <{LANGUAGE}> a dcterms:LinguisticSystem ; rdfs:label "en"',
+        f'{article} <http://purl.org/dc/elements/1.1/language> "en"',
         f'{article} bibo:translator [ foaf:familyName "Smith" ]',
         f'{article} bibo:authorList/rdf:first <{GND}> ; bibo:authorList/rdf:rest/rdf:first [ foaf:name "Pot Society" ]',
         f"{book} cito:cites {article}, <{BASE}/id/other/B> ; dcterms:subject <{GND}>",

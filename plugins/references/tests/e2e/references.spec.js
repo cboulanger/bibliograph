@@ -374,13 +374,15 @@ test("tags are badges that can be added and deleted", async ({ page }) => {
   await expect(widget(page, `${TAGS}/tag-3`)).toHaveCount(0);
 
   // Selecting another item adds what is in the field to the item that was open
+  const saved = page.waitForResponse(response => (response.request().postData() ?? "").includes('"left"'));
   await widget(page, `${TAGS}/add`).fill("left");
   await row(page, "Without tags").click();
   await expect(widget(page, TITLE)).toHaveValue("Without tags");
   await expect(widget(page, `${TAGS}/tag-0`)).toBeHidden();
   await expect(widget(page, `${TAGS}/add`)).toHaveValue("");
 
-  // Viewers see what was saved
+  // Viewers see what was saved. Without the cookies, a request that is still under way would fail
+  await saved;
   await page.context().clearCookies();
   await open(page, "bob", "books");
   await select(page, "Tagged");

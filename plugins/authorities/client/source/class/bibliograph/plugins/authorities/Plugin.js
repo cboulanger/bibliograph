@@ -30,10 +30,10 @@ class Plugin extends bibliograph.Plugin {
   /**
    * Lets the user edit the links of a name
    *
-   * @param {{printed: string[], kind: string, pids: string[], editable: boolean}} options
+   * @param {{printed: string[], kind: string, pids: string[], editable: boolean, isSingle?: boolean}} options
    * @returns {Promise<{printed: string[], pids: string[], name: string}|null>}
    */
-  async edit({ printed, kind, pids, editable }) {
+  async edit({ printed, kind, pids, editable, isSingle = false }) {
     const { actions } = bibliograph.plugins.references.api;
     const library = this.context.get(bibliograph.api.state.library);
     const files = await this.files();
@@ -41,6 +41,7 @@ class Plugin extends bibliograph.Plugin {
       printed,
       pids,
       editable,
+      isSingle,
       sources: files.filter(({ kinds }) => !kinds || kinds.includes(kind)),
       fileOf: pid => files.find(({ prefix }) => (pid ?? Plugin.OWN.prefix).startsWith(prefix))?.label ?? "",
       dialogs: this.context.dialogs,

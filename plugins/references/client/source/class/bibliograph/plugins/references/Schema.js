@@ -66,7 +66,7 @@ class Schema {
    */
   static isWide(schema, name) {
     const { kind, names, base } = schema.fields[name] ?? {};
-    return kind === "url" || ["title", "publicationTitle"].includes(base ?? name) || Boolean(names && names !== "place");
+    return kind === "url" || ["title", "publicationTitle"].includes(base ?? name) || Boolean(names && !["place", "language"].includes(names));
   }
 
   /**

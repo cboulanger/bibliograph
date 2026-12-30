@@ -1,6 +1,6 @@
 # Wikidata
 
-Links names with items in [Wikidata](https://www.wikidata.org), the free knowledge base of Wikipedia. It has persons, organizations, publishers, places, journals and licenses, also many that no other authority file knows.
+Links names with items in [Wikidata](https://www.wikidata.org), the free knowledge base of Wikipedia. It has persons, organizations, publishers, places, journals, licenses, languages and library catalogs, also many that no other authority file knows.
 
 The plugin also knows citations, see below.
 
@@ -9,6 +9,12 @@ It adds Wikidata to the services of [Authorities](../authorities/README.md). In 
 ## Licenses
 
 The field "License" can be linked with licenses such as `Creative Commons Attribution 4.0 International`, and with other statements such as `public domain`. Search for the name or for the usual short form, such as `CC BY 4.0`. If the field contains an address at Creative Commons, such as `https://creativecommons.org/licenses/by/4.0/`, it finds the license too.
+
+## Languages and library catalogs
+
+The field "Language" can be linked by the name of the language or by its code, such as `de`, `ger` or `de-CH`. The code stays in the item.
+
+For library catalogs, the search finds catalogs such as K10plus, databases such as PubMed or Crossref, and libraries.
 
 ## Citations
 

@@ -40,6 +40,7 @@ RELATORS = "http://id.loc.gov/vocabulary/relators/"
 XSD = "http://www.w3.org/2001/XMLSchema#"
 
 PREFIXES = {
+    "bf": "http://id.loc.gov/ontologies/bibframe/",
     "bibo": BIBO,
     "cito": "http://purl.org/spar/cito/",
     "dc": DC,
@@ -278,7 +279,8 @@ class _Description:
         series = self._add_series(container)
         self._add_creators(container, series)
         self._add_organizations()
-        self._add_license()
+        self._add_linked("rights", "dcterms:license", "dcterms:LicenseDocument")
+        self._add_linked("language", "dcterms:language", "dcterms:LinguisticSystem")
         return self._facts
 
     def _value(self, base: str) -> str:
@@ -431,14 +433,14 @@ class _Description:
             self._add(organization, "rdf:type", term("foaf:Organization"))
             self._add_name(organization, "foaf:name", name)
 
-    def _add_license(self) -> None:
-        """Only with a link. The printed text is in `dc:rights`, because it can be any remark about the rights."""
-        name, pids = self._value("rights"), self._pids("rights")
+    def _add_linked(self, base: str, predicate: str, kind: str) -> None:
+        """The entry for a field whose text is in `TEXTS`, because without a link it can be any remark."""
+        name, pids = self._value(base), self._pids(base)
         if name and pids:
-            license = self._named(pids, "license", name, "rdfs:label")
-            self._link(self._node, "dcterms:license", license, name)
-            self._add(license, "rdf:type", term("dcterms:LicenseDocument"))
-            self._add_name(license, "rdfs:label", name)
+            entry = self._named(pids, base, name, "rdfs:label")
+            self._link(self._node, predicate, entry, name)
+            self._add(entry, "rdf:type", term(kind))
+            self._add_name(entry, "rdfs:label", name)
 
 
 class _ForQueries(_Description):

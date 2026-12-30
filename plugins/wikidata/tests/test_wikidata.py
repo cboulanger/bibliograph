@@ -89,6 +89,16 @@ ENTITIES: Json = {
         "claims": {"P31": [item("Q284742")], "P2479": [statement("CC-BY-4.0")]},
     },
     "Q13": {"labels": texts(en="public domain"), "claims": {"P31": [item("Q50424085")]}},
+    "Q14": {
+        "labels": texts(en="German", de="Deutsch"),
+        "descriptions": texts(en="West Germanic language"),
+        "claims": {"P218": [statement("de")], "P219": [statement("deu"), statement("ger")], "P220": [statement("deu")]},
+    },
+    "Q15": {
+        "labels": texts(en="K10plus"),
+        "descriptions": texts(en="library union catalog"),
+        "claims": {"P31": [item("Q526334")]},
+    },
     "Q10": {"descriptions": texts(en="has no name"), "claims": {"P31": PERSON}},
     "Q101": {"labels": texts(en="Goethe")},
     "Q102": {"labels": texts(de="von Goethe")},
@@ -200,6 +210,8 @@ def test_search_for_persons(ann: TestClient, service: Service) -> None:
             "CC-BY-4.0, Creative Commons license",
         ),
         ("license", "Q13", "public domain", ""),
+        ("language", "Q14", "German", "de deu ger, West Germanic language"),
+        ("catalog", "Q15", "K10plus", "library union catalog"),
     ],
 )
 def test_other_kinds(ann: TestClient, service: Service, kind: str, number: str, name: str, note: str) -> None:
@@ -225,6 +237,38 @@ def test_search_for_licenses(ann: TestClient, service: Service, text: str, words
     find(ann, "license", text)
     condition, *labels = service.requests[0]["srsearch"].split()
     assert condition.startswith("haswbstatement:P2479|P31=Q79719|")
+    assert labels == [f"inlabel:{word}" for word in words.split()]
+
+
+@pytest.mark.parametrize(
+    ("text", "codes"), [("de", ["de"]), ("de-CH", ["de"]), ("ger eng", ["ger", "eng"]), ("Deutsch", [])]
+)
+def test_search_for_languages(ann: TestClient, service: Service, text: str, codes: list[str]) -> None:
+    service.found = ["Q14"]
+    assert [entry["name"] for entry in find(ann, "language", text)] == ["German"]
+    if codes:
+        conditions = [f"{name}={code}" for code in codes for name in ("P218", "P219", "P220")]
+        assert service.requests[0]["srsearch"] == f"haswbstatement:{'|'.join(conditions)}"
+    else:
+        assert service.requests[0]["srsearch"] == "haswbstatement:P218|P219|P220|P31=Q34770 inlabel:deutsch"
+
+
+def test_languages_with_names_like_codes(ann: TestClient, service: Service) -> None:
+    assert find(ann, "language", "Yue") == []
+    assert [request["srsearch"].rpartition(" ")[2] for request in service.requests] == [
+        "haswbstatement:P218=yue|P219=yue|P220=yue",
+        "inlabel:yue",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "words"),
+    [("DOI.org (Crossref)", "crossref"), ("K10plus ISBN", "k10plus"), ("DOI.org", "doi org")],
+)
+def test_search_for_catalogs(ann: TestClient, service: Service, text: str, words: str) -> None:
+    find(ann, "catalog", text)
+    condition, *labels = service.requests[0]["srsearch"].split()
+    assert condition.startswith("haswbstatement:P791|P31=Q526334|")
     assert labels == [f"inlabel:{word}" for word in words.split()]
 
 

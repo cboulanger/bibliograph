@@ -20,6 +20,7 @@ Select an item, and click "Relations" below the editor.
 | [Dublin Core](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/) | Related items, parts, versions, replacements, subjects and places |
 | [CiTO](https://sparontologies.github.io/cito/current/cito.html) | Reasons for a citation, such as "cites as evidence" or "refutes" |
 | [Schema.org](https://schema.org) | Translations |
+| [BIBFRAME](https://id.loc.gov/ontologies/bibframe.html) | Libraries and catalogs that have the item, with the call number as detail. The editor has a [window](../references/README.md) for them |
 | [OWL](https://www.w3.org/TR/owl2-overview/) | Other entries for the same thing, such as the original of an item that was copied in Zotero |
 
 ### Details
@@ -30,6 +31,8 @@ Select an item, and click "Relations" below the editor.
 | From, until | The time in which the relation is true. A year or month is enough. Write `1990?` if a date is uncertain and `1990~` if it is approximate |
 | Source | Where the information comes from, as text or address |
 | Note | Anything else |
+| Name shown | How the editor names a library catalog |
+| Call number | In the library catalog to which the relation points |
 
 ### Others
 
