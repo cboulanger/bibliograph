@@ -5,8 +5,8 @@ const LINKS = "application/workspace/references/authorities";
 const PERSON = `${EDITOR}/main/creators`;
 const JOURNAL = "field-publicationTitle";
 
-// The answers are in `web.json`
-const ORCID = "https://orcid.org/0000-0002-1825-0097";
+// The answers are in `web.json`. The tests of `gnd` run at the same time in the same library, and look for the persons
+const ROR = "https://ror.org/05gq02987";
 
 test("link a person with a new entry of the library, and rename it", async ({ page }) => {
   await login(page, "ann");
@@ -67,18 +67,18 @@ test("link a journal", async ({ page }) => {
 
 test("viewers can look at the links and open entries, but not change them", async ({ page }) => {
   await login(page, "ann");
-  const creators = [{ role: "author", family: "Viewed", given: "Only", pids: [ORCID] }, { role: "author", family: "Not", given: "Linked" }];
+  const creators = [{ role: "author", family: "Viewed", given: "Only", pids: [ROR] }, { role: "author", family: "Not", given: "Linked" }];
   const fields = { title: "Linked for viewers", publicationTitle: "Some journal" };
-  await addItems(page, "books", [{ type: "journalArticle", fields, creators, pids: { publicationTitle: [ORCID] } }]);
+  await addItems(page, "books", [{ type: "journalArticle", fields, creators, pids: { publicationTitle: [ROR] } }]);
   await page.context().clearCookies();
   await login(page, "bob");
   await openLibrary(page, "books");
   await row(page, "Linked for viewers").click();
-  await page.context().route("https://orcid.org/**", route => route.fulfill({ body: "entry" }));
+  await page.context().route("https://ror.org/**", route => route.fulfill({ body: "entry" }));
   for (const link of [`${PERSON}/linked-0/file-0`, `${EDITOR}/main/linked-${JOURNAL}/file-0`]) {
     const popup = page.waitForEvent("popup");
     await widget(page, link).click();
-    expect((await popup).url()).toBe(ORCID);
+    expect((await popup).url()).toBe(ROR);
   }
   const enabled = await page.evaluate(
     ids => ids.map(id => window.qx.core.Id.getQxObject(id).getEnabled()),
@@ -86,7 +86,7 @@ test("viewers can look at the links and open entries, but not change them", asyn
   );
   expect(enabled).toEqual([true, false, false, true]);
   await widget(page, `${PERSON}/links-0`).click();
-  await expect(widget(page, `${LINKS}/linked-0/name`)).toHaveText("Carberry, Josiah");
+  await expect(widget(page, `${LINKS}/linked-0/name`)).toHaveText("Brown University");
   for (const part of ["linked-0/remove", "save", "create", "search", "suggestion-0"]) {
     await expect(widget(page, `${LINKS}/${part}`)).toHaveCount(0);
   }
