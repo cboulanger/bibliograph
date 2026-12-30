@@ -8,7 +8,7 @@ It adds the GND to the services of [Authorities](../authorities/README.md). In t
 
 **Service**: the [German National Library](https://www.dnb.de/sru) is asked by default. You can choose [lobid](https://lobid.org/gnd) instead, which has the same entries, sorts results by relevance and also finds professions. Its protection against bots can block a server, so check after saving whether it answers.
 
-Where the GND stands among the authority files is a setting of [Authorities](../authorities/README.md#settings).
+Where the GND stands among the authority files is a setting of [Authorities](../authorities/README.md).
 
 ## Good to know
 
