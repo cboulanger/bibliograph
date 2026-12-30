@@ -4,8 +4,9 @@ on:
   pull_request:
   push:
     branches:
+      # Also fills the dependency caches that pull requests start from. Not devel: its last commit is also
+      # that of the pull request to main, which would then have two checks "test" with different results
       - main
-      - devel  # also fills the dependency caches that pull requests start from
   workflow_dispatch:
 
 permissions:
