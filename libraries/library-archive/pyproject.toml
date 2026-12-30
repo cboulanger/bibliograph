@@ -1,0 +1,12 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "library-archive"
+version = "0.1.0"
+description = "Reads and writes one file with a whole bibliographic library: items, folders, notes and attached files"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.13"
+dependencies = ["zotero-storage"]

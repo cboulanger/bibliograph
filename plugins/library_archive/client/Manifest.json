@@ -1,0 +1,20 @@
+{
+  "$schema": "https://qooxdoo.org/schema/Manifest-2-0-0.json",
+  "info": {
+    "name": "bibliograph.plugins.library_archive",
+    "summary": "Client of the plugin library_archive",
+    "description": "Exports a library as one file, and creates libraries from such files",
+    "license": "MIT",
+    "authors": [],
+    "version": "1.0.0"
+  },
+  "provides": {
+    "namespace": "bibliograph.plugins.library_archive",
+    "encoding": "utf-8",
+    "class": "source/class",
+    "translation": "source/translation"
+  },
+  "requires": {
+    "@qooxdoo/framework": "^8.0.0-beta.3"
+  }
+}

@@ -4,7 +4,7 @@ import sqlite3
 import tempfile
 import threading
 from collections import defaultdict
-from collections.abc import AsyncIterator, Collection, Iterator, Sequence
+from collections.abc import AsyncIterator, Collection, Iterable, Iterator, Sequence
 from contextlib import ExitStack, asynccontextmanager
 from functools import partial
 from pathlib import Path
@@ -18,6 +18,7 @@ from bibliograph.plugin_api import (
     Entity,
     EntityKind,
     File,
+    Folder,
     InvalidRequest,
     Item,
     ItemChange,
@@ -36,6 +37,7 @@ from bibliograph.plugin_api import (
     LibraryUnavailable,
     NamesChanged,
     NotFound,
+    OriginalItem,
     Permission,
     PluginContext,
     PublicationIndexes,
@@ -165,6 +167,15 @@ class Store(LibraryStore):
             partial(self.files.of, library_id),
             partial(self._among, library_id, user),
         )
+
+    def fill(
+        self, library_id: str, folders: Sequence[Folder], items: Iterable[OriginalItem], entities: Iterable[Entity] = ()
+    ) -> None:
+        """Write the whole content of a new library."""
+        content = self.open(library_id, None)
+        if self._context.libraries.get(library_id).kind != LOCAL or not isinstance(content, Content):
+            raise InvalidRequest("The content of this library belongs to another system")
+        content.fill(folders, items, entities)
 
     def renew_names(self, pids: Sequence[str], only: str | None = None) -> None:
         """Show names from authority files that have changed.

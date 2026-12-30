@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qx:window xmlns:qx="https://qooxdoo.org/ns/markup" id="window" width="420">
+  <qx:label id="status" rich="true" wrap="true"/>
+  <qx:label rich="true" wrap="true" textColor="text-muted">This can take several minutes, and you can go on working. If you close this window, the work continues.</qx:label>
+  <qx:buttons>
+    <qx:button id="close" on.execute="cancel">Close</qx:button>
+  </qx:buttons>
+</qx:window>

@@ -8,6 +8,7 @@ from itertools import islice
 from typing import Annotated
 
 from bibliograph.plugin_api import (
+    ArchivePart,
     BibliographError,
     CurrentUser,
     File,
@@ -21,6 +22,7 @@ from bibliograph.plugin_api import (
     LibraryStore,
     NotFound,
     Permission,
+    PluginContext,
     QueryLanguage,
     SortKey,
     delete,
@@ -34,7 +36,7 @@ from bibliograph.plugin_api import (
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
 from fastapi import Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, JsonValue, TypeAdapter, ValidationError
 
 from .language import Language
 
@@ -88,6 +90,35 @@ class SavedSearchesChanged(LibraryEvent, name="search.saved_changed"):
     """A search was saved or deleted."""
 
 
+class SavedSearches(ArchivePart):
+    """The saved searches in archives of libraries."""
+
+    def __init__(self, context: PluginContext):
+        self._context = context
+
+    def write(self, library: str) -> JsonValue:
+        """Name and text of each search."""
+        return [{"name": saved.name, "text": saved.text} for saved in read_searches(self._context, library)] or None
+
+    def read(self, library: str, data: JsonValue) -> None:
+        """Save the searches."""
+        try:
+            searches = TypeAdapter(list[NewSearch]).validate_python(data)
+        except ValidationError as error:
+            raise InvalidRequest("The saved searches in the archive have a wrong form") from error
+        with self._context.libraries.open(library).write() as connection:
+            connection.executemany(
+                "INSERT INTO search_saved VALUES (?, ?, ?)", [(new_key(), each.name, each.text) for each in searches]
+            )
+
+
+def read_searches(context: PluginContext, library: str) -> list[SavedSearch]:
+    """The saved searches of a library, sorted by name."""
+    with context.libraries.open(library).read() as connection:
+        rows = connection.execute("SELECT id, name, text FROM search_saved").fetchall()
+    return sorted((SavedSearch(**row) for row in rows), key=lambda saved: sort_text(saved.name))
+
+
 class Plugin(BasePlugin):
     """The server side of the plugin."""
 
@@ -100,6 +131,11 @@ class Plugin(BasePlugin):
     def create_tables(self, connection: sqlite3.Connection) -> None:
         """Saved searches."""
         connection.execute("CREATE TABLE search_saved (id TEXT PRIMARY KEY, name TEXT NOT NULL, text TEXT NOT NULL)")
+
+    @provides(ArchivePart)
+    def archive_part(self) -> ArchivePart:
+        """The saved searches."""
+        return SavedSearches(self.context)
 
     @on(LibraryRestored)
     def show_restored(self, event: LibraryRestored) -> None:
@@ -166,9 +202,7 @@ class Plugin(BasePlugin):
     @get("/libraries/{library}/searches", Permission.VIEW)
     def list_searches(self, library: str) -> list[SavedSearch]:
         """The saved searches of a library, sorted by name."""
-        with self.context.libraries.open(library).read() as connection:
-            rows = connection.execute("SELECT id, name, text FROM search_saved").fetchall()
-        return sorted((SavedSearch(**row) for row in rows), key=lambda saved: sort_text(saved.name))
+        return read_searches(self.context, library)
 
     @post("/libraries/{library}/searches", Permission.EDIT)
     def save_search(self, library: str, search: NewSearch) -> SavedSearch:

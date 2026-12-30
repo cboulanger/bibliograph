@@ -28,4 +28,4 @@ Buttons and entries of menus that need another right are grey.
 
 If you are a manager, the menu with your name has the entry "My projects". There you can add and remove members, change their roles, and choose the libraries.
 
-Only administrators can create projects, libraries and users, see [Administration](../../plugins/access_admin/README.md).
+Only administrators can create projects, libraries and users, see [Administration](../../plugins/access_admin/README.md). They can also create a library from an [archive](../../plugins/library_archive/README.md) of another one.

@@ -39,6 +39,10 @@ class LibraryDeleted(Event):
     library: str
 
 
+class LibrariesChanged(Event):
+    """Libraries were added or belong to other projects. Emit it after such a change, so that the users see it."""
+
+
 class Libraries:
     """Creates, opens and deletes libraries. Whether a user may do that is checked by the caller, see `Access`."""
 

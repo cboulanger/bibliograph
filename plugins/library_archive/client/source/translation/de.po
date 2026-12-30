@@ -1,0 +1,103 @@
+#: bibliograph/plugins/library_archive/Plugin.js
+msgid "Export library …"
+msgstr "Bibliothek exportieren …"
+
+#: bibliograph/plugins/library_archive/Plugin.js
+msgid "Library from an archive …"
+msgstr "Bibliothek aus einem Archiv …"
+
+#: bibliograph/plugins/library_archive/Plugin.js
+msgid "Library from an archive"
+msgstr "Bibliothek aus einem Archiv"
+
+#: bibliograph/plugins/library_archive/Plugin.js
+msgid "Export “%1” with all items, notes and files? The file also contains the trash. Everybody who has it can read all of this."
+msgstr "„%1“ mit allen Einträgen, Notizen und Dateien exportieren? Die Datei enthält auch den Papierkorb. Wer sie hat, kann alles lesen."
+
+#: bibliograph/plugins/library_archive/Plugin.js
+msgid "Export of “%1”"
+msgstr "Export von „%1“"
+
+#: bibliograph/plugins/library_archive/Plugin.js
+msgid "The library is being exported …"
+msgstr "Die Bibliothek wird exportiert …"
+
+#: bibliograph/plugins/library_archive/Plugin.js
+msgid "The archive does not contain what these plugins have stored in the library: %1"
+msgstr "Das Archiv enthält nicht, was diese Plugins in der Bibliothek gespeichert haben: %1"
+
+#: bibliograph/plugins/library_archive/Plugin.js
+msgid "… and %1 more"
+msgstr "… und %1 weitere"
+
+#: bibliograph/plugins/library_archive/Plugin.js
+msgid "These files do not exist any more, so they are missing in the archive:"
+msgstr "Diese Dateien gibt es nicht mehr, sie fehlen daher im Archiv:"
+
+#: bibliograph/plugins/library_archive/Plugin.js
+msgid "The file is being uploaded …"
+msgstr "Die Datei wird hochgeladen …"
+
+#: bibliograph/plugins/library_archive/Plugin.js
+msgid "The library is being created …"
+msgstr "Die Bibliothek wird angelegt …"
+
+#: bibliograph/plugins/library_archive/Plugin.js
+msgid "The library “%1” was created. Items: %2"
+msgstr "Die Bibliothek „%1“ wurde angelegt. Einträge: %2"
+
+#: bibliograph/plugins/library_archive/Plugin.js
+msgid "It does not belong to a project yet, so nobody can open it. You can change this in the window “Users and projects”."
+msgstr "Sie gehört noch zu keinem Projekt, daher kann niemand sie öffnen. Das können Sie im Fenster „Benutzer und Projekte“ ändern."
+
+#: bibliograph/plugins/library_archive/Plugin.js
+msgid "%1 items had fields that do not exist here. You find their content in the field “Extra”."
+msgstr "%1 Einträge hatten Felder, die es hier nicht gibt. Deren Inhalt steht im Feld „Extra“."
+
+#: bibliograph/plugins/library_archive/Plugin.js
+msgid "The data of these plugins were left out, because they are not switched on: %1"
+msgstr "Die Daten dieser Plugins wurden ausgelassen, weil sie nicht eingeschaltet sind: %1"
+
+#: bibliograph/plugins/library_archive/NewLibraryDialog.js
+msgid "The archive is of %1. Items, notes and attachments: %2, files: %3."
+msgstr "Das Archiv ist vom %1. Einträge, Notizen und Anhänge: %2, Dateien: %3."
+
+#: bibliograph/plugins/library_archive/NewLibraryDialog.js
+msgid "None"
+msgstr "Keines"
+
+#: bibliograph/plugins/library_archive/NewLibraryDialog.js
+msgid "Only lower-case letters, digits, “-” and “_”"
+msgstr "Nur Kleinbuchstaben, Ziffern, „-“ und „_“"
+
+#: bibliograph/plugins/library_archive/NewLibraryDialog.xml
+msgid "Name"
+msgstr "Name"
+
+#: bibliograph/plugins/library_archive/NewLibraryDialog.xml
+msgid "Permanent ID"
+msgstr "Dauerhafte ID"
+
+#: bibliograph/plugins/library_archive/NewLibraryDialog.xml
+msgid "Project"
+msgstr "Projekt"
+
+#: bibliograph/plugins/library_archive/NewLibraryDialog.xml
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: bibliograph/plugins/library_archive/NewLibraryDialog.xml
+msgid "Import"
+msgstr "Importieren"
+
+#: bibliograph/plugins/library_archive/ProgressWindow.xml
+msgid "Close"
+msgstr "Schließen"
+
+#: bibliograph/plugins/library_archive/NewLibraryDialog.xml
+msgid "The archive becomes a new library. Libraries that are here already do not change."
+msgstr "Aus dem Archiv wird eine neue Bibliothek. Vorhandene Bibliotheken ändern sich nicht."
+
+#: bibliograph/plugins/library_archive/ProgressWindow.xml
+msgid "This can take several minutes, and you can go on working. If you close this window, the work continues."
+msgstr "Das kann einige Minuten dauern, und Sie können weiterarbeiten. Wenn Sie dieses Fenster schließen, geht die Arbeit weiter."

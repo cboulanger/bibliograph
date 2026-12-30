@@ -1,12 +1,12 @@
-"""Imports a database of Bibliograph 3 into a library of Bibliograph 4.
+"""Turns a database of Bibliograph 3 into a library archive, from which Bibliograph 4 creates a library.
 
-    uv run python scripts/migration/import_bibliograph3.py dump.sql baer data/libraries/ls-baer.db
+    uv run python scripts/migration/import_bibliograph3.py dump.sql baer baer.bibliograph.zip
 
 The source is a dump by `mysqldump` that contains the tables `<prefix>_data_Folder`, `<prefix>_data_Reference` and
-`<prefix>_join_Folder_Reference`. The library has to exist already. It can be in use, but users have to reload the page.
+`<prefix>_join_Folder_Reference`. No server and no database are needed. Administrators import the archive with "Library from
+an archive …" in the menu "Admin".
 
-Everything is written in one transaction, after a copy of the library was made beside it. Keys follow from the prefix and
-the IDs in the source, so a second run adds only what is missing, and changes nothing that is there already.
+Keys follow from the prefix and the IDs in the source, so every run gives the items the same keys.
 
 How the data is mapped, and why: docs/history/2026-12/2026-12-29-import-bibliograph3.md
 """
@@ -14,17 +14,18 @@ How the data is mapped, and why: docs/history/2026-12/2026-12-29-import-bibliogr
 import argparse
 import hashlib
 import html
-import importlib
 import re
-import sqlite3
 import sys
+import tempfile
+import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Iterator, Mapping, Sequence
-from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from types import ModuleType
+
+import library_archive
+from library_archive import ArchiveWriter
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "server") not in sys.path:
@@ -35,15 +36,10 @@ from bibliograph.library_api import (
     Creator,
     Folder,
     ItemContent,
-    ItemQuery,
     Schema,
-    new_key,
     note_from_text,
     note_text,
 )
-
-SCHEMA_VERSION = 6
-"""Version of the tables of the plugin `references` that this script knows"""
 
 Row = Mapping[str, str | None]
 
@@ -170,7 +166,7 @@ SEARCH_FIELDS = {
 
 
 class ImportFailed(Exception):
-    """The import is not possible. Nothing was written."""
+    """The database cannot be read. There is no archive."""
 
 
 # The dump
@@ -488,6 +484,56 @@ def _time(text: str | None) -> str:
     return "" if not text or text.startswith("0000") else f"{text.replace(' ', 'T')}+00:00"
 
 
+# Queries
+
+
+@dataclass(frozen=True)
+class Condition:
+    """A field of an item contains a text."""
+
+    field: str
+    """Name in the search of Bibliograph 4"""
+    value: str
+    is_open: bool = False
+    """Whether the last word can go on"""
+
+    def is_met(self, item: ItemContent) -> bool:
+        """Whether the text is somewhere in the field. The search of Bibliograph 4 wants whole words or their beginning."""
+        if self.field == "tag":
+            texts = item.tags
+        elif self.field == "author":
+            texts = [f"{each.given or ''} {each.family}" for each in item.creators]
+        else:
+            texts = [item.fields.get(self.field, "")]
+        return any(_words(self.value) in _words(text) for text in texts)
+
+
+@dataclass(frozen=True)
+class Query:
+    """The query of a folder that searches."""
+
+    conditions: list[Condition]
+    is_alternative: bool = False
+    """Whether one condition is enough"""
+
+    @property
+    def text(self) -> str:
+        """The query in the language of Bibliograph 4. Words match only at their beginning, so the results can differ a little."""
+        parts = [f'{each.field}:"{each.value}{"*" if each.is_open else ""}"' for each in self.conditions]
+        return (" OR " if self.is_alternative else " ").join(parts)
+
+    def finds(self, item: ItemContent) -> bool:
+        """Whether the item is probably among the results."""
+        met = (each.is_met(item) for each in self.conditions)
+        return any(met) if self.is_alternative else all(met)
+
+
+def _words(text: str) -> str:
+    """Only what a search compares: words without capital letters and accents."""
+    letters = "".join(each for each in unicodedata.normalize("NFKD", text) if not unicodedata.combining(each))
+    return " ".join(re.findall(r"\w+", letters.casefold()))
+
+
 # Folders
 
 
@@ -542,19 +588,19 @@ class FolderTree:
         linked = self._links[reference]
         return bool(linked) and not linked & self._live
 
-    def searches(self) -> tuple[list[tuple[str, str]], list[str]]:
-        """Name and text of the searches, and the queries that could not be translated."""
+    def searches(self) -> tuple[list[tuple[str, Query]], list[str]]:
+        """Names and queries of the searches, and the queries that could not be translated."""
         rows = [self._rows[folder] for folder in sorted(self._live, key=int) if _value(self._rows[folder], "query")]
         names = Counter(_value(row, "label") for row in rows)
         found, problems = [], []
         for row in rows:
-            name, query = _value(row, "label"), _value(row, "query")
+            name, text = _value(row, "label"), _value(row, "query")
             if names[name] > 1:
                 name = f"{name} ({self._name(_value(row, 'parentId'))})"
-            if text := translate_query(query):
-                found.append((name, text))
+            if query := translate_query(text):
+                found.append((name, query))
             else:
-                problems.append(f"{name}: {query}")
+                problems.append(f"{name}: {text}")
         return found, problems
 
     def _key(self, folder: str) -> str:
@@ -568,42 +614,37 @@ class FolderTree:
         return self._key(parent) if parent in self._rows else None
 
 
-def translate_query(query: str) -> str:
-    """The query of a folder in the language of Bibliograph 4, or nothing if it cannot be translated.
-
-    Words match only at their beginning there, so the results can differ a little.
-    """
+def translate_query(text: str) -> Query | None:
+    """The query of a folder, or None if it cannot be translated."""
 
     def translated(match: re.Match[str]) -> str:
         name, operator, value = match[1].casefold(), match[2].casefold(), match[3].strip("\"'")
         is_open = value.endswith("*") or operator in ("enthält", "beginnt mit")
-        conditions.append(f'{SEARCH_FIELDS[name]}:"{value.strip("* ")}{"*" if is_open else ""}"')
+        conditions.append(Condition(SEARCH_FIELDS[name], value.strip("* "), is_open))
         return ""
 
-    conditions: list[str] = []
-    rest = _CONDITION.sub(translated, query)
+    conditions: list[Condition] = []
+    rest = _CONDITION.sub(translated, text)
     alternatives = _ALTERNATIVE.findall(rest)
     rest = _ALTERNATIVE.sub("", rest)
     if not conditions or set(rest.casefold().split()) - {"and", "und"} or (alternatives and len(conditions) > 1):
-        return ""
-    name = conditions[0].partition(":")[0]
-    return " OR ".join([" ".join(conditions), *(f'{name}:"{value}"' for value in alternatives)])
+        return None
+    conditions += [Condition(conditions[0].field, value) for value in alternatives]
+    return Query(conditions, bool(alternatives))
 
 
-# The library
+# The archive
 
 
 @dataclass
 class Report:
-    """What was imported."""
+    """What is in the archive."""
 
     items: int = 0
     trashed: int = 0
     notes: int = 0
     folders: int = 0
     searches: int = 0
-    present: int = 0
-    """Items that were in the library already, or that a user has deleted there"""
     empty: int = 0
     lost_links: int = 0
     types: Counter[str] = field(default_factory=Counter)
@@ -617,7 +658,6 @@ class Report:
             f"Notes:             {self.notes}",
             f"Folders:           {self.folders}",
             f"Saved searches:    {self.searches}",
-            f"Already imported:  {self.present}",
             f"Empty records:     {self.empty} (left out)",
             f"Broken links:      {self.lost_links} (left out)",
             f"Searches without results (left out): {', '.join(self.empty_searches) or 'none'}",
@@ -626,156 +666,109 @@ class Report:
         return "\n".join(lines)
 
 
-def _plugin_module(plugin: str, module: str) -> ModuleType:
-    """A module of a plugin, without starting the plugin."""
-    for name, path in (("bibliograph_plugins", []), (f"bibliograph_plugins.{plugin}", [ROOT / "plugins" / plugin])):
-        if name not in sys.modules:
-            package = ModuleType(name)
-            package.__path__ = [str(each / "server") for each in path]
-            sys.modules[name] = package
-    return importlib.import_module(f"bibliograph_plugins.{plugin}.{module}")
-
-
 def built_in_schema() -> Schema:
     """Types and fields of our own libraries."""
     return Schema.model_validate_json((ROOT / "plugins/references/server/schema.json").read_text(encoding="utf-8"))
 
 
-def import_dump(dump: Path, prefix: str, library: Path, dry_run: bool = False) -> Report:
-    """Import a database.
+def import_dump(dump: Path, prefix: str, archive: Path, dry_run: bool = False) -> Report:
+    """Write an archive with a database.
 
     Args:
         dump: File written by `mysqldump`
-        prefix: Beginning of the names of the tables
-        library: File of the library
-        dry_run: Write nothing, only report
+        prefix: Beginning of the names of the tables. It becomes the ID and the name that the archive proposes
+        archive: File to write
+        dry_run: Leave no archive, only report
 
     Raises:
-        ImportFailed: If this is not possible. The library stays as it was
+        ImportFailed: If this is not possible
     """
-    folders = read_table(dump, f"{prefix}_data_Folder")
-    references = read_table(dump, f"{prefix}_data_Reference")
-    links = read_table(dump, f"{prefix}_join_Folder_Reference")
-    if not library.is_file():
-        raise ImportFailed(f"There is no library {library}. Create it in Bibliograph first")
-    with closing(sqlite3.connect(library, timeout=30, isolation_level=None)) as connection:
-        connection.row_factory = sqlite3.Row
-        connection.execute("PRAGMA foreign_keys = ON")
-        _check_version(connection)
-        if not dry_run:
-            _back_up(connection, library)
-        connection.execute("BEGIN IMMEDIATE")
-        try:
-            report = _write(connection, FolderTree(folders, links, references, prefix), references, prefix)
-            connection.execute("ROLLBACK" if dry_run else "COMMIT")
-        except BaseException:
-            if connection.in_transaction:
-                connection.execute("ROLLBACK")
-            raise
+    if archive.exists() and not dry_run:
+        raise ImportFailed(f"{archive} exists already")
+    tables = (f"{prefix}_data_Folder", f"{prefix}_data_Reference", f"{prefix}_join_Folder_Reference")
+    folders, references, links = (read_table(dump, table) for table in tables)
+    tree = FolderTree(folders, links, references, prefix)
+    schema = built_in_schema()
+    general_fields = {name: info.base for name, info in schema.fields.items() if info.base}
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "archive.zip" if dry_run else archive
+        with ArchiveWriter(path, prefix.lower(), prefix, general_fields) as writer:
+            report = _write(writer, tree, references, prefix, schema)
+            writer.finish()
     return report
 
 
-def _check_version(connection: sqlite3.Connection) -> None:
-    try:
-        row = connection.execute("SELECT version FROM schema_versions WHERE component = 'references'").fetchone()
-    except sqlite3.DatabaseError as error:
-        raise ImportFailed(f"This is not the file of a library: {error}") from error
-    if row is None or row[0] != SCHEMA_VERSION:
-        found = "none" if row is None else row[0]
-        raise ImportFailed(f"The library has version {found} of its tables, but this script needs {SCHEMA_VERSION}")
-    if connection.execute("SELECT remote_version FROM references_state").fetchone()[0]:
-        raise ImportFailed("The content of this library belongs to another system")
-
-
-def _back_up(connection: sqlite3.Connection, library: Path) -> None:
-    target = library.with_name(f"{library.name}.{datetime.now(UTC):%Y%m%dT%H%M%S}.bak")
-    with closing(sqlite3.connect(target)) as copy:
-        connection.backup(copy)
-
-
-def _write(connection: sqlite3.Connection, tree: FolderTree, references: Sequence[Row], prefix: str) -> Report:
-    schema = built_in_schema()
-    copy = _plugin_module("references", "copy").Copy(connection, schema)
+def _write(writer: ArchiveWriter, tree: FolderTree, references: Sequence[Row], prefix: str, schema: Schema) -> Report:
     report = Report(lost_links=tree.lost_links)
-    deleted = {tuple(row) for row in connection.execute("SELECT kind, key FROM references_deleted")}
-    present_items = {row["key"] for row in connection.execute("SELECT key FROM references_items")}
-    present_folders = {row["key"] for row in connection.execute("SELECT key FROM references_folders")}
-    version = copy.next_version()
-
+    folder_keys = set()
     for folder in tree.folders():
-        if folder.key in present_folders or ("folder", folder.key) in deleted:
-            continue
-        if folder.parent and folder.parent not in present_folders:
-            folder.parent = None  # A user has deleted the folder above it
-        folder.version = version
-        copy.put_folder(folder, 0)
-        present_folders.add(folder.key)
+        writer.add_folder(library_archive.Folder(folder.key, folder.name, folder.parent))
+        folder_keys.add(folder.key)
         report.folders += 1
 
-    new_keys: set[str] = set()
+    searches, problems = tree.searches()
+    report.problems += [f"This query could not be translated: {problem}" for problem in problems]
+    without_results = dict(reversed(searches))
+    keys: set[str] = set()
     for row in references:
         reference = _value(row, "id")
         if is_empty(row):
             report.empty += 1
             continue
         trashed = _value(row, "markedDeleted") == "1" or tree.is_trashed(reference)
-        in_folders = [key for key in tree.folders_of(reference) if key in present_folders]
+        in_folders = [key for key in tree.folders_of(reference) if key in folder_keys]
         item = ItemReader(row, prefix, schema).read(in_folders, trashed)
-        if item.key in new_keys:
+        if item.key in keys:
             raise ImportFailed(f"The key {item.key} occurs twice")
-        if item.key in present_items or ("item", item.key) in deleted:
-            report.present += 1
-            continue
-        new_keys.add(item.key)
-        copy.put_item(item.key, item.content, version, 0, item.created, item.modified)
-        for number, text in enumerate(item.notes):
-            # Not in the trash itself, so that it comes back together with the item
-            note = ItemContent(type="note", parent=item.key, fields={"note": text})
-            key = make_key(prefix, "note", reference, str(number))
-            copy.put_item(key, note, version, 0, item.created, item.modified)
+        keys.add(item.key)
+        _add_item(writer, item, [make_key(prefix, "note", reference, str(number)) for number in range(len(item.notes))])
+        if not trashed:
+            for name in [name for name, query in without_results.items() if query.finds(item.content)]:
+                del without_results[name]
         report.items += 1
         report.trashed += trashed
         report.notes += len(item.notes)
         report.types[item.content.type] += 1
 
-    _write_searches(connection, tree, copy.find, schema, report)
+    saved = {name: query.text for name, query in reversed(searches) if name not in without_results}
+    report.empty_searches = [name for name, _ in searches if name in without_results]
+    report.searches = len(saved)
+    # The form that the plugin `search` reads
+    writer.add_part("search", [{"name": name, "text": text} for name, text in reversed(saved.items())])
     return report
 
 
-def _write_searches(
-    connection: sqlite3.Connection, tree: FolderTree, find: object, schema: Schema, report: Report
-) -> None:
-    """Save the searches that find something."""
-    assert callable(find)
-    if not connection.execute("SELECT 1 FROM sqlite_master WHERE name = 'search_saved'").fetchone():
-        report.problems.append("Searches were not imported, because the plugin 'search' is off")
-        return
-    language = _plugin_module("search", "language").Language()
-    present = {row["name"] for row in connection.execute("SELECT name FROM search_saved")}
-    searches, problems = tree.searches()
-    report.problems += [f"This query could not be translated: {problem}" for problem in problems]
-    for name, text in searches:
-        if name in present:
-            continue
-        if not find(ItemQuery(limit=1), language.parse(text, schema), [], None).total:
-            report.empty_searches.append(name)
-            continue
-        connection.execute("INSERT INTO search_saved VALUES (?, ?, ?)", (new_key(), name, text))
-        present.add(name)
-        report.searches += 1
+def _add_item(writer: ArchiveWriter, item: NewItem, note_keys: Sequence[str]) -> None:
+    content = item.content
+    writer.add_item(
+        library_archive.Item(
+            key=item.key,
+            type=content.type,
+            created=item.created,
+            modified=item.modified,
+            fields=content.fields,
+            creators=[library_archive.Creator(each.role, each.family, each.given) for each in content.creators],
+            tags=content.tags,
+            folders=content.folders,
+            trashed=content.trashed,
+        )
+    )
+    for key, text in zip(note_keys, item.notes, strict=True):
+        # Not in the trash itself, so that it comes back together with the item
+        writer.add_item(library_archive.Item(key, "note", item.created, item.modified, item.key, {"note": text}))
 
 
 def main(arguments: list[str] | None = None) -> int:
     """Run the import and return the exit code."""
-    parser = argparse.ArgumentParser(description="Import a database of Bibliograph 3 into a library of Bibliograph 4")
+    parser = argparse.ArgumentParser(description="Turn a database of Bibliograph 3 into a library archive")
     parser.add_argument("dump", type=Path, help="file written by mysqldump")
     parser.add_argument("prefix", help="beginning of the names of the tables, such as 'baer'")
-    parser.add_argument("library", type=Path, help="file of the library, such as data/libraries/example.db")
+    parser.add_argument("archive", type=Path, help="file to write, such as baer.bibliograph.zip")
     parser.add_argument("--dry-run", action="store_true", help="write nothing, only report")
     options = parser.parse_args(arguments)
     try:
-        report = import_dump(options.dump, options.prefix, options.library, options.dry_run)
-    except (ImportFailed, OSError, sqlite3.Error, UnicodeDecodeError) as error:
+        report = import_dump(options.dump, options.prefix, options.archive, options.dry_run)
+    except (ImportFailed, OSError, UnicodeDecodeError) as error:
         print(error, file=sys.stderr)
         return 1
     print(report)

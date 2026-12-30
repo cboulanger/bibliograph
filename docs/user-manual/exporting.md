@@ -10,3 +10,7 @@
 | Turtle, JSON-LD | Programs that work with linked data, see [Knowledge graph](../../plugins/graph/README.md#export) |
 
 Notes become plain text, and files are not included. See [Import and export](../../plugins/import_export/README.md).
+
+## A whole library
+
+Managers can export a library with everything in it, also folders, notes and files: "Export library …" in the menu "Library". Administrators can create a library from this file again, and Zotero can import it. See [Library archives](../../plugins/library_archive/README.md).

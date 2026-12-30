@@ -107,12 +107,13 @@ from bibliograph.identifiers import (
     wikidata_pid,
 )
 from bibliograph.inference_api import Inference, LanguageModel, ModelsChanged
-from bibliograph.libraries import LOCAL, Library, LibraryDeleted
+from bibliograph.libraries import LOCAL, LibrariesChanged, Library, LibraryDeleted
 from bibliograph.library_api import (
     KEY_LETTERS,
     SAME_RECORD,
     AllOf,
     AnyOf,
+    ArchivePart,
     Authorities,
     AuthorityRecord,
     AuthoritySource,
@@ -151,6 +152,7 @@ from bibliograph.library_api import (
     NamesChanged,
     NoneOf,
     ObjectKind,
+    OriginalItem,
     Pid,
     Qualifier,
     QueryLanguage,
@@ -270,6 +272,7 @@ __all__ = [
     "Answer",
     "AnyOf",
     "AppVersion",
+    "ArchivePart",
     "Authorities",
     "AuthorityRecord",
     "AuthoritySource",
@@ -339,6 +342,7 @@ __all__ = [
     "KeptReferences",
     "Labels",
     "LanguageModel",
+    "LibrariesChanged",
     "Library",
     "LibraryAccess",
     "LibraryChanged",
@@ -363,6 +367,7 @@ __all__ = [
     "NoneOf",
     "NotFound",
     "ObjectKind",
+    "OriginalItem",
     "Permission",
     "Pid",
     "Place",

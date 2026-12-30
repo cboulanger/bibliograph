@@ -1,22 +1,22 @@
 # Import from Bibliograph 3
 
-Status: built on 2026-12-29.
+Status: built on 2026-12-29. Since 2026-12-30, the script writes a [library archive](2026-12-30-library-archive.md) instead of the tables of a library.
 
 ## Goal
 
-`scripts/migration/import_bibliograph3.py` takes over a database of Bibliograph 3 into a library that exists already. The source is a dump by `mysqldump`. The library "LS Baer" was the first one.
+`scripts/migration/import_bibliograph3.py` turns a database of Bibliograph 3 into an archive, from which Bibliograph creates a library. The source is a dump by `mysqldump`. The library "LS Baer" was the first one.
 
 ```bash
-uv run python scripts/migration/import_bibliograph3.py dump.sql baer data/libraries/ls-baer.db --dry-run
+uv run python scripts/migration/import_bibliograph3.py dump.sql baer ls-baer.bibliograph.zip
 ```
 
-Without `--dry-run`, the script first makes a copy of the library beside it (`ls-baer.db.<time>.bak`), and then writes everything in one transaction. The server can run, but users have to reload the page afterwards.
+With `--dry-run`, the script only reports what the archive would contain. Administrators import the archive with "Library from an archive …" in the menu "Admin", and choose name, ID and project there.
 
 ## Decisions
 
 - **A script, not a plugin or a command of the server.** An import happens once for each database. The application itself still knows nothing about version 3.
-- **It writes with the class `Copy` of `references`,** not through `LibraryStore`, which would set the present time as the date of creation, and could stop in the middle. The script therefore checks the version of the tables, and has to be adapted when they change.
-- **Keys follow from the prefix and the ID in the source.** A second run adds only what is missing. It changes no item that is there, and brings back none that was deleted.
+- **The target is an archive, not a database.** The first version wrote into the tables of `references`, so it had to know their version, make a copy of the library, and be able to run twice. Now the plugin that creates the library checks and writes everything, and the script needs neither a server nor a library.
+- **Keys follow from the prefix and the ID in the source,** so that every run gives an item the same key.
 - **Nothing gets lost silently.** Values without a field of their own are lines `bibliograph3.<column>: <value>` in `extra`. The names of the users who created or changed a record are left out.
 
 ## Mapping
@@ -42,6 +42,10 @@ Names are split at `;`, line breaks and backslashes, and at `/` or "and" only if
 
 About half of the folders were saved queries, such as `location = "429" and category = "*Migration*"`. Bibliograph 4 has no such folders, but saved searches, so they become searches such as `archiveLocation:"429*" tag:"Migration*"`.
 
-- Searches that find nothing are left out, and the script lists them.
+- Searches that find nothing are left out, and the script lists them. As it has no search index, it looks whether the text is anywhere in the field, as version 3 did. A search for the middle of a word is therefore kept, although it finds nothing in Bibliograph 4: in "LS Baer", "Beratung" is one that found "Rechtsberatung".
 - Folders with a query that also contain items remain as folders too.
 - Searches match only the beginning of words, and tags include keywords, so the results differ a little from the old ones.
+
+## Check
+
+The archive of "LS Baer" was imported into an empty installation and compared with the library that the first version of the script had written. All 6,341 items, 138 notes, 9,027 names, 50 folders and 5,539 entries in folders are the same, with keys and dates.
