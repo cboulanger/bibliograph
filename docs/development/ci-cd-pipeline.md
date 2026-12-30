@@ -17,11 +17,13 @@ How to do this is described in [Branches](contributing.md#branches). These rules
 
 The ruleset `main` does not require that `devel` is up to date with `main`: `devel` lacks only the merge commits, because nothing else gets into `main`.
 
+No workflow with tests may run on pushes to `devel`. Its last commit is also the one of the pull request to `main`, and GitHub finds required checks by commit and name, so the results of both runs would be mixed up.
+
 ## Workflows
 
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
-| [pr-tests.yml](../../.github/workflows/pr-tests.yml) | Pull requests, pushes to `main` and `devel` | Jobs `server`, `client`, `e2e` and `isolation`, and for pull requests to `main` also `container.yml`. The job `test` sums them up, so that a branch rule needs to require only this one |
+| [pr-tests.yml](../../.github/workflows/pr-tests.yml) | Pull requests, pushes to `main` | Jobs `server`, `client`, `e2e` and `isolation`, and for pull requests to `main` also `container.yml`. The job `test` sums them up, so that a branch rule needs to require only this one |
 | [commit-messages.yml](../../.github/workflows/commit-messages.yml) | Pull requests | Checks the title and all commits with [commit_msg.py](../../.husky/commit_msg.py), the script of the commit hook. The job `Only devel into main` rejects pull requests to `main` from other branches |
 | [release.yml](../../.github/workflows/release.yml) | Pushes to `main` and `beta` | semantic-release, then the image of the version, and the directory `deploy/` as `deploy.tar.gz`, and a merge of the release commit into `devel`. **Switched off**, see below |
 | [container.yml](../../.github/workflows/container.yml) | Pull requests to `devel` that change the image or the deployment, all pull requests to `main`, pushes to `main`, releases | Builds the image and tests the scripts in `deploy/` with Podman and Docker. Except in pull requests, it then publishes the image, see [Container image](#container-image) |
