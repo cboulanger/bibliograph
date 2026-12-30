@@ -42,10 +42,11 @@ class api {
    *   `references`: a right click opens the folder first
    * - `entries`: entries of the tree after the folders of the open library, for example its trash. A contribution has `order` and `entries`, a
    *   `qx.data.Array` of `Entry`. The tree follows its changes
-   * - `copying`: what happens to items that are dropped on a library that is not open, or on a folder in it. Only the first
-   *   contribution is used. It has the entries `id`, `accepts()`, which tells whether items can be dropped now, and
-   *   `execute({source, items, library, folder})`, which copies items of the library `source`, and returns a promise. The
-   *   folder is null for the library itself. Without a contribution, items can be dropped only in the open library
+   * - `copying`: what happens to items and folders that are dropped on a library that is not open, or on a folder in it. Only
+   *   the first contribution is used. It has the entries `id`, `accepts()`, which tells whether something can be dropped now, and
+   *   `execute({source, items, sourceFolder, library, folder})`, which copies from the library `source`, and returns a promise.
+   *   There are either `items` or a `sourceFolder`, which is copied with all that is in it. The `folder` is where they go, null
+   *   for the library itself. Without a contribution, items and folders can be dropped only in the open library
    */
   static points = bibliograph.declare.points("folders", ["menu", "entries", "copying"]);
 

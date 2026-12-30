@@ -223,7 +223,7 @@ class SyncedLibrary(RemoteLibrary):
         with translated(), self._connection.remote() as remote, files.open(key, lambda: remote) as file:
             yield ItemFile(file.path, file.name, file.content_type)
 
-    def add_file(self, source: Path, name: str, media_type: str, parent: str, key: str = "") -> str:
+    def add_file(self, source: Path, name: str, media_type: str, parent: str | None, key: str = "") -> str:
         """Store a file, and create the attachment."""
         with translated():
             stored = self._files().add(source, name, media_type, parent, key)

@@ -26,7 +26,7 @@ Enter names as they are printed. The button `…` beside a name links it with an
 
 ## Copying items to another library
 
-Drag them from the table to the other library in the sidebar, or to one of its folders. Or choose "Copy" in the menu below the table, go to the other place, and choose "Paste". The copy keeps notes and files, if the other library can store them. For the details, see [Clipboard](../../plugins/clipboard/README.md). The page "Locations" of the editor lists all copies, see [Locations](../../plugins/locations/README.md).
+Drag them from the table to the other library in the sidebar, or to one of its folders. Or choose "Copy" in the menu below the table, go to the other place, and choose "Paste". The copy keeps notes and files, if the other library can store them. A whole folder can be copied in the same way, see [Folders and tags](folders-and-tags.md). For the details, see [Clipboard](../../plugins/clipboard/README.md). The page "Locations" of the editor lists all copies, see [Locations](../../plugins/locations/README.md).
 
 ## Keep copies up to date
 

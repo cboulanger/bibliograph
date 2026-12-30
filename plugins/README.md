@@ -6,7 +6,7 @@ One directory per feature, see [Plugin development](../docs/development/plugin-d
 
 | Plugin | Content |
 | --- | --- |
-| [clipboard](clipboard/README.md) | Copies items to other folders and libraries. |
+| [clipboard](clipboard/README.md) | Copies items to other folders, and items and folders to other libraries. |
 | [duplicates](duplicates/README.md) | Finds and merges items that describe the same publication, in all libraries of the user. |
 | [folders](folders/README.md) | Required. The folders of a library, as a tree beside the table. |
 | [locations](locations/README.md) | Shows the folders that contain an item, also those of its copies in other libraries. |

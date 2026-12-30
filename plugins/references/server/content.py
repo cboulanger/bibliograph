@@ -374,9 +374,9 @@ class Content(LibraryContent):
             raise NotFound("There is no such file")
         return file
 
-    def add_file(self, source: Path, name: str, media_type: str, parent: str, key: str = "") -> str:
+    def add_file(self, source: Path, name: str, media_type: str, parent: str | None, key: str = "") -> str:
         self._check_writable([])
-        if not any(item.parent is None for item in self.get([parent])):
+        if parent is not None and not any(item.parent is None for item in self.get([parent])):
             raise NotFound("There is no item that this could belong to")
         if self._remote is None:
             return self._add_own_file(source, name, media_type, parent, key or new_key())
@@ -384,14 +384,14 @@ class Content(LibraryContent):
         self.refresh()
         return key
 
-    def _add_own_file(self, source: Path, name: str, media_type: str, parent: str, key: str) -> str:
+    def _add_own_file(self, source: Path, name: str, media_type: str, parent: str | None, key: str) -> str:
         name = safe_name(name, key)
         content = ItemContent(type="attachment", parent=parent, fields={"title": name, FILE_NAME: name})
         file = FileRecord(name, media_type, file_version(source), _milliseconds())
         # Storing can take long, so others can write in the meantime
         with self._files().adding(key, source, file), self._lock, self._writing() as copy:
-            present = copy.items([key, parent])
-            if parent not in present:
+            present = copy.items([key] if parent is None else [key, parent])
+            if parent is not None and parent not in present:
                 raise NotFound("There is no item that this could belong to")
             if key in present:
                 raise Conflict("There is an attachment with this key already")

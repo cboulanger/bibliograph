@@ -71,7 +71,7 @@ def test_copy_to_another_library(app: RunningApp, ann: TestClient, source: str, 
     ann.post(f"/api/v1/plugins/folders/libraries/{target}/folders", json=[{"key": "F", "name": "F"}])
 
     result = copy(app, ann, source, target, items=["BOOK", "GONE"], folder="F")
-    assert result == {"library": target, "copied": 1, "problems": [], "more_problems": 0}
+    assert result == {"library": target, "copied": 1, "folders": 0, "problems": [], "more_problems": 0}
     [copied] = items(ann, target)
     assert copied["fields"] == {"title": "A", "publisher": "Reclam"}
     assert [(each["family"], each["given"], each["name"]) for each in copied["creators"]] == [
@@ -161,6 +161,10 @@ def test_rights(app: RunningApp, ann: TestClient) -> None:
     body = {"library": "other", "items": ["A"]}
     assert ann.post(f"{COPIES}/local/copies", json=body).status_code == 404
     assert ann.post(f"{COPIES}/local/copies", json={**body, "library": "local"}).status_code == 400
+    folder = {"library": "other", "source_folder": "F"}
+    assert ann.post(f"{COPIES}/local/copies", json=folder).status_code == 404
+    for wrong in ({}, {"items": ["A"], "source_folder": "F"}):
+        assert ann.post(f"{COPIES}/local/copies", json={"library": "second", **wrong}).status_code == 422
 
 
 def test_relations(app: RunningApp, ann: TestClient) -> None:
@@ -228,3 +232,128 @@ def test_somebody_else_changes_the_original(app: RunningApp, ann: TestClient, mo
     assert copy(app, ann, "local", "second", items=["A"])["problems"] == []
     [original] = items(ann, "local")
     assert changed and original["fields"]["title"] == "B" and len(same(original)) == 1
+
+
+FOLDERS = "/api/v1/plugins/folders/libraries"
+
+
+def add_folders(client: TestClient, library: str, **parents: str | None) -> None:
+    """Folders with their key as name."""
+    changes = [{"key": key, "name": key, "parent": parent} for key, parent in parents.items()]
+    results = client.post(f"{FOLDERS}/{library}/folders", json=changes).json()
+    assert [result["status"] for result in results] == ["saved"] * len(changes)
+
+
+def tree(client: TestClient, library: str) -> dict[str, list[str]]:
+    """The titles in each folder, by the path of the folder."""
+    folders = {folder["key"]: folder for folder in client.get(f"{FOLDERS}/{library}/folders").json()}
+
+    def path(key: str | None) -> str:
+        return f"{path(folders[key]['parent'])}/{folders[key]['name']}" if key else ""
+
+    found: dict[str, list[str]] = {path(key): [] for key in folders}
+    for item in items(client, library):
+        for key in item["folders"]:
+            found[path(key)].append(item["fields"]["title"])
+    return found
+
+
+@pytest.mark.parametrize(("source", "target"), [("local", "second"), ("local", "remote"), ("remote", "local")])
+def test_copy_a_folder(app: RunningApp, ann: TestClient, source: str, target: str) -> None:
+    # More folders and items than the other system accepts at once, and names that are sorted before their parents
+    add_folders(ann, source, Z=None, M="Z", A="M", Empty="M", B="Z", Outside=None)
+    add_folders(ann, target, Here=None)
+    changes = [
+        {"key": "TOP", "type": "book", "fields": {"title": "top"}, "folders": ["Z"]},
+        {"key": "TWO", "type": "book", "fields": {"title": "two"}, "folders": ["A", "B", "Outside"]},
+        {"key": "DEEP", "type": "book", "fields": {"title": "deep"}, "folders": ["A"]},
+        {"key": "ELSE", "type": "book", "fields": {"title": "else"}, "folders": ["Outside"]},
+        {"key": "GONE", "type": "book", "fields": {"title": "gone"}, "folders": ["Z"], "trashed": True},
+        {"type": "note", "parent": "DEEP", "fields": {"note": "Text"}},
+    ]
+    assert all(each["status"] == "saved" for each in ann.post(f"{REFERENCES}/{source}/items", json=changes).json())
+    attach(ann, source, "DEEP")
+
+    result = copy(app, ann, source, target, source_folder="Z", folder="Here")
+    assert result == {"library": target, "copied": 3, "folders": 5, "problems": [], "more_problems": 0}
+    assert tree(ann, target) == {
+        "/Here": [],
+        "/Here/Z": ["top"],
+        "/Here/Z/M": [],
+        "/Here/Z/M/A": ["deep", "two"],
+        "/Here/Z/M/Empty": [],
+        "/Here/Z/B": ["two"],
+    }
+    copies = {item["fields"]["title"]: item for item in items(ann, target)}
+    assert len(copies) == 3
+    assert same(copies["two"]) == [f"{source}/TWO"]
+    children = ann.get(f"{REFERENCES}/{target}/items/{copies['deep']['key']}/children").json()
+    assert sorted(child["type"] for child in children) == ["attachment", "note"]
+    [file] = [child["key"] for child in children if child["type"] == "attachment"]
+    assert ann.get(f"{REFERENCES}/{target}/items/{file}/file").content == b"text"
+
+
+def test_a_folder_in_a_folder_goes_to_the_top(app: RunningApp, ann: TestClient) -> None:
+    add_folders(ann, "local", A=None, B="A")
+    copy(app, ann, "local", "second", source_folder="B")
+    copy(app, ann, "local", "second", source_folder="B")
+    assert [folder["parent"] for folder in ann.get(f"{FOLDERS}/second/folders").json()] == [None, None]
+
+
+@pytest.mark.parametrize(("source", "target"), [("local", "second"), ("local", "remote"), ("remote", "local")])
+def test_attachments_without_an_item(
+    app: RunningApp, ann: TestClient, source: str, target: str, tmp_path: Path
+) -> None:
+    add_folders(ann, source, F=None)
+    path = tmp_path / "a.txt"
+    path.write_bytes(b"alone")
+    key = app.core.services.one(LibraryStore).open(source, None).add_file(path, "a.txt", "text/plain", None)
+    assert (
+        ann.post(f"{FOLDERS}/{source}/membership", json={"items": [key], "add": ["F"]}).json()[0]["status"] == "saved"
+    )
+
+    result = copy(app, ann, source, target, source_folder="F")
+    assert (result["copied"], result["problems"]) == (1, [])
+    assert tree(ann, target) == {"/F": ["a.txt"]}
+    [copied] = items(ann, target)
+    assert copied["statements"] == []
+    assert ann.get(f"{REFERENCES}/{target}/items/{copied['key']}/file").content == b"alone"
+
+
+def test_the_other_library_stores_no_files(app: RunningApp, ann: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    ann.post(f"{REFERENCES}/local/items", json=[{"key": "BOOK", "type": "book", "fields": {"title": "A"}}])
+    attach(ann, "local", "BOOK")
+    monkeypatch.setattr(
+        type(app.core.services.one(LibraryStore).open("remote", None)), "can_add_files", lambda _: False
+    )
+    result = copy(app, ann, "local", "remote", items=["BOOK"])
+    assert result["problems"] == ["a.txt: the file was not copied. The library stores no files"]
+
+
+def test_no_items_without_their_folders(app: RunningApp, ann: TestClient) -> None:
+    add_folders(ann, "local", F=None)
+    ann.post(f"{REFERENCES}/local/items", json=[{"type": "book", "fields": {"title": "A"}, "folders": ["F"]}])
+    for body in ({"source_folder": "GONE"}, {"source_folder": "F", "folder": "GONE"}):
+        with pytest.raises(AssertionError, match="folder"):
+            copy(app, ann, "local", "second", **body)
+    assert items(ann, "second") == []
+
+
+def test_repeating_the_copy_of_a_folder(app: RunningApp, ann: TestClient) -> None:
+    add_folders(ann, "local", A=None, B="A")
+    ann.post(f"{REFERENCES}/local/items", json=[{"type": "book", "fields": {"title": "x"}, "folders": ["B"]}])
+    copy(app, ann, "local", "second", source_folder="A")
+    before = items(ann, "second"), ann.get(f"{FOLDERS}/second/folders").json()
+    manager = app.core.jobs.manager
+    [finished] = manager.store.list()
+
+    class Context:
+        job_id = finished.id
+
+        def report_threadsafe(self, **_: int) -> None:
+            """Nobody is waiting."""
+
+    job_type = manager.types["clipboard.copy"]
+    again = asyncio.run(job_type.handler(Context(), job_type.params_model.model_validate(finished.params)))
+    assert (again["copied"], again["folders"]) == (1, 2)
+    assert (items(ann, "second"), ann.get(f"{FOLDERS}/second/folders").json()) == before

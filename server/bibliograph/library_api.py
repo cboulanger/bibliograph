@@ -564,14 +564,14 @@ class Files:
         """
         raise NotFound("There is no such file")
 
-    def add_file(self, source: Path, name: str, media_type: str, parent: str, key: str = "") -> str:
+    def add_file(self, source: Path, name: str, media_type: str, parent: str | None, key: str = "") -> str:
         """Store a file as a new attachment, and return its key.
 
         Args:
             source: The file. It is copied
             name: Its name
             media_type: For example `application/pdf`
-            parent: Key of the item that it belongs to
+            parent: Key of the item that it belongs to. None: it stands on its own
             key: For the attachment, see `new_key()`. Empty: a random one
         """
         raise InvalidRequest("This library cannot store files")
