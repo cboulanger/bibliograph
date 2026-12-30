@@ -114,7 +114,7 @@ On a Mac, start the machine of Podman and then Bibliograph: `podman machine star
 
 | Version | Content |
 | --- | --- |
-| `edge` | The state of the branch `main`. **Until the first release, there is no other version** |
+| `edge` | The state of the branch `main`, which gets tested changes from time to time. **Until the first release, there is no other version** |
 | `sha-1a2b3c4` | One state of `main` that never changes |
 | `4`, `4.1`, `4.1.0` | Releases. `4` gets all updates until version 5 |
 | `latest`, `beta` | The newest release, and the newest preview of the next one |
