@@ -18,6 +18,10 @@ Give each project a manager. This person can then add members without you, under
 
 An administrator can manage everything, but sees a library in the sidebar only as a member of a project with it.
 
+## Moving or copying a library
+
+"Library from an archive …" in the menu "Admin" creates a library from a file that somebody has exported here or on another server, see [Library archives](../../plugins/library_archive/README.md).
+
 ## When somebody leaves
 
 Remove the user from the projects, or lock them out. Users are not deleted, because other data can refer to them.

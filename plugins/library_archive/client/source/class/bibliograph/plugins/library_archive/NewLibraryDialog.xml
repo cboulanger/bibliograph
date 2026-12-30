@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qx:window xmlns:qx="https://qooxdoo.org/ns/markup" id="window" caption="Library from an archive" width="480" modal="true">
+  <qx:label id="content" rich="true" wrap="true"/>
+  <qx:label id="problem" rich="true" wrap="true" textColor="invalid" visibility="excluded"/>
+  <qx:fields>
+    <qx:textfield id="name" name="name" fieldLabel="Name" required="true" maxLength="200"/>
+    <qx:textfield id="id" name="id" fieldLabel="Permanent ID" required="true" validate="checkId"/>
+    <qx:selectbox id="project" name="project" fieldLabel="Project"/>
+  </qx:fields>
+  <qx:label rich="true" wrap="true" textColor="text-muted">The archive becomes a new library. Libraries that are here already do not change.</qx:label>
+  <qx:buttons>
+    <qx:button id="cancel" on.execute="cancel">Cancel</qx:button>
+    <qx:button id="import" on.execute="submit">Import</qx:button>
+  </qx:buttons>
+</qx:window>

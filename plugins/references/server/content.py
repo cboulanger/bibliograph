@@ -1,7 +1,7 @@
 """The content of a library: checks changes, passes them on to the other system if there is one, and stores them."""
 
 import threading
-from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
@@ -29,6 +29,7 @@ from bibliograph.plugin_api import (
     LibraryChanged,
     LibraryContent,
     NotFound,
+    OriginalItem,
     RemoteChanges,
     RemoteFolder,
     RemoteItem,
@@ -44,7 +45,7 @@ from bibliograph.plugin_api import (
     new_key,
     problem_of_statements,
 )
-from zotero_storage import safe_name
+from zotero_storage import is_key, safe_name
 
 from .copy import Copy, FileRecord, Stored
 from .files import LibraryFiles
@@ -429,6 +430,82 @@ class Content(LibraryContent):
                 copy.put_file(key, file)
         self._announce(version, [key], [])
 
+    # The whole content
+
+    def fill(self, folders: Sequence[Folder], items: Iterable[OriginalItem], entities: Iterable[Entity]) -> None:
+        """Write the content of an empty library, see `LibraryStore.fill`."""
+        with self._files().filling() as add_file, self._lock, self._writing() as copy:
+            if copy.version():
+                raise Conflict("The library is not empty")
+            version = copy.next_version()
+            known = self._fill_folders(copy, folders, version)
+            # Before the items, so that these are put into the search index with the names
+            for entity in entities:
+                copy.put_entity(entity)
+            keys: set[str] = set()
+            parents: set[str] = set()
+            for item in items:
+                key = item.content.key or ""
+                if not key or key in keys:
+                    raise InvalidRequest(f"The key '{key}' of an item is missing or occurs twice")
+                keys.add(key)
+                self._fill_item(copy, item, known, parents, version, add_file)
+                if item.content.parent is None:
+                    parents.add(key)
+            self._add_names(copy, copy.pids([]))
+        self._emit(LibraryChanged(library=self._library_id, version=version, many=True, folders=True, names=True))
+
+    def _fill_folders(self, copy: Copy, folders: Sequence[Folder], version: int) -> set[str]:
+        below: dict[str | None, list[Folder]] = {}
+        for folder in folders:
+            below.setdefault(folder.parent, []).append(folder)
+        parents: dict[str, str | None] = {}
+        waiting = below.get(None, [])
+        for folder in waiting:  # Grows while it is read
+            if folder.key in parents:
+                raise InvalidRequest(f"The key '{folder.key}' of a folder occurs twice")
+            checked = _check_folder(FolderChange(key=folder.key, name=folder.name, parent=folder.parent), {}, parents)
+            if isinstance(checked, WriteResult):
+                raise InvalidRequest(f"{folder.name or folder.key}: {checked.message}")
+            _store_folder(copy, checked, version, 0)
+            parents[folder.key] = folder.parent
+            waiting += below.get(folder.key, [])
+        if len(parents) < len(folders):
+            raise InvalidRequest("A folder is inside itself, or inside one that does not exist")
+        return set(parents)
+
+    def _fill_item(
+        self,
+        copy: Copy,
+        item: OriginalItem,
+        folders: set[str],
+        parents: set[str],
+        version: int,
+        add_file: Callable[[str, Path, FileRecord], None],
+    ) -> None:
+        fields = {name: text for name, text in item.content.fields.items() if name != FILE_NAME}
+        checked = self._check_item(item.content.model_copy(update={"fields": fields}), {}, folders, parents)
+        name = next(iter(fields.values()), "")[:100]
+        if isinstance(checked, WriteResult) or checked.new is None:
+            message = checked.message if isinstance(checked, WriteResult) else ""
+            raise InvalidRequest(f"{name} ({item.content.key}): {message}")
+        key, content = checked.key, _content(checked.new)
+        try:
+            created, modified = _utc(item.created), _utc(item.modified)
+        except (ValueError, OverflowError) as error:
+            raise InvalidRequest(f"{name} ({key}): The dates are wrong") from error
+        if item.open_file is None:
+            copy.put_item(key, content, version, 0, created, modified)
+            return
+        if content.type != "attachment" or not is_key(key):
+            raise InvalidRequest(f"{name} ({key}): This cannot have a file")
+        with item.open_file() as file:
+            record = FileRecord(safe_name(file.name, key), file.media_type, file_version(file.path), _milliseconds())
+            add_file(key, file.path, record)
+        content.fields[FILE_NAME] = record.name
+        copy.put_item(key, content, version, 0, created, modified)
+        copy.put_file(key, record)
+
     # Entities
 
     def save_entity(self, entity: Entity) -> None:
@@ -722,6 +799,12 @@ def _by_key(keys: Sequence[str], results: Sequence[RemoteResult]) -> dict[str, R
 
 def _milliseconds() -> int:
     return int(datetime.now(UTC).timestamp() * 1000)
+
+
+def _utc(text: str) -> str:
+    """A time in the form of `_now`."""
+    time = datetime.fromisoformat(text)
+    return (time if time.tzinfo else time.replace(tzinfo=UTC)).astimezone(UTC).isoformat(timespec="seconds")
 
 
 def _now() -> str:

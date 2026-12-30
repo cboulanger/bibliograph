@@ -27,6 +27,7 @@ One directory per feature, see [Plugin development](../docs/development/plugin-d
 | [citations](citations/README.md) | Bibliographies and references in the text in many styles. |
 | [import_export](import_export/README.md) | Reads and writes files in the formats BibTeX, RIS and CSV. |
 | [graph](graph/README.md) | Writes items and their relations as RDF, gives each item a permanent address, and lets you edit relations as text. |
+| [library_archive](library_archive/README.md) | One file with a whole library: to move it to another server, to copy it, or to import it into Zotero. |
 | [reference_extraction](reference_extraction/README.md) | Finds the references in the PDF of an item with services of other plugins, and keeps them. |
 | [text_import](text_import/README.md) | Finds references in bibliographies, footnotes and PDFs with a language model. |
 | [zotero](zotero/README.md) | Libraries in Zotero, either used directly or with a local copy that is synchronized in both directions. |

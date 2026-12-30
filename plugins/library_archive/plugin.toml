@@ -1,0 +1,13 @@
+id = "library_archive"
+name = "Library archives"
+version = "1.0.0"
+api = 1
+category = "exchange"
+description = "One file with a whole library: to move it to another server, to copy it, or to import it into Zotero."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/library_archive"
+
+[dependencies]
+required = ["access_admin", "references"]
+
+[packages]
+python = ["library-archive"]

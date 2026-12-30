@@ -12,6 +12,7 @@ The core does not use this module. It is here because plugins share it, and plug
 - `Vocabularies` adds predicates for the statements of items, such as "cites".
 - `LibraryProvider` connects libraries whose content belongs to another system, such as Zotero. Usually, the store keeps a
   copy of them in the file of the library, so reading, sorting and searching work the same way for all libraries.
+- `ArchivePart` adds what a plugin keeps in the file of a library to an archive of the library.
 - `RestoreStep` changes older content before it comes back.
 """
 
@@ -22,7 +23,7 @@ import secrets
 import sqlite3
 import unicodedata
 from abc import ABC, abstractmethod
-from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from enum import StrEnum
@@ -30,7 +31,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 from bibliograph.access import User
 from bibliograph.errors import InvalidRequest, NotFound
@@ -529,6 +530,19 @@ class ItemFile:
     media_type: str
 
 
+@dataclass(frozen=True)
+class OriginalItem:
+    """An item that comes with its key and its dates, for example from an archive."""
+
+    content: ItemChange
+    """All of it, with the key"""
+    created: str
+    modified: str
+    """Time in ISO format"""
+    open_file: Callable[[], AbstractContextManager[ItemFile]] | None = None
+    """Opens the file of an attachment, if it has one"""
+
+
 # Interfaces
 
 
@@ -727,6 +741,23 @@ class LibraryStore(ABC):
                 to refresh a library in the background
         """
 
+    @abstractmethod
+    def fill(
+        self, library_id: str, folders: Sequence[Folder], items: Iterable[OriginalItem], entities: Iterable[Entity] = ()
+    ) -> None:
+        """Write the whole content of a new library, with given keys and dates. Either everything is stored or nothing.
+
+        Args:
+            library_id: ID of an empty library whose content belongs to Bibliograph itself
+            folders: In any order. Their versions do not matter
+            items: Notes and attachments come after the item that they belong to
+            entities: Names that the library itself has given
+
+        Raises:
+            InvalidRequest: If something does not make sense, with a message that names the item
+            Conflict: If the library is not empty
+        """
+
 
 class FileContent(BaseModel):
     """What was found in a file."""
@@ -917,6 +948,29 @@ class RestoreStep(ABC):
         Args:
             current: The present content, to read
             restored: The older content, in a transaction. All migrations were applied
+        """
+
+
+class ArchivePart(ABC):
+    """What a plugin keeps in the file of a library, for archives from which the library can be created again.
+
+    Without it, an archive lacks these data, and users are told so.
+    """
+
+    @abstractmethod
+    def write(self, library: str) -> JsonValue:
+        """The data of a library, in a form that later versions of the plugin can read. None: nothing has to be kept."""
+
+    @abstractmethod
+    def read(self, library: str, data: JsonValue) -> None:
+        """Store the data in a new library, whose items and folders are there already.
+
+        Args:
+            library: Its ID, which can be another one than before
+            data: What `write` has returned. Check it, because the archive can come from anybody
+
+        Raises:
+            InvalidRequest: If the data are wrong. The library is not created then
         """
 
 

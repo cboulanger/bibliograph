@@ -4,7 +4,7 @@ import shutil
 import sqlite3
 import tempfile
 import threading
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -72,6 +72,29 @@ class LibraryFiles:
         finally:
             with self._lock:
                 self._new.discard(key)
+
+    @contextmanager
+    def filling(self) -> Iterator[Callable[[str, Path, FileRecord], None]]:
+        """Returns a function that stores the files of attachments that are created in the context. If this fails, they are deleted."""
+        added: list[str] = []
+
+        def add(key: str, source: Path, file: FileRecord) -> None:
+            with self._lock:
+                self._new.add(key)
+            added.append(key)
+            self.put(key, source, file)
+
+        try:
+            try:
+                yield add
+            except BaseException:
+                for key in added:
+                    with storage_errors():
+                        self._storage.delete(key)
+                raise
+        finally:
+            with self._lock:
+                self._new.difference_update(added)
 
     def clean_up(self, library: sqlite3.Connection, snapshots: Iterator[sqlite3.Connection]) -> int:
         """Delete the files that neither the library nor a snapshot knows, and return their number.

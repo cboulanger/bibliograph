@@ -14,6 +14,7 @@ dependencies = [
     "httpx2>=2.18.1",
     "inference-kit",
     "ldap3>=2.9.1",
+    "library-archive",
     "lxml>=6.0.0",
     "markdown-it-py>=4.0.0",
     "packaging>=26.0",
@@ -57,6 +58,7 @@ pte-plugin-inference-endpoints = { git = "https://github.com/mpilhlt/pte-plugins
 pte-plugin-kisski = { git = "https://github.com/mpilhlt/pte-plugins", rev = "506667d94669e463b75befbb8bd233d0f739b243", subdirectory = "plugins/kisski" }
 # Text recognition is shared with PDF-TEI-Editor too
 ocr-kit = { git = "https://github.com/mpilhlt/pte-plugins", rev = "00c138ca3898096e37b0883080c45d7f8074ad36", subdirectory = "packages/ocr-kit" }
+library-archive = { path = "libraries/library-archive", editable = true }
 reference-matching = { path = "libraries/reference-matching", editable = true }
 tei-references = { path = "libraries/tei-references", editable = true }
 sru-marc = { path = "libraries/sru-marc", editable = true }
@@ -70,7 +72,7 @@ addopts = "--import-mode=importlib"
 
 [tool.mypy]
 strict = true
-mypy_path = "server:libraries/reference-matching/src:libraries/sru-marc/src:libraries/tei-references/src:libraries/zotero-replica/src:libraries/zotero-replica/tests:libraries/zotero-storage/src"
+mypy_path = "server:libraries/library-archive/src:libraries/reference-matching/src:libraries/sru-marc/src:libraries/tei-references/src:libraries/zotero-replica/src:libraries/zotero-replica/tests:libraries/zotero-storage/src"
 files = ["server", "plugins", "libraries", "scripts", "tests", ".husky", "conftest.py"]
 exclude = ["/node_modules/"]
 explicit_package_bases = true

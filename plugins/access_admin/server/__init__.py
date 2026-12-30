@@ -10,6 +10,7 @@ from bibliograph.plugin_api import (
     EntryFunctions,
     Forbidden,
     InvalidRequest,
+    LibrariesChanged,
     Library,
     LibraryProvider,
     LibrarySettings,
@@ -23,6 +24,7 @@ from bibliograph.plugin_api import (
     User,
     delete,
     get,
+    on,
     post,
     put,
 )
@@ -431,6 +433,11 @@ class Plugin(BasePlugin):
     def delete_library(self, library_id: str) -> None:
         """Delete a library with everything in it."""
         self.context.libraries.delete(library_id)
+        self.context.emit(AccessChanged())
+
+    @on(LibrariesChanged)
+    def show_libraries(self, event: LibrariesChanged) -> None:
+        """Another plugin has added a library."""
         self.context.emit(AccessChanged())
 
     # Settings of plugins

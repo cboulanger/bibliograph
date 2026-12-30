@@ -8,6 +8,7 @@ from collections.abc import Callable, Iterator
 
 from bibliograph.plugin_api import (
     LOCAL,
+    ArchivePart,
     File,
     InvalidRequest,
     Library,
@@ -27,6 +28,7 @@ from bibliograph.plugin_api import (
     provides,
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
+from pydantic import JsonValue
 
 from .snapshots import Reason, Snapshot, Snapshots
 
@@ -71,6 +73,17 @@ class Archive(LibrarySnapshots):
         return self._find(library).read_all()
 
 
+class NothingToKeep(ArchivePart):
+    """The mark of a library tells which snapshots belong to it. A library from an archive is another one."""
+
+    def write(self, library: str) -> JsonValue:
+        """Nothing."""
+        return None
+
+    def read(self, library: str, data: JsonValue) -> None:
+        """Nothing was written, so there is nothing to read."""
+
+
 class Plugin(BasePlugin):
     """The server side of the plugin."""
 
@@ -90,6 +103,11 @@ class Plugin(BasePlugin):
     def archive(self) -> LibrarySnapshots:
         """For plugins that keep something for the snapshots."""
         return Archive(lambda library: self._snapshots(self.context.libraries.get(library)))
+
+    @provides(ArchivePart)
+    def archive_part(self) -> ArchivePart:
+        """Tells that archives lack nothing."""
+        return NothingToKeep()
 
     @on_start
     def start(self) -> None:
