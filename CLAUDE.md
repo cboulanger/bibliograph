@@ -74,6 +74,6 @@ If the documentation does not match the code, or you learn something that is mis
 ## Commits and releases
 
 - Commit messages and pull request titles follow [Conventional Commits](docs/development/contributing.md#commit-messages). A hook and CI check this.
-- Work on a branch and open a pull request to `main`.
-- Close issues through the commit message (`Fixes #123`), not by hand.
+- **Branches:** start from `origin/devel`, not from the default branch `main`, and open the pull request to `devel`, always with an explicit base. Never push or merge anything else into `main`: only `devel` goes there, through a pull request that is merged as a merge commit after all tests pass. Each merge into `main` publishes a new image for servers, so do it only when the user asks for it, never as part of a feature. See [Branches](docs/development/contributing.md#branches).
+- Close issues through the commit message (`Fixes #123`), not by hand. GitHub closes them when the commit reaches `main`.
 - **Releases are switched off.** When they are on, semantic-release sets the version. Never edit the `version` in `package.json` or `CHANGELOG.md`, and never create `v*` tags, except for the baseline tag described in the pipeline document.

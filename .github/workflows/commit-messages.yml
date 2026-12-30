@@ -11,6 +11,23 @@ permissions:
 # cancelled run would leave the pull request marked as failing although the other one passed
 
 jobs:
+  source-branch:
+    # Here, because this workflow also runs when the target of a pull request is changed
+    name: Only devel into main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the source of pull requests to main
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$BASE" = main ] && [ "$HEAD_REPO:$HEAD" != "$GITHUB_REPOSITORY:devel" ]; then
+            echo "::error::Only devel is merged into main. Change the target of this pull request to devel"
+            exit 1
+          fi
+
   conventional-commits:
     # The title becomes the commit message of a squash merge, the commits are kept by a merge commit
     name: Conventional Commits
