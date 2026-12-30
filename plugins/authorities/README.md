@@ -1,10 +1,12 @@
 # Authorities
 
-Links the names in items with entries in authority files, so that it is clear which person, organization, place or journal is meant.
+Links the names in items with entries in authority files, so that it is clear which person, organization, archive, place, journal, license or language is meant.
 
 ## What you can do
 
-In the editor, click `…` beside a name to search for it, and link it with the right entries. A name can have several links, for example with ORCID and the GND. If no file knows the name, create an entry of your own for this library.
+In the editor, click `…` beside a name to search for it, and link it with the right entries. A name can have several links, for example with ORCID and Wikidata. If no file knows the name, create an entry of your own for this library.
+
+The fields "Archive", "License" and "Language" can be linked in the same way: an archive is an organization, and licenses and languages are in Wikidata. Library catalogs are linked in a window of their own, see [References](../references/README.md).
 
 A linked name replaces the fields of the form. It is the name of the first linked entry, and a new name there arrives by itself. Beside it are the printed name, if it is another one, and the authority files. Click one to open the entry in a new tab. Entries of your own and journals (ISSN) have no page.
 
@@ -21,18 +23,17 @@ Nothing is stored before you click "Save". If you can only view a library, you c
 | Service | Names of |
 | --- | --- |
 | [ORCID](https://orcid.org) | Persons in research |
-| [GND](https://www.dnb.de/gnd), from the [German National Library](https://www.dnb.de/sru) or [lobid](https://lobid.org/gnd) | Persons, organizations and places |
-| [ROR](https://ror.org) | Research organizations |
+| [ROR](https://ror.org) | Research organizations, also many archives |
 | [GeoNames](https://www.geonames.org) | Places |
 | Journals of [Crossref](https://www.crossref.org) | Journals, by ISSN |
 
-Other plugins can add services, such as [Wikidata](../wikidata/README.md).
+Other plugins add services: [GND](../gnd/README.md) and [Wikidata](../wikidata/README.md).
 
 ## Settings
 
-GeoNames needs the name of a user of GeoNames whose account allows web services. Enter it as a key in the plugin manager. Until then, GeoNames is not offered.
+**Authority files**: the order in which users can choose the services. The window asks the first one that has names of the right kind as soon as it opens, for example for persons. If most of your names are of authors of older books, put the GND or Wikidata before ORCID. Services of other plugins are in the list too, as long as their plugins are switched on.
 
-**Service for the GND**: the German National Library is asked by default. You can choose lobid instead, which has the same entries, sorts results by relevance and also finds professions. Its protection against bots can block a server, so check after saving whether it answers.
+GeoNames needs the name of a user of GeoNames whose account allows web services. Enter it as a key in the plugin manager. Until then, GeoNames is not offered.
 
 ## Good to know
 

@@ -84,7 +84,7 @@ class Plugin extends bibliograph.Plugin {
     this.list = this.#createList();
     this.notes = this.#createChildrenPage("note", parent => this.#addNote(parent));
     this.attachments = this.#createChildrenPage("attachment", parent => this.attachFile(parent));
-    this.editor = new Editor({ notes: this.notes, attachments: this.attachments });
+    this.editor = new Editor({ notes: this.notes, attachments: this.attachments }, (holdings, linker) => this.#editHoldings(holdings, linker));
     this.editor.addListener("edited", event => this.#save(this.#draft, event.getData()));
     this.editor.addListener("convert", event => this.#convert(this.#draft, event.getData()));
     this.editor.addListener("blocked", () => this.#explainBlocking());
@@ -950,6 +950,24 @@ class Plugin extends bibliograph.Plugin {
       remove();
       this.#explainBlocking();
     }
+  }
+
+  /**
+   * Lets the user edit the catalogues with an item
+   *
+   * @param {bibliograph.plugins.references.Holdings.Holding[]} holdings
+   * @param {bibliograph.plugins.references.Editor.Linker} linker
+   * @returns {Promise<bibliograph.plugins.references.Holdings.Holding[]|null>}
+   */
+  async #editHoldings(holdings, linker) {
+    const dialog = new bibliograph.plugins.references.HoldingsDialog(holdings, linker);
+    this.editor.addOwnedQxObject(dialog, "holdings");
+    this.context.dialogs.place(dialog.getWidget()); // The editor can be in a browser window
+    const stop = () => dialog.cancel();
+    this.context.signal.addEventListener("abort", stop);
+    const result = await dialog.edit();
+    this.context.signal.removeEventListener("abort", stop);
+    return result;
   }
 
   /** Tells what to do if the browser does not allow a new window */

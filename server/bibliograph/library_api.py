@@ -60,6 +60,12 @@ def sort_text(text: str) -> str:
     return "".join(character for character in decomposed if not unicodedata.combining(character)).strip()
 
 
+def words_of(text: str) -> list[str]:
+    """The words of a text in lower case, without any other characters, as `AuthoritySource.search` receives them."""
+    letters = unicodedata.normalize("NFC", text)
+    return "".join(character if character.isalnum() else " " for character in letters).lower().split()
+
+
 class _NoteParser(HTMLParser):
     """Collects the texts of a note, with line breaks between its blocks."""
 
@@ -149,6 +155,11 @@ class EntityKind(StrEnum):
     JOURNAL = "journal"
     PUBLISHER = "publisher"
     PLACE = "place"
+    LICENSE = "license"
+    """Also a statement about the rights, such as public domain"""
+    LANGUAGE = "language"
+    CATALOG = "catalog"
+    """A library catalogue or another database that has records of publications"""
 
 
 class FieldInfo(BaseModel):
@@ -1023,6 +1034,8 @@ class AuthoritySource(ABC):
     """What it has entries for"""
     prefix: str
     """How its identifiers begin. No other source has the same"""
+    suggested_place: int = 50
+    """Where the file stands among all others until an administrator changes the order. Lower numbers come first"""
 
     def is_ready(self) -> bool:
         """Whether it can be asked."""
@@ -1057,6 +1070,16 @@ class AuthoritySources(ABC):
     @abstractmethod
     def authority_sources(self) -> Sequence[AuthoritySource]:
         """All files. Called for each request."""
+
+
+class AuthoritySourceChanged(Event):
+    """An `AuthoritySource` may answer now although it did not before, for example because of a new setting.
+
+    Entries that wait for another attempt are then fetched at once.
+    """
+
+    prefix: str
+    """That of the source"""
 
 
 class Term(BaseModel):

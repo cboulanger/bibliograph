@@ -374,13 +374,15 @@ test("tags are badges that can be added and deleted", async ({ page }) => {
   await expect(widget(page, `${TAGS}/tag-3`)).toHaveCount(0);
 
   // Selecting another item adds what is in the field to the item that was open
+  const saved = page.waitForResponse(response => (response.request().postData() ?? "").includes('"left"'));
   await widget(page, `${TAGS}/add`).fill("left");
   await row(page, "Without tags").click();
   await expect(widget(page, TITLE)).toHaveValue("Without tags");
   await expect(widget(page, `${TAGS}/tag-0`)).toBeHidden();
   await expect(widget(page, `${TAGS}/add`)).toHaveValue("");
 
-  // Viewers see what was saved
+  // Viewers see what was saved. Without the cookies, a request that is still under way would fail
+  await saved;
   await page.context().clearCookies();
   await open(page, "bob", "books");
   await select(page, "Tagged");
@@ -476,8 +478,10 @@ test("move pages of the editor to browser windows", async ({ page }) => {
   await openLibrary(page, "remote");
   await expect(widget(again, `${EDITOR}/window-about/message`)).toBeVisible();
   await expect(widget(again, `${EDITOR}/about`)).toBeHidden();
+  expect(errors).toEqual([]);
   const closed = again.waitForEvent("close");
   await choose(page, "application/toolbar/user", "logout");
   await closed;
-  expect(errors).toEqual([]);
+  // Requests of the library that was just opened can still be on their way, and are then refused
+  expect(errors.filter(error => !error.includes("status of 401"))).toEqual([]);
 });

@@ -48,8 +48,8 @@ class Schema extends qx.dev.unit.TestCase {
 
   "test knows the fields that need more space"() {
     const { Schema } = bibliograph.plugins.references;
-    const schema = { fields: { bookTitle: { base: "publicationTitle" }, place: { names: "place" }, volume: { base: null }, title: {} } };
-    const wide = ["title", "bookTitle", "place", "volume", "unknown"].filter(name => Schema.isWide(schema, name));
-    this.assertArrayEquals(["title", "bookTitle"], wide);
+    const schema = { fields: { bookTitle: { base: "publicationTitle" }, place: { names: "place" }, volume: { base: null }, title: {}, archive: { names: "organization" }, language: { names: "language" } } };
+    const wide = ["title", "bookTitle", "place", "archive", "language", "volume", "unknown"].filter(name => Schema.isWide(schema, name));
+    this.assertArrayEquals(["title", "bookTitle", "archive"], wide);
   }
 }

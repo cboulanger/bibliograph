@@ -40,6 +40,7 @@ RELATORS = "http://id.loc.gov/vocabulary/relators/"
 XSD = "http://www.w3.org/2001/XMLSchema#"
 
 PREFIXES = {
+    "bf": "http://id.loc.gov/ontologies/bibframe/",
     "bibo": BIBO,
     "cito": "http://purl.org/spar/cito/",
     "dc": DC,
@@ -278,6 +279,8 @@ class _Description:
         series = self._add_series(container)
         self._add_creators(container, series)
         self._add_organizations()
+        self._add_linked("rights", "dcterms:license", "dcterms:LicenseDocument")
+        self._add_linked("language", "dcterms:language", "dcterms:LinguisticSystem")
         return self._facts
 
     def _value(self, base: str) -> str:
@@ -405,9 +408,10 @@ class _Description:
         self._add_name(agent, "foaf:givenName", creator.given)
 
     def _add_organizations(self) -> None:
-        """Publishers and the like, and places."""
+        """Publishers, archives and the like, and places."""
         self._add_organization("publisher", "dcterms:publisher")
         self._add_organization("authority", "bibo:court" if self._item.type == "case" else "bibo:issuer")
+        self._add_organization("archive", "relators:rps")
         if self._value("place"):
             name = self._value("place")
             place = self._named(self._pids("place"), "place", name, "rdfs:label")
@@ -428,6 +432,15 @@ class _Description:
             self._link(self._node, predicate, organization, name)
             self._add(organization, "rdf:type", term("foaf:Organization"))
             self._add_name(organization, "foaf:name", name)
+
+    def _add_linked(self, base: str, predicate: str, kind: str) -> None:
+        """The entry for a field whose text is in `TEXTS`, because without a link it can be any remark."""
+        name, pids = self._value(base), self._pids(base)
+        if name and pids:
+            entry = self._named(pids, base, name, "rdfs:label")
+            self._link(self._node, predicate, entry, name)
+            self._add(entry, "rdf:type", term(kind))
+            self._add_name(entry, "rdfs:label", name)
 
 
 class _ForQueries(_Description):

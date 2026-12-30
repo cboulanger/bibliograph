@@ -2,6 +2,8 @@ name: Container image
 
 on:
   pull_request:
+    branches-ignore:
+      - main  # pr-tests.yml calls this workflow for them
     paths:
       - .dockerignore
       - .github/workflows/container.yml
@@ -19,15 +21,15 @@ on:
   push:
     branches:
       - main  # publishes "edge"
-  workflow_call:  # release.yml publishes a version
+  workflow_call:  # release.yml publishes a version, pr-tests.yml only tests
     inputs:
       version:
         description: Without the leading v, such as 4.1.0
-        required: true
+        required: false
         type: string
       ref:
         description: The release commit
-        required: true
+        required: false
         type: string
 
 permissions:

@@ -207,6 +207,40 @@ def wait_for(condition: Callable[[], bool]) -> None:
         time.sleep(0.05)
 
 
+def test_archive_and_license(app: RunningApp, ann: TestClient) -> None:
+    archive = "https://ror.org/999999999"
+    know(app, archive, "Federal Archive", [], EntityKind.ORGANIZATION)
+    know(app, WIKIDATA, "Creative Commons Attribution", [], EntityKind.LICENSE)
+    fields = {"title": "A", "archive": "Fed. Arch.", "rights": "CC BY"}
+    save(ann, "books", item("A", fields=fields, pids={"archive": [archive], "rights": [WIKIDATA]}))
+    save(ann, "books", item("B", fields={"title": "B", "archive": "Attic", "rights": "Ask the owner"}))
+    held = "SELECT ?t ?name { ?a dcterms:title ?t ; relators:rps ?b . ?b foaf:name ?name } ORDER BY ?t"
+    assert rows(ann, held) == [("A", "Federal Archive"), ("B", "Attic")]
+    licensed = (
+        "SELECT ?t ?name { ?a dcterms:title ?t ; dcterms:license ?b . ?b a dcterms:LicenseDocument ; rdfs:label ?name }"
+    )
+    assert rows(ann, licensed) == [("A", "Creative Commons Attribution")]
+    assert rows(ann, "SELECT ?r { ?a dc:rights ?r } ORDER BY ?r") == [("Ask the owner",), ("CC BY",)]
+
+
+def test_catalogs(app: RunningApp, ann: TestClient) -> None:
+    know(app, WIKIDATA, "K10plus", [], EntityKind.CATALOG)
+
+    def held(kind: str, catalog: str, number: str) -> Json:
+        texts = {"http://schema.org/name": "K10+", "http://purl.org/dc/terms/identifier": number}
+        qualifiers = [{"predicate": each, "kind": "text", "object": text} for each, text in texts.items()]
+        predicate = "http://id.loc.gov/ontologies/bibframe/heldBy"
+        return {"predicate": predicate, "kind": kind, "object": catalog, "qualifiers": qualifiers}
+
+    save(ann, "books", item("A", statements=[held("iri", WIKIDATA, "A 1"), held("iri", WIKIDATA, "A 2")]))
+    save(ann, "books", item("B", statements=[held("text", "Attic", "B 1")]))
+    query = "SELECT ?name ?n { ?a bf:heldBy ?b {| dcterms:identifier ?n |} OPTIONAL { ?b foaf:name ?name } }"
+    assert sorted(number for _, number in rows(ann, query)) == ["A 1", "A 2", "B 1"]
+    assert rows(ann, "SELECT DISTINCT ?name { ?a bf:heldBy ?b . ?b a schema:DataCatalog ; foaf:name ?name }") == [
+        ("K10plus",)
+    ]
+
+
 # Up to date
 
 

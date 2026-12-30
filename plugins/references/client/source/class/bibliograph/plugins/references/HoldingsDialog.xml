@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qx:window xmlns:qx="https://qooxdoo.org/ns/markup" id="window" caption="Catalogs and call numbers" width="640" height="340" modal="true" showMinimize="false">
+  <qx:label rich="true" wrap="true" textColor="text-muted">Where the item can be found. Citations use the first entry.</qx:label>
+  <qx:scroll layout.flex="1">
+    <qx:vbox id="rows"/>
+  </qx:scroll>
+  <qx:label id="problem" rich="true" wrap="true" textColor="invalid" visibility="excluded"/>
+  <qx:buttons>
+    <qx:button id="add" on.execute="addRow">Add entry</qx:button>
+    <qx:spacer layout.flex="1"/>
+    <qx:button id="cancel" on.execute="cancel">Cancel</qx:button>
+    <qx:button id="save" on.execute="submit">Save</qx:button>
+  </qx:buttons>
+</qx:window>

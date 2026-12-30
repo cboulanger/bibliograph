@@ -1,6 +1,7 @@
 """Asks Wikidata, see https://www.wikidata.org/w/api.php and https://www.mediawiki.org/wiki/Help:Extension:WikibaseCirrusSearch."""
 
 from collections.abc import Callable, Iterable, Sequence
+from itertools import takewhile
 
 from bibliograph.plugin_api import (
     BORN,
@@ -63,6 +64,30 @@ Wikidata's search cannot ask for all classes below `organization`, of which ther
 HUMAN = "Q5"
 PUBLISHERS = ("Q2085381", "Q1320047", "Q479716")
 """Publisher, book publisher, university press"""
+SPDX = "P2479"
+"""The short name of a license, such as `CC-BY-4.0`"""
+LICENSES = (
+    "Q79719",
+    "Q207621",
+    "Q284742",
+    "Q196294",
+    "Q30939938",
+    "Q3943414",
+    "Q25047642",
+    "Q50424085",
+)
+"""License, software license, Creative Commons license, free license, open license, free software license,
+public-domain-equivalent license, and copyright status, such as `public domain`"""
+LANGUAGE_CODES = ("P218", "P219", "P220")
+"""ISO 639-1, 639-2 and 639-3"""
+LANGUAGE = "Q34770"
+ISIL = "P791"
+"""The identifier of a library. Catalogues are often named after their library"""
+CATALOGS = ("Q526334", "Q1982918", "Q1789476", "Q7094076", "Q212805", "Q5281480", "Q45787211")
+"""Union catalog, online public access catalog, bibliographic database, online database, digital library,
+disciplinary repository, preprint server"""
+CATALOG_NOISE = frozenset({"doi", "org", "isbn"})
+"""Zotero writes `DOI.org (Crossref)`, `arXiv.org` and `K10plus ISBN`"""
 
 _IDENTIFIERS: dict[str, Callable[[str], str | None]] = {
     "P496": orcid_pid,
@@ -86,6 +111,9 @@ _CONDITIONS = {
     # Universities have coordinates too
     EntityKind.PLACE: f"{_has(GEONAMES, COORDINATES)} -{_has(ROR)}",
     EntityKind.JOURNAL: _has(ISSN),
+    EntityKind.LICENSE: _has(SPDX, *(f"{INSTANCE_OF}={each}" for each in LICENSES)),
+    EntityKind.LANGUAGE: _has(*LANGUAGE_CODES, f"{INSTANCE_OF}={LANGUAGE}"),
+    EntityKind.CATALOG: _has(ISIL, *(f"{INSTANCE_OF}={each}" for each in CATALOGS)),
 }
 
 
@@ -199,8 +227,22 @@ class Wikidata(AuthoritySource):
         if kind is EntityKind.PERSON:
             # All words have to occur, but Wikidata seldom has initials
             words = [word for word in words if len(word) > 1 or not word.isascii()] or words
+        elif kind is EntityKind.LICENSE:
+            words = _license_words(words)
+        elif kind is EntityKind.CATALOG:
+            words = [word for word in words if word not in CATALOG_NOISE] or words
         # Without `inlabel`, names in English come first, and `München` finds everything in the city before the city
-        conditions = [_CONDITIONS[kind], *(f"inlabel:{word}" for word in words)]
+        by_name = [_CONDITIONS[kind], *(f"inlabel:{word}" for word in words)]
+        codes = _language_codes(words) if kind is EntityKind.LANGUAGE else []
+        by_code = [_has(*(f"{name}={code}" for code in codes for name in LANGUAGE_CODES))] if codes else []
+        # Some short names look like codes, such as `Vai`
+        numbers = (self._find(by_code, limit) if by_code else []) or self._find(by_name, limit)
+        items = self._items(numbers)
+        described = [(PREFIX + number, items[number]) for number in numbers if number in items]
+        return self._records(described, lambda _: kind)
+
+    def _find(self, conditions: Sequence[str], limit: int) -> list[str]:
+        """The numbers of the items that fulfil all conditions, best first."""
         parameters: dict[str, str | int] = {
             "action": "query",
             "list": "search",
@@ -212,10 +254,7 @@ class Wikidata(AuthoritySource):
         }
         found = self._web.get(_Found, "", parameters)
         _check(found.error)
-        numbers = [page.title for page in found.query.search]
-        items = self._items(numbers)
-        described = [(PREFIX + number, items[number]) for number in numbers if number in items]
-        return self._records(described, lambda _: kind)
+        return [page.title for page in found.query.search]
 
     def fetch(self, pid: str) -> AuthorityRecord:
         """One item. If it was merged with another one, that one is described."""
@@ -293,10 +332,16 @@ def _kind(item: _Item) -> EntityKind:
     classes = item.ids(INSTANCE_OF)
     if HUMAN in classes:
         return EntityKind.PERSON
+    if SPDX in item.claims or any(each in classes for each in LICENSES):
+        return EntityKind.LICENSE
+    if LANGUAGE in classes or any(each in item.claims for each in LANGUAGE_CODES):
+        return EntityKind.LANGUAGE
     if ISSN in item.claims:
         return EntityKind.JOURNAL
     if PUBLISHER_NUMBER in item.claims or any(each in classes for each in PUBLISHERS):
         return EntityKind.PUBLISHER
+    if any(each in classes for each in CATALOGS):
+        return EntityKind.CATALOG
     # Some cities have a legal form
     if POPULATION in item.claims:
         return EntityKind.PLACE
@@ -305,6 +350,25 @@ def _kind(item: _Item) -> EntityKind:
     ):
         return EntityKind.PLACE
     return EntityKind.ORGANIZATION
+
+
+def _license_words(words: Sequence[str]) -> Sequence[str]:
+    """Those of the usual short name, such as `CC BY 4.0`, if a license is given by its address at Creative Commons.
+
+    Many records have only the address, such as `https://creativecommons.org/licenses/by/4.0/legalcode`.
+    """
+    if "creativecommons" not in words:
+        return words
+    path = takewhile(lambda word: word not in ("deed", "legalcode"), words[words.index("creativecommons") + 1 :])
+    name = [word for word in path if word not in ("org", "licenses", "publicdomain")]
+    return ["cc", *name] if name else words
+
+
+def _language_codes(words: Sequence[str]) -> list[str]:
+    """The codes of ISO 639 if the words are such, as in `de`, `ger eng` or `de-CH`, whose second part is a country."""
+    if not all(len(word) in (2, 3) and word.isascii() and word.isalpha() for word in words):
+        return []
+    return list(words[:1] if len(words[0]) == 2 else words)
 
 
 def _identifiers(item: _Item) -> list[str]:
@@ -344,6 +408,10 @@ def _note(item: _Item, kind: EntityKind, description: str) -> str:
     first = ""
     if kind is EntityKind.JOURNAL:
         first = " ".join(value for value in item.values(ISSN) if isinstance(value, str))
+    elif kind is EntityKind.LICENSE:
+        first = next((value for value in item.values(SPDX) if isinstance(value, str)), "")
+    elif kind is EntityKind.LANGUAGE:
+        first = " ".join(dict.fromkeys(value for value in item.values(*LANGUAGE_CODES) if isinstance(value, str)))
     elif kind is EntityKind.PERSON:
         born, died = item.year(BIRTH), item.year(DEATH)
         # Most descriptions of persons contain the years

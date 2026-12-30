@@ -349,3 +349,31 @@ msgstr "(leer)"
 #: bibliograph/plugins/references/ResultLine.js
 msgid "Undo"
 msgstr "Rückgängig"
+
+#: bibliograph/plugins/references/HoldingsDialog.xml
+msgid "Catalogs and call numbers"
+msgstr "Kataloge und Signaturen"
+
+#: bibliograph/plugins/references/HoldingsDialog.xml
+msgid "Where the item can be found. Citations use the first entry."
+msgstr "Wo der Eintrag zu finden ist. Zitate verwenden die erste Zeile."
+
+#: bibliograph/plugins/references/HoldingsDialog.xml
+msgid "Add entry"
+msgstr "Zeile hinzufügen"
+
+#: bibliograph/plugins/references/HoldingsDialog.js
+msgid "Please enter the catalog for the call number “%1”."
+msgstr "Bitte geben Sie den Katalog zur Signatur „%1“ ein."
+
+#: bibliograph/plugins/references/HoldingRow.js
+msgid "Catalog or library"
+msgstr "Katalog oder Bibliothek"
+
+#: bibliograph/plugins/references/HoldingRow.js
+msgid "Link with an authority file"
+msgstr "Mit einer Normdatei verknüpfen"
+
+#: bibliograph/plugins/references/HoldingRow.js
+msgid "Call number"
+msgstr "Signatur"

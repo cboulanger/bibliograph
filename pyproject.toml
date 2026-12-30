@@ -29,7 +29,7 @@ dependencies = [
     "reference-matching",
     "tei-references",
     "sru-marc",
-    "uvicorn[standard]>=0.36.0",
+    "uvicorn[standard]>=0.58.0",
     "zotero-replica[s3,webdav]",
     "zotero-storage[s3,webdav]",
 ]
@@ -37,7 +37,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "cheroot>=10.0",
-    "moto[s3,server]>=5.1.0",
+    "moto[s3,server]>=5.2.7",
     "mypy>=2.3.1",
     "pytest>=8.4.0",
     "ruff>=0.14.0",

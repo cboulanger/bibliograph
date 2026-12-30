@@ -44,8 +44,8 @@ UPDATE records SET due = 0 WHERE name <> '' AND pid NOT LIKE 'urn:%'
 """
 """Entries were fetched without facts before. Journals have none"""
 
-_ASK_GND_AGAIN = "UPDATE records SET due = 0, attempts = 0 WHERE pid LIKE 'https://d-nb.info/gnd/%'"
-"""The service that was asked before did not answer"""
+_ASK_AGAIN = "UPDATE records SET due = 0, attempts = 0 WHERE attempts"
+"""A service that did not answer was replaced by another one"""
 
 _STATEMENTS = TypeAdapter(list[Statement])
 
@@ -62,7 +62,7 @@ class Records:
                 sql("authorities", 1, _TABLES),
                 sql("authorities", 2, _RENEW_NOTES),
                 sql("authorities", 3, _FACTS),
-                sql("authorities", 4, _ASK_GND_AGAIN),
+                sql("authorities", 4, _ASK_AGAIN),
             ],
         )
 
