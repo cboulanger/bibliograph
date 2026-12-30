@@ -867,6 +867,54 @@ def test_an_original_and_its_copy(setup: Setup) -> None:
     assert stated(setup, one) == [(SAME, f"own/{row['key']}")]
 
 
+def test_copy_a_folder_to_zotero_and_back(setup: Setup, tmp_path: Path) -> None:
+    libraries = setup.app.core.libraries
+    project = setup.app.core.access.find_project("books").id
+    for library in ("own", "back"):
+        libraries.add(library, library)
+        setup.app.core.access.set_library(project, library)
+
+    def copy_folder(source: str, target: str, folder: str) -> None:
+        body = {"library": source, "source_folder": folder}
+        job = setup.ann.post(f"/api/v1/plugins/clipboard/libraries/{target}/copies", json=body).json()["job"]
+        store = setup.app.core.jobs.manager.store
+        wait_until(lambda: (found := store.get(job)) and found.finished)
+        finished = store.get(job)
+        assert finished and isinstance(finished.result, dict), finished and finished.error
+        assert (finished.result["copied"], finished.result["folders"], finished.result["problems"]) == (2, 2, [])
+
+    folders = [{"key": "A", "name": "Above"}, {"key": "B", "name": "Below", "parent": "A"}]
+    setup.ann.post("/api/v1/plugins/folders/libraries/own/folders", json=folders)
+    own = "/api/v1/plugins/references/libraries/own"
+    setup.ann.post(f"{own}/items", json=[{"key": "K", "type": "book", "fields": {"title": "T"}, "folders": ["B"]}])
+    assert setup.ann.post(f"{own}/items/K/files", params={"name": "in.txt"}, content=b"in").status_code == 200
+    path = tmp_path / "alone.txt"
+    path.write_bytes(b"alone")
+    alone = setup.app.core.services.one(LibraryStore).open("own", None).add_file(path, "alone.txt", "text/plain", None)
+    membership = {"items": [alone], "add": ["A"]}
+    setup.ann.post("/api/v1/plugins/folders/libraries/own/membership", json=membership)
+
+    copy_folder("own", "books", "A")
+    setup.sync()
+    collections = {each["name"]: each for each in setup.library.objects["collections"].values()}
+    assert collections["Below"]["parentCollection"] == collections["Above"]["key"]
+    objects = setup.library.objects["items"].values()
+    [single] = [each for each in objects if each.get("filename") == "alone.txt"]
+    assert single["collections"] == [collections["Above"]["key"]] and "parentItem" not in single
+    assert single["linkMode"] == "imported_file"
+    [inside] = [each for each in objects if each.get("filename") == "in.txt"]
+    files = setup.library.files
+    assert (files[str(single["key"])], files[str(inside["key"])]) == (b"alone", b"in")
+
+    copy_folder("books", "back", str(collections["Above"]["key"]))
+    back = "/api/v1/plugins/references/libraries/back/items"
+    rows = {row["title"]: row["key"] for row in setup.ann.get(back).json()["items"]}
+    assert rows.keys() == {"T", "alone.txt"}
+    assert setup.ann.get(f"{back}/{rows['alone.txt']}/file").content == b"alone"
+    [child] = [each for each in setup.ann.get(f"{back}/{rows['T']}/children").json() if each["type"] == "attachment"]
+    assert setup.ann.get(f"{back}/{child['key']}/file").content == b"in"
+
+
 def test_items_in_other_libraries(setup: Setup) -> None:
     setup.app.core.libraries.add("own", "Own")
     setup.app.core.libraries.add("copies", "Copies", "zotero")

@@ -33,7 +33,7 @@ class Plugin extends bibliograph.Plugin {
   /** @type {Array<{id: string, label: string, query: Record<string, unknown>}>} what other plugins add to the tree */
   #entries = [];
 
-  /** @type {{accepts: () => boolean, execute: (target: object) => Promise<unknown>}|null} copies items to other libraries */
+  /** @type {{accepts: () => boolean, execute: (target: object) => Promise<unknown>}|null} copies items and folders to other libraries */
   #copying = null;
 
   /**
@@ -54,7 +54,8 @@ class Plugin extends bibliograph.Plugin {
       connect("menu", place => this.#openMenu(place));
       connect("expand", library => this.#contents.get(library)?.folders ? undefined : this.#load(library));
       connect("dropItems", drop => this.#dropItems(drop));
-      connect("copyItems", drop => this.#copyItems(drop));
+      connect("copyItems", drop => this.#copy(drop));
+      connect("copyFolder", drop => this.#copy(drop));
       connect("dropFolder", drop => this.#moveFolder(drop));
     });
     this.context.onStop(() => this.#requests.forEach(request => request.abort()));
@@ -465,13 +466,14 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * Copies items of the open library to another one
+   * Copies items or a folder of the open library to another one
    *
-   * @param {{items: string[], library: string, folder: string|null}} drop
+   * @param {{items?: string[], sourceFolder?: string, library: string, folder: string|null}} drop
    * @returns {Promise<void>}
    */
-  async #copyItems({ items, library, folder }) {
-    await this.#copying?.execute({ source: this.#library, items, library, folder });
+  async #copy(drop) {
+    const { library } = drop;
+    await this.#copying?.execute({ ...drop, source: this.#library });
     // The number beside the library shows that something has arrived
     if (library !== this.#library && !this.#contents.get(library)?.counts) {
       await this.#load(library);

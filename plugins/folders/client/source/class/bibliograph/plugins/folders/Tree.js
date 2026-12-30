@@ -1,7 +1,7 @@
 /**
  * The libraries of a project as a tree with their folders and the numbers of their items. The open library also has the
- * entries of other plugins. Items and folders can be dropped on folders of the open library, and items also on other libraries and
- * their folders, which copies them.
+ * entries of other plugins. Items and folders can be dropped on folders of the open library, and also on other libraries and their
+ * folders, which copies them.
  *
  * Changes of other users replace the nodes. While a mouse button is pressed, they wait, because a drag needs its nodes.
  *
@@ -12,7 +12,7 @@
  * - `reveal`: a node that has to be visible
  * - `menu`: `{isLibrary, left, top}`, the user wants the context menu of the selected node, at this place in the document. If the
  *   node was not selected, `select` comes first
- * - `dropItems`, `copyItems`, `dropFolder`: see {@link bibliograph.plugins.folders.Plugin}
+ * - `dropItems`, `copyItems`, `dropFolder`, `copyFolder`: see {@link bibliograph.plugins.folders.Plugin}
  *
  * Object IDs: each library has its ID, and owns its folders by their keys and the entries by their IDs.
  *
@@ -23,7 +23,7 @@
  *   only one of them does
  * @property {Record<string, unknown>} query what the table shows
  * @property {bibliograph.plugins.folders.api.Entry[]} entries of other plugins for the open library
- * @property {() => boolean} acceptsCopies whether items can be copied to other libraries now
+ * @property {() => boolean} acceptsCopies whether items and folders can be copied to other libraries now
  *
  * @typedef {object} LibraryContent
  * @property {string} id
@@ -46,7 +46,8 @@
     menu: "qx.event.type.Data",
     dropItems: "qx.event.type.Data",
     copyItems: "qx.event.type.Data",
-    dropFolder: "qx.event.type.Data"
+    dropFolder: "qx.event.type.Data",
+    copyFolder: "qx.event.type.Data"
   }
 })
 class Tree extends qx.ui.tree.Tree {
@@ -385,7 +386,7 @@ class Tree extends qx.ui.tree.Tree {
    * Whether something can be dropped on a library or folder, and would change anything there
    *
    * @param {string} library
-   * @param {string|null} key null for the library itself, on which folders can be dropped to move them to the top
+   * @param {string|null} key null for the library itself, on which folders can be dropped to bring them to the top
    * @param {qx.event.type.Drag} event
    * @returns {boolean}
    */
@@ -395,12 +396,15 @@ class Tree extends qx.ui.tree.Tree {
     }
     const isOpen = library === this.#open;
     if (event.supportsType(bibliograph.plugins.folders.api.FOLDER)) {
+      if (!isOpen) {
+        return this.#acceptsCopies();
+      }
       // Not on itself or on what is in it
       let above = this.#nodes.get(this.#idOf(library, key))?.widget;
       while (above && above.getModel() !== Tree.#dragged) {
         above = above.getParent();
       }
-      return isOpen && !above;
+      return !above;
     }
     if (!event.supportsType(bibliograph.plugins.references.api.ITEMS)) {
       return false;
@@ -442,7 +446,9 @@ class Tree extends qx.ui.tree.Tree {
     node.addListener("drop", event => {
       if (event.supportsType(FOLDER)) {
         const folder = event.getData(FOLDER);
-        if (folder !== key) {
+        if (!isOpen()) {
+          this.fireDataEvent("copyFolder", { sourceFolder: folder, library, folder: key });
+        } else if (folder !== key) {
           this.fireDataEvent("dropFolder", { folder, parent: key });
         }
       } else if (!isOpen()) {

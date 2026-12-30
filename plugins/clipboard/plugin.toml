@@ -3,7 +3,7 @@ name = "Clipboard"
 version = "1.0.0"
 api = 1
 category = "library"
-description = "Copies items to other folders and libraries."
+description = "Copies items to other folders, and items and folders to other libraries."
 repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/clipboard"
 
 [dependencies]

@@ -521,12 +521,12 @@ class DirectLibrary(LibraryContent):
             file = opened_file(target, data)
             yield ItemFile(file.path, file.name, file.content_type)
 
-    def add_file(self, source: Path, name: str, media_type: str, parent: str, key: str = "") -> str:
+    def add_file(self, source: Path, name: str, media_type: str, parent: str | None, key: str = "") -> str:
         self._check_writable([])
         key = key or new_key()
         name = safe_name(name, key)
         with self._remote() as remote:
-            data = {**new_attachment(name, media_type, _safe(parent)), "key": key, "version": 0}
+            data = {**new_attachment(name, media_type, _safe(parent) if parent else None), "key": key, "version": 0}
             written = remote.write(Kind.ITEM, [data])
             if written.failed:
                 raise InvalidRequest(written.failed[0][1] or "Zotero has refused the file")

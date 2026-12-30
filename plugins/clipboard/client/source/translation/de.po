@@ -21,3 +21,11 @@ msgstr "%1 Einträge wurden kopiert, mit diesen Problemen:"
 #: bibliograph/plugins/clipboard/Plugin.js
 msgid "… and %1 more"
 msgstr "… und %1 weitere"
+
+#: bibliograph/plugins/clipboard/Plugin.js
+msgid "Copy folder"
+msgstr "Ordner kopieren"
+
+#: bibliograph/plugins/clipboard/Plugin.js
+msgid "A folder can only be pasted in another library"
+msgstr "Ein Ordner kann nur in eine andere Bibliothek eingefügt werden"
