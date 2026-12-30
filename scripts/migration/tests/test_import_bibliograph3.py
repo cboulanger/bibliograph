@@ -1,15 +1,18 @@
 """Tests of the import from Bibliograph 3, with a small dump in the format of `mysqldump`."""
 
-import sqlite3
+import time
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from bibliograph.library_api import Item, ItemQuery, LibraryContent, LibraryStore
+from bibliograph.library_api import Creator, ItemContent, ItemQuery, LibraryStore
+from library_archive import ArchiveReader, Folder, Item, Json, Manifest
 
 from conftest import StartApp
 from scripts.migration.import_bibliograph3 import (
     ROOT,
     ImportFailed,
+    Report,
     import_dump,
     make_key,
     read_month,
@@ -89,36 +92,41 @@ def dump(tmp_path: Path) -> Path:
     return file
 
 
-class Library:
-    """An empty library in a running application."""
+@dataclass
+class Archive:
+    """What the archive of the dump contains."""
 
-    def __init__(self, start_app: StartApp, tmp_path: Path):
-        self.app = start_app("search")
-        self.app.core.libraries.add("test", "Test")
-        self.file = tmp_path / "data" / "libraries" / "test.db"
-
-    @property
-    def content(self) -> LibraryContent:
-        """What users see."""
-        return self.app.core.services.one(LibraryStore).open("test", None)
+    manifest: Manifest
+    folders: list[Folder]
+    items: list[Item]
+    searches: Json
+    report: Report
 
     def item(self, reference: str) -> Item:
         """The item for a record."""
-        [item] = self.content.get([make_key("x", "item", reference)])
+        [item] = [each for each in self.items if each.key == make_key("x", "item", reference)]
         return item
+
+    def notes(self, reference: str) -> list[Item]:
+        """The notes of a record."""
+        return [each for each in self.items if each.parent == make_key("x", "item", reference)]
 
 
 @pytest.fixture
-def library(start_app: StartApp, tmp_path: Path) -> Library:
-    """See `Library`."""
-    return Library(start_app, tmp_path)
+def archive(dump: Path, tmp_path: Path) -> Archive:
+    """See `Archive`."""
+    path = tmp_path / "x.zip"
+    report = import_dump(dump, "x", path)
+    with ArchiveReader(path, 1_000_000) as reader:
+        return Archive(reader.manifest, list(reader.folders()), list(reader.items()), reader.part("search"), report)
 
 
-def test_items(library: Library, dump: Path) -> None:
-    report = import_dump(dump, "x", library.file)
+def test_items(archive: Archive) -> None:
+    report = archive.report
     assert (report.items, report.trashed, report.notes, report.empty, report.lost_links) == (4, 2, 2, 1, 1)
+    assert (archive.manifest.library_id, archive.manifest.library_name) == ("x", "x")
 
-    book = library.item("1")
+    book = archive.item("1")
     assert book.type == "book"
     assert book.fields == {
         "title": "One; (two): A \\ story",
@@ -132,70 +140,82 @@ def test_items(library: Library, dump: Path) -> None:
         ("author", "von Berg", "Bo"),
     ]
     assert book.tags == ["Law", "Court", "Judge"]
+    assert book.folders == [make_key("x", "folder", "3")]
     assert (book.created, book.modified) == ("2009-06-10T16:52:08+00:00", "2010-01-02T03:04:05+00:00")
-    [note] = library.content.children([book.key])
+    [note] = archive.notes("1")
     assert note.fields["note"] == "<p>First &amp; last</p>"
 
-    collection = library.item("2")
+    collection = archive.item("2")
     assert collection.fields["date"] == "2002-05"
     assert collection.fields["extra"] == "tex.referencetype: collection"
     assert [each.role for each in collection.creators] == ["editor"]
 
 
-def test_trash(library: Library, dump: Path) -> None:
-    import_dump(dump, "x", library.file)
-    assert library.item("3").trashed
-    in_trash_folder = library.item("4")
+def test_trash(archive: Archive) -> None:
+    assert archive.item("3").trashed
+    in_trash_folder = archive.item("4")
     assert in_trash_folder.trashed and not in_trash_folder.folders
     # The note comes back together with the item
-    assert library.content.children([in_trash_folder.key])
+    [note] = archive.notes("4")
+    assert not note.trashed
 
 
-@pytest.mark.skipif(not (ROOT / "plugins" / "search").is_dir(), reason="The plugin 'search' is optional")
-def test_folders_and_searches(library: Library, dump: Path) -> None:
-    report = import_dump(dump, "x", library.file)
-    folders = {folder.key: folder for folder in library.content.folders()}
-    paths = {(folder.name, folders[folder.parent].name if folder.parent else "") for folder in folders.values()}
+def test_folders_and_searches(archive: Archive) -> None:
+    names = {folder.key: folder.name for folder in archive.folders}
+    paths = {(folder.name, names[folder.parent] if folder.parent else "") for folder in archive.folders}
     assert paths == {("Room", ""), ("Shelf", "Room"), ("With items", "Room")}
-    assert library.content.count_by_folder() == {make_key("x", "folder", "3"): 1, make_key("x", "folder", "9"): 1}
-
-    with sqlite3.connect(library.file) as connection:
-        searches = dict(connection.execute("SELECT name, text FROM search_saved"))
-    assert searches == {"Law": 'archiveLocation:"429" tag:"Law*"', "With items": 'tag:"Law"'}
-    assert library.content.find(ItemQuery(search=searches["Law"])).total == 1
-    assert report.empty_searches == ["Nothing"]
-    assert report.problems == ["This query could not be translated: Strange: something else"]
+    assert archive.searches == [
+        {"name": "Law", "text": 'archiveLocation:"429" tag:"Law*"'},
+        {"name": "With items", "text": 'tag:"Law"'},
+    ]
+    assert archive.report.empty_searches == ["Nothing"]
+    assert archive.report.problems == ["This query could not be translated: Strange: something else"]
 
 
-def test_second_run_changes_nothing(library: Library, dump: Path) -> None:
-    import_dump(dump, "x", library.file)
-    book = library.item("1")
-    library.content.delete({book.key: book.version})
-    report = import_dump(dump, "x", library.file)
-    assert (report.items, report.folders, report.searches, report.present) == (0, 0, 0, 4)
-    assert not library.content.get([book.key])
+def test_another_run_gives_the_same(dump: Path, tmp_path: Path, archive: Archive) -> None:
+    import_dump(dump, "x", tmp_path / "again.zip")
+    with ArchiveReader(tmp_path / "again.zip", 1_000_000) as reader:
+        again = {item.key: item for item in reader.items()}
+    # Records without a time get the present one
+    assert again.keys() == {item.key for item in archive.items}
+    assert again[archive.item("1").key] == archive.item("1")
 
 
-def test_dry_run(library: Library, dump: Path) -> None:
-    assert import_dump(dump, "x", library.file, dry_run=True).items == 4
-    assert library.content.find(ItemQuery()).total == 0
-    assert not list(library.file.parent.glob("*.bak"))
-
-
-def test_backup(library: Library, dump: Path) -> None:
-    import_dump(dump, "x", library.file)
-    [backup] = library.file.parent.glob("test.db.*.bak")
-    with sqlite3.connect(backup) as connection:
-        assert connection.execute("SELECT count(*) FROM references_items").fetchone()[0] == 0
-
-
-def test_problems(library: Library, dump: Path, tmp_path: Path) -> None:
+def test_problems(dump: Path, tmp_path: Path) -> None:
+    target = tmp_path / "x.zip"
     with pytest.raises(ImportFailed, match="does not contain"):
-        import_dump(dump, "y", library.file)
-    with pytest.raises(ImportFailed, match="no library"):
-        import_dump(dump, "x", tmp_path / "missing.db")
-    with pytest.raises(ImportFailed, match="not the file of a library"):
-        import_dump(dump, "x", dump)
+        import_dump(dump, "y", target)
+    assert import_dump(dump, "x", target, dry_run=True).items == 4
+    assert not target.exists()
+    target.write_text("something else")
+    with pytest.raises(ImportFailed, match="exists already"):
+        import_dump(dump, "x", target)
+    assert target.read_text() == "something else"
+
+
+@pytest.mark.skipif(
+    not all((ROOT / "plugins" / plugin).is_dir() for plugin in ("library_archive", "search")),
+    reason="These plugins are optional",
+)
+def test_import_into_bibliograph(dump: Path, tmp_path: Path, start_app: StartApp) -> None:
+    path = tmp_path / "x.zip"
+    import_dump(dump, "x", path)
+    app = start_app("library_archive", "search")
+    admin = app.login("admin")
+    uploads = "/api/v1/plugins/library_archive/uploads"
+    upload = admin.post(uploads).json()["id"]
+    admin.put(f"{uploads}/{upload}", params={"offset": 0}, content=path.read_bytes()).raise_for_status()
+    started = admin.post(f"{uploads}/{upload}/import", json={"id": "new", "name": "New"})
+    started.raise_for_status()
+    for _ in range(1500):
+        job = app.core.jobs.manager.store.get(started.json()["job"])
+        if job and job.finished:
+            break
+        time.sleep(0.02)
+    assert job and job.result == {"library": "new", "items": 4, "adapted": 0, "missing_plugins": []}
+    content = app.core.services.one(LibraryStore).open("new", None)
+    assert content.find(ItemQuery(search='archiveLocation:"429" tag:"Law*"')).total == 1
+    assert content.count_by_folder() == {make_key("x", "folder", "3"): 1, make_key("x", "folder", "9"): 1}
 
 
 @pytest.mark.parametrize(
@@ -242,4 +262,25 @@ def test_months(text: str, result: str) -> None:
     ],
 )
 def test_queries(query: str, result: str) -> None:
-    assert translate_query(query) == result
+    translated = translate_query(query)
+    assert (translated.text if translated else "") == result
+
+
+@pytest.mark.parametrize(
+    ("query", "is_found"),
+    [
+        ('category = "*recht*"', True),
+        ('category = "Buergerliches Recht"', False),
+        ('category = "burgerliches recht" and location = "429"', True),
+        ('category = "Recht" and location = "430"', False),
+        ('category = "Nothing" OR "Recht"', True),
+        ('author = "Berg"', True),
+    ],
+)
+def test_results(query: str, is_found: bool) -> None:
+    creators = [Creator(role="author", family="von Berg", given="Bo")]
+    item = ItemContent(
+        type="book", fields={"archiveLocation": "429"}, tags=["Bürgerliches Recht/BGB"], creators=creators
+    )
+    translated = translate_query(query)
+    assert translated and translated.finds(item) is is_found
