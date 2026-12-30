@@ -134,7 +134,36 @@ Change the submodules in their repository, or in the submodule on a branch of it
 
 ## Branches
 
-There is only `main` for now. Create a branch from it and open a pull request. When releases start, the branch `devel` can be added as in [PDF-TEI-Editor](https://github.com/mpilhlt/pdf-tei-editor), so that `main` holds only released code.
+| Branch | Content |
+| --- | --- |
+| `devel` | Development. All changes land here first |
+| `main` | What servers get. Only `devel` is merged into it |
+| `beta` | Previews of the next version, once there are any, see [Releases](ci-cd-pipeline.md#releases) |
+
+### Changes
+
+Start a branch from `devel`, and open a pull request to `devel`. `main` is the default branch on GitHub, so name the target:
+
+```bash
+git fetch origin && git switch -c feat/my-change origin/devel
+gh pr create --base devel
+```
+
+Merge it when all checks have passed, squashed or with a merge commit. No server is updated by this.
+
+### From `devel` to `main`
+
+Each merge into `main` publishes a new [container image](ci-cd-pipeline.md#container-image), and once [releases](ci-cd-pipeline.md#releases) are on, a new version. So collect changes on `devel`, and merge when they are worth an update:
+
+```bash
+gh pr create --base main --head devel --title "chore: merge devel into main"
+```
+
+- The checks `test`, `Conventional Commits` and `Only devel into main` have to pass. For this pull request, `test` also includes the container image.
+- Merge with a **merge commit**, never squashed. Otherwise semantic-release does not see the single commits, and the next pull request has conflicts.
+- Keep the branch `devel`.
+- Urgent corrections take the same way.
+- `Fixes #123` closes an issue when the commit reaches `main`.
 
 ## Commit messages
 

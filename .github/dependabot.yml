@@ -1,8 +1,11 @@
 version: 2
+# These settings apply to version updates only. GitHub opens security updates against the default
+# branch main, whatever is set here. Change their target to devel by hand
 updates:
   # Releases, commit hook and end-to-end tests
   - package-ecosystem: "npm"
     directory: "/"
+    target-branch: "devel"
     schedule:
       interval: "weekly"
     commit-message:
@@ -12,13 +15,11 @@ updates:
       npm-version-updates:
         applies-to: version-updates
         update-types: ["minor", "patch"]
-      npm-security-updates:
-        applies-to: security-updates
-        patterns: ["*"]
 
   # Test runner of the client, and the dependencies of the qooxdoo compiler
   - package-ecosystem: "npm"
     directory: "/client"
+    target-branch: "devel"
     schedule:
       interval: "weekly"
     commit-message:
@@ -28,13 +29,11 @@ updates:
       client-version-updates:
         applies-to: version-updates
         update-types: ["minor", "patch"]
-      client-security-updates:
-        applies-to: security-updates
-        patterns: ["*"]
 
   # Server (pyproject.toml and uv.lock)
   - package-ecosystem: "uv"
     directory: "/"
+    target-branch: "devel"
     schedule:
       interval: "weekly"
     commit-message:
@@ -44,12 +43,10 @@ updates:
       uv-version-updates:
         applies-to: version-updates
         update-types: ["minor", "patch"]
-      uv-security-updates:
-        applies-to: security-updates
-        patterns: ["*"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
+    target-branch: "devel"
     schedule:
       interval: "weekly"
     commit-message:
