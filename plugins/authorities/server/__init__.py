@@ -1,17 +1,21 @@
 """Links names with entries in authority files, and supplies the names of these entries."""
 
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from enum import StrEnum
 
 from bibliograph.plugin_api import (
     Authorities,
     AuthorityRecord,
     AuthoritySource,
+    AuthoritySourceChanged,
     AuthoritySources,
     CurrentUser,
     Entity,
     EntityKind,
+    EntryField,
+    EntryFunctions,
+    EntryList,
     InvalidRequest,
     LibraryStore,
     NamesChanged,
@@ -22,33 +26,45 @@ from bibliograph.plugin_api import (
     SecretScope,
     SecretService,
     ServiceUnavailable,
+    SettingEntry,
     SettingField,
-    SettingOption,
     ShortText,
     Statement,
     get,
+    on,
     on_start,
     post,
     provides,
     put,
     sort_text,
+    words_of,
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
 from pydantic import BaseModel, ValidationError
 
 from .fetcher import Fetcher
-from .gnd import GND, Gnd
-from .lobid import Lobid
 from .records import Records
-from .sources import GeoNames, Journals, Orcid, Ror, Source, words_of
+from .sources import GeoNames, Journals, Orcid, Ror, Source
 
 FOUND = 20
 USERNAME = "geonames"
-LOBID = "lobid"
 OWN = "library"
 """Stands for the entries of the library itself, as a source"""
 OWN_PREFIX = "urn:uuid:"
 """How their identifiers begin"""
+
+FILES = SettingField(
+    id="files",
+    labels={"en": "Authority files", "de": "Normdateien"},
+    kind="list",
+    help={
+        "en": "The order in which users can choose an authority file when they link a name. The first one that has names of this kind, such as persons or places, is asked at once. GeoNames is offered only if a user name for it is stored. Other plugins, such as GND and Wikidata, add files.",
+        "de": "Die Reihenfolge, in der Benutzer eine Normdatei wählen können, wenn sie einen Namen verknüpfen. Die erste, die Namen dieser Art hat, etwa von Personen oder Orten, wird sofort gefragt. GeoNames wird nur angeboten, wenn ein Benutzername dafür gespeichert ist. Weitere Dateien stammen aus anderen Plugins, etwa GND und Wikidata.",
+    },
+    entries=EntryList(
+        fields=[EntryField(id="name", labels={"en": "Name"}, required=True)], can_sort=True, can_switch=False
+    ),
+)
 
 
 class SourceInfo(BaseModel):
@@ -114,44 +130,19 @@ class Plugin(BasePlugin, Authorities):
 
     @provides(PluginSettings)
     def settings(self) -> PluginSettings:
-        """Which service is asked for the GND."""
+        """The order of the authority files."""
         self._settings = PluginSettings(
             self.context.plugin_id,
             self.context.settings,
-            [
-                SettingField(
-                    id="gnd",
-                    kind="choice",
-                    default="dnb",
-                    labels={"en": "Service for the GND", "de": "Dienst für die GND"},
-                    help={
-                        "en": "Both have the same entries. lobid sorts results by relevance and also finds professions, but its protection against bots can block this server. After saving, the button for checking tells whether the service answers.",
-                        "de": "Beide haben dieselben Einträge. lobid sortiert Treffer nach Relevanz und findet auch Berufe, aber sein Schutz vor Bots kann diesen Server aussperren. Nach dem Speichern zeigt der Knopf zum Prüfen, ob der Dienst antwortet.",
-                    },
-                    options=[
-                        SettingOption(
-                            value="dnb",
-                            labels={"en": "German National Library", "de": "Deutsche Nationalbibliothek"},
-                        ),
-                        SettingOption(value=LOBID, labels={"en": "lobid (hbz)", "de": "lobid (hbz)"}),
-                    ],
-                )
-            ],
-            changed=self._gnd_changed,
-            check=self._check_gnd,
+            [FILES],
+            entry_functions={FILES.id: EntryFunctions(known=self._entries)},
         )
         return self._settings
 
-    def _gnd_changed(self) -> None:
-        """Do not wait with entries for which the other service did not answer."""
-        self._records.retry_now(GND)
-        self._fetcher.wake()
-
-    def _check_gnd(self) -> str:
-        """Search for somebody who is certainly there."""
-        gnd = next(source for source in self._own_sources if source.prefix == GND and source.is_ready())
-        found = gnd.search(["goethe"], EntityKind.PERSON, 1)
-        return f"The service for the GND answers, for example with {found[0].name}" if found else "Nothing was found"
+    def _entries(self) -> Sequence[SettingEntry]:
+        """All files, in the order that their plugins suggest. Also those that cannot be asked yet, such as GeoNames."""
+        files = sorted(self._all_sources(), key=lambda each: (each.suggested_place, each.label.casefold()))
+        return [SettingEntry(id=source.id, values={"name": source.label}) for source in files]
 
     @provides(Authorities)
     def authorities(self) -> Authorities:
@@ -160,8 +151,6 @@ class Plugin(BasePlugin, Authorities):
         web = self.context.web
         self._own_sources: tuple[Source, ...] = (
             Orcid(web("ORCID", "https://pub.orcid.org/v3.0")),
-            Gnd(web("GND", "https://services.dnb.de"), lambda: self._settings.text("gnd") != LOBID),
-            Lobid(web("GND", "https://lobid.org"), lambda: self._settings.text("gnd") == LOBID),
             Ror(web("ROR", "https://api.ror.org/v2")),
             GeoNames(web("GeoNames", "https://secure.geonames.org"), lambda: self.context.secrets.find(USERNAME, None)),
             Journals(web("Crossref", "https://api.crossref.org")),
@@ -195,6 +184,12 @@ class Plugin(BasePlugin, Authorities):
         self._fetcher.start()
         self.context.emit(NamesChanged())
 
+    @on(AuthoritySourceChanged)
+    def ask_again(self, event: AuthoritySourceChanged) -> None:
+        """Do not wait any longer with entries for which the file did not answer."""
+        self._records.retry_now(event.prefix)
+        self._fetcher.wake()
+
     # What the store asks for
 
     def names(self, pids: Iterable[str]) -> dict[str, Entity]:
@@ -217,10 +212,12 @@ class Plugin(BasePlugin, Authorities):
 
     @get("/sources")
     def list_sources(self) -> list[SourceInfo]:
-        """The authority files that can be asked."""
+        """The authority files that can be asked, in the order of the administrator."""
+        sources = {source.id: source for source in self._sources()}
         return [
             SourceInfo(id=source.id, label=source.label, kinds=sorted(source.kinds), prefix=source.prefix)
-            for source in self._sources()
+            for entry in self._settings.entries(FILES.id)
+            if (source := sources.get(entry.id))
         ]
 
     @get("/libraries/{library}/found", Permission.VIEW)
@@ -285,10 +282,14 @@ class Plugin(BasePlugin, Authorities):
 
     # Helpers
 
-    def _sources(self) -> list[AuthoritySource]:
-        """Our files and those of other plugins, if they can be asked."""
+    def _all_sources(self) -> list[AuthoritySource]:
+        """Our files and those of other plugins."""
         others = [source for plugin in self.context.services(AuthoritySources) for source in plugin.authority_sources()]
-        return [source for source in (*self._own_sources, *others) if source.is_ready()]
+        return [*self._own_sources, *others]
+
+    def _sources(self) -> list[AuthoritySource]:
+        """The files that can be asked, in no particular order."""
+        return [source for source in self._all_sources() if source.is_ready()]
 
     def _prefixes(self) -> list[str]:
         return [source.prefix for source in self._sources()]

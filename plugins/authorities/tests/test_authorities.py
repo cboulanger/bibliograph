@@ -1,4 +1,5 @@
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -7,19 +8,25 @@ import pytest
 from bibliograph.access import Right
 from bibliograph.authority_facts import BORN, date_fact
 from bibliograph.config import ROOT
-from bibliograph.library_api import Authorities
-from bibliograph.testing import RunningApp, recorded_answers
+from bibliograph.errors import ServiceUnavailable
+from bibliograph.library_api import (
+    Authorities,
+    AuthorityRecord,
+    AuthoritySource,
+    AuthoritySourceChanged,
+    AuthoritySources,
+    EntityKind,
+)
+from bibliograph.testing import RunningApp
 from fastapi.testclient import TestClient
-from sru_marc.testing import answer, field
 
 from conftest import StartApp
 
 # The answers of the services are in `web.json`
 PLUGIN = "/api/v1/plugins/authorities"
-SETTINGS = "/api/v1/plugins/access_admin/plugin-settings/authorities"
+SETTINGS = "/api/v1/plugins/access_admin/plugin-settings"
 REFERENCES = "/api/v1/plugins/references/libraries"
 ORCID = "https://orcid.org/0000-0002-1825-0097"
-GND = "https://d-nb.info/gnd/118540238"
 DIRECTORIES: tuple[Path, ...] = (ROOT / "plugins", ROOT / "tests" / "plugins")
 
 Json = dict[str, Any]
@@ -87,16 +94,6 @@ def test_names_come_after_the_plugin_is_switched_on(app: RunningApp, ann: TestCl
     wait_for(ann, "local", ["Carberry, Josiah"])
 
 
-def test_equivalent_identifiers(ann: TestClient) -> None:
-    add(ann, "local", ORCID)
-    add(ann, "local", GND)
-    # The entry in the GND names the ORCID iD
-    wait_for(ann, "local", ["Carberry, Josiah", "Goethe, Johann Wolfgang von"])
-    for pid in (ORCID, GND):
-        assert len(rows(ann, "local", pids=pid)) == 2
-    assert rows(ann, "local", pids="https://orcid.org/0000-0002-1694-233X") == []
-
-
 def test_own_names_come_first(ann: TestClient) -> None:
     add(ann, "local", ORCID)
     wait_for(ann, "local", ["Carberry, Josiah"])
@@ -131,19 +128,14 @@ def describe(client: TestClient, pid: str, kind: str = "person") -> Json:
 
 
 def test_describe_linked_entries(app: RunningApp, ann: TestClient) -> None:
-    # The same note as in the results of a search, and what the entry itself says about others
-    assert describe(ann, GND) == {
-        "pid": GND,
+    # The same note as in the results of a search
+    assert describe(ann, ORCID) == {
+        "pid": ORCID,
         "state": "known",
-        "name": "Goethe, Johann Wolfgang von",
-        "note": "1749–1832, Schriftsteller",
-        "suggestions": [{"pid": ORCID, "label": "ORCID"}],
+        "name": "Carberry, Josiah",
+        "note": "Brown University",
+        "suggestions": [],
     }
-    carberry = describe(ann, ORCID)
-    assert (carberry["name"], carberry["note"]) == ("Carberry, Josiah", "Brown University")
-    assert carberry["suggestions"] == [{"pid": GND, "label": "GND"}]
-    # Persons are no places
-    assert describe(ann, GND, "journal")["suggestions"] == []
 
     name = {"pid": ORCID, "kind": "person", "name": "Our Josiah"}
     ann.put(f"{PLUGIN}/libraries/local/names", json=name)
@@ -154,18 +146,16 @@ def test_describe_linked_entries(app: RunningApp, ann: TestClient) -> None:
     entry = describe(ann, own["pid"])
     assert (entry["state"], entry["name"], entry["note"]) == ("known", "Smith", "x")
 
-    assert describe(ann, "https://d-nb.info/gnd/11")["state"] == "missing"
+    assert describe(ann, "https://orcid.org/0000-0002-1694-233X")["state"] == "missing"
     assert describe(ann, "https://example.org/1")["state"] == "no_file"
     app.core.web.answer_with(lambda request: httpx2.Response(403))
     assert describe(ann, "https://orcid.org/0000-0002-1694-233X")["state"] == "failed"
-    assert describe(ann, GND)["state"] == "known"
+    assert describe(ann, ORCID)["state"] == "known"
 
 
 def test_search(ann: TestClient) -> None:
     [person] = find(ann, "orcid", "person", "Carberry")
     assert person == {"pid": ORCID, "kind": "person", "name": "Carberry, Josiah", "note": "Brown University"}
-    [goethe] = find(ann, "gnd", "person", "goethe")
-    assert (goethe["pid"], goethe["note"]) == (GND, "1749–1832, Schriftsteller")
     [university] = find(ann, "ror", "organization", "brown")
     assert university == {
         "pid": "https://ror.org/05gq02987",
@@ -179,99 +169,89 @@ def test_search(ann: TestClient) -> None:
     assert (journal["pid"], journal["name"]) == ("urn:issn:0378-5955", "Journal of Findings")
     # An identifier finds its entry
     assert find(ann, "orcid", "person", "0000-0002-1825-0097")[0]["name"] == "Carberry, Josiah"
-    assert find(ann, "gnd", "person", "https://d-nb.info/gnd/11") == []
+    assert find(ann, "orcid", "person", "0000-0002-1694-233X") == []
 
 
-def entry(number: str, name: str, *fields: str, letter: str = "p", heading: str = "100") -> str:
-    """An entry of the GND. Without a name, it was merged into another one."""
-    named = field(heading, _a=name) if name else ""
-    return "".join([field("035", _a=f"(DE-588){number}"), field("075", _b=letter), named, *fields])
+class Island(AuthoritySource):
+    """An authority file of another plugin."""
+
+    id = "island"
+    label = "Island"
+    kinds = frozenset({EntityKind.PERSON})
+    prefix = "https://example.org/island/"
+    suggested_place = 20
+
+    def pid(self, text: str) -> str | None:
+        return text if text.startswith(self.prefix) else None
+
+    def search(self, words: Sequence[str], kind: EntityKind, limit: int) -> list[AuthorityRecord]:
+        return []
+
+    def fetch(self, pid: str) -> AuthorityRecord:
+        raise ServiceUnavailable("The island does not answer")
 
 
-def test_known_people_come_first_in_the_gnd(app: RunningApp, ann: TestClient) -> None:
-    queries: list[str] = []
-    details = [field("670", _a="Book")] * 5
+class Islands(AuthoritySources):
+    def __init__(self) -> None:
+        self.island = Island()
 
-    def search(request: httpx2.Request) -> httpx2.Response:
-        queries.append(request.url.params["query"])
-        if queries[-1].endswith("COD=s"):
-            known = entry("118594893", "Plato", field("400", _a="Platon"), *details)
-            return httpx2.Response(200, text=answer(known, entry("22", "Mu\u0308ller, Platon", field("550", _a="x"))))
-        relative = entry("11", "Aristoteles", field("500", _a="Platon"), *details, *details)
-        return httpx2.Response(
-            200, text=answer(relative, entry("22", "Mu\u0308ller, Platon"), entry("33", ""), total=300)
-        )
-
-    app.core.web.answer_with(search)
-    names = [found["name"] for found in find(ann, "gnd", "person", "platon")]
-    assert names == ["Plato", "Müller, Platon", "Aristoteles"]
-    # Words of the query language are only words
-    find(ann, "gnd", "person", 'a" or BBG=* Mu\u0308ller')
-    assert queries[-2] == 'PER="a" and PER="or" and PER="bbg" and PER="müller" and BBG=Tp*'
+    def authority_sources(self) -> Sequence[AuthoritySource]:
+        return [self.island]
 
 
-def test_entries_of_the_gnd(app: RunningApp, ann: TestClient) -> None:
-    entries = [
-        entry("12", ""),
-        entry("13", "Ludwig", field("035", _z="(DE-588)12"), field("548", _a="XX.09.1638-1715", _4="datl")),
-        entry("14", "Universität", field("551", _a="Bonn", _4="orta"), letter="b", heading="110"),
-        entry("15", "Bonn", field("024", _a="2946447", _2="geonames"), letter="g", heading="151"),
-        entry("16", "Old", field("548", _a="ca. 1700-", _4="datl")),
-        entry("17", "Sociology", letter="s", heading="150"),
-    ]
-    app.core.web.answer_with(lambda request: httpx2.Response(200, text=answer(*entries)))
-    shown = {}
-    for number in ("12", "13", "14", "15", "16", "17", "18"):
-        found = describe(ann, f"https://d-nb.info/gnd/{number}")
-        shown[number] = (found["state"], found.get("name"), found.get("note"))
-    assert shown["12"] == shown["13"] == ("known", "Ludwig", "1638–1715")
-    assert shown["14"] == ("known", "Universität", "Bonn")
-    assert shown["15"] == ("known", "Bonn", "")
-    assert shown["16"] == ("known", "Old", "")
-    assert shown["17"][0] == shown["18"][0] == "missing"
-
-
-@pytest.mark.parametrize("text", ["<searchRetrieveResponse/>", "Access denied", ""])
-def test_the_gnd_answers_something_else(app: RunningApp, ann: TestClient, text: str) -> None:
-    app.core.web.answer_with(lambda request: httpx2.Response(200, text=text))
-    parameters = {"source": "gnd", "kind": "person", "text": "x"}
-    assert ann.get(f"{PLUGIN}/libraries/local/found", params=parameters).status_code == 502
-
-
-def test_the_service_for_the_gnd_can_be_chosen(app: RunningApp, ann: TestClient) -> None:
-    [(_, authorities)] = app.core.services.all(Authorities)
+def test_administrators_order_the_files(app: RunningApp, ann: TestClient) -> None:
     admin = app.login("admin")
-    answers = recorded_answers(DIRECTORIES)
-    asked: set[str] = set()
 
-    def answer(request: httpx2.Request) -> httpx2.Response:
-        asked.add(request.url.host)
-        return httpx2.Response(403) if request.url.host == "services.dnb.de" else answers(request)
+    def ours(ids: list[str]) -> list[str]:
+        """Without the files of other plugins."""
+        return [each for each in ids if each in ("orcid", "ror", "geonames", "journals", "island")]
 
-    app.core.web.answer_with(answer)
-    add(ann, "local", GND)
+    def offered() -> list[str]:
+        return ours([source["id"] for source in ann.get(f"{PLUGIN}/sources").json()])
+
+    def listed() -> list[str]:
+        [plugin] = [each for each in admin.get(SETTINGS).json() if each["plugin"] == "authorities"]
+        return ours([entry["id"] for entry in plugin["fields"][0]["entries"]["known"]])
+
+    def arrange(*order: str) -> None:
+        value = {"files": {"own": [], "enabled": {}, "order": list(order)}}
+        assert admin.put(f"{SETTINGS}/authorities", json=value).is_success
+
+    # GeoNames is in the list of the administrator, but cannot be asked yet
+    assert listed() == ["orcid", "ror", "geonames", "journals"]
+    assert offered() == ["orcid", "ror", "journals"]
+    # A new file comes where its plugin puts it
+    app.core.services.add(AuthoritySources, "islands", Islands())
+    assert offered() == ["orcid", "island", "ror", "journals"]
+    # A file that is not there now keeps its place
+    arrange("island", "gone", "journals", "geonames", "orcid")
+    assert offered() == ["island", "journals", "orcid", "ror"]
+    assert admin.put(f"{SETTINGS}/authorities", json={"files": None}).is_success
+    assert offered() == ["orcid", "island", "ror", "journals"]
+
+
+def test_entries_are_fetched_again_when_a_file_has_changed(app: RunningApp, ann: TestClient) -> None:
+    app.core.web.answer_with(lambda request: httpx2.Response(403))
+    add(ann, "local", ORCID)
+    [(_, authorities)] = app.core.services.all(Authorities)
+    file = authorities._records._database  # type: ignore[attr-defined]
+
+    def attempts() -> int:
+        with file.read() as connection:
+            found: int = connection.execute("SELECT attempts FROM records WHERE pid = ?", (ORCID,)).fetchone()[0]
+            return found
+
     for _ in range(200):
-        if asked:
+        if attempts():
             break
         time.sleep(0.05)
-    assert admin.post(f"{SETTINGS}/check").status_code == 502
-    assert asked == {"services.dnb.de"}
-    asked.clear()
-
-    assert admin.put(SETTINGS, json={"gnd": "lobid"}).is_success
-    assert "Goethe" in admin.post(f"{SETTINGS}/check").json()["message"]
-    # The same record as from the other service
-    [goethe] = find(ann, "gnd", "person", "goethe")
-    assert (goethe["name"], goethe["note"]) == ("Goethe, Johann Wolfgang von", "1749–1832, Schriftsteller")
-    lobid = authorities.facts([GND])
-    assert describe(ann, GND)["suggestions"] == [{"pid": ORCID, "label": "ORCID"}]
-    assert asked == {"lobid.org"}
-    assert [source["id"] for source in ann.get(f"{PLUGIN}/sources").json()].count("gnd") == 1
-
-    app.core.web.answer_with(answers)
-    assert admin.put(SETTINGS, json={"gnd": None}).is_success
-    find(ann, "gnd", "person", "goethe")
-    assert lobid and authorities.facts([GND]) == lobid
+    assert attempts() == 1
+    app.core.events.emit(AuthoritySourceChanged(prefix="https://ror.org/"))
+    app.settle()
+    assert attempts() == 1
+    app.core.events.emit(AuthoritySourceChanged(prefix="https://orcid.org/"))
+    app.settle()
+    assert attempts() == 0
 
 
 def test_places_need_a_key(app: RunningApp, ann: TestClient) -> None:
@@ -308,25 +288,15 @@ def test_services_that_do_not_answer(app: RunningApp, ann: TestClient) -> None:
 def test_facts(app: RunningApp, ann: TestClient) -> None:
     [(_, authorities)] = app.core.services.all(Authorities)
     university = "https://ror.org/05gq02987"
-    find(ann, "gnd", "person", "goethe")
     find(ann, "orcid", "person", "Carberry")
     find(ann, "ror", "organization", "brown")
-    facts = authorities.facts([GND, ORCID, university, "https://d-nb.info/gnd/11"])
+    facts = authorities.facts([ORCID, university, "https://ror.org/01an7q238"])
     shown = {
         pid: [(fact.subject, fact.predicate.replace("#", "/").rpartition("/")[2], fact.object) for fact in found]
         for pid, found in facts.items()
     }
-    writer, weimar = "https://d-nb.info/gnd/4053309-8", "https://d-nb.info/gnd/4065105-8"
     providence = "https://sws.geonames.org/5224151/"
     assert shown == {
-        GND: [
-            ("", "birthDate", "1749-08-28"),
-            ("", "deathDate", "1832-03-22"),
-            ("", "hasOccupation", writer),
-            (writer, "label", "Schriftsteller"),
-            ("", "workLocation", weimar),
-            (weimar, "label", "Weimar"),
-        ],
         ORCID: [("", "affiliation", "Brown University")],
         university: [
             ("", "location", providence),
@@ -337,19 +307,19 @@ def test_facts(app: RunningApp, ann: TestClient) -> None:
 
 
 def test_entries_from_before_facts_are_fetched_again(app: RunningApp, ann: TestClient) -> None:
-    add(ann, "local", GND)
-    wait_for(ann, "local", ["Goethe, Johann Wolfgang von"])
+    add(ann, "local", ORCID)
+    wait_for(ann, "local", ["Carberry, Josiah"])
     [(_, authorities)] = app.core.services.all(Authorities)
     file = authorities._records._database  # type: ignore[attr-defined]
     with file.write() as connection:
-        connection.execute("UPDATE records SET facts = '[]', due = 0 WHERE pid = ?", (GND,))
-    assert authorities.facts([GND]) == {}
-    authorities.names([GND])
+        connection.execute("UPDATE records SET facts = '[]', due = 0 WHERE pid = ?", (ORCID,))
+    assert authorities.facts([ORCID]) == {}
+    authorities.names([ORCID])
     for _ in range(200):
-        if authorities.facts([GND]):
+        if authorities.facts([ORCID]):
             break
         time.sleep(0.05)
-    assert authorities.facts([GND])
+    assert authorities.facts([ORCID])
 
 
 @pytest.mark.parametrize(
