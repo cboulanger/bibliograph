@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.13.*"
 
 [[package]]
@@ -261,7 +261,7 @@ requires-dist = [
     { name = "reference-matching", editable = "libraries/reference-matching" },
     { name = "sru-marc", editable = "libraries/sru-marc" },
     { name = "tei-references", editable = "libraries/tei-references" },
-    { name = "uvicorn", extras = ["standard"], specifier = ">=0.36.0" },
+    { name = "uvicorn", extras = ["standard"], specifier = ">=0.58.0" },
     { name = "zotero-replica", extras = ["s3", "webdav"], editable = "libraries/zotero-replica" },
     { name = "zotero-storage", extras = ["s3", "webdav"], editable = "libraries/zotero-storage" },
 ]
@@ -269,7 +269,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "cheroot", specifier = ">=10.0" },
-    { name = "moto", extras = ["s3", "server"], specifier = ">=5.1.0" },
+    { name = "moto", extras = ["s3", "server"], specifier = ">=5.2.7" },
     { name = "mypy", specifier = ">=2.3.1" },
     { name = "pytest", specifier = ">=8.4.0" },
     { name = "ruff", specifier = ">=0.14.0" },
