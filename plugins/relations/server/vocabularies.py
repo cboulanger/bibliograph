@@ -183,7 +183,6 @@ VOCABULARIES = (
             *_terms(SCHEMA, _SCHEMA),
             *_terms(SCHEMA, _SCHEMA_RECORD, ObjectKind.IRI),
             *_qualifiers(SCHEMA, {"startDate": ("from", "von"), "endDate": ("until", "bis")}, is_date=True),
-            *_qualifiers(SCHEMA, {"name": ("name shown", "angezeigter Name")}),
         ],
     ),
     Vocabulary(
@@ -207,20 +206,13 @@ VOCABULARIES = (
         ),
     ),
     Vocabulary(prefix="cito", namespace=CITO, label="CiTO", acronym="CiTO", terms=_terms(CITO, _CITO)),
-    # The editor writes these for library catalogues and call numbers, see `Holdings` in the client of `references`
+    # The editor writes it for library catalogues, see `Holdings` in the client of `references`
     Vocabulary(
         prefix="bf",
         namespace=BIBFRAME,
         label="BIBFRAME",
         acronym="BIBFRAME",
         terms=_terms(BIBFRAME, {"heldBy": ("is held by", "ist vorhanden in", "holds", "besitzt")}, ObjectKind.IRI),
-    ),
-    Vocabulary(
-        prefix="dcterms",
-        namespace=DCTERMS,
-        label="Dublin Core Terms",
-        acronym="DCTERMS",
-        terms=_qualifiers(DCTERMS, {"identifier": ("call number", "Signatur")}),
     ),
     # Places in the object of the relation, as in the citations of citation styles
     Vocabulary(
@@ -253,5 +245,20 @@ VOCABULARIES = (
         label="RDF Schema",
         acronym="RDFS",
         terms=_qualifiers(RDFS, {"comment": ("note", "Anmerkung")}),
+    ),
+    # Details of `bf:heldBy`. They come last, because the first detail is the one that a new line in the window has
+    Vocabulary(
+        prefix="schema",
+        namespace=SCHEMA,
+        label="Schema.org",
+        acronym="Schema.org",
+        terms=_qualifiers(SCHEMA, {"name": ("name shown", "angezeigter Name")}),
+    ),
+    Vocabulary(
+        prefix="dcterms",
+        namespace=DCTERMS,
+        label="Dublin Core Terms",
+        acronym="DCTERMS",
+        terms=_qualifiers(DCTERMS, {"identifier": ("call number", "Signatur")}),
     ),
 )
