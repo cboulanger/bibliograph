@@ -117,6 +117,7 @@ from bibliograph.library_api import (
     Authorities,
     AuthorityRecord,
     AuthoritySource,
+    AuthoritySourceChanged,
     AuthoritySources,
     Changes,
     Creator,
@@ -184,6 +185,7 @@ from bibliograph.library_api import (
     note_from_text,
     note_text,
     sort_text,
+    words_of,
 )
 from bibliograph.library_settings import LibrarySettings, LibraryValues
 from bibliograph.linked_items import (
@@ -276,6 +278,7 @@ __all__ = [
     "Authorities",
     "AuthorityRecord",
     "AuthoritySource",
+    "AuthoritySourceChanged",
     "AuthoritySources",
     "BibliographError",
     "Candidate",
@@ -490,6 +493,7 @@ __all__ = [
     "text_fact",
     "title_of",
     "wikidata_pid",
+    "words_of",
     "work_address",
     "work_id",
     "work_ids",

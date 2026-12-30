@@ -18,7 +18,7 @@ The data of a plugin stays when you switch it off.
 | [Knowledge graph](../../plugins/graph/README.md#setting-it-up) | Enter the base address |
 | [Library catalogues](../../plugins/library_catalogs/README.md) | Choose the catalogues for your users |
 | [GROBID](../../plugins/grobid/README.md) | Enter the address of a server |
-| [Authorities](../../plugins/authorities/README.md) | Enter a user name for GeoNames |
+| [Authorities](../../plugins/authorities/README.md) | Put the authority file first that knows most of your names, and enter a user name for GeoNames |
 | [LDAP](../../plugins/ldap/README.md) | Switch it on if your users have accounts there |
 | [Backup](../../plugins/backup/README.md) | Choose how often snapshots are made |
 

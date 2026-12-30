@@ -1,6 +1,6 @@
 """The GND, through the service lobid of the hbz, whose answers are JSON."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from urllib.parse import quote
 
 from bibliograph.plugin_api import (
@@ -8,7 +8,6 @@ from bibliograph.plugin_api import (
     AuthorityRecord,
     EntityKind,
     NotFound,
-    WebService,
     geonames_pid,
     gnd_pid,
     orcid_pid,
@@ -17,8 +16,7 @@ from bibliograph.plugin_api import (
 )
 from pydantic import Field
 
-from .gnd import GND, Related, gnd_record
-from .sources import Source
+from .entries import GND, Gnd, Related, gnd_record
 
 
 class _Labelled(Answer):
@@ -52,23 +50,8 @@ _TYPES = {
 }
 
 
-class Lobid(Source):
-    """The same entries as those of `Gnd`. An administrator chooses one of the two."""
-
-    id = "gnd"
-    label = "GND"
-    kinds = frozenset(_TYPES)
-    prefix = GND
-
-    def __init__(self, web: WebService, is_chosen: Callable[[], bool]):
-        super().__init__(web)
-        self._is_chosen = is_chosen
-
-    def is_ready(self) -> bool:
-        return self._is_chosen()
-
-    def pid(self, text: str) -> str | None:
-        return gnd_pid(text)
+class Lobid(Gnd):
+    """The same entries as those of `Dnb`. An administrator chooses one of the two."""
 
     def search(self, words: Sequence[str], kind: EntityKind, limit: int) -> list[AuthorityRecord]:
         parameters: dict[str, str | int] = {

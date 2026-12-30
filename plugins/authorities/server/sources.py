@@ -2,7 +2,6 @@
 
 import html
 from collections.abc import Callable, Sequence
-from unicodedata import normalize
 
 from bibliograph.plugin_api import (
     AFFILIATION,
@@ -41,12 +40,6 @@ class Source(AuthoritySource):
 
     def __init__(self, web: WebService):
         self._web = web
-
-
-def words_of(text: str) -> list[str]:
-    """Only words in lower case. The services give other characters a meaning, and words such as `OR`."""
-    letters = normalize("NFC", text)
-    return "".join(character if character.isalnum() else " " for character in letters).lower().split()
 
 
 def note_of(*parts: str) -> str:
@@ -90,6 +83,7 @@ class Orcid(Source):
     label = "ORCID"
     kinds = frozenset({EntityKind.PERSON})
     prefix = ORCID
+    suggested_place = 10
 
     def pid(self, text: str) -> str | None:
         return orcid_pid(text)
@@ -168,6 +162,7 @@ class Ror(Source):
     label = "ROR"
     kinds = frozenset({EntityKind.ORGANIZATION, EntityKind.PUBLISHER})
     prefix = ROR
+    suggested_place = 30
 
     def pid(self, text: str) -> str | None:
         return ror_pid(text)
@@ -224,6 +219,7 @@ class GeoNames(Source):
     label = "GeoNames"
     kinds = frozenset({EntityKind.PLACE})
     prefix = GEONAMES
+    suggested_place = 40
 
     def __init__(self, web: WebService, username: Callable[[], str | None]):
         super().__init__(web)

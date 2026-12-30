@@ -1,0 +1,13 @@
+id = "gnd"
+name = "GND"
+version = "1.0.0"
+api = 1
+category = "services"
+description = "Links names with entries in the GND, the authority file of the German-speaking libraries: persons, organizations and places."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/gnd"
+
+[dependencies]
+required = ["authorities"]
+
+[packages]
+python = ["sru-marc"]

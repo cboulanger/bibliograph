@@ -5,7 +5,7 @@ Several people can have the same name, and one person can be printed in several 
 ## Linking a name
 
 1. Select an item, and click on `…` beside a name in the editor.
-2. Choose a service, and search.
+2. Choose a service, and search. The one at the top of the list is asked at once; an administrator decides which one this is.
 3. Add the right entry. Dates of life and professions help you to decide.
 4. Press "Save".
 
@@ -22,7 +22,7 @@ The printed name stays, and is used for citations. If no service knows the name,
 | Name of | Try |
 | --- | --- |
 | Living researchers | ORCID |
-| Persons in history, authors of books | GND, [Wikidata](../../plugins/wikidata/README.md) |
+| Persons in history, authors of books | [GND](../../plugins/gnd/README.md), [Wikidata](../../plugins/wikidata/README.md) |
 | Universities and institutes | ROR |
 | Places | GeoNames, GND |
 | Journals | Journals of Crossref, by ISSN |

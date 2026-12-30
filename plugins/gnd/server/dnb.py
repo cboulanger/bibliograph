@@ -1,34 +1,25 @@
 """The GND, through the interface SRU of the German National Library, whose answers are MARC 21 in XML."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from bibliograph.plugin_api import (
-    BORN,
-    DIED,
-    LOCATION,
-    OCCUPATION,
-    WORKPLACE,
     AuthorityRecord,
     EntityKind,
     NotFound,
     ServiceUnavailable,
     WebService,
-    date_fact,
     geonames_pid,
     gnd_pid,
-    node_fact,
     orcid_pid,
     ror_pid,
     wikidata_pid,
+    words_of,
 )
 from sru_marc import Field, Record, Sru, SruError, all_words
 
-from .sources import MAX_FACTS, Source, note_of, words_of
+from .entries import GND, Gnd, Related, gnd_record
 
-GND = "https://d-nb.info/gnd/"
-Related = Sequence[tuple[str | None, str]]
-"""Other entries, with identifier and name"""
 MAX_RECORDS = 100
 """The service gives no more at once, the newest first"""
 
@@ -143,24 +134,12 @@ def _date(text: str) -> str:
     return parts[-1] if len(parts) in (1, 3) else ""
 
 
-class Gnd(Source):
-    """The authority file of the German-speaking libraries."""
+class Dnb(Gnd):
+    """The German National Library itself."""
 
-    id = "gnd"
-    label = "GND"
-    kinds = frozenset(_KINDS)
-    prefix = GND
-
-    def __init__(self, web: WebService, is_chosen: Callable[[], bool]):
+    def __init__(self, web: WebService):
         super().__init__(web)
         self._sru = Sru(lambda parameters: web.get_bytes("/sru/authorities", parameters), "MARC21-xml")
-        self._is_chosen = is_chosen
-
-    def is_ready(self) -> bool:
-        return self._is_chosen()
-
-    def pid(self, text: str) -> str | None:
-        return gnd_pid(text)
 
     def search(self, words: Sequence[str], kind: EntityKind, limit: int) -> list[AuthorityRecord]:
         wanted = _KINDS[kind]
@@ -219,37 +198,3 @@ def _record(entry: _Entry, kind: EntityKind) -> AuthorityRecord | None:
         seats=[] if is_person else entry.related("551", "orta"),
         same=entry.same(),
     )
-
-
-def gnd_record(
-    pid: str,
-    kind: EntityKind,
-    name: str,
-    *,
-    born: str,
-    died: str,
-    professions: Related,
-    active_in: Related,
-    seats: Related,
-    same: list[str],
-) -> AuthorityRecord:
-    """The same record for the same entry, whichever service was asked.
-
-    Args:
-        pid: The identifier
-        kind: What the name stands for
-        name: The name
-        born: Such as `1749-08-28` or `1749`, or empty
-        died: As above
-        professions: Of a person
-        active_in: Places where a person worked
-        seats: Places of an organization
-        same: Identifiers in other files
-    """
-    life = f"{born[:4]}–{died[:4]}" if born and died else f"* {born[:4]}" if born else f"† {died[:4]}" if died else ""
-    facts = [*date_fact(BORN, born), *date_fact(DIED, died)]
-    for predicate, others in ((OCCUPATION, professions), (WORKPLACE, active_in), (LOCATION, seats)):
-        for other, label in others[:MAX_FACTS]:
-            facts += node_fact(predicate, other, label)
-    note = note_of(life, *(label for _, label in (*professions[:2], *seats[:1])))
-    return AuthorityRecord(pid=pid, kind=kind, name=name, note=note, equivalents=same, facts=facts)
