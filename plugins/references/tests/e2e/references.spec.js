@@ -478,8 +478,10 @@ test("move pages of the editor to browser windows", async ({ page }) => {
   await openLibrary(page, "remote");
   await expect(widget(again, `${EDITOR}/window-about/message`)).toBeVisible();
   await expect(widget(again, `${EDITOR}/about`)).toBeHidden();
+  expect(errors).toEqual([]);
   const closed = again.waitForEvent("close");
   await choose(page, "application/toolbar/user", "logout");
   await closed;
-  expect(errors).toEqual([]);
+  // Requests of the library that was just opened can still be on their way, and are then refused
+  expect(errors.filter(error => !error.includes("status of 401"))).toEqual([]);
 });
