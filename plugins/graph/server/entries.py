@@ -17,8 +17,16 @@ TYPES = {
     EntityKind.PUBLISHER: "foaf:Organization",
     EntityKind.JOURNAL: "bibo:Journal",
     EntityKind.PLACE: "dcterms:Location",
+    EntityKind.LICENSE: "dcterms:LicenseDocument",
+    EntityKind.LANGUAGE: "dcterms:LinguisticSystem",
+    EntityKind.CATALOG: "schema:DataCatalog",
 }
-NAMED_BY = {EntityKind.JOURNAL: "dcterms:title", EntityKind.PLACE: "rdfs:label"}
+NAMED_BY = {
+    EntityKind.JOURNAL: "dcterms:title",
+    EntityKind.PLACE: "rdfs:label",
+    EntityKind.LICENSE: "rdfs:label",
+    EntityKind.LANGUAGE: "rdfs:label",
+}
 """The predicate for the name. All others have a `foaf:name`"""
 LABEL = term("rdfs:label")
 

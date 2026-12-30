@@ -60,11 +60,11 @@ class api {
    * - `location`: the same with labels that tell what the table shows, after the name of the library, for example "› Folder"
    * - `status`: the same with labels beside the number of items, for example for progress
    * - `names`: contributions have the entries `id`, `edit` and `files`. Only the first contribution is used.
-   *   `edit({printed, kind, pids, editable})` lets the user edit the links of a name. `printed` has the parts of the printed
+   *   `edit({printed, kind, pids, editable, isSingle})` lets the user edit the links of a name. `printed` has the parts of the printed
    *   name: family and given name of a person, otherwise the whole name. `kind` is what it stands for, see `EntityKind` on
    *   the server. `pids` are its present identifiers; the first one that has a name gives the name that is shown. If the
    *   user can only look at them, `editable` is false. It returns a promise of `{printed, pids, name}`, with the name to
-   *   show, or of null if nothing shall change.
+   *   show, or of null if nothing shall change. With `isSingle`, the name can have only one link.
    *   `files()` returns a promise of `{prefix, label}` for each authority file: how its identifiers begin, and its name
    * - `editorPages`: pages of the editor beside "Main" and "About", for a part of the item or what belongs to it.
    *   Contributions have the entries `id`, `widget` and `order`, as those to the parts of the window, and also `label`,

@@ -7,6 +7,8 @@
  * - `message`: what is selected, and whether saving was successful
  * - `main`: the page with the fields `type`, `creators` and `field-<name>`. `linked-field-<name>` replaces a field with a
  *   linked name, see {@link bibliograph.plugins.references.LinkedName}, and `links-field-<name>` is the button to edit links
+ *   `holdings` contains the fields for the library catalog and the call number, or the list that replaces them, see
+ *   {@link bibliograph.plugins.references.HoldingsField}
  * - `about`: the page with long texts, also `field-<name>`, and `tags`, see {@link bibliograph.plugins.references.TagsField}
  * - `notes`, `attachments`: pages with a list, see {@link bibliograph.plugins.references.ChildrenPage}
  * - `toolbar`: below the form, with `main`, `about`, `notes` and `attachments`, which show the pages
@@ -81,17 +83,27 @@ class Editor extends qx.ui.container.Composite {
   /** @type {bibliograph.plugins.references.Editor.Linker} */
   #linker = Editor.#linkerOf(null, []);
 
+  /** @type {bibliograph.plugins.references.HoldingsField|null} */
+  #holdings = null;
+
+  /** @type {EditHoldings} */
+  #editHoldings;
+
   /** Whether the program is filling in the fields */
   #filling = false;
 
   /**
    * @param {{notes: bibliograph.plugins.references.ChildrenPage, attachments: bibliograph.plugins.references.ChildrenPage}} children
    *   pages that this one then owns
+   * @typedef {(holdings: bibliograph.plugins.references.Holdings.Holding[], linker: Linker) =>
+   *   Promise<bibliograph.plugins.references.Holdings.Holding[]|null>} EditHoldings
+   * @param {EditHoldings} editHoldings lets the user edit the catalogues of an item
    */
-  constructor(children) {
+  constructor(children, editHoldings) {
     super(new qx.ui.layout.VBox());
     this.set({ minWidth: 300, minHeight: 100 });
     this.#children = children;
+    this.#editHoldings = editHoldings;
     const header = new qx.ui.toolbar.ToolBar();
     header.add(this.getQxObject("title"), { flex: 1 });
     this.add(header);
@@ -446,7 +458,7 @@ class Editor extends qx.ui.container.Composite {
   /**
    * Sets how users link names. The form is built again when `show` is called next, also for the same item.
    *
-   * @typedef {{printed: string[], kind: string, pids: string[], editable: boolean}} LinksOptions
+   * @typedef {{printed: string[], kind: string, pids: string[], editable: boolean, isSingle?: boolean}} LinksOptions
    * @typedef {{printed: string[], pids: string[], name: string}} Links
    * @typedef {(options: LinksOptions) => Promise<Links|null>} EditLinks
    * @typedef {{edit: EditLinks|null, label: (pid: string) => string}} Linker
@@ -575,6 +587,7 @@ class Editor extends qx.ui.container.Composite {
     this.#fields.forEach(widget => widget.getQxOwner().removeOwnedQxObject(widget));
     this.#fields = [];
     this.#names.clear();
+    this.#holdings = null;
     [this.#form, this.#texts, this.#tags].forEach(part => part.removeAll().forEach(widget => widget.destroy()));
     this.#parts.clear();
     const info = schema.types[item.type] ?? { fields: [], creators: [] };
@@ -640,8 +653,14 @@ class Editor extends qx.ui.container.Composite {
       set: ({ type: name }) => type.setModelSelection([name])
     });
 
+    const { FIELDS } = bibliograph.plugins.references.Holdings;
+    const hasHoldings = schema.statements && FIELDS.every(name => info.fields.includes(name));
     names.forEach((name, index) => {
-      this.#addField(name, schema, editable, add, (...field) => addText(this.#texts, ...field));
+      if (!hasHoldings || !FIELDS.includes(name)) {
+        this.#addField(name, schema, editable, add, (...field) => addText(this.#texts, ...field));
+      } else if (!this.#holdings) {
+        this.#addHoldings(schema, editable, add);
+      }
       if (index === 0 && info.creators.length) {
         const creators = new CreatorsField(info.creators, role => Schema.label(schema, "creators", role), this.#linker, editable);
         creators.addListener("edited", () => this.#edited("creators"));
@@ -728,6 +747,81 @@ class Editor extends qx.ui.container.Composite {
   }
 
   /**
+   * Adds the fields for the library catalog and the call number, and the list that replaces them
+   *
+   * @param {bibliograph.plugins.references.Schema.SchemaData} schema
+   * @param {boolean} editable
+   * @param {(label: string, widget: qx.ui.core.Widget, id: string, options: {isWide: boolean, isEnabled: boolean}) => void} add
+   */
+  #addHoldings(schema, editable, add) {
+    const { Holdings, HoldingsField } = bibliograph.plugins.references;
+    const [catalog, callNumber] = Holdings.FIELDS.map(name => {
+      let part;
+      this.#addField(name, schema, editable, (label, field, id) => {
+        part = { label, field };
+        this.#own(this.getQxObject("main"), field, id, editable);
+      });
+      return part;
+    });
+    this.#holdings = new HoldingsField({
+      catalog: catalog.field,
+      callNumber: callNumber.field,
+      label: callNumber.label,
+      fileOf: this.#linker.label,
+      editable
+    });
+    this.#holdings.addListener("edit", () => this.#changeHoldings());
+    // Viewers can open the entries too
+    add(catalog.label, this.#holdings, "holdings", { isWide: true, isEnabled: true });
+  }
+
+  /**
+   * Lets the user edit the catalogues with the item. What is in the two fields becomes the first entry.
+   *
+   * @returns {Promise<void>}
+   */
+  async #changeHoldings() {
+    const { Draft, Holdings } = bibliograph.plugins.references;
+    const { key } = this.#item;
+    const widget = this.#holdings;
+    const from = Draft.part(this.#item, "statements");
+    const [name, callNumber] = Holdings.FIELDS.map(field => this.#parts.get(`field:${field}`).get());
+    const stored = Holdings.read(from);
+    const isNew = !stored.length && Boolean(name || callNumber);
+    const holdings = await this.#editHoldings(isNew ? [{ name, callNumber, pid: null, statement: null }] : stored, this.#linker);
+    if (!holdings || this.#item?.key !== key || widget.isDisposed()) {
+      return;
+    }
+    const to = Holdings.write(from, holdings);
+    const changes = Draft.equal(from, to) ? {} : { statements: { from, to } };
+    const [first] = holdings;
+    this.#fill(Holdings.FIELDS[0], first?.name ?? "", changes);
+    this.#fill(Holdings.FIELDS[1], first?.callNumber ?? "", changes);
+    if (Object.keys(changes).length) {
+      this.fireDataEvent("edited", changes);
+    }
+  }
+
+  /**
+   * Changes the text of a field, as a part of a change that is announced afterwards
+   *
+   * @param {string} name of the field
+   * @param {string} text
+   * @param {Record<string, {from: unknown, to: unknown}>} changes to which this one is added
+   */
+  #fill(name, text, changes) {
+    const entry = this.#parts.get(`field:${name}`);
+    if (text !== entry.get()) {
+      this.#filling = true;
+      entry.widget.setValue(text);
+      this.#filling = false;
+      changes[`field:${name}`] = { from: entry.shown, to: text };
+      entry.shown = text;
+      entry.saving++;
+    }
+  }
+
+  /**
    * Lets the user edit the links and the printed name of a field
    *
    * @param {string} name of the field
@@ -753,16 +847,8 @@ class Editor extends qx.ui.container.Composite {
    */
   #changeLinks(name, { printed: [text], pids }) {
     const { Draft } = bibliograph.plugins.references;
-    const entry = this.#parts.get(`field:${name}`);
     const changes = {};
-    if (text !== entry.get()) {
-      this.#filling = true;
-      this.#names.get(name).field.setValue(text);
-      this.#filling = false;
-      changes[`field:${name}`] = { from: entry.shown, to: text };
-      entry.shown = text;
-      entry.saving++;
-    }
+    this.#fill(name, text, changes);
     const from = Draft.part(this.#item, `pid:${name}`);
     if (!Draft.equal(from, pids)) {
       changes[`pid:${name}`] = { from, to: pids };
@@ -793,6 +879,7 @@ class Editor extends qx.ui.container.Composite {
    * @param {boolean} editable
    */
   #showLinks(item, editable) {
+    this.#holdings?.show(bibliograph.plugins.references.Holdings.read(item.statements));
     for (const [name, { field, linked }] of this.#names) {
       const pids = item.pids[name] ?? [];
       const printed = (field.getValue() ?? "").trim();

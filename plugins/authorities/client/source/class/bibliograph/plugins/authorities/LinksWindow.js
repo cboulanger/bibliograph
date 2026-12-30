@@ -52,6 +52,7 @@ class LinksWindow extends bibliograph.Window {
    * @param {string[]} options.printed the parts of the printed name: family and given name, or the whole name
    * @param {string[]} options.pids present identifiers
    * @param {boolean} options.editable otherwise, the user can only look at the links
+   * @param {boolean} options.isSingle whether another link replaces the present one
    * @param {Array<{id: string, label: string}>} options.sources authority files that can be searched
    * @param {(pid: string|null) => string} options.fileOf the name of the authority file to which an identifier belongs
    * @param {bibliograph.Context["dialogs"]} options.dialogs
@@ -208,7 +209,7 @@ class LinksWindow extends bibliograph.Window {
         value: this.getQxObject("text").getValue() ?? ""
       });
       if (name?.trim()) {
-        this.#links.push(LinksWindow.#link({ pid: null, name: name.trim(), state: "known" }));
+        this.#append(LinksWindow.#link({ pid: null, name: name.trim(), state: "known" }));
         this.#showLinks();
       }
     });
@@ -291,12 +292,19 @@ class LinksWindow extends bibliograph.Window {
   }
 
   /**
+   * @param {{pid: string|null}} link
+   */
+  #append(link) {
+    this.#links = [...(this.#options.isSingle ? [] : this.#links), link];
+  }
+
+  /**
    * @param {{pid: string, name?: string, note?: string}} entry
    */
   #add(entry) {
     if (!this.#links.some(({ pid }) => pid === entry.pid)) {
       const link = LinksWindow.#link(entry);
-      this.#links.push(link);
+      this.#append(link);
       this.#showLinks();
       this.#describe(link);
     }

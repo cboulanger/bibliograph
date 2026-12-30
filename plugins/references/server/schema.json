@@ -1195,13 +1195,19 @@
    "kind": "url"
   },
   "accessDate": {},
-  "archive": {},
+  "archive": {
+   "names": "organization"
+  },
   "archiveLocation": {},
   "shortTitle": {},
-  "language": {},
+  "language": {
+   "names": "language"
+  },
   "libraryCatalog": {},
   "callNumber": {},
-  "rights": {},
+  "rights": {
+   "names": "license"
+  },
   "extra": {
    "kind": "long"
   },

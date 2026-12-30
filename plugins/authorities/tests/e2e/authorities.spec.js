@@ -65,6 +65,84 @@ test("link a journal", async ({ page }) => {
   await expect(widget(page, `${EDITOR}/main/linked-${JOURNAL}`)).toBeHidden();
 });
 
+test("link an archive, and choose among the files for licenses", async ({ page }) => {
+  await login(page, "ann");
+  await openLibrary(page, "books");
+  const fields = { title: "Kept in an archive", archive: "Brown", rights: "CC BY 4.0" };
+  await addItems(page, "books", [{ type: "manuscript", fields }]);
+  await row(page, "Kept in an archive").click();
+  await widget(page, `${EDITOR}/main/links-field-archive`).click();
+  await widget(page, `${LINKS}/source`).click();
+  await page.getByText("ROR", { exact: true }).last().click();
+  await widget(page, `${LINKS}/found-0/add`).click();
+  await expect(widget(page, `${LINKS}/linked-0/address`)).toHaveText(ROR);
+  await widget(page, `${LINKS}/save`).click();
+  await expect(widget(page, `${EDITOR}/main/linked-field-archive/name`)).toHaveText("Brown University");
+  await expect(widget(page, `${EDITOR}/main/linked-field-archive/file-0`)).toContainText("ROR");
+
+  await widget(page, `${EDITOR}/main/links-field-rights`).click();
+  await expect(widget(page, `${LINKS}/text`)).toHaveValue("CC BY 4.0");
+  const files = await page.evaluate(id => window.qx.core.Id.getQxObject(id).getChildren().map(file => file.getModel()), `${LINKS}/source`);
+  expect(files).toEqual(["wikidata", "library"]);
+});
+
+test("enter several catalogs with call numbers, and link them", async ({ page }) => {
+  const HOLDINGS = `${EDITOR}/main/holdings`;
+  const DIALOG = `${EDITOR}/holdings`;
+  const button = async id => page.evaluate(name => window.qx.core.Id.getQxObject(name).execute(), id);
+  await login(page, "ann");
+  await openLibrary(page, "books");
+  const fields = { title: "In two catalogs", libraryCatalog: "Catalog", callNumber: "A 1" };
+  await addItems(page, "books", [{ key: "HOLDINGS", type: "book", fields }]);
+  await row(page, "In two catalogs").click();
+  await expect(widget(page, `${EDITOR}/main/field-libraryCatalog`)).toHaveValue("Catalog");
+  await expect(widget(page, `${EDITOR}/main/field-callNumber`)).toHaveValue("A 1");
+
+  // The fields become the first entry
+  await widget(page, `${HOLDINGS}/edit`).click();
+  await expect(widget(page, `${DIALOG}/row-0/name`)).toHaveValue("Catalog");
+  await expect(widget(page, `${DIALOG}/row-0/call-number`)).toHaveValue("A 1");
+  await widget(page, `${DIALOG}/row-0/links`).click();
+  await widget(page, `${LINKS}/source`).click();
+  await page.getByText("Wikidata", { exact: true }).last().click();
+  await widget(page, `${LINKS}/found-0/add`).click();
+  // There is only one link, so the new entry replaces the one before
+  await widget(page, `${LINKS}/create`).click();
+  await widget(page, "application/dialog/input").fill("Union catalog");
+  await widget(page, "application/dialog/ok").click();
+  await expect(widget(page, `${LINKS}/linked-0/name`)).toHaveText("Union catalog");
+  await expect(widget(page, `${LINKS}/linked-1`)).toHaveCount(0);
+  await widget(page, `${LINKS}/save`).click();
+  await expect(widget(page, `${DIALOG}/row-0/linked/name`)).toHaveText("Union catalog");
+
+  await button(`${DIALOG}/add`);
+  await widget(page, `${DIALOG}/row-1/call-number`).fill("B 2");
+  await button(`${DIALOG}/save`);
+  await expect(widget(page, `${DIALOG}/problem`)).toContainText("B 2");
+  await widget(page, `${DIALOG}/row-1/name`).fill("Attic");
+  await button(`${DIALOG}/save`);
+  await expect(widget(page, `${HOLDINGS}/linked-0/name`)).toHaveText("Union catalog");
+  await expect(widget(page, `${HOLDINGS}/linked-0/file-0`)).toContainText("This library");
+  await expect(widget(page, `${HOLDINGS}/call-number-1`)).toHaveText("B 2");
+  await expect(widget(page, `${EDITOR}/main/field-callNumber`)).toBeHidden();
+  const load = () => page.evaluate(async () => (await fetch("/api/v1/plugins/references/libraries/books/items/HOLDINGS")).json());
+  await expect.poll(async () => (await load()).statements.length).toBe(2);
+  const { fields: stored, statements } = await load();
+  expect([stored.libraryCatalog, stored.callNumber]).toEqual(["Union catalog", "A 1"]);
+  expect(statements.map(({ kind, qualifiers }) => [kind, ...qualifiers.map(({ object }) => object)])).toEqual([
+    ["iri", "Union catalog", "A 1"],
+    ["text", "B 2"]
+  ]);
+
+  // Without entries, the empty fields come back
+  await widget(page, `${HOLDINGS}/edit`).click();
+  await widget(page, `${DIALOG}/row-0/remove`).click();
+  await widget(page, `${DIALOG}/row-1/remove`).click();
+  await button(`${DIALOG}/save`);
+  await expect(widget(page, `${EDITOR}/main/field-libraryCatalog`)).toHaveValue("");
+  await expect.poll(async () => (await load()).statements.length).toBe(0);
+});
+
 test("viewers can look at the links and open entries, but not change them", async ({ page }) => {
   await login(page, "ann");
   const creators = [{ role: "author", family: "Viewed", given: "Only", pids: [ROR] }, { role: "author", family: "Not", given: "Linked" }];
