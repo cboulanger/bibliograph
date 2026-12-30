@@ -65,6 +65,27 @@ test("link a journal", async ({ page }) => {
   await expect(widget(page, `${EDITOR}/main/linked-${JOURNAL}`)).toBeHidden();
 });
 
+test("link an archive, and choose among the files for licenses", async ({ page }) => {
+  await login(page, "ann");
+  await openLibrary(page, "books");
+  const fields = { title: "Kept in an archive", archive: "Brown", rights: "CC BY 4.0" };
+  await addItems(page, "books", [{ type: "manuscript", fields }]);
+  await row(page, "Kept in an archive").click();
+  await widget(page, `${EDITOR}/main/links-field-archive`).click();
+  await widget(page, `${LINKS}/source`).click();
+  await page.getByText("ROR", { exact: true }).last().click();
+  await widget(page, `${LINKS}/found-0/add`).click();
+  await expect(widget(page, `${LINKS}/linked-0/address`)).toHaveText(ROR);
+  await widget(page, `${LINKS}/save`).click();
+  await expect(widget(page, `${EDITOR}/main/linked-field-archive/name`)).toHaveText("Brown University");
+  await expect(widget(page, `${EDITOR}/main/linked-field-archive/file-0`)).toContainText("ROR");
+
+  await widget(page, `${EDITOR}/main/links-field-rights`).click();
+  await expect(widget(page, `${LINKS}/text`)).toHaveValue("CC BY 4.0");
+  const files = await page.evaluate(id => window.qx.core.Id.getQxObject(id).getChildren().map(file => file.getModel()), `${LINKS}/source`);
+  expect(files).toEqual(["wikidata", "library"]);
+});
+
 test("viewers can look at the links and open entries, but not change them", async ({ page }) => {
   await login(page, "ann");
   const creators = [{ role: "author", family: "Viewed", given: "Only", pids: [ROR] }, { role: "author", family: "Not", given: "Linked" }];

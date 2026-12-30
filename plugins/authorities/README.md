@@ -1,10 +1,12 @@
 # Authorities
 
-Links the names in items with entries in authority files, so that it is clear which person, organization, place or journal is meant.
+Links the names in items with entries in authority files, so that it is clear which person, organization, archive, place, journal or license is meant.
 
 ## What you can do
 
 In the editor, click `…` beside a name to search for it, and link it with the right entries. A name can have several links, for example with ORCID and Wikidata. If no file knows the name, create an entry of your own for this library.
+
+The fields "Archive" and "License" can be linked in the same way: an archive is an organization, and licenses are in Wikidata.
 
 A linked name replaces the fields of the form. It is the name of the first linked entry, and a new name there arrives by itself. Beside it are the printed name, if it is another one, and the authority files. Click one to open the entry in a new tab. Entries of your own and journals (ISSN) have no page.
 
@@ -21,7 +23,7 @@ Nothing is stored before you click "Save". If you can only view a library, you c
 | Service | Names of |
 | --- | --- |
 | [ORCID](https://orcid.org) | Persons in research |
-| [ROR](https://ror.org) | Research organizations |
+| [ROR](https://ror.org) | Research organizations, also many archives |
 | [GeoNames](https://www.geonames.org) | Places |
 | Journals of [Crossref](https://www.crossref.org) | Journals, by ISSN |
 

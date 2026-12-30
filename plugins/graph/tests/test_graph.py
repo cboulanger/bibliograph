@@ -22,6 +22,8 @@ START = "http://schema.org/startDate"
 YEAR = "http://www.w3.org/2001/XMLSchema#gYear"
 ORCID = "https://orcid.org/0000-0002-1825-0097"
 GND = "https://d-nb.info/gnd/118540238"
+ARCHIVE = "https://ror.org/999999999"
+LICENSE = "http://www.wikidata.org/entity/Q999999998"
 
 Json = dict[str, Any]
 
@@ -72,7 +74,10 @@ ARTICLE: Json = {
         "url": "https://example.org/a[1]",
         "place": "Berlin",
         "publisher": "Clay",
+        "archive": "Pot Archive",
+        "rights": "CC BY 4.0",
     },
+    "pids": {"archive": [ARCHIVE], "rights": [LICENSE]},
     "creators": [
         {"role": "author", "family": "Carberry", "given": "Josiah", "pids": [ORCID, GND]},
         {"role": "author", "family": "Pot Society"},
@@ -126,7 +131,7 @@ def store_of(text: str, format: RdfFormat) -> Store:
     return store
 
 
-PREFIXES = "PREFIX dcterms: <http://purl.org/dc/terms/> PREFIX bibo: <http://purl.org/ontology/bibo/> PREFIX foaf: <http://xmlns.com/foaf/0.1/> PREFIX owl: <http://www.w3.org/2002/07/owl#> PREFIX cito: <http://purl.org/spar/cito/> PREFIX schema: <http://schema.org/> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>"
+PREFIXES = "PREFIX dcterms: <http://purl.org/dc/terms/> PREFIX bibo: <http://purl.org/ontology/bibo/> PREFIX foaf: <http://xmlns.com/foaf/0.1/> PREFIX owl: <http://www.w3.org/2002/07/owl#> PREFIX cito: <http://purl.org/spar/cito/> PREFIX schema: <http://schema.org/> PREFIX relators: <http://id.loc.gov/vocabulary/relators/> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>"
 
 
 def ask(store: Store, pattern: str) -> bool:
@@ -147,6 +152,9 @@ def test_export(ann: TestClient, format: str) -> None:
         f"{article} foaf:page <https://example.org/a%5B1%5D>",
         f"{article} <http://schema.org/sameAs> <https://doi.org/10.1000/182>",
         f'{article} dcterms:creator <{GND}> . <{GND}> owl:sameAs <{ORCID}> ; foaf:name "Josiah Carberry"',
+        f'{article} relators:rps <{ARCHIVE}> . <{ARCHIVE}> a foaf:Organization ; foaf:name "Pot Archive"',
+        f'{article} dcterms:license <{LICENSE}> . <{LICENSE}> a dcterms:LicenseDocument ; rdfs:label "CC BY 4.0"',
+        f'{article} <http://purl.org/dc/elements/1.1/rights> "CC BY 4.0"',
         f'{article} bibo:translator [ foaf:familyName "Smith" ]',
         f'{article} bibo:authorList/rdf:first <{GND}> ; bibo:authorList/rdf:rest/rdf:first [ foaf:name "Pot Society" ]',
         f"{book} cito:cites {article}, <{BASE}/id/other/B> ; dcterms:subject <{GND}>",

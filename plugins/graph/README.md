@@ -19,7 +19,7 @@ The formats are in the menu "Export" of the toolbar and in the menu below the ta
 | Turtle | People and most programs for RDF |
 | JSON-LD | Programs that work with JSON |
 
-The files contain the relations of the items and their normal fields, such as title, date, authors, journal and publisher. The terms are those of the [Bibliographic Ontology](https://www.dublincore.org/specifications/bibo/bibo/) and [Dublin Core](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/). Persons, journals and publishers that are linked with an authority file have the address of their entry there. Notes, attachments, call numbers and the field "Extra" are left out.
+The files contain the relations of the items and their normal fields, such as title, date, authors, journal and publisher. The terms are those of the [Bibliographic Ontology](https://www.dublincore.org/specifications/bibo/bibo/) and [Dublin Core](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/). Persons, journals, publishers, archives and licenses that are linked with an authority file have the address of their entry there. Notes, attachments, call numbers and the field "Extra" are left out.
 
 ## Addresses of items
 
@@ -40,6 +40,7 @@ If the plugin [Questions to the graph](../graph_questions/README.md) is switched
 The queries are in the language [SPARQL](https://www.w3.org/TR/sparql11-query/), and you can change them or write your own. It helps to know how the graph is made:
 
 - **Persons, organizations, journals, publishers and places** are nodes that all items share, if the name is linked with an authority file. All links of a name stand for the same person. Begin with `?person owl:sameAs? <address>`, and any of the addresses works.
+- **Archives and licenses:** `relators:rps` leads to the archive that holds an item. `dc:rights` is the license as it is entered, and `dcterms:license` leads to its entry if it is linked.
 - **Names without a link** are a node of their own in each item, because two persons can have the same name.
 - **What is true only for one item** is said about the connection: `?item dcterms:creator ?person {| schema:name ?printed ; schema:position ?number |}`. For persons who have only contributed, `schema:roleName` has the role.
 - **If only an authority file says** that two entries are the same, they are connected with `skos:exactMatch`.

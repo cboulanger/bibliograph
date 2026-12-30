@@ -18,8 +18,17 @@ LONG = ["abstractNote", "extra", "note"]
 NAMES = {
     "journal": ["publicationTitle"],
     "publisher": ["publisher", "originalPublisher", "label", "company", "distributor", "studio"],
-    "organization": ["institution", "university", "organization", "court", "legislativeBody", "issuingAuthority"],
+    "organization": [
+        "institution",
+        "university",
+        "organization",
+        "court",
+        "legislativeBody",
+        "issuingAuthority",
+        "archive",
+    ],
     "place": ["place", "originalPlace", "eventPlace"],
+    "license": ["rights"],
 }
 
 

@@ -155,6 +155,8 @@ class EntityKind(StrEnum):
     JOURNAL = "journal"
     PUBLISHER = "publisher"
     PLACE = "place"
+    LICENSE = "license"
+    """Also a statement about the rights, such as public domain"""
 
 
 class FieldInfo(BaseModel):

@@ -83,6 +83,12 @@ ENTITIES: Json = {
         "claims": {"P236": [statement("0378-5955"), statement("0028-0836", "deprecated"), statement("wrong")]},
     },
     "Q9": {"labels": texts(en="Findings Press"), "claims": {"P31": [item("Q2085381")]}},
+    "Q12": {
+        "labels": texts(en="Creative Commons Attribution 4.0 International"),
+        "descriptions": texts(en="Creative Commons license"),
+        "claims": {"P31": [item("Q284742")], "P2479": [statement("CC-BY-4.0")]},
+    },
+    "Q13": {"labels": texts(en="public domain"), "claims": {"P31": [item("Q50424085")]}},
     "Q10": {"descriptions": texts(en="has no name"), "claims": {"P31": PERSON}},
     "Q101": {"labels": texts(en="Goethe")},
     "Q102": {"labels": texts(de="von Goethe")},
@@ -187,6 +193,13 @@ def test_search_for_persons(ann: TestClient, service: Service) -> None:
         ("organization", "Q7", "Brown University", ""),
         ("journal", "Q8", "Journal of Findings", "0378-5955 wrong, scientific journal"),
         ("publisher", "Q9", "Findings Press", ""),
+        (
+            "license",
+            "Q12",
+            "Creative Commons Attribution 4.0 International",
+            "CC-BY-4.0, Creative Commons license",
+        ),
+        ("license", "Q13", "public domain", ""),
     ],
 )
 def test_other_kinds(ann: TestClient, service: Service, kind: str, number: str, name: str, note: str) -> None:
@@ -197,6 +210,22 @@ def test_other_kinds(ann: TestClient, service: Service, kind: str, number: str, 
     service.requests.clear()
     assert find(ann, kind, number) == find(ann, kind, f"https://www.wikidata.org/wiki/{number}") == [entry]
     assert {request["action"] for request in service.requests} == {"wbgetentities"}
+
+
+@pytest.mark.parametrize(
+    ("text", "words"),
+    [
+        ("CC BY 4.0", "cc by 4 0"),
+        ("https://creativecommons.org/licenses/by-nc/4.0/legalcode.de", "cc by nc 4 0"),
+        ("http://creativecommons.org/publicdomain/zero/1.0/", "cc zero 1 0"),
+        ("https://creativecommons.org/", "https creativecommons org"),
+    ],
+)
+def test_search_for_licenses(ann: TestClient, service: Service, text: str, words: str) -> None:
+    find(ann, "license", text)
+    condition, *labels = service.requests[0]["srsearch"].split()
+    assert condition.startswith("haswbstatement:P2479|P31=Q79719|")
+    assert labels == [f"inlabel:{word}" for word in words.split()]
 
 
 def test_nothing_is_found(ann: TestClient) -> None:

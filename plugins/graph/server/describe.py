@@ -278,6 +278,7 @@ class _Description:
         series = self._add_series(container)
         self._add_creators(container, series)
         self._add_organizations()
+        self._add_license()
         return self._facts
 
     def _value(self, base: str) -> str:
@@ -405,9 +406,10 @@ class _Description:
         self._add_name(agent, "foaf:givenName", creator.given)
 
     def _add_organizations(self) -> None:
-        """Publishers and the like, and places."""
+        """Publishers, archives and the like, and places."""
         self._add_organization("publisher", "dcterms:publisher")
         self._add_organization("authority", "bibo:court" if self._item.type == "case" else "bibo:issuer")
+        self._add_organization("archive", "relators:rps")
         if self._value("place"):
             name = self._value("place")
             place = self._named(self._pids("place"), "place", name, "rdfs:label")
@@ -428,6 +430,15 @@ class _Description:
             self._link(self._node, predicate, organization, name)
             self._add(organization, "rdf:type", term("foaf:Organization"))
             self._add_name(organization, "foaf:name", name)
+
+    def _add_license(self) -> None:
+        """Only with a link. The printed text is in `dc:rights`, because it can be any remark about the rights."""
+        name, pids = self._value("rights"), self._pids("rights")
+        if name and pids:
+            license = self._named(pids, "license", name, "rdfs:label")
+            self._link(self._node, "dcterms:license", license, name)
+            self._add(license, "rdf:type", term("dcterms:LicenseDocument"))
+            self._add_name(license, "rdfs:label", name)
 
 
 class _ForQueries(_Description):

@@ -1,6 +1,6 @@
 # Names and authority files
 
-Several people can have the same name, and one person can be printed in several ways. Authority files give each person, organization, place and journal a number of its own. If a name is linked with it, Bibliograph knows who is meant.
+Several people can have the same name, and one person can be printed in several ways. Authority files give each person, organization, place, journal and license a number of its own. If a name is linked with it, Bibliograph knows who is meant.
 
 ## Linking a name
 
@@ -24,6 +24,8 @@ The printed name stays, and is used for citations. If no service knows the name,
 | Living researchers | ORCID |
 | Persons in history, authors of books | [GND](../../plugins/gnd/README.md), [Wikidata](../../plugins/wikidata/README.md) |
 | Universities and institutes | ROR |
+| Archives | ROR, GND, [Wikidata](../../plugins/wikidata/README.md) |
+| Licenses, such as "CC BY 4.0" | [Wikidata](../../plugins/wikidata/README.md) |
 | Places | GeoNames, GND |
 | Journals | Journals of Crossref, by ISSN |
 
