@@ -18,7 +18,7 @@ Administrators choose "Library from an archive …" in the menu "Admin", then a 
 | --- | --- | --- |
 | Items, folders, tags, notes | Yes | Yes |
 | Files of attachments | Yes | Yes |
-| Relations between items | Yes | Only "related" |
+| Relations between items | Yes | No |
 | Links of names with authority files | Yes | No |
 | Dates of creation and change, trash | Yes | No |
 | Saved searches | Yes | No |
@@ -31,6 +31,8 @@ If a plugin has stored something in the library that the archive does not contai
 1. Unpack the archive.
 2. In Zotero, choose "File", then "Import …" and "A file".
 3. Choose `library.rdf`. It has to stay beside the directory `files`.
+
+A library with several thousand items takes some minutes. Zotero adds a line such as `Translators: _:n2` to the field "Extra" of items that have translators. It does the same with its own exports, and you can delete these lines.
 
 ## Good to know
 

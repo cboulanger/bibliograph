@@ -35,7 +35,7 @@ Bibliograph
 Zotero
   Unpack the file. In Zotero, choose "File", "Import ...", "A file", and then library.rdf, which has to stay beside
   the directory "files". Zotero gives the items new keys and dates, and does not get the trash, saved searches,
-  links of names with authority files, and relations other than "related".
+  links of names with authority files, and relations between items.
 
 Other programs
   items.jsonl has one item, note or attachment in each line, in the form of Zotero's web API. The file of an

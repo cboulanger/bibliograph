@@ -54,4 +54,11 @@ It does not know which types, fields and keys the application accepts, so the ap
 
 `library.rdf` has the form that Zotero's own export "Zotero RDF" writes. Unpack the archive, choose "File", "Import …" in Zotero, and then `library.rdf`. Zotero gives items new keys and dates. The trash is left out, because the format cannot mark it, and so are persistent identifiers and all relations other than "related".
 
+It was tried with Zotero 11.0 beta 13. These losses are in Zotero's importer, and also occur with Zotero's own exports:
+
+- "Related" items are in the file, but Zotero does not read them.
+- Zotero writes a line such as `Translators: _:n2` into "Extra" of items with translators and similar roles. The names themselves are right.
+- Names are grouped by their roles, so the order of authors and editors among each other is lost.
+- A library with 5,600 items takes about seven minutes.
+
 Fields that exist only for one type, such as `bookTitle`, have to be written with their general name, such as `publicationTitle`. Give `ArchiveWriter` a table of them as `general_fields`.

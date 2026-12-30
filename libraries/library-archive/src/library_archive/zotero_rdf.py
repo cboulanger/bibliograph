@@ -10,6 +10,7 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import IO
+from urllib.parse import quote
 from xml.sax.saxutils import escape, quoteattr
 
 from . import layout
@@ -27,7 +28,7 @@ NAMESPACES = {
     "link": "http://purl.org/rss/1.0/modules/link/",
 }
 RELATED = "http://purl.org/dc/elements/1.1/relation"
-"""The only relation that Zotero knows"""
+"""The only relation that the format has. Zotero writes it, but its importer ignores it"""
 
 # Class of an item, and class of what contains it. Types that are missing have none
 TYPES = {
@@ -181,6 +182,10 @@ class _Writer:
         self._overview = overview
         # Zotero's importer knows only the general names
         self._fields = {general_fields.get(name, name): text for name, text in item.fields.items() if text}
+        self._names = dict(OF_ITEM)
+        if "edition" in self._fields:
+            # Both have the same property, and the importer would mix them up
+            self._names["versionNumber"] = "z:versionNumber"
 
     def write(self) -> None:
         kind, container = TYPES.get(self._item.type, ("", ""))
@@ -213,16 +218,18 @@ class _Writer:
             title = _property("dc:title", fields["conferenceName"])
             yield f"<bib:presentedAt><bib:Conference>{title}</bib:Conference></bib:presentedAt>"
         for name, text in fields.items():
-            if name in OF_ITEM:
-                yield _property(OF_ITEM[name], text)
+            if name in self._names:
+                yield _property(self._names[name], text)
             elif name not in OF_CONTAINER.keys() | OF_SERIES.keys() | ELSEWHERE and _NAME.fullmatch(name):
                 yield _property(f"z:{name}", text)
 
     def _contained_in(self, container: str) -> Iterator[str]:
         """The section, the journal or book, and the series. Each contains the next one, if it is there."""
         fields = self._fields
+        # Without a container, this is the title of a session or programme, which must not replace that of the item
+        names = OF_CONTAINER if container else OF_CONTAINER | {"publicationTitle": ("prism:publicationName", "")}
         of_container = [
-            _property(name, prefix + fields[each]) for each, (name, prefix) in OF_CONTAINER.items() if each in fields
+            _property(name, prefix + fields[each]) for each, (name, prefix) in names.items() if each in fields
         ]
         of_series = "".join(_property(name, fields[each]) for each, name in OF_SERIES.items() if each in fields)
         series = f"<dcterms:isPartOf><bib:Series>{of_series}</bib:Series></dcterms:isPartOf>" if of_series else ""
@@ -254,8 +261,8 @@ class _Writer:
         file = self._item.file
         yield _property("z:linkMode", LINK_MODES[file is not None])
         if file:
-            # Not encoded: Zotero looks for a file with exactly this name if the path is no valid address
-            yield _link("z:path", layout.file_path(self._item.key, file))
+            # Zotero reads it as an address, so a name with `#` or `%` would not be found
+            yield _link("z:path", quote(layout.file_path(self._item.key, file)))
             yield _property("link:type", file.media_type)
 
 

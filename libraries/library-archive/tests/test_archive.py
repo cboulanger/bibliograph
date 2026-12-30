@@ -212,7 +212,7 @@ def test_file_for_zotero(archive: Path) -> None:
     assert find(f"{book}/dc:relation/@rdf:resource") == ["#item_SECTION2"]
     assert find(f"{book}/dcterms:isReferencedBy/@rdf:resource") == ["#item_NOTE2222"]
     assert find(f"{book}/link:link/@rdf:resource") == ["#item_FILE2222", "#item_LINK2222"]
-    assert find("//z:Attachment/z:path/@rdf:resource") == ["files/FILE2222/100% a#b.txt"]
+    assert find("//z:Attachment/z:path/@rdf:resource") == ["files/FILE2222/100%25%20a%23b.txt"]
     section = "//bib:BookSection"
     assert find(f"{section}/dcterms:isPartOf/bib:Book/dc:title/text()") == ["The book"]
     assert find(f"{section}/dc:identifier/dcterms:URI/rdf:value/text()") == ["https://example.org/?a=1&b=2"]
@@ -222,3 +222,18 @@ def test_file_for_zotero(archive: Path) -> None:
     ]
     # The trash, and what is below it
     assert not find("//*[contains(@rdf:about, 'GONE')]/@rdf:about")
+
+
+def test_similar_fields_for_zotero(tmp_path: Path) -> None:
+    path = tmp_path / "a.zip"
+    general_fields = {"sessionTitle": "publicationTitle"}
+    with ArchiveWriter(path, "a", "A", general_fields) as writer:
+        writer.add_item(Item("TALK2222", "presentation", *TIME, fields={"title": "Talk", "sessionTitle": "Session"}))
+        writer.add_item(Item("NORM2222", "standard", *TIME, fields={"versionNumber": "2", "edition": "3"}))
+        writer.add_item(Item("CODE2222", "computerProgram", *TIME, fields={"versionNumber": "4"}))
+        writer.finish()
+    with zipfile.ZipFile(path) as content:
+        text = content.read("library.rdf").decode()
+    assert "<dc:title>Talk</dc:title>" in text and "<prism:publicationName>Session</prism:publicationName>" in text
+    assert "<prism:edition>3</prism:edition>" in text and "<z:versionNumber>2</z:versionNumber>" in text
+    assert "<prism:edition>4</prism:edition>" in text
