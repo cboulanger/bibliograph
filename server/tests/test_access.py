@@ -87,7 +87,7 @@ def test_libraries_for_administrators(access: Access) -> None:
         ("a", Right.VIEW),
         ("b", Right.MANAGE),
     ]
-    assert [list(project.libraries) for project in access.projects_of(admin)] == [["a"], ["b"]]
+    assert [list(project.libraries) for project in access.projects_of(admin)] == [[], ["a"], ["b"]]
     assert [library.id for library in access.libraries(ann)] == ["a"]
     assert len(access.projects_of(ann)) == 1
     with pytest.raises(InvalidRequest):
@@ -150,6 +150,19 @@ def test_handing_over_a_library(access: Access) -> None:
     access.delete_user(ann.id)
     assert access.owner("a") is None
     assert rights(access, ben) == {"a": Right.MANAGE}
+
+
+def test_who_may_create_libraries(access: Access) -> None:
+    ann, admin = access.add_user("ann", "password"), access.add_user("admin", "password", is_admin=True)
+    assert (access.may_create(ann), access.may_create(admin)) == (False, True)
+    with pytest.raises(Forbidden):
+        access.require_creator(ann)
+    assert access.projects_of(ann) == []
+    access.update_user(ann.id, "Ann", "", is_admin=False, may_create=True)
+    access.update_user(ann.id, "Ann", "", is_admin=False)
+    access.require_creator(ann)
+    # So that the client can show where to create the first one
+    assert [group.id for group in access.projects_of(ann)] == ["own"]
 
 
 def test_libraries_for_administrators_are_not_shared(access: Access) -> None:

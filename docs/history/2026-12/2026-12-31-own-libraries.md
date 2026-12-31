@@ -29,3 +29,10 @@ Users create libraries of their own, in Bibliograph or from Zotero with their ow
 - **Libraries that only administrators can open** have no owner and cannot be shared, as they belong to no project.
 - **Managers do not learn the names of projects** to which they do not belong, only how many there are.
 - **"Rename …", "Settings …" and "Delete …" are in the menu "Library"** too, because owners and people with the right to manage may be in no project, and find no other window with them.
+
+## Decided while building the creation of libraries
+
+- **The menu "+" is a point of the core** (`newLibraryMenu`), because the button is in `folders`, and the entries come from `access_admin` and `zotero`, which do not depend on it.
+- **The permission is stored for each user** when the user is added, so a change of the default for new users changes nobody else.
+- **IDs are never used again**, also after a library was deleted. Links and snapshots of the old library would otherwise lead to a new one, perhaps of somebody else. Administrators, who enter IDs themselves, still can do it.
+- **Single settings can be stricter than the others** (`changed_by`). With `administrators`, a user cannot make the server write into any directory. With `owner`, a manager cannot choose another library that the key of the owner can reach; administrators cannot either, unless the library has no owner.

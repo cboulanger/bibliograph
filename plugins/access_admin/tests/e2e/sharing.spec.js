@@ -92,3 +92,22 @@ test("an owner shares a library", async ({ page, browser, playwright, baseURL })
   await paul.context().close();
   expect(errors).toEqual([]);
 });
+
+test("a user creates a library", async ({ page, playwright, baseURL }) => {
+  const request = await playwright.request.newContext({ baseURL });
+  await request.post("/api/v1/session", { data: { username: "admin", password: PASSWORD } });
+  const { id } = await (await request.post(`${URL}/users`, { data: { username: "rosa", password: PASSWORD, name: "Rosa" } })).json();
+  await login(page, "rosa");
+  await expect(widget(page, "application/sidebar/folders")).toContainText("You have no libraries yet");
+  const add = widget(page, "application/sidebar/folders/new-library");
+  await expect(add).toHaveCount(0);
+
+  await request.put(`${URL}/users/${id}`, { data: { name: "Rosa", is_admin: false, is_active: true, may_create: true } });
+  await request.dispose();
+  await expect(widget(page, `${PANELS}/own`)).toContainText("Create one with");
+  await choose(page, "application/sidebar/folders/new-library", "access_admin");
+  await widget(page, `${DIALOG}/input`).fill("Rosas Notizen");
+  await widget(page, `${DIALOG}/ok`).click();
+  await expect(widget(page, `${PANELS}/own/tree/rosas-notizen`)).toBeVisible();
+  await expect(widget(page, "application/workspace/references/list/location/library")).toContainText("Rosas Notizen");
+});

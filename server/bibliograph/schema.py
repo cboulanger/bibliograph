@@ -118,4 +118,14 @@ APP_MIGRATIONS: tuple[Migration, ...] = (
         CREATE INDEX library_people_user ON library_people (user_id);
         """,
     ),
+    # The IDs of deleted libraries stay here, because links and snapshots may still have them
+    sql(
+        CORE,
+        6,
+        """
+        ALTER TABLE users ADD COLUMN may_create INTEGER NOT NULL DEFAULT 0;
+        CREATE TABLE used_library_ids (id TEXT PRIMARY KEY) WITHOUT ROWID;
+        INSERT INTO used_library_ids SELECT id FROM libraries;
+        """,
+    ),
 )

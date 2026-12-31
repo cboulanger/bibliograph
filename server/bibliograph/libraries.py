@@ -1,13 +1,16 @@
 """The list of libraries and their files. The core knows nothing about the content of a library."""
 
+import itertools
 import logging
 import re
 import sqlite3
 import threading
+import unicodedata
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from bibliograph.access import User
 from bibliograph.database import IDLE_TIMEOUT, Database, DatabaseError, Migration
 from bibliograph.errors import Conflict, InvalidRequest, LibraryUnavailable, NotFound
 from bibliograph.events import Event
@@ -16,6 +19,7 @@ logger = logging.getLogger(__name__)
 
 # IDs are file names
 VALID_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
+_ID_LETTERS = frozenset("abcdefghijklmnopqrstuvwxyz0123456789")
 
 
 LOCAL = "local"
@@ -114,8 +118,30 @@ class Libraries:
                 )
             except sqlite3.IntegrityError as error:
                 raise Conflict("There is already a library with this ID") from error
+            connection.execute("INSERT OR IGNORE INTO used_library_ids VALUES (?)", (library.id,))
         self.open(library_id)
         return library
+
+    def add_for(self, owner: User, name: str, kind: str = LOCAL) -> Library:
+        """Create a library that belongs to a user. Its ID is made from the name, with a number if it was used before.
+
+        Whether the user may do that is checked by `Access.require_creator`. Emit `LibrariesChanged` afterwards.
+        """
+        if not name.strip():
+            raise InvalidRequest("The name is empty")
+        beginning = _id_from(name)
+        with self._database.read() as connection:
+            used = {row["id"] for row in connection.execute("SELECT id FROM used_library_ids")}
+        for number in itertools.count(1):
+            library_id = beginning if number == 1 else f"{beginning}-{number}"
+            if library_id in used:
+                continue
+            try:
+                return self.add(library_id, name, kind, owner=owner.id)
+            except Conflict:
+                # Somebody else was faster, or there is a file without a library
+                continue
+        raise AssertionError
 
     def rename(self, library_id: str, name: str) -> None:
         """Change the name that the users see. Several libraries can have the same name."""
@@ -191,6 +217,14 @@ class Libraries:
 
     def _path(self, library_id: str) -> Path:
         return self._directory / f"{library_id}.db"
+
+
+def _id_from(name: str) -> str:
+    """The beginning of an ID: the letters of a name without accents, with hyphens between the words."""
+    plain = unicodedata.normalize("NFKD", name.replace("ß", "ss")).lower()
+    letters = "".join(letter if letter in _ID_LETTERS else " " for letter in plain if not unicodedata.combining(letter))
+    # Space for a number. Names in other scripts have none of these letters
+    return "-".join(letters.split())[:50].strip("-") or "library"
 
 
 def _library(row: sqlite3.Row) -> Library:

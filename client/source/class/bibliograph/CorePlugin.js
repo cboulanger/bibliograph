@@ -138,6 +138,17 @@ class CorePlugin extends bibliograph.Plugin {
   }
 
   /**
+   * @param {string} id
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.handles(bibliograph.api.actions.openNewLibrary)
+  async openNewLibrary(id) {
+    const { login, openLibrary } = bibliograph.api.actions;
+    await this.context.call(login);
+    await this.context.call(openLibrary, id);
+  }
+
+  /**
    * @param {"system"|"light"|"dark"} choice
    */
   @bibliograph.annotation.handles(bibliograph.api.actions.setColorScheme)

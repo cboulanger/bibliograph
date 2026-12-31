@@ -148,7 +148,8 @@ class LibrarySettings:
             store: `context.library_settings`
             fields: The settings in the order of the form
             kinds: The kinds of libraries that have these settings. None: all
-            for_managers: Whether the managers of a library can change the settings too, not only administrators
+            for_managers: Whether the managers of a library can change the settings too, not only administrators. For single
+                fields, `SettingField.changed_by` can be stricter
             validate: Receives the present values and those that shall change, with the default for a setting that returns
                 to it. Raises `InvalidRequest` if they make no
                 sense
@@ -166,6 +167,23 @@ class LibrarySettings:
         self._store = store
         self._validate = validate
         self._changed = changed
+
+    def fields_for(self, *, is_admin: bool, is_owner: bool, has_owner: bool) -> tuple[SettingField, ...]:
+        """The settings that a user can see and change, who manages the library or is an administrator.
+
+        Args:
+            is_admin: Whether the user is an administrator
+            is_owner: Whether the library belongs to the user
+            has_owner: Whether it belongs to anybody
+        """
+        if not (is_admin or self.for_managers):
+            return ()
+        allowed = {
+            "managers": True,
+            "owner": is_owner or (is_admin and not has_owner),
+            "administrators": is_admin,
+        }
+        return tuple(field for field in self.fields if allowed[field.changed_by])
 
     def of(self, library_id: str) -> LibraryValues:
         """The settings of a library as they are now."""

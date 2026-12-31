@@ -61,6 +61,8 @@ class Account:
     is_active: bool
     provider: str | None
     """ID of the plugin that checks the password, None if the password is stored here"""
+    may_create: bool = False
+    """Whether the user may create libraries. Administrators always may"""
 
 
 @dataclass(frozen=True)
@@ -306,6 +308,7 @@ class Access:
         guest_logins: Callable[[], Sequence[tuple[str, GuestLogin]]] = list,
         user_deleted: Callable[[User], None] = lambda user: None,
         public_access: Callable[[], Sequence[tuple[str, PublicAccess]]] = list,
+        new_users_create: Callable[[], bool] = lambda: False,
     ):
         """
         Args:
@@ -315,6 +318,7 @@ class Access:
             guest_logins: Like `login_providers`, for guests. Only the first one is used
             user_deleted: Called with a user who was deleted
             public_access: Like `guest_logins`, for reading without an account
+            new_users_create: Returns whether users who are added now may create libraries. Guests never may
         """
         self._database = database
         self._login_providers = login_providers
@@ -322,6 +326,7 @@ class Access:
         self._guest_logins = guest_logins
         self._user_deleted = user_deleted
         self._public_access = public_access
+        self._new_users_create = new_users_create
         self._limit = LoginLimit(rules)
         self._guest_lock = threading.Lock()
 
@@ -422,9 +427,11 @@ class Access:
     def projects_of(self, user: User) -> list[ProjectAccess]:
         """The projects of a user, sorted by name, also those without libraries. Together they have all `libraries()`.
 
-        `OWN` and `SHARED` come first, if there are such libraries. Administrators have one more at the end,
+        `OWN` and `SHARED` come first, if there are such libraries. `OWN` is also there without any if the user may create
+        libraries. Administrators have one more at the end,
         `ADMINISTRATION`, if there are libraries that only they can open.
         """
+        may_create = self.may_create(user)
         with self._database.read() as connection:
             direct = [
                 (group, [row["id"] for row in connection.execute(statement, (user.id,))])
@@ -456,7 +463,11 @@ class Access:
             _, libraries = found.setdefault(row["id"], (row["name"], []))
             if row["library"] is not None:
                 libraries.append(row["library"])
-        projects = [replace(group, libraries=libraries) for group, libraries in direct if libraries]
+        projects = [
+            replace(group, libraries=libraries)
+            for group, libraries in direct
+            if libraries or (group.id == OWN and may_create)
+        ]
         projects += [ProjectAccess(project, name, libraries) for project, (name, libraries) in found.items()]
         own = [library.id for library in self._admin_libraries(user)]
         return [*projects, ProjectAccess(ADMINISTRATION, "Administration", own)] if own else projects
@@ -533,6 +544,19 @@ class Access:
                 "ON CONFLICT (library_id, user_id) DO UPDATE SET role = excluded.role",
                 (library_id, user_id, right),
             )
+
+    def may_create(self, user: User) -> bool:
+        """Whether the user may create libraries."""
+        if user.is_visitor or self.is_guest(user):
+            return False
+        with self._database.read() as connection:
+            row = connection.execute("SELECT may_create, is_admin FROM users WHERE id = ?", (user.id,)).fetchone()
+        return row is not None and bool(row["may_create"] or row["is_admin"])
+
+    def require_creator(self, user: User) -> None:
+        """Raise `Forbidden` if the user may not create libraries."""
+        if not self.may_create(user):
+            raise Forbidden("You may not create libraries. An administrator can allow it")
 
     def projects_with(self, library_id: str) -> list[Project]:
         """The projects that have a library, sorted by name."""
@@ -690,9 +714,9 @@ class Access:
                 return None
             user_id = row["id"] if row else _new_id()
             connection.execute(
-                "INSERT INTO users (id, username, name, email, provider) VALUES (?, ?, ?, ?, ?) "
+                "INSERT INTO users (id, username, name, email, provider, may_create) VALUES (?, ?, ?, ?, ?, ?) "
                 "ON CONFLICT (id) DO UPDATE SET name = excluded.name, email = excluded.email",
-                (user_id, external.username, external.name, external.email, provider),
+                (user_id, external.username, external.name, external.email, provider, self._new_users_create()),
             )
             connection.execute(
                 "DELETE FROM group_members WHERE user_id = ? AND group_id IN (SELECT id FROM groups WHERE provider = ?)",
@@ -720,14 +744,14 @@ class Access:
         """All users, including those who are locked out, sorted by name."""
         with self._database.read() as connection:
             rows = connection.execute("SELECT * FROM users ORDER BY name COLLATE NOCASE").fetchall()
-        return [Account(_user(row), bool(row["is_active"]), row["provider"]) for row in rows]
+        return [Account(_user(row), bool(row["is_active"]), row["provider"], bool(row["may_create"])) for row in rows]
 
-    def update_user(self, user_id: str, name: str, email: str, is_admin: bool) -> None:
-        """Change what is known about a user."""
+    def update_user(self, user_id: str, name: str, email: str, is_admin: bool, may_create: bool | None = None) -> None:
+        """Change what is known about a user, and what the user may do. None leaves the last one as it is."""
         with self._database.write() as connection:
             changed = connection.execute(
-                "UPDATE users SET name = ?, email = ?, is_admin = ? WHERE id = ?",
-                (_name(name), email.strip(), is_admin, user_id),
+                "UPDATE users SET name = ?, email = ?, is_admin = ?, may_create = COALESCE(?, may_create) WHERE id = ?",
+                (_name(name), email.strip(), is_admin, may_create, user_id),
             )
             if not changed.rowcount:
                 raise NotFound("There is no such user")
@@ -748,8 +772,16 @@ class Access:
         with self._database.write() as connection:
             _insert(
                 connection,
-                "INSERT INTO users (id, username, name, email, password_hash, is_admin) VALUES (?, ?, ?, ?, ?, ?)",
-                (user.id, user.username, user.name, user.email, hash_password(password), is_admin),
+                "INSERT INTO users (id, username, name, email, password_hash, is_admin, may_create) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    user.id,
+                    user.username,
+                    user.name,
+                    user.email,
+                    hash_password(password),
+                    is_admin,
+                    self._new_users_create(),
+                ),
                 f"There is already a user '{username}'",
             )
         return user

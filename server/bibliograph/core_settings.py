@@ -47,6 +47,16 @@ FIELDS = [
         minimum=1,
         maximum=1440,
     ),
+    SettingField(
+        id="new_users_create",
+        labels={"en": "New users may create libraries", "de": "Neue Benutzer dürfen Bibliotheken anlegen"},
+        help={
+            "en": "This applies to users who are added from now on, also with their first login through another system. You can change it for each user in “Users and projects”.",
+            "de": "Das gilt für Benutzer, die ab jetzt dazukommen, auch durch ihre erste Anmeldung über ein anderes System. Für einzelne Benutzer können Sie es unter „Benutzer und Projekte“ ändern.",
+        },
+        kind="boolean",
+        default=False,
+    ),
 ]
 
 
@@ -63,6 +73,10 @@ class CoreSettings(PluginSettings):
             attempts=self.number("login_attempts"),
             window=self.number("login_minutes") * 60.0,
         )
+
+    def new_users_create(self) -> bool:
+        """Whether users who are added now may create libraries."""
+        return self.flag("new_users_create")
 
     def login_message(self) -> str:
         """Plain text for the login page."""

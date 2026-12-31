@@ -25,6 +25,12 @@ The right that you were given for a library, or your role in the project, decide
 
 Buttons and entries of menus that need another right are grey. If you cannot change an item, you see it on a page for reading instead of in a form, with links that you can click.
 
+## Creating a library
+
+If you may create libraries, "My libraries" in the sidebar has a "+". Choose the type and enter a name. The library belongs to you, and nobody else can open it until you share it.
+
+If there is no "+", ask an administrator to allow it.
+
 ## Sharing a library
 
 1. Open the menu "Library" in the toolbar, or right-click the library in the sidebar, and choose "Share …". Owners and managers can do this.
@@ -44,4 +50,4 @@ Libraries can be open to everybody. If there are any, the start page shows them 
 
 If you are a manager, the menu with your name has the entry "My projects". There you can add and remove members, change their roles, and choose the libraries. The button "Settings …" beside a library lets you open it to everybody, if public access is switched on.
 
-Only administrators can create projects, libraries and users, see [Administration](../../plugins/access_admin/README.md). They can also create a library from an [archive](../../plugins/library_archive/README.md) of another one.
+Only administrators can create projects and users, see [Administration](../../plugins/access_admin/README.md). They can also create a library from an [archive](../../plugins/library_archive/README.md) of another one.

@@ -1,6 +1,8 @@
 from typing import Any
 
 from bibliograph.access import Right
+from bibliograph.library_settings import LibrarySettings, LibrarySettingsStore
+from bibliograph.plugin_settings import SettingField
 from bibliograph.testing import PASSWORD
 from fastapi.testclient import TestClient
 
@@ -214,3 +216,61 @@ def test_owners_share_their_libraries(start_app: StartApp) -> None:
     assert libraries(ann) == {}
     assert ben.delete(f"{URL}/libraries/books").status_code == 204
     assert libraries(eve) == {}
+
+
+def test_users_create_libraries_if_they_may(start_app: StartApp) -> None:
+    running_app = start_app("access_admin")
+    admin = running_app.login("admin")
+    ann_id = create(admin, "users", username="ann", password=PASSWORD)
+    ann = running_app.login("ann")
+    assert ann.post(f"{URL}/own-libraries", json={"name": "Maps"}).status_code == 403
+    assert ann.get("/api/v1/session").json()["user"]["may_create"] is False
+    assert put(admin, f"users/{ann_id}", name="Ann", is_admin=False, is_active=True, may_create=True) == 204
+    assert ann.get("/api/v1/session").json()["user"]["may_create"] is True
+    assert create(ann, "own-libraries", name="Maps") == "maps"
+    assert create(admin, "own-libraries", name="Maps") == "maps-2"
+    assert libraries(ann) == {"maps": "manage"}
+
+    # What is there stays
+    assert put(admin, f"users/{ann_id}", name="Ann", is_admin=False, is_active=True, may_create=False) == 204
+    assert libraries(ann) == {"maps": "manage"}
+    assert ann.post(f"{URL}/own-libraries", json={"name": "Maps"}).status_code == 403
+
+    # What administrators decide for new users
+    assert put(admin, "plugin-settings/core", new_users_create=True) == 204
+    create(admin, "users", username="ben", password=PASSWORD)
+    assert create(running_app.login("ben"), "own-libraries", name="Notes") == "notes"
+
+
+def test_who_changes_which_settings_of_a_library(start_app: StartApp) -> None:
+    fields = [
+        SettingField(id="open", labels={"en": "Open"}),
+        SettingField(id="account", labels={"en": "Account"}, changed_by="owner"),
+        SettingField(id="directory", labels={"en": "Directory"}, changed_by="administrators"),
+    ]
+    running_app = start_app("access_admin")
+    core = running_app.core
+    store = LibrarySettingsStore(core.database, core.secrets, "test")
+    settings = LibrarySettings("test", store, fields, for_managers=True)
+    core.services.add(LibrarySettings, "test", settings)
+    admin = running_app.login("admin")
+    for name in ("ann", "ben"):
+        create(admin, "users", username=name, password=PASSWORD)
+    ann, ben = running_app.login("ann"), running_app.login("ben")
+    create(admin, "libraries", id="books", name="Books")
+
+    def shown(client: TestClient) -> list[str]:
+        found = [each for each in client.get(f"{URL}/library-settings").json() if each["plugin"] == "test"]
+        return [field["id"] for each in found for field in each["fields"]]
+
+    assert shown(admin) == ["open", "account", "directory"]
+    assert put(admin, "library-settings/books/test", account="x", directory="y") == 204
+    assert put(admin, "libraries/books/people", username="ann", role="owner") == 204
+    assert put(admin, "libraries/books/people", username="ben", role="manager") == 204
+    assert (shown(admin), shown(ann), shown(ben)) == (["open", "directory"], ["open", "account"], ["open"])
+    assert put(admin, "library-settings/books/test", account="z") == 403
+    assert put(ann, "library-settings/books/test", open="1", account="z") == 204
+    assert put(ann, "library-settings/books/test", directory="/") == 403
+    assert put(ben, "library-settings/books/test", open="2") == 204
+    assert put(ben, "library-settings/books/test", open="3", account="w") == 403
+    assert settings.of("books").values() == {"open": "2", "account": "z", "directory": "y"}

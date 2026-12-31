@@ -95,7 +95,7 @@ class Plugin extends bibliograph.Plugin {
       this.#attempt(async () => {
         const settings = (await this.context.request("plugin_settings")).find(({ plugin }) => plugin === "core");
         details.clear();
-        this.#addSettings(details, "settings", this.tr("Login"), settings, "change_plugin_settings", { plugin: "core" });
+        this.#addSettings(details, "settings", this.tr("Login and users"), settings, "change_plugin_settings", { plugin: "core" });
         window.open();
       });
     const command = this.context.command({ label: this.tr("General"), icon: "@BootstrapIcons/sliders/16", admin: true, execute });
@@ -144,6 +144,21 @@ class Plugin extends bibliograph.Plugin {
     ];
     [, , this.librarySettingsButton, this.deleteLibraryButton] = entries.map(({ widget }) => widget);
     return entries;
+  }
+
+  /**
+   * A library that exists only here. Other plugins add those of other systems
+   *
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, order: number}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.api.points.newLibraryMenu)
+  newLibraryEntries() {
+    const command = this.context.command({
+      label: this.tr("Library in Bibliograph …"),
+      icon: "@BootstrapIcons/collection/16",
+      execute: () => this.addOwnLibrary()
+    });
+    return [{ id: "access_admin", widget: new qx.ui.menu.Button(null, null, command), order: -10 }];
   }
 
   /**
@@ -502,6 +517,17 @@ class Plugin extends bibliograph.Plugin {
   // Libraries
 
   /**
+   * @returns {Promise<void>}
+   */
+  async addOwnLibrary() {
+    const name = await this.context.dialogs.prompt(this.tr("Name of the new library"));
+    if (name) {
+      const { id } = await this.#change("add_own_library", { body: { name } });
+      await this.context.call(bibliograph.api.actions.openNewLibrary, id);
+    }
+  }
+
+  /**
    * Shows who can reach a library, until the user closes the window
    *
    * @param {string} library
@@ -586,7 +612,7 @@ class Plugin extends bibliograph.Plugin {
   /**
    * @param {bibliograph.plugins.access_admin.Details} details
    * @param {{id: string, name: string, username: string, email: string, is_admin: boolean, is_active: boolean,
-   *   provider: string|null}} user
+   *   provider: string|null, may_create: boolean}} user
    */
   #buildUser(details, user) {
     details.addField("username", this.tr("Login name"), new qx.ui.basic.Label(user.username).set({ selectable: true }));
@@ -596,12 +622,17 @@ class Plugin extends bibliograph.Plugin {
     const isActive = details.addField("is_active", this.tr("May log in"), new qx.ui.form.CheckBox());
     isAdmin.setValue(user.is_admin);
     isActive.setValue(user.is_active);
+    const mayCreate = details.addField("may_create", this.tr("May create libraries"), new qx.ui.form.CheckBox());
+    mayCreate.setValue(user.may_create || user.is_admin);
+    // Administrators may in any case
+    isAdmin.bind("value", mayCreate, "enabled", { converter: value => !value });
     const save = this.#button(this.tr("Save"), () => {
       const body = {
         name: name.getValue() ?? "",
         email: email.getValue() ?? "",
         is_admin: isAdmin.getValue(),
-        is_active: isActive.getValue()
+        is_active: isActive.getValue(),
+        ...(isAdmin.getValue() ? {} : { may_create: mayCreate.getValue() })
       };
       return this.#change("update_user", { user_id: user.id, body });
     });

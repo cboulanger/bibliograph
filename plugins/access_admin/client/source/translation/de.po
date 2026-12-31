@@ -267,8 +267,8 @@ msgid "General"
 msgstr "Allgemein"
 
 #: bibliograph/plugins/access_admin/Plugin.js
-msgid "Login"
-msgstr "Anmeldung"
+msgid "Login and users"
+msgstr "Anmeldung und Benutzer"
 
 #: bibliograph/plugins/access_admin/Section.js
 msgid "Search"
@@ -581,3 +581,11 @@ msgstr "Geteilt mit"
 #: bibliograph/plugins/access_admin/Plugin.js
 msgid "Administrators can open a library only if it is shared with them, too."
 msgstr "Auch wer Bibliograph verwaltet, kann eine Bibliothek nur öffnen, wenn sie geteilt wurde."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Library in Bibliograph …"
+msgstr "Bibliothek in Bibliograph …"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "May create libraries"
+msgstr "Darf Bibliotheken anlegen"

@@ -18,6 +18,14 @@ Give each project a manager. This person can then add members without you, under
 
 An administrator can manage everything, but can open a library only if it is shared with them, or as a member of a project with it.
 
+## Who may create libraries
+
+Users with "May create libraries" in the window "Users and projects" have a "+" beside "My libraries" in the sidebar, and create libraries that belong to them. Administrators may in any case. If you switch it off later, the user keeps the libraries that are there.
+
+"New users may create libraries" in the menu "Admin", "General" decides whether it is on at first for users who are added from then on, also with LDAP. It is off by default. [Guests](../../plugins/guest_login/README.md) never may.
+
+Where the files of a library are stored on the server is decided by administrators only.
+
 ## Owners
 
 The window "Libraries" shows to whom a library belongs and with how many users it is shared. With "Change …" you name another owner, for example when somebody leaves. The previous owner can still manage the library, until somebody removes them under "Share …". Owners share, rename and delete their libraries themselves, see [Sharing a library](../user-manual/projects-and-libraries.md#sharing-a-library).
