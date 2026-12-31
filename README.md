@@ -6,4 +6,3 @@ This branch is the website at GitHub Pages: one page (`index.html`) with one sty
 - **Pictures:** each one in `images/screens` exists in light and in dark (`-dark`), 2000 pixels wide or less, as WebP. They show an example library, never data of real users.
 - **Fonts:** the ones of the operating system, in the same order as in the theme of the application, `Font.js` in [qxl.theme-bootlace](https://github.com/cboulanger/qxl.theme-bootlace). Visitors load nothing from other servers.
 - **Message:** the page begins with what Bibliograph adds to Zotero: finer access rights, for working together and for publishing bibliographies, and the knowledge graph. Compare only what you have checked in both.
-- **`word-trial/`:** a trial for a Word add-in that inserts citations for Zotero, with fixed data. The website does not link to it. Delete it after the trial.
