@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { expect } from "@playwright/test";
 
 /** The object ID of the table of items with what belongs to it */
@@ -245,19 +246,35 @@ export async function detachEditorPage(page, id) {
  * @returns {Promise<void>}
  */
 export async function drag(page, source, target, beforeDrop) {
-  // Other tests add folders to the same tree, which moves the nodes. `hover` waits until the source is in its place, and from
-  // the moment the button is pressed, the tree does not change any more, so the target is measured only then
-  await source.hover();
-  await page.mouse.down();
   // The table replaces its cells when it is loaded again
   const measure = async locator => {
     let box = null;
     await expect.poll(async () => (box = await locator.boundingBox())).not.toBeNull();
     return box;
   };
-  const from = await measure(source);
+  const isDragging = () =>
+    page.evaluate(() => {
+      const { DragDrop } = window.qx.event.handler;
+      return window.qx.event.Registration.getManager(document).getHandler(DragDrop).isSessionActive();
+    });
+  // Other tests add items to the same table. If it is loaded again just after the button is pressed, no drag starts, and if
+  // that moves the rows, another item is dragged. Then try again
+  await expect(async () => {
+    await source.hover();
+    const before = await measure(source);
+    await page.mouse.down();
+    await page.mouse.move(before.x + before.width / 2 + 20, before.y + before.height / 2 + 5, { steps: 5 });
+    const started = await isDragging();
+    const { y } = await measure(source);
+    if (!started || y !== before.y) {
+      await page.keyboard.press("Escape");
+      await page.mouse.up();
+    }
+    expect({ started, y }).toEqual({ started: true, y: before.y });
+  }).toPass({ timeout: 10_000 });
+  // Other tests add folders to the tree, too. From the moment the button is pressed, it does not change any more, so the
+  // target is measured only now
   const to = await measure(target);
-  await page.mouse.move(from.x + from.width / 2 + 20, from.y + from.height / 2 + 5, { steps: 5 });
   await page.mouse.move(to.x + 10, to.y + to.height / 2, { steps: 10 });
   await beforeDrop?.();
   await page.mouse.up();
@@ -286,4 +303,29 @@ export async function expectDropTarget(page, target, action) {
 export async function openAlternatives(page, button) {
   await page.waitForFunction(id => window.qx.core.Id.getQxObject(id)?.getEnabled(), `${button}/arrow`);
   await widget(page, `${button}/arrow`).click();
+}
+
+/**
+ * Starts another server, for tests of a plugin that would change what all other tests see.
+ *
+ * @param {number} offset the number of the port above that of the usual server. Each file with tests has one of its own
+ * @param {string} plugins IDs of the plugins to switch on, with commas
+ * @returns {{baseURL: string, start: () => Promise<void>, stop: () => void}}
+ */
+export function ownServer(offset, plugins) {
+  const port = Number(process.env.E2E_PORT ?? "8765") + offset;
+  const baseURL = `http://127.0.0.1:${port}`;
+  /** @type {import("node:child_process").ChildProcess} */
+  let server;
+  return {
+    baseURL,
+    start: async () => {
+      const env = { ...process.env, PYTHONPATH: "server", BIBLIOGRAPH_ENABLED_PLUGINS: plugins };
+      // A group of processes, because "uv" starts another one
+      server = spawn("uv", ["run", "python", "tests/e2e/server.py", String(port)], { env, stdio: "ignore", detached: true });
+      const isUp = () => fetch(`${baseURL}/api/v1/health`).then(({ ok }) => ok, () => false);
+      await expect.poll(isUp, { timeout: 25_000 }).toBe(true);
+    },
+    stop: () => process.kill(-server.pid)
+  };
 }

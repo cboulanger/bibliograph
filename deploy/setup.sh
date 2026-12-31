@@ -5,7 +5,7 @@
 set -eu
 
 usage() {
-    echo "Usage: $0 production|development DOMAIN [PORT]
+    echo "Usage: $0 production|development|demo DOMAIN [PORT]
        $0 local [PORT]
 
 Uses Podman if it is installed, otherwise Docker. To choose: ENGINE=docker $0 …" >&2
@@ -17,6 +17,7 @@ type=${1:-}
 case "$type" in
     production) domain=${2:-} port=${3:-8001} ;;
     development) domain=${2:-} port=${3:-8002} ;;
+    demo) domain=${2:-} port=${3:-8003} ;;
     # The name of the directory is also that of the containers and volumes, so it has to be unique
     local) domain=bibliograph-local port=${2:-8000} ;;
     *) usage ;;
@@ -76,7 +77,7 @@ To make it available as https://$domain, use one of these:
     cd $here/proxy && $compose up -d && $compose exec caddy caddy reload --config /etc/caddy/Caddyfile
   nginx: copy $target/nginx.conf to its sites"
 fi
-if [ "$type" = development ]; then
+if [ "$type" = development ] || [ "$type" = demo ]; then
     echo "
 To update it every night, add this line with crontab -e:
     0 3 * * * $target/manage.sh update"
@@ -91,6 +92,8 @@ To start it again after a reboot:"
     else echo "    systemctl --user enable podman-restart.service && loginctl enable-linger"
     fi
 fi
+[ "$type" != demo ] || echo "
+Everybody who can reach this server can try it without an account. An administrator is necessary only to change settings."
 echo "
 To create the first administrator:
     $target/manage.sh add-user NAME --admin"

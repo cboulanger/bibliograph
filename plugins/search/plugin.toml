@@ -8,3 +8,6 @@ repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/search
 
 [dependencies]
 required = ["references", "folders", "preferences"]
+
+[extensions]
+"tour.js" = ["demo"]

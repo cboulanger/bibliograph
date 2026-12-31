@@ -209,6 +209,8 @@ test("the type can be changed, and text stays if it cannot be saved", async ({ p
 test("viewers cannot change anything", async ({ page }) => {
   await open(page, "ann", "books");
   await addBook(page, "Read only");
+  // The page would go on loading what other tests change, and fail without the cookies
+  await page.goto("about:blank");
   await page.context().clearCookies();
   await open(page, "bob", "books");
   await select(page, "Read only");
@@ -381,8 +383,10 @@ test("tags are badges that can be added and deleted", async ({ page }) => {
   await expect(widget(page, `${TAGS}/tag-0`)).toBeHidden();
   await expect(widget(page, `${TAGS}/add`)).toHaveValue("");
 
-  // Viewers see what was saved. Without the cookies, a request that is still under way would fail
+  // Viewers see what was saved
   await saved;
+  // The page would go on loading what other tests change, and fail without the cookies
+  await page.goto("about:blank");
   await page.context().clearCookies();
   await open(page, "bob", "books");
   await select(page, "Tagged");

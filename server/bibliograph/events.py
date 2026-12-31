@@ -57,6 +57,13 @@ class LibraryEvent(ClientEvent):
         return True
 
 
+class UserDeleted(Event):
+    """A user was deleted. Plugins delete what they have stored for them."""
+
+    user: str
+    """The ID"""
+
+
 Handler = Callable[[Any], Awaitable[None] | None]
 
 
@@ -78,6 +85,7 @@ class Events:
         self._streams: set[_Stream] = set()
         self._tasks: set[asyncio.Task[None]] = set()
         self._loop: asyncio.AbstractEventLoop | None = None
+        self._sending = asyncio.Lock()
 
     def start(self) -> None:
         """Remember the event loop, so that other threads can emit events."""
@@ -161,6 +169,11 @@ class Events:
 
     async def _send(self, event: ClientEvent) -> None:
         streams = list(self._streams)
+        # One after the other, in the order of the events. Otherwise the browser could keep an older state for the last one
+        async with self._sending:
+            await self._send_to(streams, event)
+
+    async def _send_to(self, streams: list[_Stream], event: ClientEvent) -> None:
         users = {stream.user.id: stream.user for stream in streams}
 
         def visible() -> set[str]:

@@ -1,8 +1,9 @@
 import asyncio
+import time
 
 import pytest
 from bibliograph.access import Right
-from bibliograph.plugin_api import ClientEvent, Event, LibraryEvent, User
+from bibliograph.plugin_api import Access, ClientEvent, Event, LibraryEvent, User
 from bibliograph.testing import RunningApp
 
 from conftest import StartApp
@@ -16,6 +17,16 @@ class Ping(Event):
 
 class LibraryPing(LibraryEvent, name="test.ping"):
     """An event for browsers."""
+
+
+class SlowPing(ClientEvent, name="test.slow"):
+    """An event for which it takes some time to find out who may see it."""
+
+    seconds: float
+
+    def visible_to(self, user: User, access: Access) -> bool:
+        time.sleep(self.seconds)
+        return True
 
 
 class Unnamed(LibraryEvent):
@@ -54,6 +65,14 @@ def test_browsers_receive_only_what_the_user_may_see(start_app: StartApp) -> Non
     received = receive(app, ["ann", "bob"], [LibraryPing(library="a"), LibraryPing(library="b")])
     assert received["ann"] == ['data: {"type":"test.ping","data":{"library":"a"}}\n\n']
     assert received["bob"] == ['data: {"type":"test.ping","data":{"library":"b"}}\n\n']
+
+
+def test_browsers_receive_events_in_their_order(start_app: StartApp) -> None:
+    app = start_app()
+    app.add_user("ann")
+    received = receive(app, ["ann"], [SlowPing(seconds=seconds) for seconds in (0.1, 0.05, 0)])
+    assert [message.partition('"seconds":')[2][:3] for message in received["ann"]] == ["0.1", "0.0", "0.0"]
+    assert '"seconds":0.05' in received["ann"][1]
 
 
 def test_stream_ends_with_the_session(start_app: StartApp, monkeypatch: pytest.MonkeyPatch) -> None:

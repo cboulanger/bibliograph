@@ -5,6 +5,9 @@ from bibliograph.access import Access, ExternalUser, LoginLimit, LoginProvider, 
 from bibliograph.database import Database
 from bibliograph.errors import Conflict, Forbidden, InvalidRequest, LoginFailed, NotFound, TooManyAttempts
 from bibliograph.schema import APP_MIGRATIONS
+from bibliograph.testing import PASSWORD
+
+from conftest import StartApp
 
 
 class Directory(LoginProvider):
@@ -160,3 +163,18 @@ def test_login_provider_cannot_take_over_users(access: Access, providers: list[t
     providers.append(("ldap", Directory()))
     with pytest.raises(LoginFailed):
         access.login("eve", "secret", "")
+
+
+def test_delete_a_user(start_app: StartApp) -> None:
+    app = start_app()
+    access = app.core.access
+    ann = app.add_user("ann", "books", Right.MANAGE)
+    user = access.find_user("ann")
+    app.add_user("bob", "books", Right.VIEW)
+    access.delete_user(user.id)
+    assert ann.get("/api/v1/session").json()["user"] is None
+    assert [member.user.username for member in access.members(access.find_project("books").id)] == ["bob"]
+    with pytest.raises(NotFound):
+        access.delete_user(user.id)
+    # Somebody else with the same name is another user
+    assert access.add_user("ann", PASSWORD).id != user.id

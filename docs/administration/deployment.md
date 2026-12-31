@@ -21,19 +21,37 @@ mkdir bibliograph && cd bibliograph
 curl -fsSL https://github.com/cboulanger/bibliograph/archive/main.tar.gz | tar -xz --strip-components=2 bibliograph-main/deploy
 ./setup.sh production bibliograph.example.org
 ./setup.sh development dev.bibliograph.example.org
+./setup.sh demo demo.bibliograph.example.org
 ```
 
 The script downloads the image, starts it, and tells what is left to do: the web server, the start after a reboot, and the first administrator.
 
-| | `production DOMAIN` | `development DOMAIN` | `local` |
-| --- | --- | --- | --- |
-| Purpose | For your users | Shows the newest state for tests, on the web | To try it out on your own computer |
-| Port, if you add none | 8001 | 8002 | 8000 |
-| Update | By hand | Every night, with cron | By hand |
-| HTTPS | Yes | Yes | No |
-| Search engines | Allowed | Kept away | |
+| | `production DOMAIN` | `development DOMAIN` | `demo DOMAIN` | `local` |
+| --- | --- | --- | --- | --- |
+| Purpose | For your users | Shows the newest state for tests, on the web | Visitors try it without an account | To use it on your own computer |
+| Port, if you add none | 8001 | 8002 | 8003 | 8000 |
+| Update | By hand | Every night, with cron | Every night, with cron | By hand |
+| HTTPS | Yes | Yes | Yes | No |
+| Search engines | Allowed | Kept away | Allowed | |
 
 To write code for Bibliograph, you need no container, see [Contributing](../development/contributing.md).
+
+### On your own computer
+
+```bash
+./setup.sh local
+bibliograph-local/manage.sh add-user ann --admin
+```
+
+Then open <http://localhost:8000>, log in as `ann`, and create a project and a library in the menu "Admin". The data stay when you stop Bibliograph.
+
+### Demo
+
+In a demo, the plugins [demo](../../plugins/demo/README.md) and [guest_login](../../plugins/guest_login/README.md) are switched on. Everybody who can reach the server gets a temporary account and an example library, and a tour shows the application. It uses the same image as all others.
+
+- Never use it for your own data, and store no keys for the whole installation, because visitors could use them.
+- The limits, such as the number of visitors, are settings of the plugin "Guest accounts". To change them, create an administrator.
+- For a course with your own users, switch on only `demo` in a normal deployment. Nobody can then come in without an account.
 
 ### Web server
 
@@ -149,6 +167,7 @@ Make a backup of one deployment, and restore it in the other. Do not copy the ke
 | `VERSION` | See [Versions](#versions) |
 | `PORT` | Port on the server. After changing it, change it in the configuration of the web server too |
 | `DATA` | Directory for the data, such as `/srv/bibliograph`, on a local disk. Without it, they are in a volume |
+| `ENABLED_PLUGINS` | IDs of plugins that are on although they are off by default, such as `demo,guest_login`. What an administrator chooses in the application comes first |
 | `SECURE_COOKIES` | `0` lets browsers log in without HTTPS. Only for `local` |
 | `IMAGE` | Another image, see [Your own image](#your-own-image) |
 
@@ -212,6 +231,7 @@ You can also run the image with another program that manages containers, such as
 | Volume for `/keys` | The key for stored secrets, apart from the data, so that copies of the data do not contain it |
 | `BIBLIOGRAPH_SECURE_COOKIES` | `1`, so that browsers send the session cookie only through HTTPS |
 | `FORWARDED_ALLOW_IPS` | `*`, so that the limit for failed logins sees the addresses of the clients. Only if nothing but the web server reaches the port |
+| `BIBLIOGRAPH_ENABLED_PLUGINS` | Optional. For a [demo](#demo): `demo,guest_login` |
 | `BIBLIOGRAPH_ADMIN_PASSWORD` | Optional and secret, see [First administrator](#first-administrator) |
 | Health check | `/api/v1/health` answers with the status 200 |
 | Backup | `python -m bibliograph backup` in the container writes an archive to the standard output |

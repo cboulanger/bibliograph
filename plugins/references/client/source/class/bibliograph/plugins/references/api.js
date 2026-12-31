@@ -32,6 +32,8 @@ class api {
    *   `search`, it shows what this search finds, with `trashed`, the trash
    * - `selection`: keys of the selected items
    * - `item`: the item if exactly one is selected, or null, also for a moment while it is loaded
+   * - `page`: ID of the page of the editor that the user has chosen last. The editor shows another one while the library does not
+   *   have this one
    * - `children`: `{item, list}`, the notes and attachments of the selected item, or null while they are loaded
    * - `revision`: changes when lists of items have to be loaded again
    */
@@ -42,6 +44,7 @@ class api {
     query: { check: "Object", init: Object.freeze({}) },
     selection: { check: "Array", init: Object.freeze([]) },
     item: { check: "Object", nullable: true },
+    page: { check: "String", init: "main" },
     children: { check: "Object", nullable: true },
     revision: { check: "Integer", init: 0 },
     itemRevision: { check: "Integer", init: 0 },
@@ -107,7 +110,8 @@ class api {
    * - `edit({key, parts})`: saves a change of the item in the editor. `parts` has the parts of the item with the value that
    *   the user has seen before and the new one, for example `{statements: {from, to}}`. Changes of others are kept, see
    *   {@link bibliograph.plugins.references.Draft}. The editor shows the result or the problem
-   * - `showPage(id)`: shows a page of the editor, for example `main` or a contribution to `editorPages`
+   * - `showPage(id)`: shows a page of the editor, for example `main` or a contribution to `editorPages`. While
+   *   no item is shown, the page appears with the next one
    * - `discard(keys)`: the user wants to delete items. A plugin that has a trash handles it and returns true. If it returns
    *   something else, or if there is no such plugin, the items are deleted for good after a question
    * - `remove(versions)`: deletes items for good; the argument has the versions by the keys
@@ -133,6 +137,16 @@ class api {
     listAuthorityFiles: {},
     refresh: {}
   });
+
+  /**
+   * Where the row of an item is in the page, for the tour of the plugin `demo`
+   *
+   * @param {string} key
+   * @returns {{left: number, top: number, width: number, height: number}|null} in pixels, null if the row cannot be seen
+   */
+  static getRowArea(key) {
+    return qx.core.Id.getQxObject("application/workspace/references/list/table")?.getRowArea(key) ?? null;
+  }
 
   /**
    * `changed`: `{library, version, items, many, folders, names}`, somebody has changed the content of a library.

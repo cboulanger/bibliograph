@@ -243,9 +243,9 @@ dev = [
 requires-dist = [
     { name = "citeproc-py", specifier = ">=0.13.2" },
     { name = "cryptography", specifier = ">=50.0.2" },
-    { name = "fastapi", specifier = ">=0.119.0" },
+    { name = "fastapi", specifier = ">=0.169.0" },
     { name = "fastapi-jobqueue", git = "https://github.com/cboulanger/fastapi-jobqueue?rev=v0.4.1" },
-    { name = "httpx2", specifier = ">=2.18.1" },
+    { name = "httpx2", specifier = ">=2.18.2" },
     { name = "inference-kit", git = "https://github.com/mpilhlt/pte-plugins?subdirectory=packages%2Finference-kit&rev=506667d94669e463b75befbb8bd233d0f739b243" },
     { name = "ldap3", specifier = ">=2.9.1" },
     { name = "library-archive", editable = "libraries/library-archive" },
@@ -275,7 +275,7 @@ dev = [
     { name = "mypy", specifier = ">=2.3.1" },
     { name = "pytest", specifier = ">=8.4.0" },
     { name = "ruff", specifier = ">=0.14.0" },
-    { name = "types-ldap3", specifier = ">=2.9.13" },
+    { name = "types-ldap3", specifier = ">=2.9.13.20261226" },
     { name = "wsgidav", specifier = ">=4.3.3" },
 ]
 
@@ -554,7 +554,7 @@ wheels = [
 
 [[package]]
 name = "fastapi"
-version = "0.168.4"
+version = "0.169.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "annotated-doc" },
@@ -565,9 +565,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "typing-inspection" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/22/6c/d99381b3fdd5762e1bde4242d4a1e104be4c5914f0f1d2acd841febc50ab/fastapi-0.168.4.tar.gz", hash = "sha256:20f79c987662b83fffef28c71b4893335f5019638e05ab99d9da7c836bed107a", size = 569264, upload-time = "2026-12-21T14:34:56.817Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d0/4b/0647f8c32f07385635943722f6310d88e3c9d8a0a3a8201867ed5791ae56/fastapi-0.169.0.tar.gz", hash = "sha256:570fb89e968688a9e7714eb7b193f9c6b069c6339f2bce15f6864c97bd40eb87", size = 579038, upload-time = "2026-12-27T12:55:15.468Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/39/36/29dcafbb49f78f9aa9b421c2f3594de4490cff8e69edeb464cdf4ce4b2ae/fastapi-0.168.4-py3-none-any.whl", hash = "sha256:93a769d406576581ac037d6f4b6a16f065b6a010f4749175a11a20506cafaf66", size = 165487, upload-time = "2026-12-21T14:34:55.367Z" },
+    { url = "https://files.pythonhosted.org/packages/c0/70/ce4b0fbad7e319ceb5e92649f6effb4bb18cbaf2490481377d5d5fc0897d/fastapi-0.169.0-py3-none-any.whl", hash = "sha256:c612853cb48e34377e462428547401d35ed688141ee16ad574d84bf66db5cfa2", size = 169844, upload-time = "2026-12-27T12:55:13.365Z" },
 ]
 
 [[package]]
@@ -783,15 +783,15 @@ wheels = [
 
 [[package]]
 name = "httpcore2"
-version = "2.18.1"
+version = "2.18.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "h11" },
     { name = "truststore" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5b/0a/1876043c01e3b70e99f7191e7ee27d7814ce78c53bbd45192fe49b4b1f1d/httpcore2-2.18.1.tar.gz", hash = "sha256:102fedc5041ea203b7776445c5a3a41566d8225b030a4bb33cd9c7486645cd5e", size = 72736, upload-time = "2026-12-07T12:51:55.224Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b0/7d/326e14a6cefea596280dabd176cdd5c3dc81eb26e5df68105b74c6015661/httpcore2-2.18.2.tar.gz", hash = "sha256:a794e9d7aecebfa87b67cb0d1b4db07eb307ffb7775c6c95c7f9de2e7b1c791d", size = 72949, upload-time = "2026-12-23T19:01:52.039Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3a/99/f09b0debe5548a1c72bda118309d664b281d463670d7afc54094e21784ab/httpcore2-2.18.1-py3-none-any.whl", hash = "sha256:7efa2a2bb6ee1c499859276252e65083b7ac434f9781a96c9a6d7178b9eec252", size = 87299, upload-time = "2026-12-07T12:51:52.188Z" },
+    { url = "https://files.pythonhosted.org/packages/83/18/be7c49a7aa79290e42d8458b6d011d6f10f08f5d2f610fe9a35ed973cf60/httpcore2-2.18.2-py3-none-any.whl", hash = "sha256:cd1679a427a9ae15145b8c5489d38f1a2e3eaf800c6172ad5047c4eb0fececf9", size = 87423, upload-time = "2026-12-23T19:01:49.031Z" },
 ]
 
 [[package]]
@@ -832,7 +832,7 @@ wheels = [
 
 [[package]]
 name = "httpx2"
-version = "2.18.1"
+version = "2.18.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio", marker = "sys_platform != 'emscripten'" },
@@ -841,9 +841,9 @@ dependencies = [
     { name = "idna" },
     { name = "truststore", marker = "sys_platform != 'emscripten'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/07/34/15ac43ec1628a2528169ae86189ebdfa59bf7987e75fe3060a858f3c0902/httpx2-2.18.1.tar.gz", hash = "sha256:f88c9d269efd0b6ee4a8e646a58d2729e91deca8573c99b735de5c9623cb58d6", size = 106142, upload-time = "2026-12-07T12:51:56.39Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/87/14/df83a1a4c537d28c33ad5aaa023e3bfb8d30ba362b11786c13e3424dcf82/httpx2-2.18.2.tar.gz", hash = "sha256:2efbda213d2f2d3dc92516b7269b18f038fde2abdaaec9a57f14fa169fee22db", size = 107336, upload-time = "2026-12-23T19:01:53.317Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ec/bc/be583006efe6a5bd50d64d3bbbea90d2bd42a5541868eda4d13359e17d18/httpx2-2.18.1-py3-none-any.whl", hash = "sha256:72412b3d2491b60287ed0d261b197e3b1b884212a2054925cc486a8f3d878372", size = 99428, upload-time = "2026-12-07T12:51:53.786Z" },
+    { url = "https://files.pythonhosted.org/packages/89/cf/47238c5b6763fb4467dd13e2b5a2c17b95bf96838280421a8f9818655c9b/httpx2-2.18.2-py3-none-any.whl", hash = "sha256:fd5a5442460e9ee9ca8c20cb8a804353a6405b53ede0deb63eecc530e357acc9", size = 100319, upload-time = "2026-12-23T19:01:50.627Z" },
 ]
 
 [[package]]
@@ -2110,14 +2110,14 @@ wheels = [
 
 [[package]]
 name = "types-ldap3"
-version = "2.9.13.20261220"
+version = "2.9.13.20261226"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "types-pyasn1" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9c/31/e46788983c3c2a2ee5f8ee9a8978c4bcbe8b5958dcc1b6416e424a2b440c/types_ldap3-2.9.13.20261220.tar.gz", hash = "sha256:c436ce8ad790ad56a7d680b56c3646f6204e46c76de4199e2917cfcca530a89a", size = 35242, upload-time = "2026-12-20T07:18:16.484Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/be/e7/dfdc66e240ce470b111fe75a6f2fafb9fa10d771d3bf4ee55f4589dd5704/types_ldap3-2.9.13.20261226.tar.gz", hash = "sha256:f22a89fc07aa3268d0314c27b548b242237f86f49662fb7426a6e767d50c72c1", size = 35278, upload-time = "2026-12-26T07:56:42.447Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/45/76/993bd8aef92e9777741b608f44adb990f1f79b624de9c807379f089cb628/types_ldap3-2.9.13.20261220-py3-none-any.whl", hash = "sha256:83613ad79bfbeed52ab8635d534680a9a20a7577a231d1a8560ee33b9deb44f7", size = 58021, upload-time = "2026-12-20T07:18:15.394Z" },
+    { url = "https://files.pythonhosted.org/packages/b7/c6/f5c18dacdf883a8b8edc72ea0b57ae85afe5cb72c599b661062d91677e47/types_ldap3-2.9.13.20261226-py3-none-any.whl", hash = "sha256:3c55dd7902f03dc9539129a2d0785959a06163d76347716962dbd2fc2031857a", size = 58007, upload-time = "2026-12-26T07:56:41.676Z" },
 ]
 
 [[package]]

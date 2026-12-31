@@ -88,6 +88,22 @@ class Plugin extends bibliograph.Plugin {
     return [{ id: "search", widget: this.label, order: 100 }];
   }
 
+  /**
+   * @returns {Array<{id: string, order: number, part: bibliograph.AddressPart, open: Function}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.api.points.address)
+  addressParts() {
+    const { query } = bibliograph.plugins.references.api.state;
+    const part = new bibliograph.AddressPart();
+    this.context.bind(query, part, "value", { converter: ({ search }) => search ?? null });
+    const open = async text => {
+      if ((text ?? "").trim() !== (this.context.get(query).search ?? "")) {
+        await this.context.call(bibliograph.plugins.search.api.actions.find, text ?? "");
+      }
+    };
+    return [{ id: "search", order: 50, part, open }];
+  }
+
   /** Fills the menu beside the search field */
   @bibliograph.annotation.phase(bibliograph.api.phases.ready)
   createSearchMenu() {

@@ -10,4 +10,5 @@ It uses every part of the plugin system once, and the tests try them with it. Re
 | `server/__init__.py` | Routes, events, a job, tables, settings and a key |
 | `client/` | State, actions, contributions to the interface, and a dialog from an XML file |
 | `extensions/counter.js` | Client code that is not compiled |
+| `extensions/tour.js` | A chapter of the guided tour, loaded only while the plugin `demo` runs |
 | `tests/` | Tests of the server, and end to end |

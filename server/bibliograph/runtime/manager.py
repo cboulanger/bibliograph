@@ -94,6 +94,10 @@ class Entry:
         """File names of the client extensions."""
         return sorted(path.name for path in (self.directory / "extensions").glob("*.js"))
 
+    def extension_needs(self, name: str) -> list[str]:
+        """The plugins without which a client extension is not loaded, besides those that the plugin itself needs."""
+        return self.manifest.extensions.get(name, []) if self.manifest else []
+
 
 class PluginManager:
     """Keeps the set of running plugins in line with what is installed and switched on."""

@@ -63,8 +63,18 @@ class Session(BaseModel):
     user: UserInfo | None
     login_message: str
     """Plain text of the administrators for the login page. Everybody can read it"""
+    guest_notice: dict[str, str] | None = None
+    """Before login: what visitors without an account should know, by language. Null if they cannot come in"""
     libraries: list[LibraryInfo] = []
     projects: list[ProjectInfo] = []
+
+
+class ActiveExtension(BaseModel):
+    """A client extension of a running plugin."""
+
+    url: str
+    needs: list[str]
+    """Other plugins that this extension uses. All of them are running"""
 
 
 class ActivePlugin(BaseModel):
@@ -74,8 +84,7 @@ class ActivePlugin(BaseModel):
     requires: list[str]
     late: list[str]
     optional: list[str]
-    extensions: list[str]
-    """URLs of the client extensions"""
+    extensions: list[ActiveExtension]
 
 
 class PluginInfo(BaseModel):
@@ -159,7 +168,7 @@ def core_router(core: Core) -> APIRouter:
     def session_of(user: User | None) -> Session:
         login_message = core.own_settings.login_message()
         if user is None:
-            return Session(user=None, login_message=login_message)
+            return Session(user=None, login_message=login_message, guest_notice=core.access.guest_notice())
         libraries = [
             LibraryInfo.model_validate(
                 {"id": library.id, "name": library.name, "right": Permission[library.right.name].value}
@@ -192,6 +201,14 @@ def core_router(core: Core) -> APIRouter:
         core.set_session_cookie(response, token)
         return session_of(user)
 
+    @router.post("/session/guest")
+    def login_guest(request: Request, response: Response) -> Session:
+        """Log in as a new user without an account, if a plugin allows it."""
+        client = request.client.host if request.client else ""
+        user, token = core.access.login_guest(client)
+        core.set_session_cookie(response, token)
+        return session_of(user)
+
     @router.delete("/session", status_code=204)
     def logout(request: Request, response: Response) -> None:
         """End the session."""
@@ -215,7 +232,9 @@ def core_router(core: Core) -> APIRouter:
     def active_plugins(user: SessionUser) -> list[ActivePlugin]:
         """The running plugins; those that others need come first."""
         plugins = []
-        for entry in core.plugins.running():
+        running = core.plugins.running()
+        ids = {entry.id for entry in running}
+        for entry in running:
             assert entry.manifest is not None
             dependencies = entry.manifest.dependencies
             plugins.append(
@@ -224,7 +243,11 @@ def core_router(core: Core) -> APIRouter:
                     requires=dependencies.required,
                     late=dependencies.late,
                     optional=dependencies.optional,
-                    extensions=[f"/api/v1/extensions/{entry.id}/{name}" for name in entry.extensions],
+                    extensions=[
+                        ActiveExtension(url=f"/api/v1/extensions/{entry.id}/{name}", needs=needs)
+                        for name in entry.extensions
+                        if ids.issuperset(needs := entry.extension_needs(name))
+                    ],
                 )
             )
         return plugins

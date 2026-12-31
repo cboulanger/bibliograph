@@ -14,6 +14,8 @@ from bibliograph.access import (
     Account,
     ExternalUser,
     Group,
+    Guest,
+    GuestLogin,
     LibraryAccess,
     LoginProvider,
     Member,
@@ -23,6 +25,7 @@ from bibliograph.access import (
     User,
 )
 from bibliograph.adapting import adapt, copy_names, new_pids, title_of
+from bibliograph.address_api import AddressPart, AddressParts
 from bibliograph.authority_facts import (
     AFFILIATION,
     BORN,
@@ -79,8 +82,9 @@ from bibliograph.errors import (
     NotFound,
     SecretRequired,
     ServiceUnavailable,
+    TooManyAttempts,
 )
-from bibliograph.events import ClientEvent, Event, LibraryEvent
+from bibliograph.events import ClientEvent, Event, LibraryEvent, UserDeleted
 from bibliograph.extraction_api import (
     ExtractedReference,
     ExtractedReferences,
@@ -270,6 +274,8 @@ __all__ = [
     "WORKPLACE",
     "Access",
     "Account",
+    "AddressPart",
+    "AddressParts",
     "AllOf",
     "Answer",
     "AnyOf",
@@ -324,6 +330,8 @@ __all__ = [
     "FoundItem",
     "FoundPage",
     "Group",
+    "Guest",
+    "GuestLogin",
     "Incoming",
     "Inference",
     "InvalidRequest",
@@ -419,12 +427,14 @@ __all__ = [
     "Target",
     "TargetState",
     "Term",
+    "TooManyAttempts",
     "Trial",
     "TrialResult",
     "TypeInfo",
     "Types",
     "Upload",
     "User",
+    "UserDeleted",
     "UserLibraries",
     "Vocabularies",
     "Vocabulary",

@@ -32,6 +32,9 @@ optional = []       # start earlier if they are switched on
 [packages]          # optional: packages of others that the plugin uses
 python = ["pypdf>=6.0.0"]             # as in pyproject.toml
 node = { "pdfjs-dist" = "6.5.438" }   # npm packages in the client, as in package.json
+
+[extensions]        # optional: extensions that are loaded only while other plugins run
+"tour.js" = ["demo"]
 ```
 
 The ID is also the Python module `bibliograph_plugins.<id>` and the qooxdoo namespace `bibliograph.plugins.<id>`. If a plugin cannot start, it and those that need it are stopped, and the rest of the application continues.
@@ -109,7 +112,7 @@ On the server, `context.documentation` has the version of the application, the p
 
 **Context:** `self.context` gives access to `libraries`, `database` (`app.db`), `settings`, `library_settings`, `secrets`, `access`, `web()`, `directory`, `emit()`, `services()`, `submit_job()`, `logger` and `on_stop()`. `directory` is for files of the plugin, also for a `Database` of its own.
 
-**Events for the client:** subclasses of `LibraryEvent` reach everybody who can see the library. Subclasses of `ClientEvent` decide themselves who receives them. Other events stay on the server.
+**Events for the client:** subclasses of `LibraryEvent` reach everybody who can see the library. Subclasses of `ClientEvent` decide themselves who receives them. A browser receives them in the order in which they were emitted, but handlers on the server run at the same time, in no fixed order. Other events stay on the server.
 
 **Secrets:** register a service with `context.secrets.register()`, then call `context.secrets.get()`. If the secret is missing, the client asks the user for it and repeats the request. If the service also works without a secret, use `find()`, which returns None. If a service disappears for good, `forget()` also deletes the secrets of all users for it. `labels` and `description` are by language, with at least `en`, and `help_url` is the page where one gets a key. No client code is necessary: secrets with the scope `INSTALLATION` appear in the menu "Admin", "Plugins", and those of the users in the window "API keys" of the menu with their name.
 
@@ -120,7 +123,7 @@ On the server, `context.documentation` has the version of the application, the p
 - `settings.entries("servers")` returns all entries with `id`, `values` and `enabled`. The ID never changes, so use it instead of the position. In `validate`, use `entries_of(field, value)`.
 - For known entries, only whether they are switched on is stored, so changes in a new version arrive. Never give the ID of a known entry to another one.
 - `EntryFunctions` help with an entry that is not stored yet. `look_up` completes it, for example by asking the server what it offers, and can give `options` to choose from. `try_out` shows a few results. Both return messages by language for what users can expect to go wrong, and may block.
-- With `can_sort=True`, administrators decide about the order, with the mouse or with buttons. `settings.entries()` returns the entries in this order. New ones come last, or, as long as nobody has changed the order, where the plugin puts them. Without `add`, there is no button for new entries, and with `can_switch=False` there are no ticks. Example: [records](../../plugins/records/server/__init__.py).
+- With `can_sort=True`, administrators decide about the order, with the mouse or with buttons. `settings.entries()` returns the entries in this order. New ones come last, or, as long as nobody has changed the order, where the plugin puts them. Without `add`, there is no button for new entries, and with `can_switch=False` there are no ticks. If the names of entries that the plugin brings along depend on the language, give them as `labels`. Example: [records](../../plugins/records/server/__init__.py).
 - If the entries that the plugin brings along are known only while it runs, for example because a server names them, return them from `EntryFunctions.known`. It is called often, so store what the server has said. Example: [grobid](../../plugins/grobid/server/__init__.py).
 - With `placeholders`, a trial lets users paste an example: the texts found in it are replaced in the field.
 - Lists exist only for the settings of the installation.
@@ -136,7 +139,11 @@ LibrarySettings(self.context.plugin_id, self.context.library_settings, FIELDS, k
 - Addresses in `help` that start with `https://` become links that open in a new tab.
 - `validate` receives the present values and the changes, and can refuse them. `changed` is called afterwards.
 - Only what an administrator has changed is stored. All other settings follow the `default` of the present version, and the form has a button "Reset" for those that are stored.
-- Settings and secrets are deleted with the library. If a plugin has other data of it, handle the event `LibraryDeleted`. If a plugin creates libraries for users, it emits `LibrariesChanged`, so that everybody sees them.
+- Settings and secrets are deleted with the library. If a plugin has other data of it, handle the event `LibraryDeleted`. With `forever=True`, nobody will want the library back, so delete copies such as snapshots too. If a plugin creates libraries for users, it emits `LibrariesChanged`, so that everybody sees them.
+
+**Data of users:** if a plugin stores something for single users, it handles the event `UserDeleted` and deletes it, as [preferences](../../plugins/preferences/server/__init__.py) does. Administrators only lock users out, but `access.delete_user()` deletes temporary ones. Handlers run later, so a plugin with much data for each user also looks for the data of missing users when it starts, as [demo](../../plugins/demo/server/__init__.py) does.
+
+**Login:** `LoginProvider` checks passwords that are kept elsewhere, as [ldap](../../plugins/ldap/server/__init__.py) does. `GuestLogin` lets visitors in without a password, each as a new user, and the login page then has a button for it. The plugin decides who may come in and how much they can send, and deletes the users later, see [guest_login](../../plugins/guest_login/server/__init__.py). Only one plugin can do this at a time. Never give more rights to users of a certain kind in the code of a plugin: what somebody may do follows only from projects.
 
 **Services on the web:** send requests only through `context.web(label, address)`. It limits time and size, asks busy services again, and raises errors with a message for the user that contain no address, because the address can contain a key. The methods block. In tests, `app.core.web.answer_with(function)` takes the place of the real services. `web.get(Model, path, parameters)` reads JSON into a model, and `web.post()` does the same after sending a form; derive it from `Answer` and describe only what you use. Libraries often offer SRU with MARC 21: use the package [sru-marc](../../libraries/sru-marc/README.md) with `web.get_bytes`, as [library_catalogs](../../plugins/library_catalogs/server/sru.py) and [gnd](../../plugins/gnd/server/dnb.py) do.
 
@@ -246,9 +253,10 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 
 **Server calls:** `context.request("list_notes", { library })` calls the method `list_notes` of the server plugin. Never write URLs. Routes of the core start with `core.`, for example `core.secrets`.
 
-**Other helpers of the context:** `waitForJob()`, `get()`, `call()`, `emit()`, `collect()`, `watch()`, `fill()`, `bind()`, `command()`, `dialogs`, `signal` and `onStop()`. Everything added through the context or an annotation disappears when the plugin stops.
+**Other helpers of the context:** `waitForJob()`, `get()`, `call()`, `emit()`, `collect()`, `watch()`, `fill()`, `bind()`, `command()`, `condition()`, `dialogs`, `signal` and `onStop()`. Everything added through the context or an annotation disappears when the plugin stops.
 
 - `command({ label, execute, right, when })` creates a command that is enabled only if the user has the right to the open library. `when: { keys, test }` adds a condition: `test` receives the values of these state keys.
+- `condition(keys, test)` follows whether something is the case. It returns an object whose property `value` is true or false. `test` works as in `command()`.
 - `fill(point, owner, { container, frame })` shows the widgets that others contribute to an extension point of the plugin, and gives them object IDs below `owner`. For a menu, the `container` is the menu and the owner its button.
 - `dialogs` has `alert()`, `confirm()`, `prompt()` and `choose()`. The last one shows a button for each answer, with the object ID `application/dialog/choice-<id>`.
 
@@ -283,6 +291,7 @@ The window follows version 3: a toolbar, the projects with their libraries and f
 | Settings of the user | a setting or a tab in the window "Settings", see [Settings of the user](#settings-of-the-user) |
 | The open library as a whole, such as its backups | `bibliograph.api.points.libraryMenu`, the menu "Library", and context menu of the libraries |
 | Configuration and maintenance of the whole application | `bibliograph.api.points.adminMenu`, the menu "Admin", which only administrators see |
+| What a link to the application should show again | `bibliograph.api.points.address`, see [Address of the page](#address-of-the-page) |
 | The whole application | `bibliograph.api.points.toolbar`, `toolbarEnd`, `sidebar`, `workspace` and `statusbar` |
 
 **Context menus** have no extension points of their own. A right click on an item, a folder or a library opens the same menu as the button with the gear or "Library", so a contribution to `itemMenu`, `menu` or `libraryMenu` is in both. The right click first selects the item, or opens the folder or library. Commands therefore always concern the present state, and never need to know what was clicked.
@@ -400,6 +409,36 @@ A plugin that requires `references` finds everything in `bibliograph.plugins.ref
 
 The editor saves a field when the user leaves it. `Draft` combines this with changes of others and asks the user only if both have changed the same field. Statements of an item are combined one by one, without a question. A page that another plugin adds to the editor saves with the action `edit({ key, parts })`, so that the same happens there. [relations](../../plugins/relations/client/source/class/bibliograph/plugins/relations/Plugin.js) is an example.
 
+### Address of the page
+
+The address can tell what the user sees, so that a link shows the same again: `#library=books&folder=K2M4P6QR&item=AB12CD34`. A plugin adds a part with two contributions. The names below are those of a plugin `sample`.
+
+The client connects the part with a state, and opens a value from a link:
+
+```javascript
+@bibliograph.annotation.contributes(bibliograph.api.points.address)
+addressParts() {
+  const part = new bibliograph.AddressPart();
+  this.context.bind(bibliograph.plugins.sample.api.state.view, part, "value");
+  return [{ id: "sample-view", order: 80, part, open: async value => this.show(value ?? "default") }];
+}
+```
+
+The server names it for administrators, who can switch parts off:
+
+```python
+@provides(AddressParts)
+def address_parts(self) -> AddressParts:
+    return AddressParts([AddressPart(id="sample-view", labels={"en": "View", "de": "Ansicht"}, needs=["library"])])
+```
+
+- **Values** are short texts, best keys that do not change. Null means the default, which the address leaves out.
+- **`open` runs for each link**, with null if the link does not name the part. It ends when the next part can follow, and stops when its `signal` fires. An error has a message for the user. The entries `order` and `values` are described in the class [api](../../client/source/class/bibliograph/api.js).
+- **Links come from strangers.** `open` only shows something. It never changes data, and it goes through the same requests as a click, so the server checks the rights.
+- **`needs`** names the parts without which this one has no meaning.
+- **Existing parts:** `project` and `folder` of `folders`, `list`, `item` and `page` of `references`, `search` of `search`. [url_state](../../plugins/url_state/README.md), which writes the address and follows links, adds `library`, because the open library belongs to the core.
+- **Links that are followed once**, such as `#manual=…`, use no part. Take the parameter out of the address with `bibliograph.api.takeFromAddress(name)`, which leaves the others alone.
+
 ### Notes and attachments
 
 The pages "Notes" and "Attachments" of the editor have a list at the left. What the user selects is shown at the right, or in a browser window of its own, by a viewer. Viewers are contributions to `bibliograph.plugins.references.api.points.viewers`:
@@ -435,7 +474,53 @@ export default class Counter {
 }
 ```
 
+**Contributing to plugins that may be missing:** a compiled class can contribute only to the core and to plugins that it requires, because everything it names has to run. For other plugins, write an extension and name them in `[extensions]` of the manifest. It is loaded only while they run, and may then use them like a dependency. These plugins are no dependencies of the plugin itself, so they may even need it: `demo` needs `folders`, and `extensions/tour.js` of `folders` contributes to `demo`.
+
 A plugin can consist of extensions only. Then the client does not have to be compiled again when it is added.
+
+### Chapters of the tour
+
+The plugin [demo](../../plugins/demo/README.md) leads users through the application, with chapters of other plugins. A plugin contributes chapters with the file `extensions/tour.js`, which `[extensions]` connects with `demo`. The one of [sample](../../plugins/sample/extensions/tour.js) is the shortest, and the types are described in the class [api](../../plugins/demo/client/source/class/bibliograph/plugins/demo/api.js) of `demo`:
+
+```javascript
+const { annotation, plugins } = bibliograph;
+
+export default class Tour {
+  static annotations = { chapters: annotation.contributes(plugins.demo.api.points.chapters) };
+
+  constructor(context) {
+    this.context = context;
+    context.addTranslations({ de: { "Search for “Ehrlich”.": "Suchen Sie nach „Ehrlich“." /* … */ } });
+  }
+
+  chapters() {
+    const { state, actions } = plugins.references.api;
+    return [{
+      id: "search",
+      order: 20,
+      title: this.context.tr("Search"),
+      description: this.context.tr("In the table, and by author or year"),
+      prepare: () => this.context.call(actions.show, {}),
+      steps: [{
+        task: this.context.tr("Search for “Ehrlich”."),
+        target: ["application/toolbar/end/search"],
+        done: this.context.condition([state.query], ({ query }) => query.search === "Ehrlich"),
+        show: () => this.context.call(plugins.search.api.actions.find, "Ehrlich"),
+        result: this.context.tr("The search looks into all fields.")
+      }]
+    }];
+  }
+}
+```
+
+- **A task is something real.** The user clicks in the application itself, and `done` follows its state, so it does not matter how the user has done it. `show` does the same through actions.
+- **`target` lists object IDs**, and the last visible one is marked. For an entry of a menu, name the button first and the entry after it.
+- **To click a button for the user**, call `plugins.demo.api.click(id)`. It waits until the button can be clicked, for example because a list is still being loaded.
+- **Every step can be reached alone**, because users skip steps and come back later. Give a step a `prepare` if it builds on the one before.
+- **The content is that of the example library** in `plugins/demo/server/examples`. Refer to items and folders by their keys. If a chapter changes items, name them in `examples`, and they are restored before it starts. Do not mention numbers that change with what the user does.
+- **Texts are short:** a task is one sentence, a result one or two. Use the words of the interface.
+- **Raise `version`** if a chapter shows something new. Users who have completed it see that.
+- Two to four steps are enough for a chapter. `plugins/demo/tests/e2e/demo.spec.js` goes through all chapters with "Show me".
 
 ### Look
 

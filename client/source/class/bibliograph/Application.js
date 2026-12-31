@@ -380,7 +380,8 @@ class Application extends qx.application.Standalone {
   /**
    * Finds the classes of the active plugins and loads their extensions
    *
-   * @param {Array<{id: string, requires: string[], late: string[], optional: string[], extensions: string[]}>} plugins
+   * @param {Array<{id: string, requires: string[], late: string[], optional: string[],
+   *   extensions: Array<{url: string, needs: string[]}>}>} plugins
    * @returns {Promise<bibliograph.runtime.Manager.Definition[]>}
    */
   async #definitions(plugins) {
@@ -391,11 +392,11 @@ class Application extends qx.application.Standalone {
       plugins.map(async ({ id, requires, late, optional, extensions }) => {
         const plugin = { id, clazz: classes.get(id), requires: compiled(requires), late: compiled(late), optional };
         const loaded = await Promise.all(
-          extensions.map(async url => {
+          extensions.map(async ({ url, needs }) => {
             const name = url.slice(url.lastIndexOf("/") + 1);
             try {
               const { default: clazz } = await import(/* webpackIgnore: true */ url);
-              return { id: `${id}/${name}`, clazz, requires: compiled([id, ...requires, ...late]) };
+              return { id: `${id}/${name}`, clazz, requires: compiled([id, ...requires, ...late, ...needs]) };
             } catch (error) {
               this.report(`${id}/${name}`, error);
               return null;

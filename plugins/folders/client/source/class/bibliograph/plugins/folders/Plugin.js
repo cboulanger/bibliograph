@@ -13,7 +13,7 @@ class Plugin extends bibliograph.Plugin {
   /** @type {string|null} the open library */
   #library = null;
 
-  /** @type {string|null} the project in which the user has chosen the open library, because it can be in several */
+  /** @type {string|null} the project that the user has chosen last. The state has the one in which the library is open */
   #project = null;
 
   /**
@@ -135,6 +135,20 @@ class Plugin extends bibliograph.Plugin {
     return [{ id: "folders", widget: this.path, order: -10 }];
   }
 
+  /**
+   * @returns {Array<{id: string, order: number, part: bibliograph.AddressPart, open: Function}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.api.points.address)
+  addressParts() {
+    const [project, folder] = [new bibliograph.AddressPart(), new bibliograph.AddressPart()];
+    this.context.bind(bibliograph.plugins.folders.api.state.project, project, "value");
+    this.context.bind(bibliograph.plugins.references.api.state.query, folder, "value", { converter: query => query.folder ?? null });
+    return [
+      { id: "project", order: 10, part: project, open: (id, { values }) => this.#followProject(id, values.library) },
+      { id: "folder", order: 30, part: folder, open: (key, { signal, values }) => this.#followFolder(key, values, signal) }
+    ];
+  }
+
   /** Shows what other plugins contribute */
   @bibliograph.annotation.phase(bibliograph.api.phases.ready)
   watchContributions() {
@@ -188,6 +202,20 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
+   * @param {{projects: Array<{id: string, libraries: string[]}>, library: string|null}} state
+   * @returns {string|null}
+   */
+  @bibliograph.annotation.computed(
+    bibliograph.plugins.folders.api.state.project,
+    [bibliograph.api.state.projects, bibliograph.api.state.library],
+    { editable: true }
+  )
+  currentProject({ projects, library }) {
+    const containing = projects.filter(project => project.libraries.includes(library));
+    return (containing.find(({ id }) => id === this.#project) ?? containing[0])?.id ?? null;
+  }
+
+  /**
    * While folders or numbers are loaded again, the old ones stay
    *
    * @param {{library: string|null, folders: Array<{key: string}>|null, counts: {total: number}|null}} state
@@ -196,6 +224,7 @@ class Plugin extends bibliograph.Plugin {
     bibliograph.api.state.projects,
     bibliograph.api.state.libraries,
     bibliograph.api.state.library,
+    bibliograph.plugins.folders.api.state.project,
     bibliograph.plugins.folders.api.state.folders,
     bibliograph.plugins.folders.api.state.counts,
     bibliograph.plugins.references.api.state.query,
@@ -267,8 +296,7 @@ class Plugin extends bibliograph.Plugin {
     }
     this.path.setValue(names.filter(Boolean).map(name => `› ${name}`).join(" "));
 
-    const containing = projects.filter(project => project.libraries.includes(this.#library));
-    const current = containing.find(({ id }) => id === this.#project) ?? containing[0];
+    const current = this.context.get(bibliograph.plugins.folders.api.state.project);
     this.panel.showProjects(
       projects.map(project => ({
         id: project.id,
@@ -285,7 +313,7 @@ class Plugin extends bibliograph.Plugin {
               ...this.#contents.get(id)
             })),
           open: this.#library,
-          isCurrent: project === current,
+          isCurrent: project.id === current,
           query,
           entries: this.#entries,
           acceptsCopies: () => Boolean(this.#copying?.accepts())
@@ -303,11 +331,58 @@ class Plugin extends bibliograph.Plugin {
    * @returns {Promise<void>}
    */
   async #show(project, library, query) {
-    this.#project = project;
+    await this.context.call(bibliograph.plugins.folders.api.actions.openProject, project);
     if (library !== this.#library) {
       await this.context.call(bibliograph.api.actions.openLibrary, library);
     }
     await this.context.call(bibliograph.plugins.references.api.actions.show, query);
+  }
+
+  /**
+   * Follows a link to a project. If it names no library, the first one of the project is opened
+   *
+   * @param {string|null} id
+   * @param {string|undefined} library that of the link
+   * @returns {Promise<void>}
+   */
+  async #followProject(id, library) {
+    const project = this.context.get(bibliograph.api.state.projects).find(each => each.id === id);
+    // Without access to the project, the library may still be in another one
+    if (!project) {
+      return;
+    }
+    await this.context.call(bibliograph.plugins.folders.api.actions.openProject, id);
+    if (!library && project.libraries.length && !project.libraries.includes(this.context.get(bibliograph.api.state.library))) {
+      await this.context.call(bibliograph.api.actions.openLibrary, project.libraries[0]);
+    }
+  }
+
+  /**
+   * Follows a link to a folder of the open library
+   *
+   * @param {string|null} key null for the whole library
+   * @param {{list?: string}} values the link
+   * @param {AbortSignal} signal
+   * @returns {Promise<void>}
+   */
+  async #followFolder(key, { list }, signal) {
+    const { state, actions } = bibliograph.plugins.references.api;
+    const query = this.context.get(state.query);
+    if (key && query.folder === key) {
+      return;
+    }
+    // Those in the state may still be loading
+    const folders = key ? await this.context.request("list_folders", { library: this.#library }, { signal }) : [];
+    if (signal.aborted) {
+      return;
+    }
+    const isKnown = folders.some(folder => folder.key === key);
+    if (isKnown || (!list && Object.keys(query).length)) {
+      await this.context.call(actions.show, isKnown ? { folder: key } : {});
+    }
+    if (key && !isKnown) {
+      throw new Error(this.tr("This folder does not exist any more").toString());
+    }
   }
 
   /**
@@ -353,6 +428,17 @@ class Plugin extends bibliograph.Plugin {
   @bibliograph.annotation.handles(bibliograph.plugins.folders.api.actions.changeMembership)
   async changeMembership(change) {
     this.#check(await this.context.request("change_membership", { library: this.#library, body: change }));
+  }
+
+  /**
+   * @param {string} id
+   * @param {{set: Function}} helpers
+   */
+  @bibliograph.annotation.handles(bibliograph.plugins.folders.api.actions.openProject)
+  openProject(id, { set }) {
+    const { projects, library } = bibliograph.api.state;
+    this.#project = id;
+    set({ project: this.currentProject({ projects: this.context.get(projects), library: this.context.get(library) }) });
   }
 
   /**

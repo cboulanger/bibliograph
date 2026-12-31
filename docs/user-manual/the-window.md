@@ -58,9 +58,17 @@ This manual calls the last one "the menu below the table" or "below the sidebar"
 
 Bibliograph remembers sizes and columns for your account, also on other computers.
 
+## Links to what you see
+
+The address of the page contains what is open: the library, the folder, the selected item and more. Copy it to send it to a colleague, or keep it as a bookmark. Whoever opens it logs in and sees the same, if they have access to the library. For the details, see [State in the address](../../plugins/url_state/README.md).
+
 ## Language and colors
 
 Choose both in "Settings", in the menu with your name, see [Preferences](../../plugins/preferences/README.md).
+
+## The guided tour
+
+If "Tour" is in the toolbar, you can try the most important functions step by step, with an example library of your own. You can quit at any time and continue later, see [Guided tour](../../plugins/demo/README.md). Administrators switch it on in the plugin manager.
 
 ## Using this manual
 

@@ -33,3 +33,7 @@ msgstr ""
 #: bibliograph/ui/Login.js
 msgid "Log in"
 msgstr ""
+
+#: bibliograph/ui/Login.js
+msgid "Try it without an account"
+msgstr ""

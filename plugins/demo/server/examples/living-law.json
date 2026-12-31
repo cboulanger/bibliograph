@@ -1,0 +1,1780 @@
+{
+  "name": "Living law",
+  "folders": [
+    {
+      "key": "CLASSICS",
+      "name": "Classics and their reception"
+    },
+    {
+      "key": "CONSCIOU",
+      "name": "Legal consciousness"
+    },
+    {
+      "key": "PLURALIS",
+      "name": "Legal pluralism"
+    },
+    {
+      "key": "TRANSPLA",
+      "name": "Legal transplants"
+    }
+  ],
+  "items": [
+    {
+      "key": "D6898315",
+      "type": "journalArticle",
+      "fields": {
+        "title": "What is Legal Pluralism?",
+        "date": "1986",
+        "publicationTitle": "The Journal of Legal Pluralism and Unofficial Law",
+        "DOI": "10.1080/07329113.1986.10756387",
+        "language": "en",
+        "volume": "18",
+        "issue": "24",
+        "pages": "1–55",
+        "ISSN": "0732-9113"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Griffiths",
+          "given": "John"
+        }
+      ],
+      "folders": [
+        "PLURALIS"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D0470814"
+        }
+      ]
+    },
+    {
+      "key": "D1668964",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Legal Pluralism",
+        "date": "1988",
+        "publicationTitle": "Law & Society Review",
+        "DOI": "10.2307/3053638",
+        "language": "en",
+        "volume": "22",
+        "issue": "5",
+        "pages": "869–896",
+        "ISSN": "0023-9216"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Merry",
+          "given": "Sally Engle"
+        }
+      ],
+      "folders": [
+        "PLURALIS"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D6898315"
+        }
+      ]
+    },
+    {
+      "key": "D1179557",
+      "type": "journalArticle",
+      "fields": {
+        "title": "The Impossibility of ‘Legal Transplants’",
+        "date": "1997",
+        "publicationTitle": "Maastricht Journal of European and Comparative Law",
+        "DOI": "10.1177/1023263x9700400202",
+        "language": "en",
+        "volume": "4",
+        "issue": "2",
+        "pages": "111–124",
+        "ISSN": "1023-263X"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Legrand",
+          "given": "Pierre"
+        }
+      ],
+      "folders": [
+        "TRANSPLA"
+      ],
+      "statements": []
+    },
+    {
+      "key": "D9020088",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Legal Consciousness of Undocumented Latinos: Fear and Stigma as Barriers to Claims-Making for First- and 1.5-Generation Immigrants",
+        "date": "2011",
+        "publicationTitle": "Law & Society Review",
+        "DOI": "10.1111/j.1540-5893.2011.00435.x",
+        "language": "en",
+        "volume": "45",
+        "issue": "2",
+        "pages": "337–370",
+        "ISSN": "0023-9216"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Abrego",
+          "given": "Leisy J."
+        }
+      ],
+      "folders": [
+        "CONSCIOU"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D0404520"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D2199346"
+        }
+      ]
+    },
+    {
+      "key": "D2791449",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Who’s Afraid of Legal Pluralism?",
+        "date": "2002",
+        "publicationTitle": "The Journal of Legal Pluralism and Unofficial Law",
+        "DOI": "10.1080/07329113.2002.10756563",
+        "language": "en",
+        "volume": "34",
+        "issue": "47",
+        "pages": "37–82",
+        "ISSN": "0732-9113"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Benda-Beckmann",
+          "given": "Franz von"
+        }
+      ],
+      "folders": [
+        "PLURALIS"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D1668964"
+        }
+      ]
+    },
+    {
+      "key": "D2199346",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Situating Legal Consciousness: Experiences and Attitudes of Ordinary Citizens about Law and Street Harassment",
+        "date": "2000",
+        "publicationTitle": "Law & Society Review",
+        "DOI": "10.2307/3115131",
+        "language": "en",
+        "volume": "34",
+        "issue": "4",
+        "pages": "1055–1090",
+        "ISSN": "0023-9216"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Nielsen",
+          "given": "Laura Beth"
+        }
+      ],
+      "folders": [
+        "CONSCIOU"
+      ],
+      "statements": []
+    },
+    {
+      "key": "D1131278",
+      "type": "journalArticle",
+      "fields": {
+        "title": "The Folly of the 'Social Scientific' Concept of Legal Pluralism",
+        "date": "1993",
+        "publicationTitle": "Journal of Law and Society",
+        "DOI": "10.2307/1410167",
+        "language": "en",
+        "volume": "20",
+        "issue": "2",
+        "pages": "192",
+        "ISSN": "0263-323X"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Tamanaha",
+          "given": "Brian Z."
+        }
+      ],
+      "folders": [
+        "PLURALIS"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D6898315"
+        }
+      ]
+    },
+    {
+      "key": "D4228999",
+      "type": "journalArticle",
+      "fields": {
+        "title": "A Non‐Essentialist Version of Legal Pluralism",
+        "date": "2000",
+        "publicationTitle": "Journal of Law and Society",
+        "DOI": "10.1111/1467-6478.00155",
+        "language": "en",
+        "volume": "27",
+        "issue": "2",
+        "pages": "296–321",
+        "ISSN": "0263-323X"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Tamanaha",
+          "given": "Brian Z."
+        }
+      ],
+      "folders": [
+        "PLURALIS"
+      ],
+      "statements": []
+    },
+    {
+      "key": "D7468097",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Mobilizing the Law in China: “Informed Disenchantment” and the Development of Legal Consciousness",
+        "date": "2006",
+        "publicationTitle": "Law & Society Review",
+        "DOI": "10.1111/j.1540-5893.2006.00281.x",
+        "language": "en",
+        "volume": "40",
+        "issue": "4",
+        "pages": "783–816",
+        "ISSN": "0023-9216"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Gallagher",
+          "given": "Mary Elizabeth"
+        }
+      ],
+      "folders": [
+        "CONSCIOU"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D9759856"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D2199346"
+        }
+      ]
+    },
+    {
+      "key": "D2610896",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Comparative Jurisprudence (II): The Logic of Legal Transplants",
+        "date": "1995",
+        "publicationTitle": "The American Journal of Comparative Law",
+        "DOI": "10.2307/840604",
+        "language": "en",
+        "volume": "43",
+        "issue": "4",
+        "pages": "489–510",
+        "ISSN": "0002-919X"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Ewald",
+          "given": "William Bragg"
+        }
+      ],
+      "folders": [
+        "TRANSPLA"
+      ],
+      "statements": []
+    },
+    {
+      "key": "D2812424",
+      "type": "journalArticle",
+      "fields": {
+        "title": "What is a Critical Legal Pluralism?",
+        "date": "1997",
+        "publicationTitle": "Canadian Journal of Law and Society",
+        "DOI": "10.1017/s0829320100005342",
+        "language": "en",
+        "volume": "12",
+        "issue": "02",
+        "pages": "25–46",
+        "ISSN": "0829-3201"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Kleinhans",
+          "given": "Martha-Marie"
+        },
+        {
+          "role": "author",
+          "family": "Macdonald",
+          "given": "Roderick A."
+        }
+      ],
+      "folders": [
+        "PLURALIS"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D7123675"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D6898315"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D0470814"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D4321186"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D1131278"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D1668964"
+        }
+      ]
+    },
+    {
+      "key": "D4237040",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Legal pluralism, social theory, and the state",
+        "date": "2018",
+        "publicationTitle": "The Journal of Legal Pluralism and Unofficial Law",
+        "DOI": "10.1080/07329113.2018.1532674",
+        "language": "en",
+        "volume": "50",
+        "issue": "3",
+        "pages": "255–274",
+        "ISSN": "0732-9113"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Benda-Beckmann",
+          "given": "Keebet von"
+        },
+        {
+          "role": "author",
+          "family": "Turner",
+          "given": "Bertram"
+        }
+      ],
+      "folders": [
+        "PLURALIS"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D5110734"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D7123675"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D2791449"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D6898315"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D4321186"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D1131278"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D1668964"
+        }
+      ]
+    },
+    {
+      "key": "D4129211",
+      "type": "journalArticle",
+      "fields": {
+        "title": "The Heterogeneous State and Legal Pluralism in Mozambique",
+        "date": "2006",
+        "publicationTitle": "Law & Society Review",
+        "DOI": "10.1111/j.1540-5893.2006.00258.x",
+        "language": "en",
+        "volume": "40",
+        "issue": "1",
+        "pages": "39–76",
+        "ISSN": "0023-9216"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Santos",
+          "given": "Boaventura de Sousa"
+        }
+      ],
+      "folders": [
+        "PLURALIS"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D6898315"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D7729983"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D1131278"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D1668964"
+        }
+      ]
+    },
+    {
+      "key": "D1444158",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Legal Pluralism in Theory and Practice",
+        "date": "2018",
+        "publicationTitle": "International Studies Review",
+        "DOI": "10.1093/isr/vix060",
+        "language": "en",
+        "volume": "20",
+        "issue": "3",
+        "pages": "438–462",
+        "ISSN": "1468-2486"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Swenson",
+          "given": "Geoffrey"
+        }
+      ],
+      "folders": [
+        "PLURALIS"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D1668964"
+        }
+      ]
+    },
+    {
+      "key": "D3382455",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Legal Transplants: An Approach to Comparative Law",
+        "date": "1975",
+        "publicationTitle": "Stanford Law Review",
+        "DOI": "10.2307/1228215",
+        "language": "en",
+        "volume": "27",
+        "issue": "4",
+        "pages": "1208",
+        "ISSN": "0038-9765"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Watson",
+          "given": "Alan"
+        }
+      ],
+      "folders": [
+        "TRANSPLA"
+      ],
+      "statements": []
+    },
+    {
+      "key": "D5568817",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Legal Consciousness: Some Observations",
+        "date": "2004",
+        "publicationTitle": "Modern Law Review",
+        "DOI": "10.1111/j.1468-2230.2004.00518.x",
+        "language": "en",
+        "volume": "67",
+        "issue": "6",
+        "pages": "928–958",
+        "ISSN": "0026-7961"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Cowan",
+          "given": "David"
+        }
+      ],
+      "folders": [
+        "CONSCIOU"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D2573376"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D0404520"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D9977866"
+        }
+      ]
+    },
+    {
+      "key": "D0284073",
+      "type": "journalArticle",
+      "fields": {
+        "title": "By Chance and Prestige: Legal Transplants in Russia and Eastern Europe",
+        "date": "1995",
+        "publicationTitle": "The American Journal of Comparative Law",
+        "DOI": "10.2307/840578",
+        "language": "en",
+        "volume": "43",
+        "issue": "1",
+        "pages": "93",
+        "ISSN": "0002-919X"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Ajani",
+          "given": "Gianmaria F."
+        }
+      ],
+      "folders": [
+        "TRANSPLA"
+      ],
+      "statements": []
+    },
+    {
+      "key": "D1795469",
+      "type": "journalArticle",
+      "fields": {
+        "title": "I Fought the Law and the Law Won? Legal Consciousness and the Critical Imagination",
+        "date": "2013",
+        "publicationTitle": "Current Legal Problems",
+        "DOI": "10.1093/clp/cut002",
+        "language": "en",
+        "volume": "66",
+        "issue": "1",
+        "pages": "1–32",
+        "ISSN": "0070-1998"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Halliday",
+          "given": "Simon"
+        },
+        {
+          "role": "author",
+          "family": "Morgan",
+          "given": "Bronwen"
+        }
+      ],
+      "folders": [
+        "CONSCIOU"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D1502740"
+        }
+      ]
+    },
+    {
+      "key": "D9977866",
+      "type": "journalArticle",
+      "fields": {
+        "title": "A ‘European’ Conception of Legal Consciousness: Rediscovering Eugen Ehrlich",
+        "date": "2004",
+        "publicationTitle": "Journal of Law and Society",
+        "DOI": "10.1111/j.1467-6478.2004.00299.x",
+        "language": "en",
+        "volume": "31",
+        "issue": "4",
+        "pages": "457–481",
+        "ISSN": "0263-323X"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Hertogh",
+          "given": "Marc"
+        }
+      ],
+      "folders": [
+        "CONSCIOU",
+        "CLASSICS"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D2573376"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D0470814"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/discusses",
+          "kind": "item",
+          "object": "EHRL1913"
+        }
+      ]
+    },
+    {
+      "key": "D7123675",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Ideological Combat and Social Observation: Recent Debate about Legal Pluralism",
+        "date": "1998",
+        "publicationTitle": "The Journal of Legal Pluralism and Unofficial Law",
+        "DOI": "10.1080/07329113.1998.10756513",
+        "language": "en",
+        "volume": "30",
+        "issue": "42",
+        "pages": "21–59",
+        "ISSN": "0732-9113"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Woodman",
+          "given": "Gordon R."
+        }
+      ],
+      "folders": [
+        "PLURALIS"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D4321186"
+        }
+      ]
+    },
+    {
+      "key": "D4321186",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Return to Legal Pluralism: Twenty Years Later",
+        "date": "1989",
+        "publicationTitle": "The Journal of Legal Pluralism and Unofficial Law",
+        "DOI": "10.1080/07329113.1989.10756411",
+        "language": "en",
+        "volume": "21",
+        "issue": "28",
+        "pages": "149–157",
+        "ISSN": "0732-9113"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Vanderlinden",
+          "given": "Jacques"
+        }
+      ],
+      "folders": [
+        "PLURALIS"
+      ],
+      "statements": []
+    },
+    {
+      "key": "D7355985",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Transnational Legal Pluralism",
+        "date": "2010",
+        "publicationTitle": "Transnational Legal Theory",
+        "DOI": "10.1080/20414005.2010.11424506",
+        "language": "en",
+        "volume": "1",
+        "issue": "2",
+        "pages": "141–189",
+        "ISSN": "2041-4005"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Zumbansen",
+          "given": "Peer C."
+        }
+      ],
+      "folders": [
+        "PLURALIS"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D1668964"
+        }
+      ]
+    },
+    {
+      "key": "D0470814",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Law in action or living law? Back to the beginning in sociology of law",
+        "date": "1984",
+        "publicationTitle": "Legal Studies",
+        "DOI": "10.1111/j.1748-121x.1984.tb00439.x",
+        "language": "en",
+        "volume": "4",
+        "issue": "2",
+        "pages": "157–174",
+        "ISSN": "0261-3875"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Nelken",
+          "given": "David"
+        }
+      ],
+      "folders": [
+        "CLASSICS"
+      ],
+      "statements": []
+    },
+    {
+      "key": "D5755498",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Relational Legal Consciousness of U.S. Citizenship: Privilege, Responsibility, Guilt, and Love in Latino Mixed-Status Families",
+        "date": "2019",
+        "publicationTitle": "Law & Society Review",
+        "DOI": "10.1111/lasr.12414",
+        "language": "en",
+        "volume": "53",
+        "issue": "3",
+        "pages": "641–670",
+        "ISSN": "0023-9216"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Abrego",
+          "given": "Leisy J."
+        }
+      ],
+      "folders": [
+        "CONSCIOU"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D9020088"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D0404520"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D2199346"
+        }
+      ]
+    },
+    {
+      "key": "D6140025",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Critical Traditions in Law and Society Research",
+        "date": "1987",
+        "publicationTitle": "Law & Society Review",
+        "DOI": "10.2307/3053389",
+        "language": "en",
+        "volume": "21",
+        "issue": "1",
+        "pages": "165–174",
+        "ISSN": "0023-9216"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Silbey",
+          "given": "Susan S."
+        },
+        {
+          "role": "author",
+          "family": "Sarat",
+          "given": "Austin D."
+        }
+      ],
+      "folders": [],
+      "statements": []
+    },
+    {
+      "key": "D0310723",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Everyone Knows the Game: Legal Consciousness in the Hawaiian Cockfight",
+        "date": "2014",
+        "publicationTitle": "Law & Society Review",
+        "DOI": "10.1111/lasr.12094",
+        "language": "en",
+        "volume": "48",
+        "issue": "3",
+        "pages": "499–530",
+        "ISSN": "0023-9216"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Young",
+          "given": "Kathryne M."
+        }
+      ],
+      "folders": [
+        "CONSCIOU"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D7468097"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D0404520"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D4228999"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D6063595"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D2199346"
+        }
+      ]
+    },
+    {
+      "key": "D5110734",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Against Legal Pluralism: Some Reflections on the Contemporary Enlargement of the Legal Domain",
+        "date": "1998",
+        "publicationTitle": "The Journal of Legal Pluralism and Unofficial Law",
+        "DOI": "10.1080/07329113.1998.10756517",
+        "language": "en",
+        "volume": "30",
+        "issue": "42",
+        "pages": "95–106",
+        "ISSN": "0732-9113"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Roberts",
+          "given": "Simon A."
+        }
+      ],
+      "folders": [
+        "PLURALIS"
+      ],
+      "statements": []
+    },
+    {
+      "key": "D6139340",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Legal Transplants and the Frontiers of Legal Knowledge",
+        "date": "2009",
+        "publicationTitle": "Theoretical Inquiries in Law",
+        "DOI": "10.2202/1565-3404.1231",
+        "language": "en",
+        "volume": "10",
+        "issue": "2",
+        "pages": "723–743",
+        "ISSN": "1565-1509"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Graziadei",
+          "given": "Michele"
+        }
+      ],
+      "folders": [
+        "TRANSPLA"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D0284073"
+        }
+      ]
+    },
+    {
+      "key": "D7729983",
+      "type": "journalArticle",
+      "fields": {
+        "title": "The More the Merrier? A New Take on Legal Pluralism",
+        "date": "2004",
+        "publicationTitle": "Social & Legal Studies",
+        "DOI": "10.1177/0964663904040192",
+        "language": "en",
+        "volume": "13",
+        "issue": "1",
+        "pages": "57–79",
+        "ISSN": "0964-6639"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Melissaris",
+          "given": "Emmanuel"
+        }
+      ],
+      "folders": [
+        "PLURALIS"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D6898315"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D4228999"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D2812424"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D1131278"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D1668964"
+        }
+      ]
+    },
+    {
+      "key": "D3499247",
+      "type": "journalArticle",
+      "fields": {
+        "title": "The case for an economic sociology of law",
+        "date": "2003",
+        "publicationTitle": "Theory and Society",
+        "DOI": "10.1023/a:1023005905397",
+        "language": "en",
+        "volume": "32",
+        "issue": "1",
+        "pages": "1–37",
+        "ISSN": "0304-2421"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Swedberg",
+          "given": "Richard"
+        }
+      ],
+      "folders": [
+        "CLASSICS"
+      ],
+      "statements": []
+    },
+    {
+      "key": "D6557804",
+      "type": "journalArticle",
+      "fields": {
+        "title": "From Legal Transplants to Legal Formants",
+        "date": "1995",
+        "publicationTitle": "The American Journal of Comparative Law",
+        "DOI": "10.2307/840649",
+        "language": "en",
+        "volume": "43",
+        "issue": "3",
+        "pages": "469–476",
+        "ISSN": "0002-919X"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Watson",
+          "given": "Alan"
+        }
+      ],
+      "folders": [
+        "TRANSPLA"
+      ],
+      "statements": []
+    },
+    {
+      "key": "D8090271",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Eugen Ehrlich, Living Law, and Plural Legalities",
+        "date": "2008",
+        "publicationTitle": "Theoretical Inquiries in Law",
+        "DOI": "10.2202/1565-3404.1193",
+        "language": "en",
+        "volume": "9",
+        "issue": "2",
+        "pages": "443–471",
+        "ISSN": "1565-1509"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Nelken",
+          "given": "David"
+        }
+      ],
+      "folders": [
+        "PLURALIS",
+        "CLASSICS"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/discusses",
+          "kind": "item",
+          "object": "EHRL1913"
+        }
+      ]
+    },
+    {
+      "key": "D4063550",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Legal Consciousness and Cultural Capital",
+        "date": "2020",
+        "publicationTitle": "Law & Society Review",
+        "DOI": "10.1111/lasr.12455",
+        "language": "en",
+        "volume": "54",
+        "issue": "1",
+        "pages": "33–65",
+        "ISSN": "0023-9216"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Young",
+          "given": "Kathryne M."
+        },
+        {
+          "role": "author",
+          "family": "Billings",
+          "given": "Katie R."
+        }
+      ],
+      "folders": [
+        "CONSCIOU"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D9020088"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D7468097"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D0404520"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D6063595"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D0310723"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D2199346"
+        }
+      ]
+    },
+    {
+      "key": "D2923579",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Formal Justice and the Spirit of Capitalism: Max Weber's Sociology of Law",
+        "date": "1987",
+        "publicationTitle": "Law & Society Review",
+        "DOI": "10.2307/3053379",
+        "language": "en",
+        "volume": "21",
+        "issue": "3",
+        "pages": "487–512",
+        "ISSN": "0023-9216"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Ewing",
+          "given": "Sally"
+        }
+      ],
+      "folders": [
+        "CLASSICS"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/discusses",
+          "kind": "item",
+          "object": "WEBE1922"
+        }
+      ]
+    },
+    {
+      "key": "D9759856",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Lawyers and Legal Consciousness: Law Talk in the Divorce Lawyer's Office",
+        "date": "1989",
+        "publicationTitle": "The Yale Law Journal",
+        "DOI": "10.2307/796611",
+        "language": "en",
+        "volume": "98",
+        "issue": "8",
+        "pages": "1663",
+        "ISSN": "0044-0094"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Sarat",
+          "given": "Austin D."
+        },
+        {
+          "role": "author",
+          "family": "Felstiner",
+          "given": "William L. F."
+        }
+      ],
+      "folders": [
+        "CONSCIOU"
+      ],
+      "statements": []
+    },
+    {
+      "key": "D2773591",
+      "type": "journalArticle",
+      "fields": {
+        "title": "The Sociological Concept of Law",
+        "date": "1983",
+        "publicationTitle": "Journal of Law and Society",
+        "DOI": "10.2307/1410234",
+        "language": "en",
+        "volume": "10",
+        "issue": "2",
+        "pages": "241",
+        "ISSN": "0263-323X"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Cotterrell",
+          "given": "Roger B. M."
+        }
+      ],
+      "folders": [
+        "CLASSICS"
+      ],
+      "statements": []
+    },
+    {
+      "key": "D0404520",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Legal Consciousness and Dispute Resolution: Different Disputing Behavior at Two Similar Taxicab Companies",
+        "date": "2003",
+        "publicationTitle": "Law & Social Inquiry",
+        "DOI": "10.1111/j.1747-4469.2003.tb00212.x",
+        "language": "en",
+        "volume": "28",
+        "issue": "3",
+        "pages": "691–716",
+        "ISSN": "0897-6546"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Hoffmann",
+          "given": "Elizabeth A."
+        }
+      ],
+      "folders": [
+        "CONSCIOU"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D2573376"
+        }
+      ]
+    },
+    {
+      "key": "D1502740",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Under the Law: Legal Consciousness and Radical Environmental Activism",
+        "date": "2009",
+        "publicationTitle": "Law & Social Inquiry",
+        "DOI": "10.1111/j.1747-4469.2009.01168.x",
+        "language": "en",
+        "volume": "34",
+        "issue": "04",
+        "pages": "799–824",
+        "ISSN": "0897-6546"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Fritsvold",
+          "given": "Erik D."
+        }
+      ],
+      "folders": [
+        "CONSCIOU"
+      ],
+      "statements": []
+    },
+    {
+      "key": "D6038897",
+      "type": "journalArticle",
+      "fields": {
+        "title": "After Hegemony: The Varieties of Legal Consciousness Research",
+        "date": "2019",
+        "publicationTitle": "Social & Legal Studies",
+        "DOI": "10.1177/0964663919869739",
+        "language": "en",
+        "volume": "28",
+        "issue": "6",
+        "pages": "859–878",
+        "ISSN": "0964-6639"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Halliday",
+          "given": "Simon"
+        }
+      ],
+      "folders": [
+        "CONSCIOU"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D9020088"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D2573376"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D7468097"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D5568817"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D1502740"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D0310723"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D7063387"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D1795469"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D2199346"
+        }
+      ]
+    },
+    {
+      "key": "D2573376",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Local Government Legal Consciousness in the Shadow of Juridification",
+        "date": "1995",
+        "publicationTitle": "Journal of Law and Society",
+        "DOI": "10.2307/1410612",
+        "language": "en",
+        "volume": "22",
+        "issue": "4",
+        "pages": "506",
+        "ISSN": "0263-323X"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Cooper",
+          "given": "Davina"
+        }
+      ],
+      "folders": [
+        "CONSCIOU"
+      ],
+      "statements": []
+    },
+    {
+      "key": "D7063387",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Legal Consciousness in Marginalized Groups: The Case of LGBT People",
+        "date": "2016",
+        "publicationTitle": "Law & Social Inquiry",
+        "DOI": "10.1111/lsi.12190",
+        "language": "en",
+        "volume": "41",
+        "issue": "03",
+        "pages": "551–572",
+        "ISSN": "0897-6546"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Hull",
+          "given": "Kathleen E."
+        }
+      ],
+      "folders": [
+        "CONSCIOU"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D0404520"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D0310723"
+        }
+      ]
+    },
+    {
+      "key": "D6063595",
+      "type": "journalArticle",
+      "fields": {
+        "title": "‘Dogs Are “Registered”, People Shouldn’t Be’: Legal Consciousness and Lesbian and Gay Rights",
+        "date": "2006",
+        "publicationTitle": "Social & Legal Studies",
+        "DOI": "10.1177/0964663906069545",
+        "language": "en",
+        "volume": "15",
+        "issue": "4",
+        "pages": "511–533",
+        "ISSN": "0964-6639"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Harding",
+          "given": "Rosie"
+        }
+      ],
+      "folders": [
+        "CONSCIOU"
+      ],
+      "statements": [
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D2573376"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D5568817"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D9977866"
+        },
+        {
+          "predicate": "http://purl.org/spar/cito/cites",
+          "kind": "item",
+          "object": "D2199346"
+        }
+      ]
+    },
+    {
+      "key": "D8291989",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Blinding Insights? The Limits of a Reflexive Sociology of Law",
+        "date": "1998",
+        "publicationTitle": "Journal of Law and Society",
+        "DOI": "10.1111/1467-6478.00098",
+        "language": "en",
+        "volume": "25",
+        "issue": "3",
+        "pages": "407–426",
+        "ISSN": "0263-323X"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Nelken",
+          "given": "David"
+        }
+      ],
+      "folders": [
+        "CLASSICS"
+      ],
+      "statements": []
+    },
+    {
+      "key": "EHRL1913",
+      "type": "book",
+      "fields": {
+        "title": "Grundlegung der Soziologie des Rechts",
+        "date": "1913",
+        "place": "München",
+        "publisher": "Duncker & Humblot",
+        "language": "de"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Ehrlich",
+          "given": "Eugen"
+        }
+      ],
+      "folders": [
+        "CLASSICS"
+      ],
+      "statements": []
+    },
+    {
+      "key": "WEBE1922",
+      "type": "book",
+      "fields": {
+        "title": "Wirtschaft und Gesellschaft",
+        "date": "1922",
+        "place": "Tübingen",
+        "publisher": "Mohr",
+        "language": "de"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Weber",
+          "given": "Max"
+        }
+      ],
+      "folders": [
+        "CLASSICS"
+      ],
+      "statements": []
+    },
+    {
+      "key": "LUHM1993",
+      "type": "book",
+      "fields": {
+        "title": "Das Recht der Gesellschaft",
+        "date": "1993",
+        "place": "Frankfurt am Main",
+        "publisher": "Suhrkamp",
+        "language": "de"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Luhmann",
+          "given": "Niklas"
+        }
+      ],
+      "folders": [
+        "CLASSICS"
+      ],
+      "statements": []
+    },
+    {
+      "key": "EWIC1998",
+      "type": "book",
+      "fields": {
+        "title": "The Common Place of Law: Stories from Everyday Life",
+        "date": "1998",
+        "place": "Chicago",
+        "publisher": "University of Chicago Press",
+        "language": "en"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Ewick",
+          "given": "Patricia"
+        },
+        {
+          "role": "author",
+          "family": "Silbey",
+          "given": "Susan S."
+        }
+      ],
+      "folders": [
+        "CONSCIOU"
+      ],
+      "statements": []
+    },
+    {
+      "key": "MERR1990",
+      "type": "book",
+      "fields": {
+        "title": "Getting Justice and Getting Even: Legal Consciousness among Working-Class Americans",
+        "date": "1990",
+        "place": "Chicago",
+        "publisher": "University of Chicago Press",
+        "language": "en"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Merry",
+          "given": "Sally Engle"
+        }
+      ],
+      "folders": [
+        "CONSCIOU"
+      ],
+      "statements": []
+    },
+    {
+      "key": "SANT2002",
+      "type": "book",
+      "fields": {
+        "title": "Toward a New Legal Common Sense: Law, Globalization, and Emancipation",
+        "date": "2002",
+        "place": "London",
+        "publisher": "Butterworths",
+        "language": "en"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Santos",
+          "given": "Boaventura de Sousa"
+        }
+      ],
+      "folders": [
+        "PLURALIS"
+      ],
+      "statements": []
+    },
+    {
+      "key": "TEUB1989",
+      "type": "book",
+      "fields": {
+        "title": "Recht als autopoietisches System",
+        "date": "1989",
+        "place": "Frankfurt am Main",
+        "publisher": "Suhrkamp",
+        "language": "de"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Teubner",
+          "given": "Gunther"
+        }
+      ],
+      "folders": [
+        "CLASSICS"
+      ],
+      "statements": []
+    },
+    {
+      "key": "DUPL1988",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Legal Pluralism",
+        "date": "1988",
+        "volume": "22",
+        "publicationTitle": "Law and Society Review",
+        "pages": "869-896",
+        "url": "https://doi.org/10.2307/3053638"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Merry",
+          "given": "S. E."
+        }
+      ],
+      "folders": [
+        "PLURALIS"
+      ],
+      "statements": []
+    },
+    {
+      "key": "DUPL1995",
+      "type": "journalArticle",
+      "fields": {
+        "title": "From legal transplants to legal formants",
+        "date": "1995",
+        "volume": "43",
+        "publicationTitle": "Am. J. Comp. Law"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Watson",
+          "given": "A."
+        }
+      ],
+      "folders": [
+        "TRANSPLA"
+      ],
+      "statements": []
+    },
+    {
+      "key": "NOTE1913",
+      "type": "note",
+      "parent": "EHRL1913",
+      "fields": {
+        "note": "<h1>Why it still matters</h1><p>Ehrlich looks for law in what people <strong>do</strong>, not only in what courts and parliaments say. Three questions for the seminar:</p><ul><li>What is the difference between <em>norms for decision</em> and <em>living law</em>?</li><li>How did he do his fieldwork in the Bukovina?</li><li>Which parts of the later debate on <span style=\"background-color:#ffd40080\">legal pluralism</span> go back to him?</li></ul><blockquote><p>„… der Schwerpunkt der Rechtsentwicklung liege auch in unserer Zeit, wie zu allen Zeiten, weder in der Gesetzgebung, noch in der Jurisprudenz oder in der Rechtsprechung, sondern in der Gesellschaft selbst.“</p></blockquote><p>See the preface. Compare Nelken 2008 and Hertogh 2004.</p>"
+      }
+    }
+  ],
+  "files": [
+    {
+      "key": "FILE1913",
+      "parent": "EHRL1913",
+      "name": "ehrlich-1913.pdf"
+    }
+  ]
+}

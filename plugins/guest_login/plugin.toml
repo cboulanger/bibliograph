@@ -1,0 +1,8 @@
+id = "guest_login"
+name = "Guest accounts"
+version = "1.0.0"
+api = 1
+category = "administration"
+description = "Lets visitors try the application without an account, for a public demo. Their accounts are temporary."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/guest_login"
+enabled = false

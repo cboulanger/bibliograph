@@ -94,6 +94,9 @@ class Manifest(BaseModel):
     """Whether the plugin runs until an administrator decides otherwise"""
     dependencies: Dependencies = Dependencies()
     packages: Packages = Packages()
+    extensions: dict[str, list[str]] = {}
+    """Client extensions that run only together with other plugins: file name in `extensions/`, and the IDs of these plugins.
+    They are no `dependencies` of the plugin itself, so they may even depend on it"""
 
 
 def read_manifest(directory: Path) -> Manifest:
