@@ -8,7 +8,7 @@
  *
  * @typedef {{id: string, labels: Record<string, string>, choice_labels: Record<string, string>, help: Record<string, string>,
  *   example: Record<string, string>, required: boolean}} EntryField
- * @typedef {{id: string, values: Record<string, string>, enabled: boolean}} Entry
+ * @typedef {{id: string, values: Record<string, string>, labels?: Record<string, string>, enabled: boolean}} Entry
  * @typedef {{fields: EntryField[], name: string, address: string, add: Record<string, string>, edit: Record<string, string>,
  *   known: Entry[], can_switch: boolean, can_sort: boolean, can_look_up: boolean, trial: Record<string, string>}} EntryList see the class of the same name on the server
  * @typedef {{own: Entry[], enabled: Record<string, boolean>, order?: string[]}} Value
@@ -219,13 +219,21 @@ class ListSetting extends qx.ui.container.Composite {
   }
 
   /**
+   * @param {Entry} entry
+   * @returns {string}
+   */
+  #nameOf({ values, labels = {} }) {
+    return bibliograph.api.localize(labels) || values[this.#description.name];
+  }
+
+  /**
    * @returns {Array<{entry: Entry, isOwn: boolean}>} the entries as they are shown: by name, or in the order of the administrators
    */
   #sorted() {
-    const { known, name, can_sort: canSort } = this.#description;
+    const { known, can_sort: canSort } = this.#description;
     const entries = [...known.map(entry => ({ entry, isOwn: false })), ...this.#value.own.map(entry => ({ entry, isOwn: true }))];
     if (!canSort) {
-      return entries.sort((a, b) => a.entry.values[name].localeCompare(b.entry.values[name]));
+      return entries.sort((a, b) => this.#nameOf(a.entry).localeCompare(this.#nameOf(b.entry)));
     }
     const order = this.#value.order ?? [];
     const place = ({ entry: { id } }) => (order.includes(id) ? order.indexOf(id) : order.length);
@@ -313,7 +321,7 @@ class ListSetting extends qx.ui.container.Composite {
     const row = this.getQxObject("removed");
     row.setVisibility(this.#removed ? "visible" : "excluded");
     if (this.#removed) {
-      row.getQxObject("message").setValue(this.tr("“%1” was removed.", this.#removed.entry.values[this.#description.name]));
+      row.getQxObject("message").setValue(this.tr("“%1” was removed.", this.#nameOf(this.#removed.entry)));
     }
   }
 
@@ -325,14 +333,15 @@ class ListSetting extends qx.ui.container.Composite {
    * @returns {qx.ui.container.Composite}
    */
   #createRow(entry, isOwn, place, isLast) {
-    const { name, address, can_switch: canSwitch, can_sort: canSort } = this.#description;
+    const { address, can_switch: canSwitch, can_sort: canSort } = this.#description;
     const { id, values } = entry;
+    const name = this.#nameOf(entry);
     const row = new qx.ui.container.Composite(new qx.ui.layout.HBox(8)).set({ padding: [6, 10] });
     this.#name(`row-${id}`, row);
-    const title = new qx.ui.basic.Label(values[name]).set({ font: "bold" });
+    const title = new qx.ui.basic.Label(name).set({ font: "bold" });
     if (canSwitch) {
       const enabled = new qx.ui.form.CheckBox().set({ value: this.#value.enabled[id] ?? entry.enabled, alignY: "middle" });
-      enabled.getContentElement().setAttribute("aria-label", values[name]);
+      enabled.getContentElement().setAttribute("aria-label", name);
       enabled.addListener("changeValue", event => this.#switch(entry, event.getData()));
       row.add(this.#name(`enabled-${id}`, enabled));
       title.setCursor("pointer");
@@ -349,7 +358,7 @@ class ListSetting extends qx.ui.container.Composite {
 
     const add = (action, icon, toolTipText, execute) => {
       const button = new qx.ui.form.Button(null, icon).set({ appearance: "flat-button", alignY: "middle", allowGrowY: false, toolTipText });
-      button.getContentElement().setAttribute("aria-label", `${toolTipText}: ${values[name]}`);
+      button.getContentElement().setAttribute("aria-label", `${toolTipText}: ${name}`);
       button.addListener("execute", execute);
       row.add(this.#name(`${action}-${id}`, button));
       return button;

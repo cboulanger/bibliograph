@@ -161,12 +161,10 @@ class Plugin extends bibliograph.Plugin {
    * @returns {Promise<void>}
    */
   async #openAddress() {
-    const [, library, key] = /^#item=([\w-]+)\/([\w-]+)$/.exec(window.location.hash) ?? [];
-    if (!key) {
-      return;
+    const [, library, key] = /^([\w-]+)\/([\w-]+)$/.exec(bibliograph.api.takeFromAddress("id") ?? "") ?? [];
+    if (key) {
+      await this.#openItem(library, key);
     }
-    window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    await this.#openItem(library, key);
   }
 
   /**

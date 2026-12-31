@@ -26,7 +26,7 @@ CORE = [
     "*.js*",
     "*.toml",
 ]
-CLIENT_API = {"api", "annotation", "declare", "Plugin", "Window", "SplitButton", "Context", "plugins"}
+CLIENT_API = {"api", "annotation", "declare", "Plugin", "Window", "SplitButton", "AddressPart", "Context", "plugins"}
 """Classes in the namespace `bibliograph` that the client part of a plugin may use"""
 
 PLUGIN_REFERENCE = re.compile(r"plugins[./]([a-z][a-z0-9_]*)(?![\w-])")

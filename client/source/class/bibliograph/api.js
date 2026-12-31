@@ -55,8 +55,16 @@ class api {
    * - `sidebar`: panels at the left edge
    * - `workspace`: pages. They have tabs only if there are several
    * - `statusbar`: short information at the lower edge
+   * - `address`: no part of the window, but what the address of the page can tell about it, so that a link shows the same again.
+   *   A contribution has the entries `id`, `order`, `part`, a {@link bibliograph.AddressPart} with the present value, and
+   *   `open(value, {signal, values})`, which shows this value, and ends when the next part can follow. `value` is null if the
+   *   link does not name this part, `values` has all parts of the link by their IDs, and the `signal` fires when the user opens
+   *   another link. An error has a message for the user. Links come from strangers, so `open` may only show something, and
+   *   never change data. The parts are opened by `order`: 10 for the project, 20 for the library, 30 for the folder, 40 for
+   *   other lists, 50 for the search, 60 for the item, 70 for the page of the editor. The server part of the plugin describes
+   *   each part with `AddressParts`. Without a plugin that writes the address, nothing happens
    *
-   * All parts except the toolbar are invisible while they are empty. A contribution is an object with these entries:
+   * All parts except the toolbar are invisible while they are empty. A contribution to a part of the window is an object with these entries:
    *
    * - `id`: becomes the object ID below the part. It is the ID of the plugin, or starts with it and a hyphen
    * - `widget`: the widget; for `workspace` a `qx.ui.tabview.Page`, for menus a `qx.ui.menu.Button`. It is destroyed when
@@ -75,7 +83,8 @@ class api {
     "toolbarEnd",
     "sidebar",
     "workspace",
-    "statusbar"
+    "statusbar",
+    "address"
   ]);
 
   /**
@@ -138,6 +147,24 @@ class api {
    */
   static showDropAction(action) {
     bibliograph.ui.DropHighlight.showAction(action);
+  }
+
+  /**
+   * Takes a parameter out of the part of the page's address after the `#`, for links that a plugin follows once. All others stay.
+   *
+   * @param {string} name
+   * @returns {string|null} the value as it is written there, or null if there is none
+   */
+  static takeFromAddress(name) {
+    const { hash, pathname, search } = window.location;
+    const all = hash.slice(1).split("&");
+    const found = all.find(each => each.startsWith(`${name}=`));
+    if (found === undefined) {
+      return null;
+    }
+    const rest = all.filter(each => each !== found).join("&");
+    window.history.replaceState(window.history.state, "", pathname + search + (rest ? `#${rest}` : ""));
+    return found.slice(name.length + 1);
   }
 
   /**

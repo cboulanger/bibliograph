@@ -22,6 +22,9 @@
     edited: "qx.event.type.Data",
     convert: "qx.event.type.Data",
 
+    /** The user has chosen a page. The data is its ID */
+    choosePage: "qx.event.type.Data",
+
     /** The browser has not allowed a window for a page */
     blocked: "qx.event.type.Event"
   },
@@ -63,6 +66,9 @@ class Editor extends qx.ui.container.Composite {
 
   /** @type {string} ID of the page that was shown before the present one */
   #before = "main";
+
+  /** @type {string|null} ID of a page to show as soon as there is an item, because its library may not have the page */
+  #wanted = null;
 
   /** @type {Map<string, {native: qx.ui.window.NativeWindow, page: qx.ui.core.Widget}>} the pages in browser windows, by their IDs */
   #windows = new Map();
@@ -225,6 +231,7 @@ class Editor extends qx.ui.container.Composite {
     native.add(content, { edge: 0 });
     this.#showCaption(id);
     this.#showAnother();
+    this.#tellPage();
     native.addListenerOnce("close", () => this.#attach(id));
   }
 
@@ -245,6 +252,7 @@ class Editor extends qx.ui.container.Composite {
       this.#pages.add(page);
       if (button.isVisible()) {
         this.#buttons.setSelection([button]);
+        this.#tellPage();
       }
       // A field does not notice that the user has left it if its window is closed
       [...this.#parts.keys()].forEach(part => this.#edited(part));
@@ -252,6 +260,14 @@ class Editor extends qx.ui.container.Composite {
     this.#showSelected();
     // Not now, because the window is still being closed
     qx.event.Timer.once(() => native.destroy(), this, 0);
+  }
+
+  /** Tells which page is shown, after the user has changed it */
+  #tellPage() {
+    const [button] = this.#buttons.getSelection();
+    if (button) {
+      this.fireDataEvent("choosePage", button.getModel());
+    }
   }
 
   /** Closes the browser windows. The pages return to the editor */
@@ -322,6 +338,7 @@ class Editor extends qx.ui.container.Composite {
     const button = new bibliograph.plugins.references.PageButton(id, label);
     button.addListener("detach", () => this.#detach(id));
     button.addListener("recall", () => this.#windows.get(id).native.toFront());
+    button.addListener("execute", () => this.#tellPage());
     this.#buttons.add(button);
     toolbar.add(button);
     toolbar.addOwnedQxObject(button, id);
@@ -391,15 +408,28 @@ class Editor extends qx.ui.container.Composite {
   }
 
   /**
-   * Shows a page, if the library has it. If it is in a browser window, this comes to the front
+   * Shows a page, if the library has it. If it is in a browser window, this comes to the front. While there is no item, the page
+   * waits for the next one
    *
    * @param {string} id of the page, for example `main`
+   * @returns {boolean} false if there is no such page
    */
   showPage(id) {
-    const button = this.getQxObject("toolbar").getQxObject(id);
-    if (button?.isVisible()) {
-      button.execute();
+    const button = this.#buttons.getChildren().find(each => each.getModel() === id);
+    if (!button) {
+      return false;
     }
+    if (!this.#item) {
+      this.#wanted = id;
+    } else if (!button.isVisible()) {
+      return false;
+    }
+    if (button.isDetached()) {
+      this.#windows.get(id).native.toFront();
+    } else if (button.isVisible()) {
+      this.#buttons.setSelection([button]);
+    }
+    return true;
   }
 
   /**
@@ -529,6 +559,11 @@ class Editor extends qx.ui.container.Composite {
     this.#showOthers(item, schema, editable);
     this.getQxObject("title").setValue(bibliograph.plugins.references.Schema.describe(schema, item));
     this.#setPagesVisible(true);
+    if (this.#wanted) {
+      const wanted = this.#wanted;
+      this.#wanted = null;
+      this.showPage(wanted);
+    }
     if (other) {
       // They are loaded separately
       this.#clearChildren();

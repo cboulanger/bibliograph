@@ -231,8 +231,8 @@ def test_formats_are_only_for_export(ann: TestClient) -> None:
 @pytest.mark.parametrize(
     ("accept", "target"),
     [
-        ("text/html,application/xhtml+xml,*/*;q=0.8", "../../#item=books/A"),
-        ("", "../../#item=books/A"),
+        ("text/html,application/xhtml+xml,*/*;q=0.8", "../../#id=books/A"),
+        ("", "../../#id=books/A"),
         ("text/turtle", "../../api/v1/plugins/graph/libraries/books/items/A?format=turtle"),
         ("application/ld+json;q=0.9, */*", "../../api/v1/plugins/graph/libraries/books/items/A?format=jsonld"),
     ],

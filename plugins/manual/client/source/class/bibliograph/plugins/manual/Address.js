@@ -3,7 +3,8 @@
  */
 @qx.define.Class({ type: "static" })
 class Address {
-  static START = "#manual=";
+  /** Name of the parameter */
+  static NAME = "manual";
 
   /**
    * @param {string} page path in the repository
@@ -12,22 +13,19 @@ class Address {
    */
   static format(page, anchor) {
     const path = page.replace(/^docs\//, "").split("/").map(encodeURIComponent).join("/");
-    return Address.START + path + (anchor ? `:${encodeURIComponent(anchor)}` : "");
+    return `#${Address.NAME}=${path}` + (anchor ? `:${encodeURIComponent(anchor)}` : "");
   }
 
   /**
-   * @param {string} hash
-   * @returns {{page: string|undefined, anchor: string}|null} null if it is about something else. Without a page, the manual opens where
+   * @param {string} value of the parameter
+   * @returns {{page: string|undefined, anchor: string}|null} null if it is no valid address. Without a page, the manual opens where
    *   the user has left it
    */
-  static parse(hash) {
-    if (!hash.startsWith(Address.START)) {
-      return null;
-    }
+  static parse(value) {
     let path;
     let anchor;
     try {
-      [path, anchor = ""] = hash.slice(Address.START.length).split(":").map(decodeURIComponent);
+      [path, anchor = ""] = value.split(":").map(decodeURIComponent);
     } catch {
       return null; // Not a valid address
     }

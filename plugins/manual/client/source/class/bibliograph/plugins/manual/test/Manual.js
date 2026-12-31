@@ -16,7 +16,7 @@ class Manual extends qx.dev.unit.TestCase {
     this.assertEquals("#manual=user-manual/searching.md:single-fields", Address.format("docs/user-manual/searching.md", "single-fields"));
     for (const page of ["docs/user-manual/searching.md", "plugins/manual/README.md"]) {
       for (const anchor of ["", "größe:1"]) {
-        this.#assertSame({ page, anchor }, Address.parse(Address.format(page, anchor)));
+        this.#assertSame({ page, anchor }, Address.parse(Address.format(page, anchor).slice("#manual=".length)));
       }
     }
   }
@@ -24,9 +24,8 @@ class Manual extends qx.dev.unit.TestCase {
   /** Users can enter anything */
   "test other addresses"() {
     const { Address } = bibliograph.plugins.manual;
-    this.assertNull(Address.parse("#item=books/1"));
-    this.assertNull(Address.parse("#manual=%"));
-    this.assertUndefined(Address.parse("#manual=").page);
+    this.assertNull(Address.parse("%"));
+    this.assertUndefined(Address.parse("").page);
   }
 
   /** As in a browser */

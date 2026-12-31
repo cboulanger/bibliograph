@@ -12,6 +12,9 @@ class Plugin extends bibliograph.Plugin {
   /** The menu "New" starts with these, until the user has created others */
   static USUAL_TYPES = ["journalArticle", "book", "bookSection"];
 
+  /** What the address of the page calls the trash. All other lists have the ID of an `ItemSet` on the server */
+  static TRASH = "trash";
+
   /** @type {bibliograph.plugins.references.Draft|null} the item in the editor */
   #draft = null;
 
@@ -87,6 +90,7 @@ class Plugin extends bibliograph.Plugin {
     this.editor = new Editor({ notes: this.notes, attachments: this.attachments }, (holdings, linker) => this.#editHoldings(holdings, linker));
     this.editor.addListener("edited", event => this.#save(this.#draft, event.getData()));
     this.editor.addListener("convert", event => this.#convert(this.#draft, event.getData()));
+    this.editor.addListener("choosePage", event => this.#attempt(() => this.context.call(bibliograph.plugins.references.api.actions.showPage, event.getData())));
     this.editor.addListener("blocked", () => this.#explainBlocking());
     this.context.signal.addEventListener("abort", () => this.editor.closeWindows(), { once: true });
     this.panes = new qx.ui.splitpane.Pane("vertical").set({ decorator: null });
@@ -109,6 +113,27 @@ class Plugin extends bibliograph.Plugin {
       { id: "references.notes", widget: this.notes.getPanes() },
       { id: "references.attachments", widget: this.attachments.getPanes() },
       { id: "references.table", widget: this.table, widths: bibliograph.plugins.references.Table.WIDTHS }
+    ];
+  }
+
+  /**
+   * @returns {Array<{id: string, order: number, part: bibliograph.AddressPart, open: Function}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.api.points.address)
+  addressParts() {
+    const { state, actions } = bibliograph.plugins.references.api;
+    const create = (key, converter) => {
+      const part = new bibliograph.AddressPart();
+      this.context.bind(key, part, "value", { converter });
+      return part;
+    };
+    const list = create(state.query, ({ trashed, among }) => (trashed ? Plugin.TRASH : among ?? null));
+    const item = create(state.selection, selection => (selection.length === 1 ? selection[0] : null));
+    const page = create(state.page, id => (id === "main" ? null : id));
+    return [
+      { id: "list", order: 40, part: list, open: (id, { signal }) => this.#openList(id, signal) },
+      { id: "item", order: 60, part: item, open: key => this.#openItem(key) },
+      { id: "page", order: 70, part: page, open: id => this.context.call(actions.showPage, id ?? "main") }
     ];
   }
 
@@ -469,10 +494,13 @@ class Plugin extends bibliograph.Plugin {
 
   /**
    * @param {string} id
+   * @param {{set: Function}} helpers
    */
   @bibliograph.annotation.handles(bibliograph.plugins.references.api.actions.showPage)
-  showPage(id) {
-    this.editor.showPage(id);
+  showPage(id, { set }) {
+    if (this.editor.showPage(id)) {
+      set({ page: id });
+    }
   }
 
   /**
@@ -556,6 +584,43 @@ class Plugin extends bibliograph.Plugin {
   async reloadAll() {
     this.#reloadWindows(() => true);
     await this.context.call(bibliograph.plugins.references.api.actions.reload, { item: true });
+  }
+
+  // Links
+
+  /**
+   * Follows a link to the trash or to items that a plugin determines
+   *
+   * @param {string|null} id null if the link is about something else
+   * @param {AbortSignal} signal
+   * @returns {Promise<void>}
+   */
+  async #openList(id, signal) {
+    const { state, actions } = bibliograph.plugins.references.api;
+    const { trashed, among } = this.context.get(state.query);
+    if ((trashed ? Plugin.TRASH : among ?? null) === id) {
+      return;
+    }
+    const query = !id ? {} : id === Plugin.TRASH ? { trashed: true } : { among: id };
+    if (query.among) {
+      // Finds out whether there is such a list
+      await this.context.request("find_items", { library: this.context.get(bibliograph.api.state.library), ...query, limit: 1 }, { signal });
+    }
+    if (!signal.aborted) {
+      await this.context.call(actions.show, query);
+    }
+  }
+
+  /**
+   * @param {string|null} key
+   * @returns {Promise<void>}
+   */
+  async #openItem(key) {
+    const { state, actions } = bibliograph.plugins.references.api;
+    const selection = key ? [key] : [];
+    if (selection.join() !== this.context.get(state.selection).join()) {
+      await this.context.call(actions.select, selection);
+    }
   }
 
   // Helpers

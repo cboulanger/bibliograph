@@ -72,10 +72,11 @@ class Plugin extends bibliograph.Plugin {
   @bibliograph.annotation.phase(bibliograph.api.phases.ready)
   watchAddress() {
     const open = () => {
-      const place = bibliograph.plugins.manual.Address.parse(window.location.hash);
+      const { Address } = bibliograph.plugins.manual;
+      // The user goes on to other pages, so the address would soon be wrong
+      const value = bibliograph.api.takeFromAddress(Address.NAME);
+      const place = value === null ? null : Address.parse(value);
       if (place) {
-        // The user goes on to other pages, so the address would soon be wrong
-        window.history.replaceState(null, "", window.location.pathname + window.location.search);
         this.#attempt(() => this.context.call(bibliograph.plugins.manual.api.actions.open, place));
       }
     };
