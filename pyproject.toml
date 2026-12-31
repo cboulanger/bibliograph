@@ -9,9 +9,9 @@ requires-python = ">=3.13,<3.14"
 dependencies = [
     "citeproc-py>=0.13.2",
     "cryptography>=50.0.2",
-    "fastapi>=0.119.0",
+    "fastapi>=0.169.0",
     "fastapi-jobqueue",
-    "httpx2>=2.18.1",
+    "httpx2>=2.18.2",
     "inference-kit",
     "ldap3>=2.9.1",
     "library-archive",
@@ -41,7 +41,7 @@ dev = [
     "mypy>=2.3.1",
     "pytest>=8.4.0",
     "ruff>=0.14.0",
-    "types-ldap3>=2.9.13",
+    "types-ldap3>=2.9.13.20261226",
     "wsgidav>=4.3.3",
 ]
 

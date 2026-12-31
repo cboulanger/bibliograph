@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItems, detachEditorPage, EDITOR, expectDropTarget, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
+import { addItems, detachEditorPage, drag, EDITOR, expectDropTarget, login, openLibrary, row, widget } from "../../../../tests/e2e/helpers.js";
 
 const PAGE = `${EDITOR}/relations`;
 const WINDOW = "application/workspace/references/relation";
@@ -194,15 +194,8 @@ test("drag an item to the page, and look at it without the right to edit", async
   const items = ["Drop here", "Dragged"].map(title => ({ key: `REL${title.length}`, type: "book", fields: { title: `${title} on relations` } }));
   await addForNow(page, "books", items);
   await openRelations(page, "Drop here on relations");
-  const source = await row(page, "Dragged on relations").boundingBox();
-  const target = await widget(page, PAGE).boundingBox();
-  await page.mouse.move(source.x + 20, source.y + source.height / 2);
-  await page.mouse.down();
-  // The row under the pointer at the start of the drag counts
-  await page.mouse.move(source.x + 40, source.y + source.height / 2, { steps: 4 });
-  await page.mouse.move(target.x + 100, target.y + 60, { steps: 10 });
-  await expectDropTarget(page, widget(page, PAGE), "alias");
-  await page.mouse.up();
+  const target = widget(page, PAGE);
+  await drag(page, row(page, "Dragged on relations"), target, () => expectDropTarget(page, target, "alias"));
   await expect(widget(page, `${WINDOW}/found`)).toContainText("Dragged on relations");
   await widget(page, `${WINDOW}/save`).click();
   await expect(widget(page, `${PAGE}/heading-0`)).toContainText("is related to");
