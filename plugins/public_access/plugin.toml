@@ -1,0 +1,8 @@
+id = "public_access"
+name = "Public access"
+version = "1.0.0"
+api = 1
+category = "administration"
+description = "Lets everybody read chosen libraries without an account: search, cite and export."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/public_access"
+enabled = false

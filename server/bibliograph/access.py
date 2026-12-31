@@ -10,12 +10,12 @@ import time
 import uuid
 from abc import ABC, abstractmethod
 from collections import deque
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from enum import IntEnum
 
 from bibliograph.database import Database
-from bibliograph.errors import Conflict, Forbidden, InvalidRequest, LoginFailed, NotFound, TooManyAttempts
+from bibliograph.errors import Conflict, Forbidden, InvalidRequest, LoginFailed, NotFound, NotLoggedIn, TooManyAttempts
 
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**15, 8, 1
 
@@ -26,6 +26,8 @@ class Right(IntEnum):
     The values are also those of the project roles viewer, editor and manager, and they are stored in the database.
     """
 
+    VISIT = 0
+    """To read what a library shows to everybody. It is no role, and comes from `PublicAccess` only"""
     VIEW = 1
     EDIT = 2
     MANAGE = 3
@@ -40,6 +42,15 @@ class User:
     name: str
     email: str
     is_admin: bool
+
+    @property
+    def is_visitor(self) -> bool:
+        """Whether this stands for everybody without an account. Store nothing for visitors."""
+        return not self.id
+
+
+VISITOR = User("", "", "", "", is_admin=False)
+"""Whoever reads without an account, see `PublicAccess`"""
 
 
 @dataclass(frozen=True)
@@ -159,6 +170,54 @@ class GuestLogin(ABC):
         """Called before each request with a content. Raises an error if the guest may not send so much."""
 
 
+@dataclass(frozen=True)
+class Released:
+    """What a public library shows besides its items and folders."""
+
+    notes: bool = False
+    files: bool = False
+    """The attachments"""
+
+
+@dataclass(frozen=True)
+class PublicPage:
+    """How the application presents itself to visitors."""
+
+    title: str
+    text: str = ""
+    """Plain text"""
+    imprint: str = ""
+    privacy: str = ""
+    """Addresses of pages. Empty: there is none"""
+    offers_login: bool = True
+    """Whether visitors see where to log in"""
+
+
+class PublicAccess(ABC):
+    """Lets everybody read some libraries without an account. Its methods run in threads, so they may block."""
+
+    @abstractmethod
+    def page(self) -> PublicPage:
+        """What visitors see around the libraries."""
+
+    @abstractmethod
+    def libraries(self) -> Mapping[str, Released]:
+        """The libraries that are open to everybody, by their IDs. The core leaves out those for administrators only."""
+
+    @abstractmethod
+    def plugins(self) -> Collection[str]:
+        """IDs of the plugins that work for visitors. Those that they need, and those that always do, need no mention."""
+
+    @abstractmethod
+    def count(self, client: str, *, is_work: bool) -> None:
+        """Called before each request of a visitor. Raises `TooManyAttempts` if there were too many.
+
+        Args:
+            client: Address of the visitor
+            is_work: Whether the server has to make something, such as citations or a file
+        """
+
+
 def hash_password(password: str) -> str:
     """Hash a password with a random salt."""
     salt = secrets.token_bytes(16)
@@ -238,6 +297,7 @@ class Access:
         rules: Callable[[], LoginRules],
         guest_logins: Callable[[], Sequence[tuple[str, GuestLogin]]] = list,
         user_deleted: Callable[[User], None] = lambda user: None,
+        public_access: Callable[[], Sequence[tuple[str, PublicAccess]]] = list,
     ):
         """
         Args:
@@ -246,23 +306,31 @@ class Access:
             rules: Returns the present rules for logins and sessions
             guest_logins: Like `login_providers`, for guests. Only the first one is used
             user_deleted: Called with a user who was deleted
+            public_access: Like `guest_logins`, for reading without an account
         """
         self._database = database
         self._login_providers = login_providers
         self._rules = rules
         self._guest_logins = guest_logins
         self._user_deleted = user_deleted
+        self._public_access = public_access
         self._limit = LoginLimit(rules)
         self._guest_lock = threading.Lock()
 
     # Rights
 
-    def libraries(self, user: User) -> list[LibraryAccess]:
+    def libraries(self, user: User, *, public: bool = False) -> list[LibraryAccess]:
         """All libraries the user can reach, with the highest right that a project gives, sorted by name.
 
         Every access check goes through this method. Rules that derive access from groups belong here, and in
         `projects_of()`, which tells the client where to show the libraries.
+
+        Args:
+            user: Whose libraries. For `VISITOR`, these are the public ones
+            public: Whether to add the public libraries that do not belong to the user, with the right `VISIT`
         """
+        if user.is_visitor:
+            return self.public_libraries()
         with self._database.read() as connection:
             rows = connection.execute(
                 """
@@ -278,7 +346,43 @@ class Access:
                 {"view": Right.VIEW, "user": user.id},
             ).fetchall()
         found = [LibraryAccess(row["id"], row["name"], Right(row["right"])) for row in rows]
-        return sorted(found + self._admin_libraries(user), key=lambda library: library.name.casefold())
+        found += self._admin_libraries(user)
+        if public:
+            own = {library.id for library in found}
+            found += [library for library in self.public_libraries() if library.id not in own]
+        return sorted(found, key=lambda library: library.name.casefold())
+
+    def public_access(self) -> PublicAccess | None:
+        """Lets visitors in, if a plugin does this."""
+        provided = self._public_access()
+        return provided[0][1] if provided else None
+
+    def public_libraries(self) -> list[LibraryAccess]:
+        """The libraries that everybody can read, sorted by name."""
+        public = self.public_access()
+        released = public.libraries() if public else {}
+        if not released:
+            return []
+        with self._database.read() as connection:
+            rows = connection.execute(
+                "SELECT id, name FROM libraries WHERE NOT admin_only ORDER BY name COLLATE NOCASE"
+            ).fetchall()
+        return [LibraryAccess(row["id"], row["name"], Right.VISIT) for row in rows if row["id"] in released]
+
+    def released(self, user: User, library_id: str) -> Released | None:
+        """What a library shows to somebody who can only visit it. None: the user is a member, or the library is not public.
+
+        Raises:
+            NotLoggedIn: If a visitor cannot open the library, whether it exists or not
+        """
+        access = next((each for each in self.libraries(user, public=True) if each.id == library_id), None)
+        if access is None and user.is_visitor:
+            raise NotLoggedIn
+        if access is None or access.right is not Right.VISIT:
+            return None
+        public = self.public_access()
+        # If it was closed at this moment, nothing more than the items is shown
+        return (public.libraries() if public else {}).get(library_id, Released())
 
     def _admin_libraries(self, user: User) -> list[LibraryAccess]:
         """The libraries that only administrators can open. They manage them."""
@@ -322,11 +426,12 @@ class Access:
 
         Raises:
             NotFound: If the user cannot see the library, whether it exists or not
+            NotLoggedIn: The same for a visitor. It can be a user whose session has ended
             Forbidden: If the user can see the library, but has not the right that is needed
         """
-        access = next((library for library in self.libraries(user) if library.id == library_id), None)
+        access = next((library for library in self.libraries(user, public=True) if library.id == library_id), None)
         if access is None:
-            raise NotFound("There is no such library")
+            raise NotLoggedIn if user.is_visitor else NotFound("There is no such library")
         if access.right < right:
             raise Forbidden("You do not have the necessary right to this library")
         return access

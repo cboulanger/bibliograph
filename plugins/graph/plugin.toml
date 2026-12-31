@@ -5,6 +5,7 @@ api = 1
 category = "exchange"
 description = "Writes items and their relations as RDF, gives each item a permanent address, lets you edit relations as text, and answers queries in SPARQL."
 repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/graph"
+visitors = "off"
 
 [dependencies]
 required = ["references", "relations"]

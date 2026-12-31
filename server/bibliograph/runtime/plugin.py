@@ -2,7 +2,7 @@
 
 import logging
 from collections.abc import Callable, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -16,6 +16,7 @@ from bibliograph.errors import SecretRequired
 from bibliograph.events import Event
 from bibliograph.libraries import Libraries
 from bibliograph.library_settings import LibrarySettingsStore
+from bibliograph.runtime.manifest import Visitors
 from bibliograph.secret_store import SecretService, SecretStore
 from bibliograph.settings_store import SettingsStore
 from bibliograph.web import WebService
@@ -62,6 +63,17 @@ class PluginSecrets:
             return None
 
 
+@dataclass(frozen=True)
+class VisitorPlugin:
+    """A plugin that can work for visitors without an account."""
+
+    id: str
+    name: str
+    is_on: bool
+    """Whether it does until an administrator decides otherwise"""
+    is_always_on: bool
+
+
 class PluginContext:
     """The only access of a plugin to the application."""
 
@@ -103,6 +115,28 @@ class PluginContext:
     def emit(self, event: Event) -> None:
         """Announce an event and return at once. Can be called from any thread."""
         self._core.events.emit(event)
+
+    def plugin_name(self, plugin_id: str) -> str:
+        """The name of a plugin for users, or its ID if there is no such plugin."""
+        entry = self._core.plugins.entries.get(plugin_id)
+        return entry.manifest.name if entry and entry.manifest else plugin_id
+
+    def visitor_plugins(self) -> list[VisitorPlugin]:
+        """The running plugins that can work for visitors without an account."""
+        return [
+            VisitorPlugin(
+                id=entry.id,
+                name=entry.manifest.name,
+                is_on=entry.manifest.visitors is Visitors.ON,
+                is_always_on=self._core.plugins.is_required(entry.id),
+            )
+            for entry in self._core.plugins.with_visitors()
+            if entry.manifest is not None
+        ]
+
+    def works_for(self, user: User, plugin_id: str) -> bool:
+        """Whether a running plugin works for a user. For visitors, only some do."""
+        return not user.is_visitor or plugin_id in self._core.visitor_plugins()
 
     def services[T](self, interface: type[T]) -> Sequence[T]:
         """The implementations of an interface that the active plugins provide."""

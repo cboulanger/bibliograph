@@ -13,19 +13,24 @@ class LinkedName extends qx.ui.container.Composite {
   static #SHOWN = 3;
 
   #label;
+  #limit;
   #files = new qx.ui.container.Composite(new qx.ui.layout.HBox(4)).set({ alignY: "middle" });
 
   /**
    * @param {(pid: string) => string} label the name of the authority file to which an identifier belongs
+   * @param {{showsAll?: boolean}} [options] `showsAll` shows any number of authority files, beside the name
    */
-  constructor(label) {
+  constructor(label, { showsAll = false } = {}) {
     super(new qx.ui.layout.HBox(8));
     this.#label = label;
+    this.#limit = showsAll ? Infinity : LinkedName.#SHOWN;
     this.set({ minHeight: 30, visibility: "excluded" });
     // In a narrow form, the printed name is cut off first
     this.add(this.getQxObject("name"), { flex: 1 });
     this.add(this.getQxObject("printed"), { flex: 1000 });
-    this.add(new qx.ui.core.Spacer(), { flex: 1 });
+    if (!showsAll) {
+      this.add(new qx.ui.core.Spacer(), { flex: 1 });
+    }
     this.add(this.#files);
     this.add(this.getQxObject("unlink"));
   }
@@ -69,7 +74,7 @@ class LinkedName extends qx.ui.container.Composite {
       file.destroy();
     });
     const { length } = pids;
-    const count = length > LinkedName.#SHOWN ? LinkedName.#SHOWN - 1 : length;
+    const count = length > this.#limit ? this.#limit - 1 : length;
     pids.slice(0, count).forEach(pid => this.#addFile(this.#label(pid), pid));
     if (length > count) {
       this.#addFile(`+${length - count}`, null, pids.slice(count).map(pid => `${this.#label(pid)}: ${pid}`).join(", "));

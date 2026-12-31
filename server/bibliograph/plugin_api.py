@@ -10,6 +10,7 @@ from fastapi import Depends
 from fastapi_jobqueue import Job, JobContext
 
 from bibliograph.access import (
+    VISITOR,
     Access,
     Account,
     ExternalUser,
@@ -21,6 +22,9 @@ from bibliograph.access import (
     Member,
     Project,
     ProjectLibrary,
+    PublicAccess,
+    PublicPage,
+    Released,
     Right,
     User,
 )
@@ -192,6 +196,7 @@ from bibliograph.library_api import (
     words_of,
 )
 from bibliograph.library_settings import LibrarySettings, LibraryValues
+from bibliograph.limits import RateLimit
 from bibliograph.linked_items import (
     Incoming,
     LinkedItems,
@@ -233,7 +238,7 @@ from bibliograph.runtime.annotations import (
     put,
 )
 from bibliograph.runtime.manifest import PLUGIN_API_VERSION, README, Category
-from bibliograph.runtime.plugin import Plugin, PluginContext
+from bibliograph.runtime.plugin import Plugin, PluginContext, VisitorPlugin
 from bibliograph.secret_store import SecretScope, SecretService
 from bibliograph.statements import (
     ReadStatements,
@@ -248,7 +253,7 @@ from bibliograph.user_libraries import DIFFERENT_FROM, REPLACES, SAME_AS, Place,
 from bibliograph.web import Answer, RawAnswer, Upload, WebService
 
 CurrentUser = Annotated[User, Depends(current_user)]
-"""Type of a route parameter that receives the user of the request"""
+"""Type of a route parameter that receives the user of the request. With `Permission.VISIT`, this can be `VISITOR`"""
 
 __all__ = [
     "AFFILIATION",
@@ -271,6 +276,7 @@ __all__ = [
     "SAME_AS",
     "SAME_RECORD",
     "TYPE_PART",
+    "VISITOR",
     "WORKPLACE",
     "Access",
     "Account",
@@ -387,9 +393,12 @@ __all__ = [
     "PluginSettings",
     "Project",
     "ProjectLibrary",
+    "PublicAccess",
+    "PublicPage",
     "PublicationIndexes",
     "Qualifier",
     "QueryLanguage",
+    "RateLimit",
     "RawAnswer",
     "ReadStatements",
     "RecordDatabase",
@@ -400,6 +409,7 @@ __all__ = [
     "ReferenceExtractor",
     "ReferenceExtractors",
     "ReferenceState",
+    "Released",
     "RemoteChanges",
     "RemoteFolder",
     "RemoteItem",
@@ -436,6 +446,7 @@ __all__ = [
     "User",
     "UserDeleted",
     "UserLibraries",
+    "VisitorPlugin",
     "Vocabularies",
     "Vocabulary",
     "WantedWork",

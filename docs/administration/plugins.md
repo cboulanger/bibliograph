@@ -22,6 +22,7 @@ The data of a plugin stays when you switch it off.
 | [LDAP](../../plugins/ldap/README.md) | Switch it on if your users have accounts there |
 | [Guided tour](../../plugins/demo/README.md) | Switch it on if new users should be shown around |
 | [Guest accounts](../../plugins/guest_login/README.md) | Leave it off, except for a public demo |
+| [Public access](../../plugins/public_access/README.md) | Switch it on if everybody should be able to read some libraries without an account |
 | [Backup](../../plugins/backup/README.md) | Choose how often snapshots are made |
 
 ## Keys for everybody

@@ -4,7 +4,7 @@
  * only their icons, and their labels as tooltips.
  *
  * Object IDs: `library`, `end`, `admin` and `user`, which own the contributions of plugins, and those of the buttons of
- * plugins.
+ * plugins. `login` replaces `user` for visitors without an account.
  *
  * @asset(qx/icon/${qx.icontheme}/16/apps/preferences-security.png)
  */
@@ -26,7 +26,7 @@ class Toolbar extends qx.ui.toolbar.ToolBar {
     this.#bar.add(this.#buttons);
     this.#bar.add(this.getQxObject("library"));
     this.add(this.#bar, { flex: 1 });
-    const others = ["end", "admin", "user"].map(id => this.getQxObject(id));
+    const others = ["end", "admin", "user", "login"].map(id => this.getQxObject(id));
     others.forEach(widget => this.add(widget));
     // Also if a plugin is switched on or off, or with another language
     [this, this.#buttons, ...others].forEach(widget => widget.addListener("resize", () => this.#fitLater()));
@@ -70,6 +70,21 @@ class Toolbar extends qx.ui.toolbar.ToolBar {
     return new qx.ui.toolbar.MenuButton(null, "@BootstrapIcons/person/16", new qx.ui.menu.Menu());
   }
 
+  /** @returns {qx.ui.toolbar.Button} leads visitors to the login page */
+  @qx.define.Object()
+  login() {
+    return new qx.ui.toolbar.Button(this.tr("Log in"), "@BootstrapIcons/box-arrow-in-right/16").set({ visibility: "excluded" });
+  }
+
+  /**
+   * @param {boolean} isVisitor whether nobody is logged in, so that there is no menu of a user
+   * @param {boolean} offersLogin
+   */
+  showVisitor(isVisitor, offersLogin) {
+    this.getQxObject("user").setVisibility(isVisitor ? "excluded" : "visible");
+    this.getQxObject("login").setVisibility(isVisitor && offersLogin ? "visible" : "excluded");
+  }
+
   /** Waits until the layout that has caused this is complete */
   #fitLater() {
     if (!this.#timer && !this.#isFitting) {
@@ -89,7 +104,7 @@ class Toolbar extends qx.ui.toolbar.ToolBar {
     const available = Math.min(this.getBounds().width, qx.bom.Viewport.getWidth());
     this.#showLabels(true);
     qx.ui.core.queue.Manager.flush();
-    const content = [this.#buttons, ...["library", "end", "admin", "user"].map(id => this.getQxObject(id))];
+    const content = [this.#buttons, ...["library", "end", "admin", "user", "login"].map(id => this.getQxObject(id))];
     const visible = content.filter(widget => widget.getVisibility() !== "excluded");
     const needed = visible.reduce((sum, widget) => sum + widget.getSizeHint().width + widget.getMarginLeft() + widget.getMarginRight(), 0);
     const { left, right } = this.getInsets();
@@ -104,7 +119,7 @@ class Toolbar extends qx.ui.toolbar.ToolBar {
    * @param {boolean} areVisible
    */
   #showLabels(areVisible) {
-    const buttons = [...this.#buttons.getChildren(), ...["library", "admin", "user"].map(id => this.getQxObject(id))];
+    const buttons = [...this.#buttons.getChildren(), ...["library", "admin", "user", "login"].map(id => this.getQxObject(id))];
     for (const button of buttons.filter(each => each.getIcon?.())) {
       button.setShowFeatures(areVisible ? "both" : "icon");
       // The others have a tooltip that tells what a click does

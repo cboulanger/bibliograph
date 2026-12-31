@@ -149,7 +149,7 @@ class Plugin(BasePlugin):
         """The saved searches were replaced too."""
         self.context.emit(SavedSearchesChanged(library=event.library))
 
-    @get("/items")
+    @get("/items", Permission.VISIT)
     def search_all(
         self,
         search: str,
@@ -201,7 +201,7 @@ class Plugin(BasePlugin):
         merged = heapq.merge(*found, key=lambda item: sort_text(str(getattr(item, sort.value))), reverse=descending)
         return Results(libraries=results, items=list(islice(merged, query.limit)))
 
-    @get("/libraries/{library}/check-search", Permission.VIEW, status_code=204)
+    @get("/libraries/{library}/check-search", Permission.VISIT, status_code=204)
     def check_search(self, library: str, search: Annotated[str, Query(max_length=1000)], user: CurrentUser) -> None:
         """Report mistakes in a search before it is used."""
         Language().parse(search, self.context.service(LibraryStore).open(library, user).schema)

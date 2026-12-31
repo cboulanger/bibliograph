@@ -15,7 +15,7 @@ class Plugin extends bibliograph.Plugin {
   @bibliograph.annotation.contributes(bibliograph.plugins.relations.api.points.buttons)
   textButton() {
     const command = this.context.command({ label: this.tr("Edit as Turtle"), right: "edit", execute: () => this.editText() });
-    return [{ id: "graph", widget: new qx.ui.form.Button(null, null, command) }];
+    return this.context.isVisitor ? [] : [{ id: "graph", widget: new qx.ui.form.Button(null, null, command) }];
   }
 
   /**
@@ -45,7 +45,8 @@ class Plugin extends bibliograph.Plugin {
     });
     const button = new qx.ui.menu.Button(null, null, open);
     button.addOwnedQxObject(queries, "window");
-    return [{ id: "graph", widget: button, section: "all" }];
+    // Queries can be hard work for the server
+    return this.context.isVisitor ? [] : [{ id: "graph", widget: button, section: "all" }];
   }
 
   /**

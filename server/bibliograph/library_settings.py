@@ -1,6 +1,6 @@
 """Settings that plugins have for single libraries, for example the address of a library that belongs to another system.
 
-Administrators change them in the client, in the list of libraries.
+Administrators change them in the client, in the list of libraries. A plugin can allow it to the managers of a library too.
 """
 
 import json
@@ -34,6 +34,15 @@ class LibrarySettingsStore:
     def get(self, library_id: str, name: str, default: JsonValue = None) -> JsonValue:
         """One value, or the default if it was never set."""
         return self.all(library_id).get(name, default)
+
+    def libraries_with(self, name: str, value: JsonValue) -> set[str]:
+        """The IDs of the libraries for which a value was stored. Those that have it as default are not among them."""
+        with self._database.read() as connection:
+            rows = connection.execute(
+                "SELECT library_id FROM library_settings WHERE plugin = ? AND name = ? AND value = ?",
+                (self._plugin_id, name, json.dumps(value)),
+            ).fetchall()
+        return {row["library_id"] for row in rows}
 
     def set(self, library_id: str, values: Mapping[str, JsonValue]) -> None:
         """Store some values. None removes one, so that the default applies again. The library has to exist."""
@@ -128,6 +137,7 @@ class LibrarySettings:
         fields: Sequence[SettingField],
         *,
         kinds: Collection[str] | None = None,
+        for_managers: bool = False,
         validate: Callable[[LibraryValues, Mapping[str, JsonValue]], None] | None = None,
         changed: Callable[[str], None] | None = None,
         check: Callable[[str], str] | None = None,
@@ -138,6 +148,7 @@ class LibrarySettings:
             store: `context.library_settings`
             fields: The settings in the order of the form
             kinds: The kinds of libraries that have these settings. None: all
+            for_managers: Whether the managers of a library can change the settings too, not only administrators
             validate: Receives the present values and those that shall change, with the default for a setting that returns
                 to it. Raises `InvalidRequest` if they make no
                 sense
@@ -150,6 +161,7 @@ class LibrarySettings:
         self.plugin_id = plugin_id
         self.fields = tuple(fields)
         self.kinds = None if kinds is None else frozenset(kinds)
+        self.for_managers = for_managers
         self.check = check
         self._store = store
         self._validate = validate

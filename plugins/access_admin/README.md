@@ -11,7 +11,7 @@ All entries are in the menu "Admin" of the toolbar, which only administrators se
 - **Libraries:** create, rename and delete libraries, and change the settings that other plugins have for a library, for example the connection with [Zotero](../zotero/README.md).
 - **Plugins:** switch plugins on and off, change their settings, and enter keys for the whole installation. Plugins that are switched off are grey in the list. The search field above it finds plugins by words in their name or description. Each plugin has a switch and three tabs: "System" with its version, its source code and the plugins that it needs or that need it and the Python and Node packages that it uses, "Settings", and "Info" with its description.
 
-A user reaches a library through a project. Members of a project are viewers, editors or managers. **Managers** find the projects they manage under "My projects" in the menu with their name, and can change members and libraries there.
+A user reaches a library through a project. Members of a project are viewers, editors or managers. **Managers** find the projects they manage under "My projects" in the menu with their name, and can change members and libraries there. The button "Settings …" beside a library has those settings that its managers may decide about, such as [public access](../public_access/README.md).
 
 Every user can change their own password in the window "Settings", in the tab "Password".
 

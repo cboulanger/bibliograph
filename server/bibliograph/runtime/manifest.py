@@ -39,6 +39,15 @@ class Category(StrEnum):
     OTHER = "other"
 
 
+class Visitors(StrEnum):
+    """What a plugin does for visitors without an account, see `PublicAccess`."""
+
+    ON = "on"
+    """It works for them until an administrator decides otherwise. A required plugin always does"""
+    OFF = "off"
+    """It works for them if an administrator wants that"""
+
+
 class Dependencies(BaseModel):
     """IDs of other plugins."""
 
@@ -92,6 +101,9 @@ class Manifest(BaseModel):
     """Whether the application does not work without the plugin. It cannot be switched off"""
     enabled: bool = True
     """Whether the plugin runs until an administrator decides otherwise"""
+    visitors: Visitors | None = None
+    """Whether the plugin can work for visitors without an account. None: it cannot. All plugins that it needs have to state
+    this too"""
     dependencies: Dependencies = Dependencies()
     packages: Packages = Packages()
     extensions: dict[str, list[str]] = {}

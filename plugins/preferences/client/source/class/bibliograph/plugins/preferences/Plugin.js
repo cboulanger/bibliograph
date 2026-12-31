@@ -218,6 +218,9 @@ class Plugin extends bibliograph.Plugin {
   @bibliograph.annotation.on(bibliograph.api.events.connected)
   @bibliograph.annotation.on(bibliograph.api.events.pluginsChanged)
   async updateSecrets() {
+    if (this.context.isVisitor) {
+      return;
+    }
     await this.context.call(bibliograph.plugins.preferences.api.actions.reloadSecrets);
   }
 
@@ -251,11 +254,21 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {Record<string, unknown>} values
+   * The server stores nothing about visitors, so what they choose lasts until they close the page
+   *
+   * @param {Record<string, unknown>} values null returns to the default
+   * @param {{set: Function}} helpers
    * @returns {Promise<void>}
    */
   @bibliograph.annotation.handles(bibliograph.plugins.preferences.api.actions.set)
-  async set(values) {
+  async set(values, { set }) {
+    if (this.context.isVisitor) {
+      const { state } = bibliograph.plugins.preferences.api;
+      const all = { ...this.context.get(state.own), ...values };
+      const own = Object.fromEntries(Object.entries(all).filter(([, value]) => value !== null));
+      set({ own, values: { ...this.context.get(state.defaults), ...own } });
+      return;
+    }
     await this.context.request("set_values", { body: { values } });
     await this.context.call(bibliograph.plugins.preferences.api.actions.reload);
   }

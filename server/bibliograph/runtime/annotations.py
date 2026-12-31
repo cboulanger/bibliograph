@@ -28,6 +28,10 @@ class Permission(StrEnum):
     """Every user who is logged in"""
     ADMIN = "admin"
     """Administrators"""
+    VISIT = "visit"
+    """Every user who is logged in and, if `PublicAccess` includes the plugin, everybody. With the path parameter `library`,
+    everybody who can see this library, also if it is only because it is public. Such a route changes nothing, stores nothing
+    and does not send requests to other systems"""
     VIEW = "view"
     """Users who can see the library in the path parameter `library`"""
     EDIT = "edit"
@@ -131,10 +135,10 @@ def _route[F: Callable[..., Any]](
     if at_root and (path.startswith(("/api/", "/{")) or path.count("/") < 2):
         raise TypeError(f"The path '{path}' could hide the client or the API")
     for_library = "{library}" in path
-    if permission.library_right and not for_library:
+    if permission.library_right and not for_library:  # VISIT is 0, because it has a meaning without a library too
         raise TypeError(f"'{path}' needs the path parameter '{{library}}' for the permission '{permission}'")
-    if for_library and not permission.library_right and permission is not Permission.ADMIN:
-        raise TypeError(f"'{path}' is about a library and needs the permission VIEW, EDIT, MANAGE or ADMIN")
+    if for_library and permission.library_right is None and permission is not Permission.ADMIN:
+        raise TypeError(f"'{path}' is about a library and needs the permission VISIT, VIEW, EDIT, MANAGE or ADMIN")
     return lambda function: _annotate(function, Route(method, path, permission, options, at_root))
 
 

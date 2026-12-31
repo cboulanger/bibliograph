@@ -22,6 +22,11 @@ class Context extends bibliograph.runtime.Context {
     return this.#application.getDialogs();
   }
 
+  /** @returns {boolean} whether the plugin runs for a visitor without an account, who can only read */
+  get isVisitor() {
+    return this.get(bibliograph.api.state.visitor);
+  }
+
   /**
    * Calls a route of the plugin on the server, or a route of the core if the name starts with `core.`. If the route needs a
    * secret that is missing, the user is asked for it and the call is repeated.
@@ -144,7 +149,8 @@ class Context extends bibliograph.runtime.Context {
    * @param {string} [options.label]
    * @param {string} [options.icon]
    * @param {string} [options.shortcut] for example `Ctrl+S`
-   * @param {"view"|"edit"|"manage"} [options.right] right to the open library that the user needs
+   * @param {"visit"|"view"|"edit"|"manage"} [options.right] right to the open library that the user needs. "visit" is
+   *   enough for what also works in public libraries
    * @param {boolean} [options.admin] whether the user has to be an administrator
    * @param {{keys: bibliograph.runtime.Declaration[], test: (values: Record<string, unknown>) => boolean}} [options.when]
    *   further condition: receives the values of the state keys whenever one of them changes
@@ -165,7 +171,7 @@ class Context extends bibliograph.runtime.Context {
     });
 
     const { state } = bibliograph.api;
-    const rights = ["view", "edit", "manage"];
+    const rights = ["visit", "view", "edit", "manage"];
     let [allowed, possible] = [false, !when];
     const update = () => command.setEnabled(allowed && possible);
     this.#observe("command", [state.user, state.right], values => {

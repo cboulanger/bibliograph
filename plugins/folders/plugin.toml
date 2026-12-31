@@ -5,6 +5,7 @@ api = 1
 category = "library"
 description = "The folders of a library, as a tree beside the table."
 repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/folders"
+visitors = "on"
 required = true
 
 [dependencies]

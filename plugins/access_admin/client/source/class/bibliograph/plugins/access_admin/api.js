@@ -20,8 +20,9 @@ class api {
    *   is loaded
    * - `plugins`: all plugins, with their settings as `{fields, values, can_check}` or null. Empty for other users than
    *   administrators
-   * - `librarySettings`: `{library, plugin, fields, values, stored, can_check}` for each library and plugin that has settings
-   *   for it, see {@link bibliograph.plugins.access_admin.SettingsForm}. Empty for other users than administrators
+   * - `librarySettings`: `{library, plugin, plugin_name, for_managers, fields, values, stored, can_check}` for each library and
+   *   plugin that has settings for it, see {@link bibliograph.plugins.access_admin.SettingsForm}. Managers get only those with
+   *   `for_managers`
    */
   static state = bibliograph.declare.state("access_admin", {
     overview: { check: "Object", nullable: true },

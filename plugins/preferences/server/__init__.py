@@ -80,7 +80,7 @@ class Plugin(BasePlugin):
         with self.context.database.write() as connection:
             connection.execute("DELETE FROM preferences_values WHERE user_id = ?", (event.user,))
 
-    @get("/values")
+    @get("/values", Permission.VISIT)
     def get_values(self, user: CurrentUser) -> UserValues:
         """The settings of the user, and the defaults for everybody."""
         with self.context.database.read() as connection:

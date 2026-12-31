@@ -71,7 +71,7 @@ class Plugin(BasePlugin):
                     self._styles[name] = None
             return self._styles.get(name)
 
-    @get("/styles")
+    @get("/styles", Permission.VISIT)
     def list_styles(self) -> list[StyleInfo]:
         """All styles, sorted by title."""
         styles = [style for name in self._files if (style := self._style(name))]
@@ -79,7 +79,7 @@ class Plugin(BasePlugin):
             (StyleInfo(id=style.id, title=style.title) for style in styles), key=lambda style: style.title.casefold()
         )
 
-    @post("/libraries/{library}/citations", Permission.VIEW)
+    @post("/libraries/{library}/citations", Permission.VISIT)
     def format_items(self, library: str, request: Request, user: CurrentUser) -> list[FormattedItem]:
         """Format items, in the order that the style wants. Notes and attachments are left out."""
         style = self._style(request.style)

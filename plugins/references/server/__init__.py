@@ -4,7 +4,7 @@ import sqlite3
 import tempfile
 import threading
 from collections import defaultdict
-from collections.abc import AsyncIterator, Collection, Iterable, Iterator, Sequence
+from collections.abc import AsyncIterator, Callable, Collection, Iterable, Iterator, Sequence
 from contextlib import ExitStack, asynccontextmanager
 from functools import partial
 from pathlib import Path
@@ -70,6 +70,7 @@ from .content import Content
 from .copy import Copy
 from .files import FileStores
 from .indexes import Indexes
+from .public import PublicContent
 from .tables import add_files, add_links, add_names, add_search, add_statements, create
 
 MAX_CHANGES = 1000
@@ -146,7 +147,16 @@ class Store(LibraryStore):
         raise LibraryUnavailable(f"The plugin for libraries of the kind '{library.kind}' does not run")
 
     def open(self, library_id: str, user: User | None) -> LibraryContent:
-        """The content of a library, whichever system it belongs to."""
+        """The content of a library, whichever system it belongs to. Who is no member sees only what is public."""
+        released = self._context.access.released(user, library_id) if user else None
+        if released is None:
+            return self._open(library_id, user, self._parse)
+        # Not on behalf of the user, so that nothing is fetched from another system for a visitor
+        return PublicContent(partial(self._open, library_id, None), self._parse, released)
+
+    def _open(
+        self, library_id: str, user: User | None, parse: Callable[[str, Schema], Search | None]
+    ) -> LibraryContent:
         library = self._context.libraries.get(library_id)
         schema: Schema = self._schema
         remote: RemoteLibrary | None = None
@@ -162,7 +172,7 @@ class Store(LibraryStore):
             database,
             schema,
             remote,
-            self._parse,
+            parse,
             self._locks[library_id],
             self._context.emit,
             self._authorities(),
@@ -329,7 +339,7 @@ class Plugin(BasePlugin):
         self._indexes.forget(event.library)
         self._store.files.library_deleted(event.library)
 
-    @get("/libraries/{library}", Permission.VIEW)
+    @get("/libraries/{library}", Permission.VISIT)
     def describe_library(self, library: str, user: CurrentUser) -> LibraryDescription:
         """Types and fields of a library, and whether it can be changed."""
         content = self._store.open(library, user)
@@ -357,12 +367,12 @@ class Plugin(BasePlugin):
         """Fetch changes from the system that the content belongs to. An event tells about them."""
         self._store.open(library, user).refresh()
 
-    @get("/libraries/{library}/items", Permission.VIEW)
+    @get("/libraries/{library}/items", Permission.VISIT)
     def find_items(self, library: str, query: Annotated[ItemQuery, Query()], user: CurrentUser) -> ItemPage:
         """Search and sort items."""
         return self._store.open(library, user).find(query)
 
-    @get("/libraries/{library}/items/{key}", Permission.VIEW)
+    @get("/libraries/{library}/items/{key}", Permission.VISIT)
     def get_item(self, library: str, key: str, user: CurrentUser) -> Item:
         """One item with everything that belongs to it."""
         items = self._store.open(library, user).get([key])
@@ -370,7 +380,7 @@ class Plugin(BasePlugin):
             raise NotFound("This item does not exist any more")
         return items[0]
 
-    @get("/libraries/{library}/items/{key}/children", Permission.VIEW)
+    @get("/libraries/{library}/items/{key}/children", Permission.VISIT)
     def list_children(self, library: str, key: str, user: CurrentUser) -> list[Item]:
         """The notes and attachments of an item, the oldest first."""
         return self._store.open(library, user).children([key])
@@ -387,7 +397,7 @@ class Plugin(BasePlugin):
         _check_number(list(versions))
         return self._store.open(library, user).delete(versions)
 
-    @get("/libraries/{library}/items/{key}/file", Permission.VIEW)
+    @get("/libraries/{library}/items/{key}/file", Permission.VISIT)
     def open_file(self, library: str, key: str, user: CurrentUser) -> StreamingResponse:
         """The file of an attachment."""
         stack = ExitStack()

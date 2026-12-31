@@ -36,7 +36,7 @@ No workflow with tests may run on pushes to `devel`. Its last commit is also the
 
 **Text recognition:** the jobs `server` and `e2e` install Tesseract with English and German, and Ghostscript, because the tests of the plugin `ocr` read a real scan. `isolation` does without, because it deletes the plugin.
 
-**Duration:** the tests of the job `server` take 6 to 9 minutes, depending on the runner. A job that reaches its `timeout-minutes` is shown as cancelled, also if all tests have passed.
+**Duration:** the tests of the job `server` take 6 to 9 minutes, depending on the runner. The job `e2e` takes 7 to 15 minutes, because installing Tesseract and the browser can take 7 minutes by itself. A job that reaches its `timeout-minutes` is shown as cancelled, also if all tests have passed.
 
 **Compiler warnings:** the `client` and `isolation` jobs fail if the qooxdoo compiler warns about a class, for example because of an unknown symbol. The compiler's own option `--warn-as-error` cannot be used together with `--force`, see [Development](contributing.md#development).
 

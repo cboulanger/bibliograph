@@ -23,6 +23,7 @@ repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/sample
 category = "development"  # optional: the group in the plugin manager
 enabled = false     # optional: off until an administrator switches it on
 # required = true   # optional: the application does not work without it
+# visitors = "on"   # optional: works without an account too, see "Visitors". "off": only if an administrator wants it
 
 [dependencies]      # optional: IDs of other plugins
 required = []       # have to run, and start earlier
@@ -108,6 +109,16 @@ On the server, `context.documentation` has the version of the application, the p
 
 **Permissions:** a route is for users who are logged in, unless it names another `Permission`. `VIEW`, `EDIT` and `MANAGE` need the path parameter `{library}` and are checked before the method runs. A library that the user may not see is answered with 404.
 
+**Visitors:** with the plugin [public_access](../../plugins/public_access/README.md), everybody can read libraries that were opened, without an account. The server decides what they can do, and hiding a button in the client is never enough. A plugin works for visitors if its `plugin.toml` has the line `visitors`, and those that it needs have it too. Administrators tick it in the settings of `public_access`.
+
+- **Routes:** only those with `Permission.VISIT` answer visitors, with or without `{library}`. Such a route changes and stores nothing, and sends nothing to other systems. Add it to the list in [test_public_access.py](../../plugins/public_access/tests/test_public_access.py), which calls every route. Leave routes that only make sense for members at `VIEW`, for example if they synchronize.
+- **User:** `CurrentUser` is `VISITOR` for all visitors together, with `is_visitor`. It has no ID for which you could store something.
+- **Content:** read it only through `LibraryStore.open(library, user)`. For somebody who can only visit the library, it leaves out the trash and, unless they were released, notes and attachments. Data of your plugin that comes from them, such as text from PDF files, is your own task: `access.released(user, library)` returns what is released, or None for members.
+- **Members** can open public libraries that are not theirs in the same way. `access.libraries(user)` leaves these out. State `public=True` if they matter, for example to describe items at the other end of a relation.
+- **Not found or not logged in:** if a visitor asks for a library that is not public, `access.require()` raises `NotLoggedIn` (401), and the client shows the login page.
+- **Client:** `this.context.isVisitor` says whether nobody is logged in. Use `right: "visit"` in `command()` for what visitors can do too, instead of `"view"`. Do not contribute what they cannot use, such as buttons for importing, and store no choices of theirs on the server. All plugins stop and start again when the user changes, so it is enough to ask once in `start` or in a contribution. Pages of the editor from plugins that do not work for visitors are hidden by `references`.
+- **Limits:** every request of a visitor counts. Those with `POST` also count for a lower limit of their own, because they make the server work, for example to write a file.
+
 **Permanent addresses:** a route with `at_root=True` has exactly its path, without `/api/v1/plugins/<id>`. Use this only for addresses that other systems store. Let it lead to a route that checks the rights, as [graph](../../plugins/graph/server/__init__.py) does, and add it to the list in `test_every_route_has_a_permission` if it is public.
 
 **Context:** `self.context` gives access to `libraries`, `database` (`app.db`), `settings`, `library_settings`, `secrets`, `access`, `web()`, `directory`, `emit()`, `services()`, `submit_job()`, `logger` and `on_stop()`. `directory` is for files of the plugin, also for a `Database` of its own.
@@ -128,7 +139,7 @@ On the server, `context.documentation` has the version of the application, the p
 - With `placeholders`, a trial lets users paste an example: the texts found in it are replaced in the field.
 - Lists exist only for the settings of the installation.
 
-**Settings of single libraries:** return a `LibrarySettings` from a method with `@provides(LibrarySettings)`. Its fields appear in the menu "Admin", "Libraries", for the kinds of libraries that you name, for example to connect a library with another system. No client code is necessary. `settings.of(library_id)` reads the values.
+**Settings of single libraries:** return a `LibrarySettings` from a method with `@provides(LibrarySettings)`. Its fields appear in the menu "Admin", "Libraries", for the kinds of libraries that you name, for example to connect a library with another system. No client code is necessary. `settings.of(library_id)` reads the values. With `for_managers=True`, the managers of a library can change them too, in "My projects". Use it only for decisions about the content of the library, never for connections with other systems.
 
 ```python
 LibrarySettings(self.context.plugin_id, self.context.library_settings, FIELDS, kinds=["zotero"], validate=…, changed=…, check=…)
@@ -143,7 +154,7 @@ LibrarySettings(self.context.plugin_id, self.context.library_settings, FIELDS, k
 
 **Data of users:** if a plugin stores something for single users, it handles the event `UserDeleted` and deletes it, as [preferences](../../plugins/preferences/server/__init__.py) does. Administrators only lock users out, but `access.delete_user()` deletes temporary ones. Handlers run later, so a plugin with much data for each user also looks for the data of missing users when it starts, as [demo](../../plugins/demo/server/__init__.py) does.
 
-**Login:** `LoginProvider` checks passwords that are kept elsewhere, as [ldap](../../plugins/ldap/server/__init__.py) does. `GuestLogin` lets visitors in without a password, each as a new user, and the login page then has a button for it. The plugin decides who may come in and how much they can send, and deletes the users later, see [guest_login](../../plugins/guest_login/server/__init__.py). Only one plugin can do this at a time. Never give more rights to users of a certain kind in the code of a plugin: what somebody may do follows only from projects.
+**Login:** `LoginProvider` checks passwords that are kept elsewhere, as [ldap](../../plugins/ldap/server/__init__.py) does. `GuestLogin` lets visitors in without a password, each as a new user, and the login page then has a button for it. The plugin decides who may come in and how much they can send, and deletes the users later, see [guest_login](../../plugins/guest_login/server/__init__.py). Only one plugin can do this at a time. `PublicAccess` is something else: it lets everybody read without a user, see "Visitors". `RateLimit` counts what comes from one network. Never give more rights to users of a certain kind in the code of a plugin: what somebody may do follows only from projects.
 
 **Services on the web:** send requests only through `context.web(label, address)`. It limits time and size, asks busy services again, and raises errors with a message for the user that contain no address, because the address can contain a key. The methods block. In tests, `app.core.web.answer_with(function)` takes the place of the real services. `web.get(Model, path, parameters)` reads JSON into a model, and `web.post()` does the same after sending a form; derive it from `Answer` and describe only what you use. Libraries often offer SRU with MARC 21: use the package [sru-marc](../../libraries/sru-marc/README.md) with `web.get_bytes`, as [library_catalogs](../../plugins/library_catalogs/server/sru.py) and [gnd](../../plugins/gnd/server/dnb.py) do.
 

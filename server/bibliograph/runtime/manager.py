@@ -5,7 +5,7 @@ import importlib.util
 import inspect
 import logging
 import sys
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass, field
 from enum import StrEnum
 from functools import partial
@@ -147,6 +147,16 @@ class PluginManager:
             return bool(row["enabled"])
         return manifest.enabled or plugin_id in self._core.settings.enabled_plugins
 
+    def with_visitors(self) -> list[Entry]:
+        """The running plugins that can work for visitors without an account."""
+        return [entry for entry in self.running() if entry.manifest is not None and entry.manifest.visitors is not None]
+
+    def for_visitors(self, chosen: Collection[str]) -> list[Entry]:
+        """The running plugins that work for visitors: those that were chosen, those that always do, and what they need."""
+        possible = self.with_visitors()
+        wanted = self._with_needed(entry.id for entry in possible if entry.id in chosen or self.is_required(entry.id))
+        return [entry for entry in possible if entry.id in wanted]
+
     def migrations(self, file: File) -> list[Migration]:
         """The migrations of all running plugins for a kind of file."""
         return [migration for entry in self.entries.values() for kind, migration in entry.migrations if kind is file]
@@ -254,7 +264,7 @@ class PluginManager:
                         method,
                         methods=[http_method],
                         operation_id=f"{entry.id}.{name}",
-                        dependencies=[Depends(self._core.permission(permission))],
+                        dependencies=[Depends(self._core.permission(permission, entry.id))],
                         **options,
                     )
         for method, _, annotation in found:

@@ -74,13 +74,16 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{user: Record<string, unknown>|null}} state
+   * @param {{user: Record<string, unknown>|null, visitor: boolean}} state
    * @param {{signal: AbortSignal}} helpers
    * @returns {Promise<Array<{id: string, label: string, extensions: string[], can_read: boolean}>>|Array<never>}
    */
-  @bibliograph.annotation.loaded(bibliograph.plugins.import_export.api.state.formats, [bibliograph.api.state.user])
-  loadFormats({ user }, { signal }) {
-    return user ? this.context.request("list_formats", {}, { signal }) : [];
+  @bibliograph.annotation.loaded(bibliograph.plugins.import_export.api.state.formats, [
+    bibliograph.api.state.user,
+    bibliograph.api.state.visitor
+  ])
+  loadFormats({ user, visitor }, { signal }) {
+    return user || visitor ? this.context.request("list_formats", {}, { signal }) : [];
   }
 
   /**
