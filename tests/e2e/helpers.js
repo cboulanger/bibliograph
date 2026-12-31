@@ -245,19 +245,35 @@ export async function detachEditorPage(page, id) {
  * @returns {Promise<void>}
  */
 export async function drag(page, source, target, beforeDrop) {
-  // Other tests add folders to the same tree, which moves the nodes. `hover` waits until the source is in its place, and from
-  // the moment the button is pressed, the tree does not change any more, so the target is measured only then
-  await source.hover();
-  await page.mouse.down();
   // The table replaces its cells when it is loaded again
   const measure = async locator => {
     let box = null;
     await expect.poll(async () => (box = await locator.boundingBox())).not.toBeNull();
     return box;
   };
-  const from = await measure(source);
+  const isDragging = () =>
+    page.evaluate(() => {
+      const { DragDrop } = window.qx.event.handler;
+      return window.qx.event.Registration.getManager(document).getHandler(DragDrop).isSessionActive();
+    });
+  // Other tests add items to the same table. If it is loaded again just after the button is pressed, no drag starts, and if
+  // that moves the rows, another item is dragged. Then try again
+  await expect(async () => {
+    await source.hover();
+    const before = await measure(source);
+    await page.mouse.down();
+    await page.mouse.move(before.x + before.width / 2 + 20, before.y + before.height / 2 + 5, { steps: 5 });
+    const started = await isDragging();
+    const { y } = await measure(source);
+    if (!started || y !== before.y) {
+      await page.keyboard.press("Escape");
+      await page.mouse.up();
+    }
+    expect({ started, y }).toEqual({ started: true, y: before.y });
+  }).toPass({ timeout: 10_000 });
+  // Other tests add folders to the tree, too. From the moment the button is pressed, it does not change any more, so the
+  // target is measured only now
   const to = await measure(target);
-  await page.mouse.move(from.x + from.width / 2 + 20, from.y + from.height / 2 + 5, { steps: 5 });
   await page.mouse.move(to.x + 10, to.y + to.height / 2, { steps: 10 });
   await beforeDrop?.();
   await page.mouse.up();
