@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex">
 <title>Bibliograph: trial for Word</title>
 <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
-<script src="trial.js" defer></script>
+<script src="trial.js?v=2" defer></script>
 <style>
 :root { color-scheme: light dark; --line: #8886; --mark: #2a78d626; --accent: #2a78d6; }
 body { font: 14px/1.4 system-ui, sans-serif; margin: 12px; }
@@ -21,11 +21,12 @@ details { margin-top: 16px; }
 </style>
 </head>
 <body>
-<h1>Bibliograph: trial</h1>
+<h1>Bibliograph: trial 2</h1>
 <p id="message" role="status">Starting …</p>
 <ul id="hits"></ul>
 <p><button id="read">Read the citations of this document</button></p>
-<p><label>Write the citation as <select id="way"><option value="auto">field, or else Office XML</option><option value="field">field</option><option value="xml">Office XML</option></select></label></p>
+<p><label>Write the citation as <select id="way"></select></label></p>
+<p><button id="try">1. Try all ways</button> <button id="look">2. Look again</button></p>
 <details open><summary>Report</summary><p><button id="copy">Copy</button></p><div id="report"></div></details>
 </body>
 </html>
