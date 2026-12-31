@@ -57,3 +57,11 @@ msgstr "Ordner …"
 #: bibliograph/plugins/folders/Tree.js
 msgid "Shared with others"
 msgstr "Mit anderen geteilt"
+
+#: bibliograph/plugins/folders/Panel.js
+msgid "New library"
+msgstr "Neue Bibliothek"
+
+#: bibliograph/plugins/folders/Panel.js
+msgid "You have no libraries of your own yet. Create one with “+”."
+msgstr "Sie haben noch keine eigenen Bibliotheken. Mit „+“ legen Sie eine an."

@@ -6,10 +6,12 @@ The windows in which administrators manage Bibliograph. The plugin is always swi
 
 All entries are in the menu "Admin" of the toolbar, which only administrators see:
 
-- **General:** write a message for the login page, and set when an unused session ends and how many failed logins are allowed. Changes apply at once.
+- **General:** write a message for the login page, set when an unused session ends and how many failed logins are allowed, and decide whether new users may create libraries. Changes apply at once.
 - **Users and projects:** create users, lock them out and set new passwords; put users into groups; create projects and add members and libraries to them.
 - **Libraries:** create, rename and delete libraries, and change the settings that other plugins have for a library, for example the connection with [Zotero](../zotero/README.md).
 - **Plugins:** switch plugins on and off, change their settings, and enter keys for the whole installation. Plugins that are switched off are grey in the list. The search field above it finds plugins by words in their name or description. Each plugin has a switch and three tabs: "System" with its version, its source code and the plugins that it needs or that need it and the Python and Node packages that it uses, "Settings", and "Info" with its description.
+
+**Own libraries:** users who may create libraries have a "+" beside "My libraries" in the sidebar. Administrators allow it for each user with "May create libraries", and decide in "General" whether new users may.
 
 **Sharing:** the menu "Library" of the toolbar has "Share …" for owners and managers of the open library. They enter the login name of another user and choose what this user may do. There are also "Rename …", "Settings …" with the settings that managers may decide about, and "Delete …" for owners. In the window "Libraries", administrators see the owner of each library, can choose another one, and can share it too.
 

@@ -39,6 +39,8 @@ class UserInfo(BaseModel):
     username: str
     name: str
     is_admin: bool
+    may_create: bool
+    """Whether the user may create libraries"""
 
 
 class OwnerInfo(BaseModel):
@@ -242,7 +244,13 @@ def core_router(core: Core) -> APIRouter:
             )
             for library in core.access.libraries(user)
         ]
-        info = UserInfo(id=user.id, username=user.username, name=user.name, is_admin=user.is_admin)
+        info = UserInfo(
+            id=user.id,
+            username=user.username,
+            name=user.name,
+            is_admin=user.is_admin,
+            may_create=core.access.may_create(user),
+        )
         projects = [
             ProjectInfo(id=project.id, name=project.name, libraries=list(project.libraries))
             for project in core.access.projects_of(user)

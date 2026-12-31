@@ -437,6 +437,11 @@ class Application extends qx.application.Standalone {
       await this.#manager.call(bibliograph.api.actions.login);
     } catch (error) {
       this.report("core", error);
+      return;
+    }
+    if (!this.#store.get(bibliograph.api.state.user)) {
+      // Whatever was running then has failed, and may have said so before the login page appeared
+      this.#dialogs.dismissMessages();
     }
   }
 

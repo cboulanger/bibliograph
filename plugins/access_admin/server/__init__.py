@@ -48,6 +48,8 @@ class UserInfo(BaseModel):
     is_active: bool
     provider: str | None
     """ID of the plugin that checks the password, null if it is stored here"""
+    may_create: bool
+    """Whether the user may create libraries. Administrators may in any case"""
 
 
 class PersonInfo(BaseModel):
@@ -140,6 +142,8 @@ class UserChange(BaseModel):
     email: str = Field(default="", max_length=200)
     is_admin: bool
     is_active: bool
+    may_create: bool | None = None
+    """Null leaves it as it is"""
 
 
 class Password(BaseModel):
@@ -305,6 +309,7 @@ class Plugin(BasePlugin):
                     is_admin=account.user.is_admin,
                     is_active=account.is_active,
                     provider=account.provider,
+                    may_create=account.may_create,
                 )
                 for account in access.accounts()
             ],
@@ -350,7 +355,7 @@ class Plugin(BasePlugin):
             # So there is always an administrator left
             raise InvalidRequest("You cannot take away your own rights. Another administrator can do that")
         access = self.context.access
-        access.update_user(user_id, change.name, change.email, change.is_admin)
+        access.update_user(user_id, change.name, change.email, change.is_admin, change.may_create)
         if change.is_active:
             access.activate_user(user_id)
         else:
@@ -450,6 +455,14 @@ class Plugin(BasePlugin):
         if new.kind not in kinds:
             raise InvalidRequest(f"There is no kind of library '{new.kind}'")
         library = self.context.libraries.add(new.id, new.name, new.kind)
+        self.context.emit(AccessChanged())
+        return Created(id=library.id)
+
+    @post("/own-libraries")
+    def add_own_library(self, new: Name, user: CurrentUser) -> Created:
+        """Create a library of Bibliograph that belongs to the user."""
+        self.context.access.require_creator(user)
+        library = self.context.libraries.add_for(user, new.name)
         self.context.emit(AccessChanged())
         return Created(id=library.id)
 
@@ -563,9 +576,13 @@ class Plugin(BasePlugin):
         own = self._managed(user)
         found = []
         for library in self.context.libraries.list():
+            if not (user.is_admin or library.id in own):
+                continue
             for settings in self._settings_for(library):
-                if not (user.is_admin or (settings.for_managers and library.id in own)):
+                fields = self._fields_for(settings, library.id, user)
+                if not fields:
                     continue
+                shown = {field.id for field in fields}
                 values = settings.of(library.id)
                 found.append(
                     LibrarySettingsInfo(
@@ -573,11 +590,11 @@ class Plugin(BasePlugin):
                         plugin=settings.plugin_id,
                         plugin_name=self.context.plugin_name(settings.plugin_id),
                         for_managers=settings.for_managers,
-                        fields=list(settings.fields),
-                        values=values.values(),
-                        changed=values.stored(),
-                        stored=values.stored_secrets(),
-                        can_check=user.is_admin and settings.check is not None,
+                        fields=list(fields),
+                        values={name: value for name, value in values.values().items() if name in shown},
+                        changed=[name for name in values.stored() if name in shown],
+                        stored=[name for name in values.stored_secrets() if name in shown],
+                        can_check=settings.check is not None,
                     )
                 )
         return found
@@ -590,18 +607,19 @@ class Plugin(BasePlugin):
 
         Managers of the library can do this too if the plugin allows it.
         """
-        if not user.is_admin:
-            self.context.access.require(user, library_id, Right.MANAGE)
-        settings = self._library_settings_of(library_id, plugin)
-        if not (user.is_admin or settings.for_managers):
-            raise Forbidden("Only administrators can change these settings")
+        settings = self._library_settings_of(library_id, plugin, user)
+        allowed = {field.id for field in self._fields_for(settings, library_id, user)}
+        for field in settings.fields:
+            if field.id in values and field.id not in allowed:
+                who = "the owner of the library" if field.changed_by == "owner" else "administrators"
+                raise Forbidden(f"Only {who} can change '{field.labels['en']}'")
         settings.change(library_id, values)
         self.context.emit(AccessChanged())
 
-    @post("/library-settings/{library_id}/{plugin}/check", Permission.ADMIN)
-    def check_library_settings(self, library_id: str, plugin: str) -> CheckResult:
+    @post("/library-settings/{library_id}/{plugin}/check")
+    def check_library_settings(self, library_id: str, plugin: str, user: CurrentUser) -> CheckResult:
         """Let a plugin try the settings of a library, for example connect with the other system."""
-        check = self._library_settings_of(library_id, plugin).check
+        check = self._library_settings_of(library_id, plugin, user).check
         if check is None:
             raise NotFound("This plugin cannot check its settings")
         return CheckResult(message=check(library_id))
@@ -619,9 +637,18 @@ class Plugin(BasePlugin):
             if settings.kinds is None or library.kind in settings.kinds
         ]
 
-    def _library_settings_of(self, library_id: str, plugin: str) -> LibrarySettings:
+    def _fields_for(self, settings: LibrarySettings, library_id: str, user: User) -> tuple[SettingField, ...]:
+        """The settings that a manager of the library or an administrator can change."""
+        owner = self.context.access.owner(library_id)
+        return settings.fields_for(is_admin=user.is_admin, is_owner=owner == user, has_owner=owner is not None)
+
+    def _library_settings_of(self, library_id: str, plugin: str, user: User) -> LibrarySettings:
+        """The settings, if the user can change any of them."""
+        self._require_library_manager(user, library_id)
         for settings in self._settings_for(self.context.libraries.get(library_id)):
             if settings.plugin_id == plugin:
+                if not self._fields_for(settings, library_id, user):
+                    raise Forbidden("Only administrators can change these settings")
                 return settings
         raise NotFound("This plugin has no settings for the library")
 

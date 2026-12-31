@@ -31,7 +31,7 @@ class api {
   /**
    * State of the core.
    *
-   * - `user`: `{id, username, name, is_admin}`, or null before login, and for visitors without an account
+   * - `user`: `{id, username, name, is_admin, may_create}`, or null before login, and for visitors without an account
    * - `visitor`: whether somebody without an account reads public libraries. Then, only the plugins that the server allows for
    *   this run, and nothing can be stored
    * - `publicAccess`: what everybody can read, as `{title, text, imprint, privacy, offers_login, libraries, plugins}`, or null.
@@ -73,6 +73,9 @@ class api {
    *   administrators see it. Sections: `access` for users and rights, `system`, `data`
    * - `libraryMenu`: entries of the menu "Library", for what concerns the open library, whose name is above them. It is also the
    *   context menu of the libraries in the sidebar: a right click opens the library first. No sections
+   * - `newLibraryMenu`: entries of the menu "+" beside "My libraries", one for each type of library that users can create. Only
+   *   users with `may_create` see it. An entry asks for what it needs, creates the library on the server, where
+   *   `access.require_creator()` checks the right, and opens it with the action `openNewLibrary`
    * - `toolbarEnd`: widgets in the toolbar, before the menus "Admin" and of the user
    * - `sidebar`: panels at the left edge
    * - `workspace`: pages. They have tabs only if there are several
@@ -102,6 +105,7 @@ class api {
     "userMenu",
     "adminMenu",
     "libraryMenu",
+    "newLibraryMenu",
     "toolbarEnd",
     "sidebar",
     "workspace",
@@ -117,6 +121,7 @@ class api {
    * - `openLogin(message)`: shows the login page to a visitor, with a text that tells why, if there is one
    * - `leaveLogin()`: returns to the public libraries
    * - `openLibrary(id)`
+   * - `openNewLibrary(id)`: opens a library that the user has just created, which is not in the state yet
    * - `setColorScheme(choice)`: "light", "dark", or "system" to follow the operating system. The browser remembers it
    */
   static actions = bibliograph.declare.actions("core", {
@@ -125,6 +130,7 @@ class api {
     openLogin: {},
     leaveLogin: {},
     openLibrary: {},
+    openNewLibrary: {},
     setColorScheme: {}
   });
 

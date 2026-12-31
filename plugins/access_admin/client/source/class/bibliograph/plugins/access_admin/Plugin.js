@@ -16,6 +16,9 @@ class Plugin extends bibliograph.Plugin {
   /** @type {Promise<void>} the last time that everything was loaded */
   #reloading = Promise.resolve();
 
+  /** @type {{entry: string, username?: string, library?: string}} what the user has entered in a project or group, but not added */
+  #entered = { entry: "" };
+
   // Interface
 
   /**
@@ -95,7 +98,7 @@ class Plugin extends bibliograph.Plugin {
       this.#attempt(async () => {
         const settings = (await this.context.request("plugin_settings")).find(({ plugin }) => plugin === "core");
         details.clear();
-        this.#addSettings(details, "settings", this.tr("Login"), settings, "change_plugin_settings", { plugin: "core" });
+        this.#addSettings(details, "settings", this.tr("Login and users"), settings, "change_plugin_settings", { plugin: "core" });
         window.open();
       });
     const command = this.context.command({ label: this.tr("General"), icon: "@BootstrapIcons/sliders/16", admin: true, execute });
@@ -144,6 +147,21 @@ class Plugin extends bibliograph.Plugin {
     ];
     [, , this.librarySettingsButton, this.deleteLibraryButton] = entries.map(({ widget }) => widget);
     return entries;
+  }
+
+  /**
+   * A library that exists only here. Other plugins add those of other systems
+   *
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, order: number}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.api.points.newLibraryMenu)
+  newLibraryEntries() {
+    const command = this.context.command({
+      label: this.tr("Library in Bibliograph …"),
+      icon: "@BootstrapIcons/collection/16",
+      execute: () => this.addOwnLibrary()
+    });
+    return [{ id: "access_admin", widget: new qx.ui.menu.Button(null, null, command), order: -10 }];
   }
 
   /**
@@ -502,6 +520,17 @@ class Plugin extends bibliograph.Plugin {
   // Libraries
 
   /**
+   * @returns {Promise<void>}
+   */
+  async addOwnLibrary() {
+    const name = await this.context.dialogs.prompt(this.tr("Name of the new library"));
+    if (name) {
+      const { id } = await this.#change("add_own_library", { body: { name } });
+      await this.context.call(bibliograph.api.actions.openNewLibrary, id);
+    }
+  }
+
+  /**
    * Shows who can reach a library, until the user closes the window
    *
    * @param {string} library
@@ -586,7 +615,7 @@ class Plugin extends bibliograph.Plugin {
   /**
    * @param {bibliograph.plugins.access_admin.Details} details
    * @param {{id: string, name: string, username: string, email: string, is_admin: boolean, is_active: boolean,
-   *   provider: string|null}} user
+   *   provider: string|null, may_create: boolean}} user
    */
   #buildUser(details, user) {
     details.addField("username", this.tr("Login name"), new qx.ui.basic.Label(user.username).set({ selectable: true }));
@@ -596,12 +625,17 @@ class Plugin extends bibliograph.Plugin {
     const isActive = details.addField("is_active", this.tr("May log in"), new qx.ui.form.CheckBox());
     isAdmin.setValue(user.is_admin);
     isActive.setValue(user.is_active);
+    const mayCreate = details.addField("may_create", this.tr("May create libraries"), new qx.ui.form.CheckBox());
+    mayCreate.setValue(user.may_create || user.is_admin);
+    // Administrators may in any case
+    isAdmin.bind("value", mayCreate, "enabled", { converter: value => !value });
     const save = this.#button(this.tr("Save"), () => {
       const body = {
         name: name.getValue() ?? "",
         email: email.getValue() ?? "",
         is_admin: isAdmin.getValue(),
-        is_active: isActive.getValue()
+        is_active: isActive.getValue(),
+        ...(isAdmin.getValue() ? {} : { may_create: mayCreate.getValue() })
       };
       return this.#change("update_user", { user_id: user.id, body });
     });
@@ -638,7 +672,7 @@ class Plugin extends bibliograph.Plugin {
       details.addRow([{ widget: label }, ...(provider ? [] : [{ id: `remove-${username}`, widget: remove }])]);
     });
     if (!provider) {
-      this.#addChooser(details, usernames, username => setMember(username, true));
+      this.#addChooser(details, this.#enteredIn(id), usernames, username => setMember(username, true));
       const remove = async () => {
         if (await this.context.dialogs.confirm(this.tr("Delete the group “%1”?", group.name))) {
           await this.#change("delete_group", { group_id: id });
@@ -673,7 +707,8 @@ class Plugin extends bibliograph.Plugin {
         { id: `remove-${username}`, widget: this.#button(this.tr("Remove"), () => setRole(username, null)) }
       ]);
     });
-    this.#addChooser(details, usernames, username => setRole(username, "viewer"));
+    const entered = this.#enteredIn(id);
+    this.#addChooser(details, entered, usernames, username => setRole(username, "viewer"));
 
     details.addHeading(this.tr("Libraries"));
     libraries.forEach(library => {
@@ -694,6 +729,10 @@ class Plugin extends bibliograph.Plugin {
     if (others.length) {
       const chooser = new qx.ui.form.SelectBox().set({ width: 200 });
       others.forEach(library => chooser.add(new qx.ui.form.ListItem(library.name, null, library.id)));
+      if (others.some(library => library.id === entered.library)) {
+        chooser.setModelSelection([entered.library]);
+      }
+      chooser.addListener("changeSelection", event => (entered.library = event.getData()[0]?.getModel()));
       const add = this.#button(this.tr("Add"), () => setLibrary({ library: chooser.getSelection()[0].getModel() }));
       details.addRow([{ id: "library", widget: chooser }, { id: "add-library", widget: add }]);
     }
@@ -1016,16 +1055,43 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
+   * The fields of a project or group are created again when somebody else adds a user or library. What was entered stays
+   *
+   * @param {string} entry ID of the project or group
+   * @returns {{entry: string, username?: string, library?: string}} to be changed when the user enters something
+   */
+  #enteredIn(entry) {
+    if (this.#entered.entry !== entry) {
+      this.#entered = { entry };
+    }
+    return this.#entered;
+  }
+
+  /**
    * Adds a field for a login name with a button to add that user
    *
    * @param {bibliograph.plugins.access_admin.Details} details
+   * @param {{username?: string}} entered see {@link #enteredIn}
    * @param {string[]} usernames suggestions
    * @param {(username: string) => Promise<unknown>} run
    */
-  #addChooser(details, usernames, run) {
+  #addChooser(details, entered, usernames, run) {
     const field = new qx.ui.form.ComboBox().set({ width: 200, placeholder: this.tr("Login name") });
     usernames.forEach(username => field.add(new qx.ui.form.ListItem(username)));
-    const add = this.#button(this.tr("Add"), () => run(field.getValue() ?? ""));
+    field.setValue(entered.username ?? "");
+    field.getChildControl("textfield").setLiveUpdate(true);
+    field.addListener("changeValue", event => (entered.username = event.getData() ?? ""));
+    const add = this.#button(this.tr("Add"), async () => {
+      const username = field.getValue() ?? "";
+      // The fields can be created again before the answer comes
+      entered.username = "";
+      try {
+        await run(username);
+      } catch (error) {
+        entered.username = username;
+        throw error;
+      }
+    });
     details.addRow([{ id: "username", widget: field }, { id: "add-user", widget: add }]);
   }
 
