@@ -1,6 +1,6 @@
 /* global qxl */
 /**
- * Tells users about a library. The widgets are in `LibraryInfo.xml`: `type`, `page`, `projects`, `right`, `items`, `files`,
+ * Tells users about a library. The widgets are in `LibraryInfo.xml`: `type`, `page`, `owner`, `projects`, `right`, `items`, `files`,
  * `names` and `close`.
  */
 @qx.define.Class()
@@ -10,6 +10,7 @@ class LibraryInfo extends qxl.markup.Dialog {
   /**
    * @param {object} info
    * @param {string} info.name
+   * @param {string} info.owner name of the user to whom it belongs, or empty
    * @param {string[]} info.projects names of the user's projects with this library
    * @param {"view"|"edit"|"manage"} info.right
    * @param {string} info.system name of the other system that the library belongs to, or empty
@@ -32,6 +33,7 @@ class LibraryInfo extends qxl.markup.Dialog {
     const texts = {
       type: system || "Bibliograph",
       page: info.web_page,
+      owner: info.owner,
       projects: info.projects.join(", "),
       right: isRefused ? this.tr("You can only read the library, because %1 allows no changes", system) : rights[info.right],
       items: info.items.toLocaleString(qx.locale.Manager.getInstance().getLanguage()),

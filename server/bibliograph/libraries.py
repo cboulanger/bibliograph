@@ -87,7 +87,9 @@ class Libraries:
             raise NotFound("There is no such library")
         return _library(row)
 
-    def add(self, library_id: str, name: str, kind: str = LOCAL, *, admin_only: bool = False) -> Library:
+    def add(
+        self, library_id: str, name: str, kind: str = LOCAL, *, admin_only: bool = False, owner: str | None = None
+    ) -> Library:
         """Create an empty library.
 
         Args:
@@ -95,32 +97,32 @@ class Libraries:
             name: Name for the users
             kind: Which provider the content belongs to. It cannot be changed
             admin_only: Only administrators can open it
+            owner: ID of the user to whom it belongs, None if it is reached only through projects
         """
         if not VALID_ID.fullmatch(library_id):
             raise InvalidRequest("The ID may contain only lower-case letters, digits, '-' and '_'")
+        if admin_only and owner is not None:
+            raise InvalidRequest("A library for administrators has no owner")
         library = Library(library_id, name.strip() or library_id, kind, admin_only)
         if self._path(library_id).exists():
             raise Conflict(f"There is already a file for a library '{library_id}'")
         with self._database.write() as connection:
             try:
                 connection.execute(
-                    "INSERT INTO libraries (id, name, kind, admin_only) VALUES (?, ?, ?, ?)",
-                    (library.id, library.name, library.kind, library.admin_only),
+                    "INSERT INTO libraries (id, name, kind, admin_only, owner) VALUES (?, ?, ?, ?, ?)",
+                    (library.id, library.name, library.kind, library.admin_only, owner),
                 )
             except sqlite3.IntegrityError as error:
-                raise Conflict("There is already a library with this ID or name") from error
+                raise Conflict("There is already a library with this ID") from error
         self.open(library_id)
         return library
 
     def rename(self, library_id: str, name: str) -> None:
-        """Change the name that the users see."""
+        """Change the name that the users see. Several libraries can have the same name."""
         if not name.strip():
             raise InvalidRequest("The name is empty")
         with self._database.write() as connection:
-            try:
-                changed = connection.execute("UPDATE libraries SET name = ? WHERE id = ?", (name.strip(), library_id))
-            except sqlite3.IntegrityError as error:
-                raise Conflict("There is already a library with this name") from error
+            changed = connection.execute("UPDATE libraries SET name = ? WHERE id = ?", (name.strip(), library_id))
             if not changed.rowcount:
                 raise NotFound("There is no such library")
 

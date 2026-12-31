@@ -8,6 +8,8 @@
  * In the section `plugins`, `search` is the field that filters the list, the headers of the groups are `list/group-<category>`,
  * and `details` is a {@link bibliograph.plugins.access_admin.PluginPane}: `details/enabled` is the switch, and
  * `details/tabs/system`, `details/tabs/settings` and `details/tabs/info` are the tabs.
+ * `access_admin-access/window/share` is the window for sharing a library, see {@link bibliograph.plugins.access_admin.ShareWindow},
+ * and `application/toolbar/library` has the entries `access_admin-share`, `-rename`, `-settings` and `-delete`.
  * If there are several types of libraries, `libraries` has the menu button `add-menu` instead of `add`, with an entry for each
  * type, such as `add-menu/local`.
  * The settings of a plugin are in `details/settings/form`, those that a plugin has for a library in `details/settings-<plugin>`, see

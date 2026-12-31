@@ -39,8 +39,8 @@ msgid "Rename folder"
 msgstr "Ordner umbenennen"
 
 #: bibliograph/plugins/folders/Panel.js
-msgid "You are not a member of any project yet."
-msgstr "Sie sind noch in keinem Projekt Mitglied."
+msgid "You have no libraries yet. Somebody can share one with you, or add you to a project."
+msgstr "Sie haben noch keine Bibliotheken. Jemand kann eine mit Ihnen teilen oder Sie zu einem Projekt hinzufügen."
 
 #: bibliograph/plugins/folders/ProjectPanel.js
 msgid "Collapse all libraries and folders"
@@ -53,3 +53,7 @@ msgstr "Dieses Projekt hat keine Bibliotheken."
 #: bibliograph/plugins/folders/Plugin.js
 msgid "Folder …"
 msgstr "Ordner …"
+
+#: bibliograph/plugins/folders/Tree.js
+msgid "Shared with others"
+msgstr "Mit anderen geteilt"

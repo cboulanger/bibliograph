@@ -10,6 +10,9 @@
 class Plugin extends bibliograph.Plugin {
   static state = bibliograph.plugins.access_admin.api.state;
 
+  /** @type {{library: string, view: bibliograph.plugins.access_admin.ShareWindow}|null} the open window for sharing */
+  #sharing = null;
+
   /** @type {Promise<void>} the last time that everything was loaded */
   #reloading = Promise.resolve();
 
@@ -114,6 +117,69 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
+   * What managers and owners can do with the open library
+   *
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, order: number}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.api.points.libraryMenu)
+  libraryButtons() {
+    const { state } = bibliograph.api;
+    const add = (id, label, execute, icon) => {
+      const command = this.context.command({
+        label,
+        icon,
+        when: {
+          keys: [state.library, state.libraries, state.projects],
+          test: () => this.#openLibrary()?.right === "manage" && !this.#isForAdministrators(this.#openLibrary().id)
+        },
+        execute: () => execute(this.#openLibrary())
+      });
+      return { id: `access_admin-${id}`, widget: new qx.ui.menu.Button(null, null, command), order: 20 };
+    };
+    const entries = [
+      add("share", this.tr("Share …"), ({ id, name }) => this.shareLibrary(id, name), "@BootstrapIcons/people/16"),
+      add("rename", this.tr("Rename …"), library => this.renameLibrary(library)),
+      add("settings", this.tr("Settings …"), ({ id, name }) => this.openLibrarySettings(id, name)),
+      add("delete", this.tr("Delete …"), library => this.deleteLibrary(library))
+    ];
+    [, , this.librarySettingsButton, this.deleteLibraryButton] = entries.map(({ widget }) => widget);
+    return entries;
+  }
+
+  /**
+   * Hides entries that the user cannot use at all
+   *
+   * @param {{librarySettings: Array<{library: string, for_managers: boolean}>, library: string|null, user: {username: string}|null}} state
+   */
+  @bibliograph.annotation.observe(
+    bibliograph.plugins.access_admin.api.state.librarySettings,
+    bibliograph.api.state.library,
+    bibliograph.api.state.libraries,
+    bibliograph.api.state.user
+  )
+  showLibraryButtons({ librarySettings, library, user }) {
+    const hasSettings = librarySettings.some(each => each.library === library && each.for_managers);
+    this.librarySettingsButton.setVisibility(hasSettings ? "visible" : "excluded");
+    const isOwner = Boolean(user) && this.#openLibrary()?.owner?.username === user.username;
+    this.deleteLibraryButton.setVisibility(isOwner ? "visible" : "excluded");
+  }
+
+  /** @returns {{id: string, name: string, right: string, owner: {username: string}|null}|undefined} */
+  #openLibrary() {
+    const { state } = bibliograph.api;
+    return this.context.get(state.libraries).find(({ id }) => id === this.context.get(state.library));
+  }
+
+  /**
+   * @param {string} library
+   * @returns {boolean} whether only administrators can open it, so that nobody can share it
+   */
+  #isForAdministrators(library) {
+    const { state, ADMINISTRATION } = bibliograph.api;
+    return this.context.get(state.projects).some(({ id, libraries }) => id === ADMINISTRATION && libraries.includes(library));
+  }
+
+  /**
    * The user's own password, as a part of the settings
    *
    * @returns {Array<{id: string, label: string, widget: qx.ui.core.Widget}>}
@@ -160,7 +226,7 @@ class Plugin extends bibliograph.Plugin {
   async noticeChange() {
     await this.context.call(bibliograph.api.actions.login);
     if (this.context.get(bibliograph.api.state.user)) {
-      await this.update();
+      await Promise.all([this.update(), this.#showSharing()]);
     }
   }
 
@@ -180,8 +246,11 @@ class Plugin extends bibliograph.Plugin {
     if (!isAdmin) {
       [this.librariesWindow, this.pluginsWindow].forEach(window => window.close());
     }
+    if (!librarySettings.length) {
+      this.settingsWindow.close();
+    }
     if (!isAdmin && !isManager) {
-      [this.accessWindow, this.settingsWindow].forEach(window => window.close());
+      this.accessWindow.close();
       return;
     }
     // Managers see only the page with their projects, which needs no tab
@@ -216,7 +285,8 @@ class Plugin extends bibliograph.Plugin {
     this.libraries.showEntries(
       (overview?.libraries ?? []).map(library => ({
         ...library,
-        label: library.name,
+        // Users can have libraries with the same name
+        label: library.owner ? `${library.name} (${library.owner.name})` : library.name,
         kinds: overview.kinds,
         settings: librarySettings.filter(each => each.library === library.id)
       }))
@@ -359,7 +429,8 @@ class Plugin extends bibliograph.Plugin {
    */
   async #load() {
     const overview = await this.context.request("overview");
-    const librarySettings = overview.projects.length || overview.is_admin ? await this.context.request("library_settings") : [];
+    const isManager = this.context.get(bibliograph.api.state.libraries).some(({ right }) => right === "manage");
+    const librarySettings = isManager || overview.is_admin ? await this.context.request("library_settings") : [];
     let plugins = [];
     if (overview.is_admin) {
       const [all, settings] = await Promise.all(["core.plugins", "plugin_settings"].map(operation => this.context.request(operation)));
@@ -426,6 +497,88 @@ class Plugin extends bibliograph.Plugin {
       return;
     }
     this.libraries.select((await this.#change("add_library", { body: { id, name, kind } })).id);
+  }
+
+  // Libraries
+
+  /**
+   * Shows who can reach a library, until the user closes the window
+   *
+   * @param {string} library
+   * @param {string} name
+   * @returns {Promise<void>}
+   */
+  async shareLibrary(library, name) {
+    const sharing = await this.context.request("sharing", { library_id: library });
+    this.#sharing?.view.cancel();
+    const { username } = this.context.get(bibliograph.api.state.user);
+    const setRole = async (person, role) => {
+      if (role === "owner") {
+        const question = this.tr("Hand the library “%1” over to %2? Then only the new owner can delete it or hand it over. The previous owner can still manage it.", name, person);
+        if (!(await this.context.dialogs.confirm(question))) {
+          view.showSharing(await this.context.request("sharing", { library_id: library }));
+          return;
+        }
+      }
+      // The event of the server tells about the change
+      await this.#change("share_library", { library_id: library, body: { username: person, role } });
+    };
+    const view = new bibliograph.plugins.access_admin.ShareWindow({ name, username, setRole });
+    const open = { library, view };
+    this.#sharing = open;
+    this.accessWindow.addOwnedQxObject(view, "share");
+    view.showSharing(sharing);
+    const stop = () => view.cancel();
+    this.context.signal.addEventListener("abort", stop);
+    await view.edit();
+    this.context.signal.removeEventListener("abort", stop);
+    if (this.#sharing === open) {
+      this.#sharing = null;
+    }
+  }
+
+  /**
+   * Shows the present state in the window for sharing. It closes if the user may not see this any more
+   *
+   * @returns {Promise<void>}
+   */
+  async #showSharing() {
+    const open = this.#sharing;
+    if (open) {
+      const sharing = await this.context.request("sharing", { library_id: open.library }).catch(() => null);
+      if (this.#sharing === open) {
+        if (sharing) {
+          open.view.showSharing(sharing);
+        } else {
+          open.view.cancel();
+        }
+      }
+    }
+  }
+
+  /**
+   * @param {{id: string, name: string}} library
+   * @returns {Promise<void>}
+   */
+  async renameLibrary({ id, name: value }) {
+    const name = await this.context.dialogs.prompt(this.tr("New name of the library"), { value });
+    if (name && name !== value) {
+      await this.#change("rename_library", { library_id: id, body: { name } });
+    }
+  }
+
+  /**
+   * @param {{id: string, name: string}} library
+   * @returns {Promise<void>}
+   */
+  async deleteLibrary({ id, name }) {
+    const question = this.tr("This deletes the library “%1” with everything in it, for everybody, and cannot be undone. Enter the name of the library to confirm.", name);
+    const answer = await this.context.dialogs.prompt(question);
+    if (answer?.trim() === name) {
+      await this.#change("delete_library", { library_id: id });
+    } else if (answer !== null) {
+      throw new Error(this.tr("This is not the name of the library. Nothing was deleted.").toString());
+    }
   }
 
   // Fields
@@ -558,7 +711,8 @@ class Plugin extends bibliograph.Plugin {
 
   /**
    * @param {bibliograph.plugins.access_admin.Details} details
-   * @param {{id: string, name: string, kind: string, kinds: Array<{id: string, label: string}>,
+   * @param {{id: string, name: string, kind: string, admin_only: boolean, owner: {username: string, name: string}|null,
+   *   people: number, projects: number, kinds: Array<{id: string, label: string}>,
    *   settings: Array<bibliograph.plugins.access_admin.SettingsForm.Description & {plugin: string, plugin_name: string}>}} library
    */
   #buildLibrary(details, library) {
@@ -568,6 +722,9 @@ class Plugin extends bibliograph.Plugin {
     details.addField("id", this.tr("ID"), new qx.ui.basic.Label(id).set({ selectable: true }));
     details.addField("kind", this.tr("Type"), new qx.ui.basic.Label(this.#kindLabel(kind)));
     this.#addName(details, library, "rename_library", { library_id: id });
+    if (!library.admin_only) {
+      this.#addPeople(details, library);
+    }
     this.#addLibrarySettings(details, settings);
     const remove = async () => {
       const question = this.tr("This deletes the library “%1” with everything in it, and cannot be undone. Enter the ID of the library to confirm.", library.name);
@@ -580,6 +737,31 @@ class Plugin extends bibliograph.Plugin {
     };
     details.addHeading("");
     details.addRow([{ id: "delete", widget: this.#button(this.tr("Delete library …"), remove) }]);
+  }
+
+  /**
+   * Adds who can reach a library
+   *
+   * @param {bibliograph.plugins.access_admin.Details} details
+   * @param {{id: string, name: string, owner: {username: string, name: string}|null, people: number, projects: number}} library
+   */
+  #addPeople(details, { id, name, owner, people, projects }) {
+    const changeOwner = this.#button(this.tr("Change …"), async () => {
+      const username = await this.context.dialogs.prompt(this.tr("Login name of the new owner"), { value: owner?.username ?? "" });
+      if (username && username !== owner?.username) {
+        await this.#change("share_library", { library_id: id, body: { username, role: "owner" } });
+      }
+    });
+    const ownerName = new qx.ui.basic.Label(owner ? `${owner.name} (${owner.username})` : this.tr("None")).set({ width: 250 });
+    details.addRow([{ id: "owner", widget: ownerName }, { id: "change-owner", widget: changeOwner }], this.tr("Owner"));
+    const counts = [
+      people && this.trn("1 user", "%1 users", people, people),
+      projects && this.trn("1 project", "%1 projects", projects, projects)
+    ].filter(Boolean);
+    const shared = new qx.ui.basic.Label(counts.join(", ") || this.tr("Nobody")).set({ width: 250 });
+    const share = this.#button(this.tr("Share …"), () => this.shareLibrary(id, name));
+    details.addRow([{ id: "shared", widget: shared }, { id: "share", widget: share }], this.tr("Shared with"));
+    details.addText(this.tr("Administrators can open a library only if it is shared with them, too."), 1);
   }
 
   /**

@@ -28,6 +28,8 @@
  * @typedef {object} LibraryContent
  * @property {string} id
  * @property {string} name
+ * @property {string|null} owner name of the user to whom it belongs, or null if it should not be shown
+ * @property {boolean} isShared whether to show that others can reach it
  * @property {boolean} editable whether the user can change it
  * @property {Array<{key: string, name: string, parent: string|null}>|null} folders sorted by name, or null if they are not known
  * @property {{total: number, folders: Record<string, number>}|null} counts numbers of items, without empty folders
@@ -148,7 +150,7 @@ class Tree extends qx.ui.tree.Tree {
     this.#editable = new Set(libraries.filter(({ editable }) => editable).map(({ id }) => id));
     this.#acceptsCopies = content.acceptsCopies;
     const shown = JSON.stringify([
-      libraries.map(({ id, name, folders }) => [id, name, folders]),
+      libraries.map(({ id, name, owner, isShared, folders }) => [id, name, owner, isShared, folders]),
       open,
       entries.map(entry => ({ ...entry, count: 0 }))
     ]);
@@ -311,8 +313,15 @@ class Tree extends qx.ui.tree.Tree {
    * @param {LibraryContent} library
    * @returns {qx.ui.tree.TreeFolder} with everything in it
    */
-  #createLibrary({ id: library, name, folders }) {
-    const node = this.#createFolder(library, null, name);
+  #createLibrary({ id: library, name, owner, isShared, folders }) {
+    const people = new qx.ui.basic.Image("@BootstrapIcons/people/14").set({ alignY: "middle", toolTipText: this.tr("Shared with others") });
+    people.setVisibility(isShared ? "visible" : "excluded");
+    const node = this.#createFolder(library, null, name, [people]);
+    const { escape } = qx.bom.String;
+    if (owner) {
+      node.getChildControl("label").set({ rich: true, wrap: false });
+      node.setLabel(`${escape(name)}<br><small style="opacity: 0.7; font-weight: normal">${escape(owner)}</small>`);
+    }
     node.set({
       icon: Tree.LIBRARY_ICON,
       iconOpened: Tree.LIBRARY_ICON,
@@ -347,10 +356,12 @@ class Tree extends qx.ui.tree.Tree {
    * @param {string} library
    * @param {string|null} key
    * @param {qx.ui.tree.core.AbstractTreeItem} widget
+   * @param {qx.ui.core.Widget[]} [signs] what to show before the number
    */
-  #register(library, key, widget) {
+  #register(library, key, widget, signs = []) {
     const number = new qx.ui.basic.Label().set({ alignY: "middle", anonymous: true, paddingRight: 8, paddingLeft: 8 });
     widget.addWidget(new qx.ui.core.Spacer(), { flex: 1 });
+    signs.forEach(sign => widget.addWidget(sign));
     widget.addWidget(number);
     const id = this.#idOf(library, key);
     widget.setModel(id);
@@ -417,13 +428,14 @@ class Tree extends qx.ui.tree.Tree {
    * @param {string} library
    * @param {string|null} key null for the library itself
    * @param {string} name
+   * @param {qx.ui.core.Widget[]} [signs] see {@link #register}
    * @returns {qx.ui.tree.TreeFolder}
    */
-  #createFolder(library, key, name) {
+  #createFolder(library, key, name, signs) {
     const { FOLDER } = bibliograph.plugins.folders.api;
     const { ITEMS } = bibliograph.plugins.references.api;
     const node = new qx.ui.tree.TreeFolder(name).set({ droppable: true, draggable: key !== null });
-    this.#register(library, key, node);
+    this.#register(library, key, node, signs);
     // What is dragged always belongs to the open library
     const isOpen = () => library === this.#open;
     node.addListener("dragstart", event => {

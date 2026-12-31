@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from bibliograph.access import Access, ExternalUser, LoginLimit, LoginProvider, LoginRules, Right
+from bibliograph.access import Access, ExternalUser, LoginLimit, LoginProvider, LoginRules, Right, User
 from bibliograph.database import Database
 from bibliograph.errors import Conflict, Forbidden, InvalidRequest, LoginFailed, NotFound, TooManyAttempts
 from bibliograph.schema import APP_MIGRATIONS
@@ -92,6 +92,93 @@ def test_libraries_for_administrators(access: Access) -> None:
     assert len(access.projects_of(ann)) == 1
     with pytest.raises(InvalidRequest):
         access.set_library(project.id, "b")
+
+
+def rights(access: Access, user: User) -> dict[str, Right]:
+    return {library.id: library.right for library in access.libraries(user)}
+
+
+def test_owners_share_their_libraries(access: Access) -> None:
+    ann, ben = access.add_user("ann", "password"), access.add_user("ben", "password")
+    access.set_owner("a", ann.id)
+    assert rights(access, ann) == {"a": Right.MANAGE}
+    assert access.owner("a") == ann
+    assert access.owner("b") is None
+
+    access.share("a", ben.id, Right.VIEW)
+    assert rights(access, ben) == {"a": Right.VIEW}
+    [library] = access.libraries(ben)
+    assert (library.owner, library.is_shared) == (ann, True)
+    # The highest right counts, wherever it comes from
+    project = access.add_project("Project")
+    access.set_library(project.id, "a")
+    access.set_member(project.id, ben.id, Right.EDIT)
+    assert rights(access, ben) == {"a": Right.EDIT}
+    assert access.projects_with("a") == [project]
+    access.share("a", ben.id, Right.MANAGE)
+    assert rights(access, ben) == {"a": Right.MANAGE}
+    assert [(group.id, list(group.libraries)) for group in access.projects_of(ben)] == [
+        ("shared", ["a"]),
+        (project.id, ["a"]),
+    ]
+    assert [(group.id, list(group.libraries)) for group in access.projects_of(ann)] == [("own", ["a"])]
+
+    with pytest.raises(InvalidRequest):
+        access.share("a", ann.id, Right.VIEW)
+    with pytest.raises(NotFound):
+        access.share("a", "unknown", Right.VIEW)
+    with pytest.raises(NotFound):
+        access.share("unknown", ben.id, Right.VIEW)
+    access.delete_project(project.id)
+    access.share("a", ben.id, None)
+    assert access.libraries(ben) == []
+
+
+def test_handing_over_a_library(access: Access) -> None:
+    ann, ben = access.add_user("ann", "password"), access.add_user("ben", "password")
+    access.set_owner("a", ann.id)
+    access.share("a", ben.id, Right.VIEW)
+    access.set_owner("a", ben.id)
+    assert access.owner("a") == ben
+    assert [(member.user, member.role) for member in access.people("a")] == [(ann, Right.MANAGE)]
+    with pytest.raises(NotFound):
+        access.set_owner("a", "unknown")
+    access.set_owner("a", None)
+    assert access.owner("a") is None
+    # The library outlives its owner
+    access.set_owner("a", ann.id)
+    access.delete_user(ann.id)
+    assert access.owner("a") is None
+    assert rights(access, ben) == {"a": Right.MANAGE}
+
+
+def test_libraries_for_administrators_are_not_shared(access: Access) -> None:
+    ann = access.add_user("ann", "password")
+    with access._database.write() as connection:
+        connection.execute("UPDATE libraries SET admin_only = 1 WHERE id = 'b'")
+    with pytest.raises(InvalidRequest):
+        access.share("b", ann.id, Right.VIEW)
+    with pytest.raises(InvalidRequest):
+        access.set_owner("b", ann.id)
+
+
+def test_names_of_libraries_may_repeat_after_an_update(tmp_path: Path) -> None:
+    file = tmp_path / "old.db"
+    with Database(file, lambda: APP_MIGRATIONS[:4]).write() as connection:
+        connection.execute("INSERT INTO libraries (id, name, kind) VALUES ('a', 'A', 'remote')")
+        connection.execute("INSERT INTO projects VALUES ('p', 'P')")
+        connection.execute("INSERT INTO project_libraries VALUES ('p', 'a', 1)")
+        connection.execute("INSERT INTO library_settings VALUES ('a', 'plugin', 'name', 'value')")
+    with Database(file, lambda: APP_MIGRATIONS).write() as connection:
+        connection.execute("INSERT INTO libraries (id, name) VALUES ('b', 'A')")
+        assert [tuple(row) for row in connection.execute("SELECT id, kind, owner FROM libraries ORDER BY id")] == [
+            ("a", "remote", None),
+            ("b", "local", None),
+        ]
+        for table in ("project_libraries", "library_settings"):
+            assert connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == 1
+        connection.execute("DELETE FROM libraries WHERE id = 'a'")
+        assert connection.execute("SELECT COUNT(*) FROM library_settings").fetchone()[0] == 0
 
 
 def test_groups_give_no_rights(access: Access) -> None:

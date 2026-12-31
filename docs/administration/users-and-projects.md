@@ -1,6 +1,6 @@
 # Users, projects and libraries
 
-People reach libraries through projects. So a new group needs three things: users, a library, and a project that connects them. All entries are in the menu "Admin", see [Administration](../../plugins/access_admin/README.md).
+A library can belong to a user, who shares it with others, or to projects, whose members reach it. Projects suit groups with several libraries. A new group needs three things: users, a library, and a project that connects them. All entries are in the menu "Admin", see [Administration](../../plugins/access_admin/README.md).
 
 ## Setting up a group
 
@@ -16,7 +16,13 @@ People reach libraries through projects. So a new group needs three things: user
 
 Give each project a manager. This person can then add members without you, under "My projects" in the menu with their name.
 
-An administrator can manage everything, but sees a library in the sidebar only as a member of a project with it.
+An administrator can manage everything, but can open a library only if it is shared with them, or as a member of a project with it.
+
+## Owners
+
+The window "Libraries" shows to whom a library belongs and with how many users it is shared. With "Change …" you name another owner, for example when somebody leaves. The previous owner can still manage the library, until somebody removes them under "Share …". Owners share, rename and delete their libraries themselves, see [Sharing a library](../user-manual/projects-and-libraries.md#sharing-a-library).
+
+Libraries without an owner are reached through their projects only, or by users with whom you share them. Several libraries can have the same name, so the list shows the owner too.
 
 ## Reading without an account
 
@@ -28,7 +34,7 @@ Switch on the plugin [public_access](../../plugins/public_access/README.md) to l
 
 ## When somebody leaves
 
-Remove the user from the projects, or lock them out. Users are not deleted, because other data can refer to them. Only [guests](../../plugins/guest_login/README.md) of a demo are, by themselves.
+Give their libraries another owner, and remove the user from the projects, or lock them out. As long as nobody changes the owner, their libraries stay as they are for everybody else. Users are not deleted, because other data can refer to them. Only [guests](../../plugins/guest_login/README.md) of a demo are, by themselves.
 
 ## Deleting
 

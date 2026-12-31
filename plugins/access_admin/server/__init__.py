@@ -33,6 +33,8 @@ from pydantic import BaseModel, Field, JsonValue
 
 ROLES = {"viewer": Right.VIEW, "editor": Right.EDIT, "manager": Right.MANAGE}
 ROLE_NAMES = {right: name for name, right in ROLES.items()}
+OWNER = "owner"
+"""The role with which a library is handed over"""
 
 
 class UserInfo(BaseModel):
@@ -95,6 +97,11 @@ class LibraryInfo(BaseModel):
     kind: str
     admin_only: bool = False
     """It cannot belong to a project"""
+    owner: PersonInfo | None = None
+    people: int = 0
+    """With how many users it is shared"""
+    projects: int = 0
+    """To how many projects it belongs. Only administrators get this and the two before"""
 
 
 class KindInfo(BaseModel):
@@ -175,6 +182,20 @@ class Role(BaseModel):
     username: str
     role: str | None
     """Null removes the user"""
+
+
+class Sharing(BaseModel):
+    """Who can reach a library."""
+
+    owner: PersonInfo | None
+    people: list[MemberInfo]
+    """With whom it is shared, as viewers, editors or managers"""
+    projects: list[str]
+    """Names of the projects whose members reach it. Only those that the user belongs to, unless it is an administrator"""
+    other_projects: int
+    """How many more there are"""
+    can_hand_over: bool
+    """Whether the user can choose another owner"""
 
 
 class LibraryLink(BaseModel):
@@ -297,15 +318,21 @@ class Plugin(BasePlugin):
                 for group, members in access.all_groups()
             ],
             projects=projects,
-            libraries=self._libraries(),
+            libraries=self._libraries(with_people=True),
             kinds=[KindInfo(id=LOCAL, label=""), *sorted(others, key=lambda kind: kind.label.casefold())],
         )
 
-    def _libraries(self) -> list[LibraryInfo]:
-        return [
-            LibraryInfo(id=each.id, name=each.name, kind=each.kind, admin_only=each.admin_only)
-            for each in self.context.libraries.list()
-        ]
+    def _libraries(self, with_people: bool = False) -> list[LibraryInfo]:
+        access = self.context.access
+        found = []
+        for each in self.context.libraries.list():
+            info = LibraryInfo(id=each.id, name=each.name, kind=each.kind, admin_only=each.admin_only)
+            if with_people:
+                info.owner = _person(access.owner(each.id))
+                info.people = len(access.people(each.id))
+                info.projects = len(access.projects_with(each.id))
+            found.append(info)
+        return found
 
     # Users
 
@@ -418,7 +445,7 @@ class Plugin(BasePlugin):
 
     @post("/libraries", Permission.ADMIN)
     def add_library(self, new: NewLibrary) -> Created:
-        """Create a library. Nobody can reach it until it belongs to a project."""
+        """Create a library. Nobody can reach it until it has an owner, is shared or belongs to a project."""
         kinds = {LOCAL, *(provider.kind for provider in self.context.services(LibraryProvider))}
         if new.kind not in kinds:
             raise InvalidRequest(f"There is no kind of library '{new.kind}'")
@@ -426,16 +453,56 @@ class Plugin(BasePlugin):
         self.context.emit(AccessChanged())
         return Created(id=library.id)
 
-    @put("/libraries/{library_id}", Permission.ADMIN, status_code=204)
-    def rename_library(self, library_id: str, change: Name) -> None:
-        """Rename a library."""
+    @put("/libraries/{library_id}", status_code=204)
+    def rename_library(self, library_id: str, change: Name, user: CurrentUser) -> None:
+        """Rename a library. Its managers can do this too."""
+        self._require_library_manager(user, library_id)
         self.context.libraries.rename(library_id, change.name)
         self.context.emit(AccessChanged())
 
-    @delete("/libraries/{library_id}", Permission.ADMIN, status_code=204)
-    def delete_library(self, library_id: str) -> None:
-        """Delete a library with everything in it."""
+    @delete("/libraries/{library_id}", status_code=204)
+    def delete_library(self, library_id: str, user: CurrentUser) -> None:
+        """Delete a library with everything in it. Its owner can do this too."""
+        self._require_owner(user, library_id)
         self.context.libraries.delete(library_id)
+        self.context.emit(AccessChanged())
+
+    # Sharing
+
+    @get("/libraries/{library_id}/sharing")
+    def sharing(self, library_id: str, user: CurrentUser) -> Sharing:
+        """Who can reach a library. For its managers and for administrators."""
+        self._require_library_manager(user, library_id)
+        access = self.context.access
+        projects = access.projects_with(library_id)
+        known = [
+            project.name for project in projects if user.is_admin or access.project_role(user, project.id) is not None
+        ]
+        return Sharing(
+            owner=_person(access.owner(library_id)),
+            people=[
+                MemberInfo(username=member.user.username, name=member.user.name, role=ROLE_NAMES[member.role])
+                for member in access.people(library_id)
+            ],
+            projects=known,
+            other_projects=len(projects) - len(known),
+            can_hand_over=self._is_owner(user, library_id),
+        )
+
+    @put("/libraries/{library_id}/people", status_code=204)
+    def share_library(self, library_id: str, role: Role, user: CurrentUser) -> None:
+        """Share a library with a user, change what the user may do, or share it no longer. The role `owner` hands it over."""
+        self._require_library_manager(user, library_id)
+        access = self.context.access
+        if role.role is None:
+            access.share(library_id, self._find_user(role.username).id, None)
+        elif role.role == OWNER:
+            self._require_owner(user, library_id)
+            access.set_owner(library_id, access.find_user(role.username.strip()).id)
+        elif role.role in ROLES:
+            access.share(library_id, access.find_user(role.username.strip()).id, ROLES[role.role])
+        else:
+            raise InvalidRequest(f"There is no role '{role.role}'")
         self.context.emit(AccessChanged())
 
     @on(LibrariesChanged)
@@ -575,6 +642,23 @@ class Plugin(BasePlugin):
                 return account.user
         raise NotFound(f"There is no user '{username}'")
 
+    def _is_owner(self, user: User, library_id: str) -> bool:
+        """Whether the user may decide everything about a library. Administrators may, although they cannot open it."""
+        return user.is_admin or self.context.access.owner(library_id) == user
+
+    def _require_owner(self, user: User, library_id: str) -> None:
+        self._require_library_manager(user, library_id)
+        if not self._is_owner(user, library_id):
+            raise Forbidden("Only the owner of the library can do this")
+
+    def _require_library_manager(self, user: User, library_id: str) -> None:
+        if user.is_admin:
+            self.context.libraries.get(library_id)
+            return
+        self.context.access.require(user, library_id, Right.MANAGE)
+        if self.context.access.is_guest(user):
+            raise Forbidden("Guests cannot do this")
+
     def _may_manage(self, user: User, project_id: str) -> bool:
         return user.is_admin or self.context.access.project_role(user, project_id) is Right.MANAGE
 
@@ -583,3 +667,7 @@ class Plugin(BasePlugin):
             raise Forbidden("Only managers of the project can do this")
         if all(project.id != project_id for project in self.context.access.projects()):
             raise NotFound("There is no such project")
+
+
+def _person(user: User | None) -> PersonInfo | None:
+    return PersonInfo(username=user.username, name=user.name) if user else None
