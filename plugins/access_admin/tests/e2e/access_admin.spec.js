@@ -299,6 +299,8 @@ test("the plugin manager shows which plugins are off, and finds plugins", async 
   await expect(preferences).toBeVisible();
   await expect(header).toHaveAttribute("aria-expanded", "false");
   await expect(administration).toBeHidden();
+  // A request that is still running would fail after the end of the test
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("switching a plugin asks about those that belong to it", async ({ page }) => {

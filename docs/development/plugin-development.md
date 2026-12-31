@@ -112,7 +112,7 @@ On the server, `context.documentation` has the version of the application, the p
 
 **Context:** `self.context` gives access to `libraries`, `database` (`app.db`), `settings`, `library_settings`, `secrets`, `access`, `web()`, `directory`, `emit()`, `services()`, `submit_job()`, `logger` and `on_stop()`. `directory` is for files of the plugin, also for a `Database` of its own.
 
-**Events for the client:** subclasses of `LibraryEvent` reach everybody who can see the library. Subclasses of `ClientEvent` decide themselves who receives them. Other events stay on the server.
+**Events for the client:** subclasses of `LibraryEvent` reach everybody who can see the library. Subclasses of `ClientEvent` decide themselves who receives them. A browser receives them in the order in which they were emitted, but handlers on the server run at the same time, in no fixed order. Other events stay on the server.
 
 **Secrets:** register a service with `context.secrets.register()`, then call `context.secrets.get()`. If the secret is missing, the client asks the user for it and repeats the request. If the service also works without a secret, use `find()`, which returns None. If a service disappears for good, `forget()` also deletes the secrets of all users for it. `labels` and `description` are by language, with at least `en`, and `help_url` is the page where one gets a key. No client code is necessary: secrets with the scope `INSTALLATION` appear in the menu "Admin", "Plugins", and those of the users in the window "API keys" of the menu with their name.
 
