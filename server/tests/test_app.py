@@ -90,6 +90,8 @@ def test_every_route_has_a_permission(start_app: StartApp) -> None:
                 public.add(f"{method} {path}")
     # The permanent address of an item, from the plugin `graph`, only leads to other addresses, which check the rights
     public.discard("get /id/{library_id}/{key}")
+    # The pages of the add-in for Word, from the plugin `word_citations`, are fixed files without any data
+    public.discard("get /word/{name}")
     session = {f"{method} /api/v1/session" for method in ("get", "post", "delete")}
     # It refuses everybody as long as no plugin lets guests in
     session.add("post /api/v1/session/guest")
