@@ -24,8 +24,10 @@ const MAX_HITS = 8;
 
 /** @type {Entry[]} */
 let entries = [...SAMPLES];
-/** @type {{ raw: string, locator: string, bracket: boolean, hits: Entry[], marked: number } | null} */
+/** @type {{ raw: string, words: string, locator: string, bracket: boolean, hits: Entry[], marked: number } | null} */
 let open = null;
+/** Whether the pane is shown. Showing it again would take the focus away from the text */
+let visible = false;
 /** The actions run one after the other, so that two quick presses do not overlap */
 let queue = Promise.resolve();
 
@@ -114,7 +116,10 @@ async function read(context) {
   const bracket = openBracket(text);
   const place = bracket >= 0 ? bracket : text.trimEnd().lastIndexOf(" ") + 1;
   const raw = text.slice(place);
-  if (!raw.trim()) return null;
+  if (!raw.trim()) {
+    note(`Nothing before the cursor: selected "${selection.text}", ${text.length} characters before it in the paragraph`);
+    return null;
+  }
   // The start is looked up as text. Counting from the end, because hidden codes of fields before it can match too
   const start = bracket >= 0 ? text[bracket] : raw.trim();
   const after = text.slice(place).split(start).length - 2;
@@ -152,63 +157,155 @@ function xmlOf(code, text) {
 }
 
 /**
+ * The ways to write a field. Each replaces the range and puts the cursor behind the field.
+ * @type {Object<string, { label: string, write: (context: Word.RequestContext, target: Word.Range, code: string, text: string) => Promise<void> }>}
+ */
+const WAYS = {
+  xml: {
+    label: "Office XML",
+    write: async (context, target, code, text) => {
+      target.insertOoxml(xmlOf(code, text), "Replace").getRange("After").select("End");
+      await context.sync();
+    },
+  },
+  xmlEnd: {
+    label: "Office XML at the end of an empty range",
+    write: async (context, target, code, text) => {
+      target.insertText("", "Replace").insertOoxml(xmlOf(code, text), "End").getRange("After").select("End");
+      await context.sync();
+    },
+  },
+  steps: {
+    label: "field, step by step",
+    write: async (context, target, code, text) => {
+      const field = target.insertField("Replace", "Addin", "", false);
+      await context.sync();
+      field.code = code;
+      await context.sync();
+      field.showCodes = false;
+      await context.sync();
+      field.result.insertText(text, "Replace");
+      await context.sync();
+      field.result.getRange("After").select("End");
+      await context.sync();
+    },
+  },
+  selected: {
+    label: "field with the text first",
+    write: async (context, target, code, text) => {
+      const field = target.insertField("Replace", "Addin", "", false);
+      field.result.insertText(text, "Replace");
+      await context.sync();
+      field.code = code;
+      field.showCodes = false;
+      field.result.getRange("After").select("End");
+      await context.sync();
+    },
+  },
+  parameter: {
+    label: "field with the code as parameter",
+    write: async (context, target, code, text) => {
+      const field = target.insertField("Replace", "Addin", code.trim().slice("ADDIN ".length), false);
+      field.showCodes = false;
+      field.result.insertText(text, "Replace");
+      field.result.getRange("After").select("End");
+      await context.sync();
+    },
+  },
+};
+
+/**
  * Write the citation in place of the typed words.
  * @param {Entry} entry @param {string} locator
  */
 async function insert(entry, locator) {
   const started = performance.now();
   const { names, year } = describe(entry);
-  const code = codeOf(entry, locator);
   const text = `(${names} ${year}${locator && `, ${locator}`})`;
   const way = /** @type {HTMLSelectElement} */ (element("way")).value;
-  await Word.run(async (context) => {
+  const done = await Word.run(async (context) => {
     const found = await read(context);
-    if (!found) return say("The typed words are not there any more.");
+    if (!found) return false;
+    const readAt = performance.now();
     context.document.load("changeTrackingMode");
     await context.sync();
     const tracking = context.document.changeTrackingMode;
     if (tracking !== "Off") context.document.changeTrackingMode = "Off";
     try {
-      let target = found.target;
-      let done = false;
-      if (way !== "xml") {
-        try {
-          const field = target.insertField("Replace", "Addin", "", false);
-          field.code = code;
-          field.result.insertText(text, "Replace");
-          field.load("code");
-          field.result.load("text");
-          await context.sync();
-          done = field.code.includes(PREFIX) && field.result.text === text;
-          note(`Field: code ${field.code.length} of ${code.length} characters, text "${field.result.text}"`);
-          field.result.getRange("After").select("End");
-          await context.sync();
-        } catch (error) {
-          note(`Field failed: ${messageOf(error)}`);
-          if (way === "field") throw error;
-          // The failed attempt may have changed the text
-          const again = await read(context);
-          if (!again || again.query.raw !== found.query.raw) throw new Error("The text has changed. Undo it, and choose Office XML", { cause: error });
-          target = again.target;
-        }
-      }
-      if (!done && way !== "field") {
-        if (way === "auto") note("Now with Office XML");
-        const range = target.insertOoxml(xmlOf(code, text), "Replace");
-        range.getRange("After").select("End");
-        await context.sync();
-      }
+      await WAYS[way].write(context, found.target, codeOf(entry, locator), text);
     } finally {
       if (tracking !== "Off") {
         context.document.changeTrackingMode = tracking;
         await context.sync();
       }
     }
-    say(`Inserted: ${text}`);
+    note(`Read again in ${Math.round(readAt - started)} ms, written as ${way} in ${Math.round(performance.now() - readAt)} ms`);
+    return true;
   });
-  note(`Inserted in ${Math.round(performance.now() - started)} ms`);
+  if (!done) return say("Nothing was inserted: the typed words are not before the cursor.");
+  say(`Inserted: ${text}`);
   open = null;
   show();
+}
+
+const TRY = "Way ";
+const TYPED = "(typed words, 45";
+
+/** Write a citation in each way into a paragraph of its own, and a stroke at the cursor. */
+async function tryAll() {
+  for (const [way, { label, write }] of Object.entries(WAYS)) {
+    try {
+      await Word.run(async (context) => {
+        const paragraph = context.document.body.insertParagraph(`${TRY}${way}: before ${TYPED} after.`, "End");
+        const found = paragraph.search(TYPED, { matchCase: true });
+        found.load("items");
+        await context.sync();
+        const started = performance.now();
+        await write(context, found.items[0], codeOf(SAMPLES[0], "45"), "(Luhmann 1972, 45)");
+        note(`${way} (${label}): ${Math.round(performance.now() - started)} ms`);
+        context.document.getSelection().insertText("|", "End");
+        await context.sync();
+      });
+    } catch (error) {
+      note(`${way} failed: ${messageOf(error)}`);
+    }
+  }
+  await look();
+  say('Now press "Refresh" in Zotero, then "Look again", then copy the report.');
+}
+
+/**
+ * The structure of a paragraph in short form, for example `P[ "before " {code 475 | "(Luhmann 1972)" } " after" ]`.
+ * @param {string} xml @returns {string}
+ */
+function outline(xml) {
+  const body = new DOMParser().parseFromString(xml, "text/xml").getElementsByTagName("w:body")[0];
+  if (!body) return "no content";
+  /** @param {Element} node @returns {string} */
+  const of = (node) => {
+    switch (node.nodeName) {
+      case "w:t": return `"${node.textContent}" `;
+      case "w:instrText": return `code ${node.textContent?.length}${node.textContent?.includes("ZOTERO_ITEM") ? " Zotero" : ""} `;
+      case "w:fldChar": return { begin: "{ ", separate: "| ", end: "} " }[node.getAttribute("w:fldCharType") ?? ""] ?? "? ";
+      case "w:sectPr": return "";
+      case "w:p": return `P[ ${Array.from(node.children, of).join("")}] `;
+      default: return Array.from(node.children, of).join("");
+    }
+  };
+  return of(body).trim();
+}
+
+/** Report how the citations of `tryAll` look in the document. */
+async function look() {
+  await Word.run(async (context) => {
+    const { paragraphs } = context.document.body;
+    paragraphs.load("items/text");
+    await context.sync();
+    const first = paragraphs.items.findIndex(({ text }) => text.startsWith(TRY));
+    const found = first < 0 ? [] : paragraphs.items.slice(first).map((paragraph) => paragraph.getOoxml());
+    await context.sync();
+    note(`${paragraphs.items.length} paragraphs, from "${TRY}" on:\n${found.map(({ value }) => outline(value)).join("\n")}`);
+  });
 }
 
 /** @param {unknown} error @returns {string} */
@@ -235,9 +332,11 @@ function show() {
 /** The hotkey: show matches, or insert the marked one if the words are still the same. */
 async function cite() {
   const started = performance.now();
-  await Office.addin.showAsTaskpane();
+  if (!visible) await Office.addin.showAsTaskpane();
+  const shown = performance.now();
   const query = await Word.run(async (context) => (await read(context))?.query);
-  note(`Read "${query?.raw ?? ""}" in ${Math.round(performance.now() - started)} ms, the pane has the focus: ${document.hasFocus()}`);
+  note(`Pane was ${visible ? "" : "not "}visible, ${Math.round(shown - started)} ms to show it, ${Math.round(performance.now() - shown)} ms to read "${query?.raw ?? ""}", the pane has the focus: ${document.hasFocus()}`);
+  visible = true;
   if (!query) return say("Type a bracket and a few words, then press the hotkey.");
   if (open?.hits.length && open.raw === query.raw) return insert(open.hits[open.marked], open.locator);
   const hits = search(query.words);
@@ -294,6 +393,16 @@ Office.onReady(async ({ host, platform }) => {
   Office.actions.associate("Cite", () => act("Hotkey", cite));
   Office.actions.associate("Next", () => act("Next", () => mark(1)));
   Office.actions.associate("Previous", () => act("Previous", () => mark(-1)));
+  element("way").replaceChildren(...Object.entries(WAYS).map(([value, { label }]) => new Option(label, value)));
+  element("try").addEventListener("click", () => act("Try all ways", tryAll));
+  element("look").addEventListener("click", () => act("Look again", look));
+  // If the pane has the focus, the usual keys work there too
+  document.addEventListener("keydown", (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey || /** @type {HTMLElement} */ (event.target).closest("button, select, summary")) return;
+    if (event.key === "Enter" && open?.hits.length) act("Enter", () => insert(open.hits[open.marked], open.locator));
+    if (event.key === "ArrowDown") act("Down", () => mark(1));
+    if (event.key === "ArrowUp") act("Up", () => mark(-1));
+  });
   element("read").addEventListener("click", () => act("Read citations", readCitations));
   element("copy").addEventListener("click", () => {
     const range = document.createRange();
@@ -305,6 +414,14 @@ Office.onReady(async ({ host, platform }) => {
   const has = (/** @type {string} */ set, /** @type {string} */ version) => `${set} ${version}: ${Office.context.requirements.isSetSupported(set, version)}`;
   note([host, platform, Office.context.diagnostics?.version, has("WordApi", "1.5"), has("SharedRuntime", "1.1"), has("KeyboardShortcuts", "1.1")].join(", "));
   say("Type for example (luhmann recht, 45 and press Cmd+Option+B or Ctrl+Alt+B.");
+  try {
+    await Office.addin.onVisibilityModeChanged(({ visibilityMode }) => {
+      visible = visibilityMode === "Taskpane";
+      note(`Pane: ${visibilityMode}`);
+    });
+  } catch (error) {
+    note(`Visibility: ${messageOf(error)}`);
+  }
   try {
     // From now on, Word starts the add-in with this document, so that the hotkey works at once
     await Office.addin.setStartupBehavior(Office.StartupBehavior.load);
