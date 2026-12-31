@@ -8,3 +8,6 @@ repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/citati
 
 [dependencies]
 required = ["references", "relations"]
+
+[extensions]
+"tour.js" = ["demo"]

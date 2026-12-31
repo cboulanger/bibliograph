@@ -511,6 +511,7 @@ export default class Tour {
 
 - **A task is something real.** The user clicks in the application itself, and `done` follows its state, so it does not matter how the user has done it. `show` does the same through actions.
 - **`target` lists object IDs**, and the last visible one is marked. For an entry of a menu, name the button first and the entry after it.
+- **To click a button for the user**, call `plugins.demo.api.click(id)`. It waits until the button can be clicked, for example because a list is still being loaded.
 - **Every step can be reached alone**, because users skip steps and come back later. Give a step a `prepare` if it builds on the one before.
 - **The content is that of the example library** in `plugins/demo/server/examples`. Refer to items and folders by their keys. If a chapter changes items, name them in `examples`, and they are restored before it starts. Do not mention numbers that change with what the user does.
 - **Texts are short:** a task is one sentence, a result one or two. Use the words of the interface.

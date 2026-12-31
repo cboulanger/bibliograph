@@ -235,10 +235,10 @@ class Plugin extends bibliograph.Plugin {
     }
   }
 
-  /** Closes windows that block everything else, for example one that the last chapter has opened */
+  /** Closes windows that could cover the place of the next task, for example one that the last chapter has opened */
   #closeWindows() {
     const root = qx.core.Init.getApplication().getRoot();
-    root.getWindows().filter(each => each.isVisible() && each.getModal()).forEach(each => each.close());
+    root.getWindows().filter(each => each.isVisible()).forEach(each => each.close());
   }
 
   /** The walk has come to another phase */

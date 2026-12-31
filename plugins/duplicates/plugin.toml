@@ -11,3 +11,6 @@ python = ["reference-matching"]
 
 [dependencies]
 required = ["folders", "references", "relations", "trash"]
+
+[extensions]
+"tour.js" = ["demo"]
