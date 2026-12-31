@@ -20,6 +20,7 @@ from bibliograph.plugin_api import (
     Permission,
     Right,
     Status,
+    User,
     get,
     job,
     note_text,
@@ -130,24 +131,28 @@ class Plugin(BasePlugin):
         self._waiting: dict[str, FileContent] = {}
         return OwnFormats()
 
-    def _formats(self) -> dict[str, FileFormat]:
-        return {each.id: each for plugin in self.context.services(FileFormats) for each in plugin.formats()}
+    def _providers(self, user: User) -> list[tuple[str, FileFormats]]:
+        """The plugins with formats for this user."""
+        return [each for each in self.context.providers(FileFormats) if self.context.works_for(user, each[0])]
 
-    @get("/formats")
-    def list_formats(self) -> list[FormatInfo]:
+    def _formats(self, user: User) -> dict[str, FileFormat]:
+        return {each.id: each for _, provider in self._providers(user) for each in provider.formats()}
+
+    @get("/formats", Permission.VISIT)
+    def list_formats(self, user: CurrentUser) -> list[FormatInfo]:
         """All formats."""
         return [
             FormatInfo(
                 id=each.id, label=each.label, extensions=list(each.extensions), can_read=each.can_read, plugin=plugin_id
             )
-            for plugin_id, provider in self.context.providers(FileFormats)
+            for plugin_id, provider in self._providers(user)
             for each in provider.formats()
         ]
 
     @post("/libraries/{library}/imports", Permission.EDIT)
     async def import_file(self, library: str, file: File, user: CurrentUser) -> Started:
         """Read a file and add its items to the library."""
-        content = await asyncio.to_thread(self._read, library, file, user.username)
+        content = await asyncio.to_thread(self._read, library, file, user)
         if not content.items:
             reason = f" {content.problems[0]}" if content.problems else ""
             raise InvalidRequest(f"There are no items in this file.{reason}")
@@ -162,10 +167,10 @@ class Plugin(BasePlugin):
         started = await self.context.submit_job("import", params, user)
         return Started(job=started.id, found=sum(item.parent is None for item in content.items))
 
-    @post("/libraries/{library}/exports", Permission.VIEW)
+    @post("/libraries/{library}/exports", Permission.VISIT)
     def export_items(self, library: str, export: Export, user: CurrentUser) -> ExportedFile:
         """Write items with their notes into a file. Attachments are left out."""
-        used = self._formats().get(export.format)
+        used = self._formats(user).get(export.format)
         if used is None:
             raise InvalidRequest(f"There is no format '{export.format}'")
         content = self.context.service(LibraryStore).open(library, user)
@@ -185,14 +190,14 @@ class Plugin(BasePlugin):
             total=len(items),
         )
 
-    def _read(self, library: str, file: File, username: str) -> FileContent:
-        content = self._open(library, username, Right.EDIT)
+    def _read(self, library: str, file: File, user: User) -> FileContent:
+        content = self._open(library, user.username, Right.EDIT)
         if not content.can_edit():
             raise InvalidRequest("You cannot change this library")
-        return self._format_of(file).read(file.text, content.schema)
+        return self._format_of(file, user).read(file.text, content.schema)
 
-    def _format_of(self, file: File) -> FileFormat:
-        formats = {key: each for key, each in self._formats().items() if each.can_read}
+    def _format_of(self, file: File, user: User) -> FileFormat:
+        formats = {key: each for key, each in self._formats(user).items() if each.can_read}
         if file.format is not None:
             if file.format not in formats:
                 raise InvalidRequest(f"There is no format '{file.format}'")

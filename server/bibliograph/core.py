@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, Request, Response
 from fastapi_jobqueue import Principal
 
-from bibliograph.access import Access, GuestLogin, LoginProvider, User
+from bibliograph.access import VISITOR, Access, GuestLogin, LoginProvider, PublicAccess, User
 from bibliograph.config import Settings
 from bibliograph.core_settings import CoreSettings
 from bibliograph.database import Database
@@ -53,6 +53,7 @@ class Core:
             self.own_settings.login_rules,
             lambda: self.services.all(GuestLogin),
             self._user_deleted,
+            lambda: self.services.all(PublicAccess),
         )
         self.libraries = Libraries(
             self.database,
@@ -113,18 +114,47 @@ class Core:
             secure=self.settings.secure_cookies,
         )
 
-    def permission(self, permission: Permission) -> Callable[[Request], None]:
-        """A dependency that lets only those requests pass that have the permission."""
+    def visitor(self, request: Request, plugin_id: str = "") -> User:
+        """`VISITOR`, for a request without a session, or an error if visitors may not send it.
+
+        Args:
+            request: The request, which counts for the limits
+            plugin_id: The plugin that answers. Empty: the core
+        """
+        public = self.access.public_access()
+        # A cookie without a session: the user was logged in and has to know that this is over
+        if public is None or SESSION_COOKIE in request.cookies or not public.libraries():
+            raise NotLoggedIn
+        if plugin_id and plugin_id not in self.visitor_plugins():
+            raise NotLoggedIn
+        public.count(client_of(request), is_work=request.method not in ("GET", "HEAD"))
+        request.state.is_visitor = True
+        return VISITOR
+
+    def visitor_plugins(self) -> list[str]:
+        """The IDs of the running plugins that work for visitors, those that others need first."""
+        public = self.access.public_access()
+        return [entry.id for entry in self.plugins.for_visitors(public.plugins())] if public else []
+
+    def permission(self, permission: Permission, plugin_id: str = "") -> Callable[[Request], None]:
+        """A dependency that lets only those requests pass that have the permission.
+
+        Args:
+            permission: What is needed
+            plugin_id: The plugin with the route
+        """
 
         def check(request: Request) -> None:
             if permission is Permission.PUBLIC:
                 return
             user = self.session_user(request)
+            if user is None and permission is Permission.VISIT:
+                user = self.visitor(request, plugin_id)
             if user is None:
                 raise NotLoggedIn
             if permission is Permission.ADMIN and not user.is_admin:
                 raise Forbidden("Only administrators can do this")
-            if permission.library_right:
+            if permission.library_right is not None and "library" in request.path_params:
                 self.access.require(user, request.path_params["library"], permission.library_right)
 
         return check
@@ -156,8 +186,15 @@ class Core:
             )
 
 
+def client_of(request: Request) -> str:
+    """The address from which a request comes."""
+    return request.client.host if request.client else ""
+
+
 def current_user(request: Request) -> User:
-    """FastAPI dependency: the user of the request."""
+    """FastAPI dependency: the user of the request. On routes with the permission `VISIT`, this can be `VISITOR`."""
+    if getattr(request.state, "is_visitor", False):
+        return VISITOR
     core: Core = request.app.state.core
     user = core.session_user(request)
     if user is None:

@@ -60,7 +60,7 @@ class Plugin(BasePlugin, Vocabularies):
         """Those that every installation offers."""
         return VOCABULARIES
 
-    @get("/vocabularies")
+    @get("/vocabularies", Permission.VISIT)
     def list_vocabularies(self) -> list[Vocabulary]:
         """The predicates that are offered."""
         services = [plugin for plugin in self.context.services(Vocabularies) if plugin is not self]
@@ -73,7 +73,7 @@ class Plugin(BasePlugin, Vocabularies):
             result.append(vocabulary.model_copy(update={"terms": terms}))
         return result
 
-    @get("/libraries/{library}/items/{key}/links", Permission.VIEW)
+    @get("/libraries/{library}/items/{key}/links", Permission.VISIT)
     def describe_links(
         self,
         library: str,
@@ -135,7 +135,8 @@ class Plugin(BasePlugin, Vocabularies):
         return [linked.row(row) for row in linked.content.find(query).items]
 
     def _linked(self, library: str, user: User) -> LinkedItems:
-        return LinkedItems(self.context.service(LibraryStore), self.context.access.libraries(user), user, library)
+        libraries = self.context.access.libraries(user, public=True)
+        return LinkedItems(self.context.service(LibraryStore), libraries, user, library)
 
     def _names(self, content: LibraryContent, iris: set[str]) -> dict[str, str]:
         if not iris:

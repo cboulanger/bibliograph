@@ -165,15 +165,21 @@ class Copy:
             row["key"] for row in self._connection.execute(f"SELECT items.key {self._sorted(query, where)}", values)
         ]
 
-    def count_by_folder(self) -> dict[str, int]:
-        """How many items `find` returns for each folder, without those that are empty."""
+    def count_by_folder(self, without: Collection[str]) -> dict[str, int]:
+        """How many items `find` returns for each folder, without those that are empty.
+
+        Args:
+            without: Types of items that do not count
+        """
         rows = self._connection.execute(
             """
             SELECT folder, count(*) AS number
             FROM references_folder_items JOIN references_items items ON items.key = item
             WHERE items.parent IS NULL AND NOT items.trashed
+                AND items.type NOT IN (SELECT value FROM json_each(?))
             GROUP BY folder
-            """
+            """,
+            (json.dumps(list(without)),),
         )
         return {row["folder"]: row["number"] for row in rows}
 

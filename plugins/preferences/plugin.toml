@@ -5,4 +5,5 @@ api = 1
 category = "interface"
 description = "Settings of each user, also for other plugins."
 repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/preferences"
+visitors = "on"
 required = true

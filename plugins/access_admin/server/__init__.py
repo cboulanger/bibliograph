@@ -260,7 +260,7 @@ class Plugin(BasePlugin):
             if self._may_manage(user, project.id)
         ]
         if not user.is_admin:
-            own = {library.id for library in access.libraries(user) if library.right is Right.MANAGE}
+            own = self._managed(user)
             return Overview(
                 is_admin=False,
                 projects=projects,
@@ -487,12 +487,15 @@ class Plugin(BasePlugin):
 
     # Settings of libraries
 
-    @get("/library-settings", Permission.ADMIN)
-    def library_settings(self) -> list[LibrarySettingsInfo]:
-        """The settings that plugins have for libraries."""
+    @get("/library-settings")
+    def library_settings(self, user: CurrentUser) -> list[LibrarySettingsInfo]:
+        """The settings that plugins have for libraries, as far as the user can change them."""
+        own = self._managed(user)
         found = []
         for library in self.context.libraries.list():
             for settings in self._settings_for(library):
+                if not (user.is_admin or (settings.for_managers and library.id in own)):
+                    continue
                 values = settings.of(library.id)
                 found.append(
                     LibrarySettingsInfo(
@@ -507,10 +510,20 @@ class Plugin(BasePlugin):
                 )
         return found
 
-    @put("/library-settings/{library_id}/{plugin}", Permission.ADMIN, status_code=204)
-    def change_library_settings(self, library_id: str, plugin: str, values: dict[str, JsonValue]) -> None:
-        """Change settings of a library. Null returns to the default, and deletes a password or key."""
-        self._library_settings_of(library_id, plugin).change(library_id, values)
+    @put("/library-settings/{library_id}/{plugin}", status_code=204)
+    def change_library_settings(
+        self, library_id: str, plugin: str, values: dict[str, JsonValue], user: CurrentUser
+    ) -> None:
+        """Change settings of a library. Null returns to the default, and deletes a password or key.
+
+        Managers of the library can do this too if the plugin allows it.
+        """
+        if not user.is_admin:
+            self.context.access.require(user, library_id, Right.MANAGE)
+        settings = self._library_settings_of(library_id, plugin)
+        if not (user.is_admin or settings.for_managers):
+            raise Forbidden("Only administrators can change these settings")
+        settings.change(library_id, values)
         self.context.emit(AccessChanged())
 
     @post("/library-settings/{library_id}/{plugin}/check", Permission.ADMIN)
@@ -522,6 +535,10 @@ class Plugin(BasePlugin):
         return CheckResult(message=check(library_id))
 
     # Helpers
+
+    def _managed(self, user: User) -> set[str]:
+        """The IDs of the libraries that the user manages."""
+        return {each.id for each in self.context.access.libraries(user) if each.right is Right.MANAGE}
 
     def _settings_for(self, library: Library) -> list[LibrarySettings]:
         return [

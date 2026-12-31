@@ -1,11 +1,9 @@
 """Temporary accounts for visitors, for a public demo."""
 
-import ipaddress
 import secrets
 import sqlite3
 import threading
 import time
-from collections import deque
 
 from bibliograph.plugin_api import (
     KEY_LETTERS,
@@ -15,6 +13,7 @@ from bibliograph.plugin_api import (
     GuestLogin,
     PluginContext,
     PluginSettings,
+    RateLimit,
     SettingField,
     TooManyAttempts,
     User,
@@ -93,7 +92,7 @@ class Guests(GuestLogin):
     def __init__(self, context: PluginContext, settings: PluginSettings):
         self._context = context
         self._settings = settings
-        self._arrivals: dict[str, deque[float]] = {}
+        self._arrivals = RateLimit(HOUR)
         self._lock = threading.Lock()
 
     def notice(self) -> dict[str, str]:
@@ -114,16 +113,8 @@ class Guests(GuestLogin):
         return ExternalUser(username=f"guest-{name}", name="Guest")
 
     def _count_arrival(self, client: str) -> None:
-        now = time.monotonic()
-        for network, arrivals in list(self._arrivals.items()):
-            while arrivals and arrivals[0] <= now - HOUR:
-                arrivals.popleft()
-            if not arrivals:
-                del self._arrivals[network]
-        arrivals = self._arrivals.setdefault(_network(client), deque())
-        if len(arrivals) >= self._settings.number("per_hour"):
+        if not self._arrivals.count(client, self._settings.number("per_hour")):
             raise TooManyAttempts("There were too many new guests from your network, please try again in an hour")
-        arrivals.append(now)
 
     def count_upload(self, user: User, size: int) -> None:
         """Add up what a guest sends."""
@@ -198,12 +189,3 @@ class Plugin(BasePlugin):
 
 def _days(number: int, one: str, many: str) -> str:
     return f"{number} {one if number == 1 else many}"
-
-
-def _network(client: str) -> str:
-    """The address, or for IPv6 the network, of which one visitor has all addresses."""
-    try:
-        address = ipaddress.ip_address(client)
-    except ValueError:
-        return client
-    return client if address.version == 4 else str(ipaddress.ip_network((address, 64), strict=False))

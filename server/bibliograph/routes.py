@@ -1,5 +1,6 @@
 """Routes of the core below `/api/v1`. The operation IDs are `core.<function>`; the client calls routes by them."""
 
+from collections.abc import Collection
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -7,12 +8,12 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from bibliograph.access import Access, User
-from bibliograph.core import SESSION_COOKIE, Core, current_user
+from bibliograph.core import SESSION_COOKIE, Core, client_of, current_user
 from bibliograph.errors import NotFound
 from bibliograph.events import ClientEvent
 from bibliograph.readme import readme_html
 from bibliograph.runtime.annotations import Permission
-from bibliograph.runtime.manager import Status
+from bibliograph.runtime.manager import Entry, Status
 from bibliograph.runtime.manifest import README, Category, Dependencies
 from bibliograph.runtime.packages import PythonPackage
 from bibliograph.secret_store import SecretScope
@@ -45,7 +46,8 @@ class LibraryInfo(BaseModel):
 
     id: str
     name: str
-    right: Literal["view", "edit", "manage"]
+    right: Literal["visit", "view", "edit", "manage"]
+    """`visit`: the user is no member, but everybody can read the library"""
 
 
 class ProjectInfo(BaseModel):
@@ -55,6 +57,23 @@ class ProjectInfo(BaseModel):
     name: str
     libraries: list[str]
     """IDs of its libraries, sorted by name"""
+
+
+class PublicInfo(BaseModel):
+    """What everybody can read without an account."""
+
+    title: str
+    text: str
+    """Plain text"""
+    imprint: str
+    privacy: str
+    """Addresses of pages, or empty"""
+    offers_login: bool
+    """Whether to show visitors where to log in"""
+    libraries: list[LibraryInfo]
+    """Those that do not belong to the user anyway"""
+    plugins: list[str]
+    """IDs of the plugins that work for these libraries"""
 
 
 class Session(BaseModel):
@@ -67,6 +86,8 @@ class Session(BaseModel):
     """Before login: what visitors without an account should know, by language. Null if they cannot come in"""
     libraries: list[LibraryInfo] = []
     projects: list[ProjectInfo] = []
+    public: PublicInfo | None = None
+    """Null if there is nothing without an account"""
 
 
 class ActiveExtension(BaseModel):
@@ -165,10 +186,38 @@ def core_router(core: Core) -> APIRouter:
     router = APIRouter(prefix="/api/v1", tags=["core"])
     admin = [Depends(core.permission(Permission.ADMIN))]
 
+    def public_info(own: Collection[str]) -> PublicInfo | None:
+        """What is public, without the libraries of the user."""
+        public = core.access.public_access()
+        libraries = core.access.public_libraries()
+        if public is None or not libraries:
+            return None
+        page = public.page()
+        return PublicInfo(
+            title=page.title,
+            text=page.text,
+            imprint=page.imprint,
+            privacy=page.privacy,
+            offers_login=page.offers_login,
+            libraries=[
+                LibraryInfo(id=library.id, name=library.name, right="visit")
+                for library in libraries
+                if library.id not in own
+            ],
+            plugins=core.visitor_plugins(),
+        )
+
+    def user_or_visitor(request: Request) -> User:
+        return core.session_user(request) or core.visitor(request)
+
+    Reader = Annotated[User, Depends(user_or_visitor)]
+
     def session_of(user: User | None) -> Session:
         login_message = core.own_settings.login_message()
         if user is None:
-            return Session(user=None, login_message=login_message, guest_notice=core.access.guest_notice())
+            return Session(
+                user=None, login_message=login_message, guest_notice=core.access.guest_notice(), public=public_info([])
+            )
         libraries = [
             LibraryInfo.model_validate(
                 {"id": library.id, "name": library.name, "right": Permission[library.right.name].value}
@@ -180,7 +229,8 @@ def core_router(core: Core) -> APIRouter:
             ProjectInfo(id=project.id, name=project.name, libraries=list(project.libraries))
             for project in core.access.projects_of(user)
         ]
-        return Session(user=info, login_message=login_message, libraries=libraries, projects=projects)
+        public = public_info([library.id for library in libraries])
+        return Session(user=info, login_message=login_message, libraries=libraries, projects=projects, public=public)
 
     @router.get("/health")
     def health() -> Health:
@@ -189,23 +239,24 @@ def core_router(core: Core) -> APIRouter:
     # Session
 
     @router.get("/session")
-    def session(request: Request) -> Session:
+    def session(request: Request, response: Response) -> Session:
         """The current session. Without login, `user` is null."""
-        return session_of(core.session_user(request))
+        user = core.session_user(request)
+        if user is None and SESSION_COOKIE in request.cookies:
+            forget_cookie(response)  # From now on, the browser can read what is public
+        return session_of(user)
 
     @router.post("/session")
     def login(credentials: Credentials, request: Request, response: Response) -> Session:
         """Check the password and set the session cookie."""
-        client = request.client.host if request.client else ""
-        user, token = core.access.login(credentials.username, credentials.password, client)
+        user, token = core.access.login(credentials.username, credentials.password, client_of(request))
         core.set_session_cookie(response, token)
         return session_of(user)
 
     @router.post("/session/guest")
     def login_guest(request: Request, response: Response) -> Session:
         """Log in as a new user without an account, if a plugin allows it."""
-        client = request.client.host if request.client else ""
-        user, token = core.access.login_guest(client)
+        user, token = core.access.login_guest(client_of(request))
         core.set_session_cookie(response, token)
         return session_of(user)
 
@@ -215,6 +266,9 @@ def core_router(core: Core) -> APIRouter:
         token = request.cookies.get(SESSION_COOKIE)
         if token:
             core.access.logout(token)
+        forget_cookie(response)
+
+    def forget_cookie(response: Response) -> None:
         response.delete_cookie(SESSION_COOKIE, httponly=True, samesite="strict", secure=core.settings.secure_cookies)
 
     @router.get("/events", response_class=StreamingResponse)
@@ -228,11 +282,18 @@ def core_router(core: Core) -> APIRouter:
 
     # Plugins
 
-    @router.get("/active-plugins")
-    def active_plugins(user: SessionUser) -> list[ActivePlugin]:
-        """The running plugins; those that others need come first."""
-        plugins = []
+    def running_for(user: User) -> list[Entry]:
         running = core.plugins.running()
+        if not user.is_visitor:
+            return running
+        allowed = core.visitor_plugins()
+        return [entry for entry in running if entry.id in allowed]
+
+    @router.get("/active-plugins")
+    def active_plugins(user: Reader) -> list[ActivePlugin]:
+        """The running plugins that work for the user; those that others need come first."""
+        plugins = []
+        running = running_for(user)
         ids = {entry.id for entry in running}
         for entry in running:
             assert entry.manifest is not None
@@ -242,7 +303,7 @@ def core_router(core: Core) -> APIRouter:
                     id=entry.id,
                     requires=dependencies.required,
                     late=dependencies.late,
-                    optional=dependencies.optional,
+                    optional=[each for each in dependencies.optional if each in ids or not user.is_visitor],
                     extensions=[
                         ActiveExtension(url=f"/api/v1/extensions/{entry.id}/{name}", needs=needs)
                         for name in entry.extensions
@@ -253,9 +314,9 @@ def core_router(core: Core) -> APIRouter:
         return plugins
 
     @router.get("/extensions/{plugin}/{path:path}", response_class=FileResponse)
-    def extension(plugin: str, path: str, user: SessionUser) -> FileResponse:
+    def extension(plugin: str, path: str, user: Reader) -> FileResponse:
         """A file in the directory `extensions` of a running plugin."""
-        entry = next((entry for entry in core.plugins.running() if entry.id == plugin), None)
+        entry = next((entry for entry in running_for(user) if entry.id == plugin), None)
         if entry is not None:
             directory = (entry.directory / "extensions").resolve()
             file = (directory / path).resolve()

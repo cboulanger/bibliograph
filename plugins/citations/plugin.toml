@@ -5,6 +5,7 @@ api = 1
 category = "exchange"
 description = "Bibliographies and references in the text in many styles."
 repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/citations"
+visitors = "on"
 
 [dependencies]
 required = ["references", "preferences"]

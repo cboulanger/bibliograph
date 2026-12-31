@@ -48,6 +48,7 @@ def test_login_and_logout(start_app: StartApp) -> None:
         "guest_notice": None,
         "libraries": [],
         "projects": [],
+        "public": None,
     }
 
     assert client.post("/api/v1/session", json={"username": "admin", "password": "wrong"}).status_code == 401
