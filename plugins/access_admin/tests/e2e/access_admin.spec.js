@@ -453,7 +453,7 @@ test("what was entered in a project stays when somebody else adds a user and a l
   const other = await playwright.request.newContext({ baseURL });
   const add = async (path, data) => expect((await other.post(path, { data })).ok()).toBe(true);
   await add("/api/v1/session", { username: "admin", password: PASSWORD });
-  await add(`${url}/libraries`, { id: "chosen", name: "Chosen" });
+  await add(`${url}/libraries`, { id: "chosen-first", name: "Chosen first" });
 
   await login(page, "admin");
   await choose(page, ADMIN, "access_admin-access");
@@ -462,15 +462,15 @@ test("what was entered in a project stays when somebody else adds a user and a l
   await answer(page, "Slow project");
   const details = `${ACCESS}/projects/details`;
   await widget(page, `${details}/username`).locator("input").fill("mia");
-  await page.evaluate(id => window.qx.core.Id.getQxObject(id).setModelSelection(["chosen"]), `${details}/library`);
+  await page.evaluate(id => window.qx.core.Id.getQxObject(id).setModelSelection(["chosen-first"]), `${details}/library`);
 
   await add(`${url}/users`, { username: "latecomer", password: PASSWORD, name: "Late Comer" });
-  await add(`${url}/libraries`, { id: "late", name: "Late" });
-  const offers = id => window.qx.core.Id.getQxObject(id).getChildren().some(item => item.getModel() === "late");
+  await add(`${url}/libraries`, { id: "added-meanwhile", name: "Added meanwhile" });
+  const offers = id => window.qx.core.Id.getQxObject(id).getChildren().some(item => item.getModel() === "added-meanwhile");
   await expect.poll(() => page.evaluate(offers, `${details}/library`)).toBe(true);
 
   await widget(page, `${details}/add-library`).click();
-  await expect(widget(page, `${details}/read-only-chosen`)).toBeVisible();
+  await expect(widget(page, `${details}/read-only-chosen-first`)).toBeVisible();
   await widget(page, `${details}/add-user`).click();
   await expect(widget(page, `${details}/role-mia`)).toBeVisible();
   await expect(widget(page, `${details}/username`).locator("input")).toHaveValue("");
