@@ -1,5 +1,6 @@
 """Creates the FastAPI application from the core, the plugins and the compiled client."""
 
+import sys
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from os import PathLike, stat_result
@@ -8,9 +9,11 @@ from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from bibliograph.access import GuestLogin
 from bibliograph.config import Settings
 from bibliograph.core import Core
 from bibliograph.errors import BibliographError, Forbidden, NotFound
@@ -54,6 +57,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     core = app.state.core = Core(settings, mount)
     app.add_exception_handler(BibliographError, _error_response)
+    app.add_middleware(GuestUploads, core=core)
     app.add_middleware(SameSiteOnly)
     app.add_middleware(SessionCookie, core=core)
     app.include_router(core_router(core))
@@ -113,6 +117,34 @@ class SessionCookie:
             await send(message)
 
         await self.app(scope, receive, send_with_cookie)
+
+
+class GuestUploads:
+    """Limits what guests send, for all routes at once, before anything of it is read."""
+
+    def __init__(self, app: ASGIApp, core: Core):
+        self.app = app
+        self.core = core
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and self.core.services.all(GuestLogin):
+            try:
+                await run_in_threadpool(self._check, Request(scope))
+            except BibliographError as error:
+                await _error_response(Request(scope), error)(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+    def _check(self, request: Request) -> None:
+        length = request.headers.get("content-length", "0")
+        # Browsers always tell the length, and the server cuts off what is longer
+        is_unknown = "transfer-encoding" in request.headers
+        if length == "0" and not is_unknown:
+            return
+        user = self.core.still_logged_in(request)
+        if user is not None:
+            size = sys.maxsize if is_unknown or not length.isdecimal() else int(length)
+            self.core.access.count_upload(user, size)
 
 
 class SameSiteOnly:

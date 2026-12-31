@@ -57,6 +57,13 @@ class LibraryEvent(ClientEvent):
         return True
 
 
+class UserDeleted(Event):
+    """A user was deleted. Plugins delete what they have stored for them."""
+
+    user: str
+    """The ID"""
+
+
 Handler = Callable[[Any], Awaitable[None] | None]
 
 

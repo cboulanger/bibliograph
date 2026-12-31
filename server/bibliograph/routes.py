@@ -63,6 +63,8 @@ class Session(BaseModel):
     user: UserInfo | None
     login_message: str
     """Plain text of the administrators for the login page. Everybody can read it"""
+    guest_notice: dict[str, str] | None = None
+    """Before login: what visitors without an account should know, by language. Null if they cannot come in"""
     libraries: list[LibraryInfo] = []
     projects: list[ProjectInfo] = []
 
@@ -166,7 +168,7 @@ def core_router(core: Core) -> APIRouter:
     def session_of(user: User | None) -> Session:
         login_message = core.own_settings.login_message()
         if user is None:
-            return Session(user=None, login_message=login_message)
+            return Session(user=None, login_message=login_message, guest_notice=core.access.guest_notice())
         libraries = [
             LibraryInfo.model_validate(
                 {"id": library.id, "name": library.name, "right": Permission[library.right.name].value}
@@ -196,6 +198,14 @@ def core_router(core: Core) -> APIRouter:
         """Check the password and set the session cookie."""
         client = request.client.host if request.client else ""
         user, token = core.access.login(credentials.username, credentials.password, client)
+        core.set_session_cookie(response, token)
+        return session_of(user)
+
+    @router.post("/session/guest")
+    def login_guest(request: Request, response: Response) -> Session:
+        """Log in as a new user without an account, if a plugin allows it."""
+        client = request.client.host if request.client else ""
+        user, token = core.access.login_guest(client)
         core.set_session_cookie(response, token)
         return session_of(user)
 

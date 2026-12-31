@@ -37,6 +37,8 @@ class LibraryDeleted(Event):
     """A library was deleted. Plugins delete what they have stored for it outside of its file."""
 
     library: str
+    forever: bool = False
+    """Whether not even snapshots may stay, from which an administrator could bring it back"""
 
 
 class LibrariesChanged(Event):
@@ -51,14 +53,14 @@ class Libraries:
         database: Database,
         directory: Path,
         migrations: Callable[[], Sequence[Migration]],
-        deleted: Callable[[str], None] = lambda library_id: None,
+        deleted: Callable[[str, bool], None] = lambda library_id, forever: None,
     ):
         """
         Args:
             database: `app.db`, which contains the list
             directory: Where the files are
             migrations: Returns the migrations that the active plugins have for library files
-            deleted: Called with the ID of a library that was deleted
+            deleted: Called with the ID of a library that was deleted, and whether its snapshots go too
         """
         self._database = database
         self._directory = directory
@@ -156,8 +158,13 @@ class Libraries:
             logger.exception("Library '%s' cannot be replaced", library_id)
             raise InvalidRequest("This older content cannot be used. The library has not changed") from error
 
-    def delete(self, library_id: str) -> None:
-        """Delete a library and its file."""
+    def delete(self, library_id: str, *, forever: bool = False) -> None:
+        """Delete a library and its file.
+
+        Args:
+            library_id: The library
+            forever: Whether its snapshots are deleted too, for a library that nobody will want back
+        """
         with self._database.write() as connection:
             if not connection.execute("DELETE FROM libraries WHERE id = ?", (library_id,)).rowcount:
                 raise NotFound("There is no such library")
@@ -167,7 +174,7 @@ class Libraries:
             database.close()
         for suffix in ("", "-wal", "-shm"):
             self._path(library_id).with_name(f"{library_id}.db{suffix}").unlink(missing_ok=True)
-        self._deleted(library_id)
+        self._deleted(library_id, forever)
 
     def close(self, idle_for: float = IDLE_TIMEOUT) -> None:
         """Close the connections that were not used for some time.

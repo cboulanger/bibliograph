@@ -1,29 +1,14 @@
-import { spawn } from "node:child_process";
 import { expect, test } from "@playwright/test";
-import { EDITOR, login, widget } from "../../../../tests/e2e/helpers.js";
+import { EDITOR, login, ownServer, widget } from "../../../../tests/e2e/helpers.js";
 
-/*
- * These tests have a server of their own, because `demo` welcomes every user, also those of the tests that run at the same
- * time.
- */
-const PORT = Number(process.env.E2E_PORT ?? "8765") + 1;
 const DEMO = "application/toolbar/end/demo";
 const TABLE = "application/workspace/references/list/table";
+// `demo` welcomes every user, also those of the tests that run at the same time
+const server = ownServer(1, "demo");
 
-test.use({ baseURL: `http://127.0.0.1:${PORT}` });
-
-/** @type {import("node:child_process").ChildProcess} */
-let server;
-
-test.beforeAll(async () => {
-  const env = { ...process.env, PYTHONPATH: "server", BIBLIOGRAPH_ENABLED_PLUGINS: "demo" };
-  // A group of processes, because "uv" starts another one
-  server = spawn("uv", ["run", "python", "tests/e2e/server.py", String(PORT)], { env, stdio: "ignore", detached: true });
-  const isUp = () => fetch(`http://127.0.0.1:${PORT}/api/v1/health`).then(({ ok }) => ok, () => false);
-  await expect.poll(isUp, { timeout: 25_000 }).toBe(true);
-});
-
-test.afterAll(() => process.kill(-server.pid));
+test.use({ baseURL: server.baseURL });
+test.beforeAll(server.start);
+test.afterAll(server.stop);
 
 /**
  * @param {import("@playwright/test").Page} page

@@ -205,3 +205,17 @@ def test_files_stay_as_long_as_a_snapshot_knows_them(app: RunningApp, ann: TestC
     for snapshot in snapshots(ann):
         ann.delete(f"{PLUGIN}/local/snapshots/{snapshot['id']}")
     assert keys() == set()
+
+
+@pytest.mark.parametrize("forever", [False, True])
+def test_snapshots_of_a_deleted_library(app: RunningApp, ann: TestClient, forever: bool) -> None:
+    for library in ("local", "local-2"):
+        if library != "local":
+            app.core.libraries.add(library, library)
+            app.core.access.set_library(app.core.access.find_project("books").id, library)
+        assert ann.post(f"{PLUGIN}/{library}/snapshots").status_code == 200
+    app.core.libraries.delete("local", forever=forever)
+    app.settle()
+    directories = list((app.core.settings.data_dir / "plugins" / "backup" / "libraries").iterdir())
+    assert len(directories) == (1 if forever else 2)
+    assert snapshots(ann, "local-2")

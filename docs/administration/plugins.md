@@ -20,6 +20,8 @@ The data of a plugin stays when you switch it off.
 | [GROBID](../../plugins/grobid/README.md) | Enter the address of a server |
 | [Authorities](../../plugins/authorities/README.md) | Put the authority file first that knows most of your names, and enter a user name for GeoNames |
 | [LDAP](../../plugins/ldap/README.md) | Switch it on if your users have accounts there |
+| [Guided tour](../../plugins/demo/README.md) | Switch it on if new users should be shown around |
+| [Guest accounts](../../plugins/guest_login/README.md) | Leave it off, except for a public demo |
 | [Backup](../../plugins/backup/README.md) | Choose how often snapshots are made |
 
 ## Keys for everybody

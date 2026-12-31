@@ -193,6 +193,9 @@ class Plugin extends bibliograph.Plugin {
     const chapter = bibliograph.plugins.demo.Progress.next(this.#chapters, this.#values());
     if (wants && chapter) {
       await this.context.call(bibliograph.plugins.demo.api.actions.start, chapter.id);
+    } else if (!this.context.get(bibliograph.api.state.libraries).length) {
+      // Otherwise there would be nothing to look at, for example for guests
+      await this.#attempt(() => this.#openExamples([]));
     }
   }
 

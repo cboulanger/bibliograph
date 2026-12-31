@@ -16,16 +16,14 @@ Bibliograph is under development, and there is no release yet. Do not trust it w
 To try Bibliograph on your own computer, you need [Podman](https://podman.io) or [Docker](https://www.docker.com). With Docker, write `docker` instead of `podman`:
 
 ```bash
-podman run -d --name bibliograph -p 127.0.0.1:8000:8000 \
-  -v bibliograph-data:/data -v bibliograph-keys:/keys \
+podman run --rm -p 127.0.0.1:8000:8000 \
+  -e BIBLIOGRAPH_ENABLED_PLUGINS=demo,guest_login \
   ghcr.io/cboulanger/bibliograph:edge
-podman exec -it bibliograph python -m bibliograph add-user ann --admin
 ```
 
-The second command creates an administrator, and asks for a password with at least 8 characters. If it fails, the server is still starting: try again after some seconds. Then open <http://localhost:8000>, log in as `ann`, and create a project and a library in the menu "Admin".
+Wait until the output says "Application startup complete", open <http://localhost:8000>, and press "Try it without an account". A [guided tour](plugins/demo/README.md) then shows you the application with an example library, in which you can change whatever you like.
 
-- **Stop and start:** `podman stop bibliograph` and `podman start bibliograph`. The data stay.
-- **Remove it with all data:** `podman rm -f bibliograph && podman volume rm bibliograph-data bibliograph-keys`
+Ctrl+C ends the demo and deletes everything in it. To work with your own data, see [On your own computer](docs/administration/deployment.md#on-your-own-computer).
 
 For a server, with HTTPS, updates and backups, see [Installing Bibliograph on a server](docs/administration/deployment.md).
 

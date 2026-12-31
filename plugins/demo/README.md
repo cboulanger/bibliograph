@@ -4,7 +4,7 @@ Leads through Bibliograph with small tasks in the real application. A card besid
 
 ## For users
 
-After the first login, a window offers the tour. Later, "Tour" in the toolbar opens the list of chapters. The button also shows how many you have completed.
+After the first login, a window offers the tour. Those who decline and have no library yet can look around in the example library. Later, "Tour" in the toolbar opens the list of chapters. The button also shows how many you have completed.
 
 - **Do what the card says.** It notices when the task is done, no matter how you did it. "Show me" does it for you, and "Skip" goes on to the next task.
 - **Quit at any time** with the cross in the card. Everything stays as it is, and you can go on working with it. Bibliograph remembers for your account where you have stopped, also on other computers.
@@ -36,4 +36,6 @@ The chapters belong to other plugins. If one of them is switched off, its chapte
 
 ## For administrators
 
-Switch the plugin on in the plugin manager, or start the server with `BIBLIOGRAPH_ENABLED_PLUGINS=demo`. All users are then welcomed once with the offer to take the tour. If you switch it off again, the example libraries stay. Delete them like other libraries if you do not need them.
+Switch the plugin on in the plugin manager, or start the server with `BIBLIOGRAPH_ENABLED_PLUGINS=demo`. All users are then welcomed once with the offer to take the tour. If you switch it off again, the example libraries stay. Delete them like other libraries if you do not need them. The libraries of a user who is deleted are deleted too.
+
+For a public demo, add [guest_login](../guest_login/README.md), which gives visitors temporary accounts.

@@ -10,11 +10,11 @@ cp -R "$root/deploy" "$work/deploy"
 cd "$work/deploy"
 # Not through the environment, because older versions of podman-compose prefer .env
 sed -i 's/^VERSION=.*/VERSION=test\nIMAGE=localhost\/bibliograph/' ./*.env
-one=one.example.org two=two.example.org
+one=one.example.org two=two.example.org demo=demo.example.org
 login='{"username":"ann","password":"a long password"}'
 
 clean() {
-    for domain in $one $two; do
+    for domain in $one $two $demo; do
         [ ! -x "$domain/manage.sh" ] || (cd "$domain" && eval "$(grep '^compose=' manage.sh)" && $compose down -v) >/dev/null 2>&1 || true
     done
     rm -rf "$work"
@@ -37,6 +37,14 @@ grep -q X-Robots-Tag $two/nginx.conf || fail "Search engines may read the develo
 ! grep -q X-Robots-Tag $one/nginx.conf || fail "Search engines may not read the production site"
 grep -q "import bibliograph 18002" proxy/sites/$two.caddy || fail "Caddyfile"
 curl -fsS "http://127.0.0.1:18001/" | grep -q '<title>Bibliograph</title>' || fail "There is no client"
+
+step "A demo lets visitors in, the others do not"
+./setup.sh demo $demo 18003
+guest() { curl -s -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:$1/api/v1/session/guest"; }
+[ "$(guest 18003)" = 200 ] || fail "Nobody can try the demo"
+[ "$(guest 18001)" = 403 ] || fail "Everybody can use the production site"
+[ -s proxy/sites/$demo.caddy ] || fail "Caddyfile of the demo"
+(cd $demo && eval "$(grep '^compose=' manage.sh)" && $compose down -v)
 
 step "The first administrator"
 echo "a long password" | $one/manage.sh add-user ann --admin

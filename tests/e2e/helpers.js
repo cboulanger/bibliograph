@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { expect } from "@playwright/test";
 
 /** The object ID of the table of items with what belongs to it */
@@ -302,4 +303,29 @@ export async function expectDropTarget(page, target, action) {
 export async function openAlternatives(page, button) {
   await page.waitForFunction(id => window.qx.core.Id.getQxObject(id)?.getEnabled(), `${button}/arrow`);
   await widget(page, `${button}/arrow`).click();
+}
+
+/**
+ * Starts another server, for tests of a plugin that would change what all other tests see.
+ *
+ * @param {number} offset the number of the port above that of the usual server. Each file with tests has one of its own
+ * @param {string} plugins IDs of the plugins to switch on, with commas
+ * @returns {{baseURL: string, start: () => Promise<void>, stop: () => void}}
+ */
+export function ownServer(offset, plugins) {
+  const port = Number(process.env.E2E_PORT ?? "8765") + offset;
+  const baseURL = `http://127.0.0.1:${port}`;
+  /** @type {import("node:child_process").ChildProcess} */
+  let server;
+  return {
+    baseURL,
+    start: async () => {
+      const env = { ...process.env, PYTHONPATH: "server", BIBLIOGRAPH_ENABLED_PLUGINS: plugins };
+      // A group of processes, because "uv" starts another one
+      server = spawn("uv", ["run", "python", "tests/e2e/server.py", String(port)], { env, stdio: "ignore", detached: true });
+      const isUp = () => fetch(`${baseURL}/api/v1/health`).then(({ ok }) => ok, () => false);
+      await expect.poll(isUp, { timeout: 25_000 }).toBe(true);
+    },
+    stop: () => process.kill(-server.pid)
+  };
 }

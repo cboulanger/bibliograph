@@ -27,6 +27,7 @@ class api {
    * - `projects`: the projects of the user, as `{id, name, libraries}` with the IDs of the libraries. A library can be in
    *   several projects, and a project can have none
    * - `loginMessage`: what administrators want to tell everybody on the login page, as plain text
+   * - `guestNotice`: what visitors without an account should know, by language, or null if they cannot come in
    * - `library`: ID of the open library, or null
    * - `right`: what the user may do with the open library: "view", "edit", "manage" or null
    */
@@ -35,6 +36,7 @@ class api {
     libraries: { check: "Array", init: [] },
     projects: { check: "Array", init: [] },
     loginMessage: { check: "String", init: "" },
+    guestNotice: { check: "Object", nullable: true },
     library: { check: "String", nullable: true },
     right: { check: ["view", "edit", "manage"], nullable: true }
   });
@@ -90,7 +92,7 @@ class api {
   /**
    * Actions of the core.
    *
-   * - `login({username, password})`; without an argument, it reads the current session again
+   * - `login({username, password})`, or `login({guest: true})` for a new user without an account; without an argument, it reads the current session again
    * - `logout()`
    * - `openLibrary(id)`
    * - `setColorScheme(choice)`: "light", "dark", or "system" to follow the operating system. The browser remembers it

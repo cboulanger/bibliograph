@@ -45,6 +45,7 @@ def test_login_and_logout(start_app: StartApp) -> None:
     assert client.get("/api/v1/session").json() == {
         "user": None,
         "login_message": "",
+        "guest_notice": None,
         "libraries": [],
         "projects": [],
     }
@@ -89,4 +90,6 @@ def test_every_route_has_a_permission(start_app: StartApp) -> None:
     # The permanent address of an item, from the plugin `graph`, only leads to other addresses, which check the rights
     public.discard("get /id/{library_id}/{key}")
     session = {f"{method} /api/v1/session" for method in ("get", "post", "delete")}
+    # It refuses everybody as long as no plugin lets guests in
+    session.add("post /api/v1/session/guest")
     assert public == {"get /api/v1/health", *session}
