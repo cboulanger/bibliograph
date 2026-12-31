@@ -15,7 +15,7 @@ Guidance for code assistants working in this repository. Bibliograph 4 is a new 
 - [Contributing](docs/development/contributing.md): setup, commands, branches, commit messages
 - [Plugin development](docs/development/plugin-development.md): manifest, annotations, state, extensions, object IDs, rules. Read it before you write or change a plugin or the runtime
 - [Manual](docs/user-manual/index.md): the pages for users, which the plugin `manual` shows
-- [History](docs/history): what was built in each phase, and why. Read the decisions before you change a design, and add yours
+- [History](docs/history/README.md): what was built in each phase, and why. Read the decisions before you change a design, and add yours
 - [Deployment](docs/administration/deployment.md): installation on a server with Podman or Docker, for administrators. Read it before you change `Dockerfile` or `deploy/`
 - [CI/CD pipeline](docs/development/ci-cd-pipeline.md): workflows, and how to switch on releases. Read it before you change a workflow
 
