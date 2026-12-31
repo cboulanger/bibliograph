@@ -32,6 +32,9 @@ optional = []       # start earlier if they are switched on
 [packages]          # optional: packages of others that the plugin uses
 python = ["pypdf>=6.0.0"]             # as in pyproject.toml
 node = { "pdfjs-dist" = "6.5.438" }   # npm packages in the client, as in package.json
+
+[extensions]        # optional: extensions that are loaded only while other plugins run
+"tour.js" = ["demo"]
 ```
 
 The ID is also the Python module `bibliograph_plugins.<id>` and the qooxdoo namespace `bibliograph.plugins.<id>`. If a plugin cannot start, it and those that need it are stopped, and the rest of the application continues.
@@ -246,9 +249,10 @@ page = content.find(ItemQuery(sort=SortKey.TITLE))
 
 **Server calls:** `context.request("list_notes", { library })` calls the method `list_notes` of the server plugin. Never write URLs. Routes of the core start with `core.`, for example `core.secrets`.
 
-**Other helpers of the context:** `waitForJob()`, `get()`, `call()`, `emit()`, `collect()`, `watch()`, `fill()`, `bind()`, `command()`, `dialogs`, `signal` and `onStop()`. Everything added through the context or an annotation disappears when the plugin stops.
+**Other helpers of the context:** `waitForJob()`, `get()`, `call()`, `emit()`, `collect()`, `watch()`, `fill()`, `bind()`, `command()`, `condition()`, `dialogs`, `signal` and `onStop()`. Everything added through the context or an annotation disappears when the plugin stops.
 
 - `command({ label, execute, right, when })` creates a command that is enabled only if the user has the right to the open library. `when: { keys, test }` adds a condition: `test` receives the values of these state keys.
+- `condition(keys, test)` follows whether something is the case. It returns an object whose property `value` is true or false. `test` works as in `command()`.
 - `fill(point, owner, { container, frame })` shows the widgets that others contribute to an extension point of the plugin, and gives them object IDs below `owner`. For a menu, the `container` is the menu and the owner its button.
 - `dialogs` has `alert()`, `confirm()`, `prompt()` and `choose()`. The last one shows a button for each answer, with the object ID `application/dialog/choice-<id>`.
 
@@ -466,7 +470,52 @@ export default class Counter {
 }
 ```
 
+**Contributing to plugins that may be missing:** a compiled class can contribute only to the core and to plugins that it requires, because everything it names has to run. For other plugins, write an extension and name them in `[extensions]` of the manifest. It is loaded only while they run, and may then use them like a dependency. These plugins are no dependencies of the plugin itself, so they may even need it: `demo` needs `folders`, and `extensions/tour.js` of `folders` contributes to `demo`.
+
 A plugin can consist of extensions only. Then the client does not have to be compiled again when it is added.
+
+### Chapters of the tour
+
+The plugin [demo](../../plugins/demo/README.md) leads users through the application, with chapters of other plugins. A plugin contributes chapters with the file `extensions/tour.js`, which `[extensions]` connects with `demo`. The one of [sample](../../plugins/sample/extensions/tour.js) is the shortest, and the types are described in the class [api](../../plugins/demo/client/source/class/bibliograph/plugins/demo/api.js) of `demo`:
+
+```javascript
+const { annotation, plugins } = bibliograph;
+
+export default class Tour {
+  static annotations = { chapters: annotation.contributes(plugins.demo.api.points.chapters) };
+
+  constructor(context) {
+    this.context = context;
+    context.addTranslations({ de: { "Search for “Ehrlich”.": "Suchen Sie nach „Ehrlich“." /* … */ } });
+  }
+
+  chapters() {
+    const { state, actions } = plugins.references.api;
+    return [{
+      id: "search",
+      order: 20,
+      title: this.context.tr("Search"),
+      description: this.context.tr("In the table, and by author or year"),
+      prepare: () => this.context.call(actions.show, {}),
+      steps: [{
+        task: this.context.tr("Search for “Ehrlich”."),
+        target: ["application/toolbar/end/search"],
+        done: this.context.condition([state.query], ({ query }) => query.search === "Ehrlich"),
+        show: () => this.context.call(plugins.search.api.actions.find, "Ehrlich"),
+        result: this.context.tr("The search looks into all fields.")
+      }]
+    }];
+  }
+}
+```
+
+- **A task is something real.** The user clicks in the application itself, and `done` follows its state, so it does not matter how the user has done it. `show` does the same through actions.
+- **`target` lists object IDs**, and the last visible one is marked. For an entry of a menu, name the button first and the entry after it.
+- **Every step can be reached alone**, because users skip steps and come back later. Give a step a `prepare` if it builds on the one before.
+- **The content is that of the example library** in `plugins/demo/server/examples`. Refer to items and folders by their keys. If a chapter changes items, name them in `examples`, and they are restored before it starts. Do not mention numbers that change with what the user does.
+- **Texts are short:** a task is one sentence, a result one or two. Use the words of the interface.
+- **Raise `version`** if a chapter shows something new. Users who have completed it see that.
+- Two to four steps are enough for a chapter. `plugins/demo/tests/e2e/demo.spec.js` goes through all chapters with "Show me".
 
 ### Look
 

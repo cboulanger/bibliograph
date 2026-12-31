@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qx:window xmlns:qx="https://qooxdoo.org/ns/markup" id="window" caption="Welcome to Bibliograph" width="460">
+  <qx:label rich="true">The tour gives you small tasks in the real application. You carry them out, and see what happens.</qx:label>
+  <qx:label rich="true">You can quit at any time and go on working with what you see. “Tour” in the toolbar takes you back. The example library is yours alone, so you cannot break anything.</qx:label>
+  <qx:buttons>
+    <qx:button id="cancel" on.execute="cancel">Look around on my own</qx:button>
+    <qx:button id="start" appearance="primary-button" on.execute="submit">Start the tour</qx:button>
+  </qx:buttons>
+</qx:window>

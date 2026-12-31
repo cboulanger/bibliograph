@@ -251,10 +251,31 @@ def test_extensions(start_app: StartApp, plugins: Plugins) -> None:
     app = start_app(plugin_dirs=(plugins.directory,))
     user = app.add_user("ann")
     [plugin] = user.get("/api/v1/active-plugins").json()
-    assert plugin["extensions"] == ["/api/v1/extensions/a/button.js"]
-    response = user.get(plugin["extensions"][0])
+    url = "/api/v1/extensions/a/button.js"
+    assert plugin["extensions"] == [{"url": url, "needs": []}]
+    response = user.get(url)
     assert response.headers["content-type"].startswith("text/javascript")
-    assert app.client.get(plugin["extensions"][0]).status_code == 401
+    assert app.client.get(url).status_code == 401
     assert user.get("/api/v1/extensions/a/%2e%2e/plugin.toml").status_code == 404
     switch(app, "a", False)
-    assert user.get(plugin["extensions"][0]).status_code == 404
+    assert user.get(url).status_code == 404
+
+
+def test_extensions_that_need_other_plugins(start_app: StartApp, plugins: Plugins) -> None:
+    plugins.add("a", dependencies='[extensions]\n"more.js" = ["b"]')
+    # "b" depends on "a", which is no circle, because only the extension of "a" needs "b"
+    plugins.add("b", manifest="enabled = false", dependencies='required = ["a"]')
+    extensions = plugins.directory / "a" / "extensions"
+    extensions.mkdir()
+    for name in ("more.js", "always.js"):
+        (extensions / name).write_text("export default class {}")
+    app = start_app(plugin_dirs=(plugins.directory,))
+    user = app.add_user("ann")
+
+    def loaded() -> dict[str, list[str]]:
+        found = {plugin["id"]: plugin["extensions"] for plugin in user.get("/api/v1/active-plugins").json()}
+        return {each["url"].rpartition("/")[2]: each["needs"] for each in found["a"]}
+
+    assert loaded() == {"always.js": []}
+    switch(app, "b", True)
+    assert loaded() == {"always.js": [], "more.js": ["b"]}

@@ -26,7 +26,18 @@ CORE = [
     "*.js*",
     "*.toml",
 ]
-CLIENT_API = {"api", "annotation", "declare", "Plugin", "Window", "SplitButton", "AddressPart", "Context", "plugins"}
+CLIENT_API = {
+    "api",
+    "annotation",
+    "declare",
+    "Plugin",
+    "Window",
+    "SplitButton",
+    "AddressPart",
+    "StateValue",
+    "Context",
+    "plugins",
+}
 """Classes in the namespace `bibliograph` that the client part of a plugin may use"""
 
 PLUGIN_REFERENCE = re.compile(r"plugins[./]([a-z][a-z0-9_]*)(?![\w-])")
@@ -54,6 +65,12 @@ def test_core_refers_to_no_plugin() -> None:
 
 
 @pytest.mark.parametrize("plugin_id", PLUGINS)
+def test_extensions_exist(plugin_id: str) -> None:
+    names = {path.name for path in (ROOT / "plugins" / plugin_id / "extensions").glob("*.js")}
+    assert PLUGINS[plugin_id].extensions.keys() <= names
+
+
+@pytest.mark.parametrize("plugin_id", PLUGINS)
 def test_plugin_uses_only_what_it_may(plugin_id: str) -> None:
     directory = ROOT / "plugins" / plugin_id
     dependencies = PLUGINS[plugin_id].dependencies
@@ -68,6 +85,9 @@ def test_plugin_uses_only_what_it_may(plugin_id: str) -> None:
                 problems.append(f"{path.name}: {module} belongs to another plugin")
     for path in [*directory.glob("client/source/class/**/*.js"), *directory.glob("extensions/*.js")]:
         text = path.read_text(encoding="utf-8")
-        problems += [f"{path.name}: plugin {name} is no dependency" for name in mentioned_plugins(path) - allowed]
+        needed = PLUGINS[plugin_id].extensions.get(path.name, []) if path.parent.name == "extensions" else []
+        problems += [
+            f"{path.name}: plugin {name} is no dependency" for name in mentioned_plugins(path) - {*allowed, *needed}
+        ]
         problems += [f"{path.name}: bibliograph.{name}" for name in set(CORE_REFERENCE.findall(text)) - CLIENT_API]
     assert not problems

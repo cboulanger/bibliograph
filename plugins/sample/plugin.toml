@@ -6,3 +6,6 @@ category = "development"
 description = "Notes for each library. Shows plugin authors how the parts fit together, and lets the tests try them."
 repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/sample"
 enabled = false
+
+[extensions]
+"tour.js" = ["demo"]

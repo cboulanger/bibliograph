@@ -139,6 +139,16 @@ class api {
   });
 
   /**
+   * Where the row of an item is in the page, for the tour of the plugin `demo`
+   *
+   * @param {string} key
+   * @returns {{left: number, top: number, width: number, height: number}|null} in pixels, null if the row cannot be seen
+   */
+  static getRowArea(key) {
+    return qx.core.Id.getQxObject("application/workspace/references/list/table")?.getRowArea(key) ?? null;
+  }
+
+  /**
    * `changed`: `{library, version, items, many, folders, names}`, somebody has changed the content of a library.
    * `items` contains the keys, unless there are too `many`; `folders` and `names` are true if those have changed
    */

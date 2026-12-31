@@ -9,3 +9,6 @@ required = true
 
 [dependencies]
 required = ["references"]
+
+[extensions]
+"tour.js" = ["demo"]
