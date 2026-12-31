@@ -13,6 +13,8 @@ from urllib.parse import quote
 
 from bibliograph.plugin_api import (
     LOCAL,
+    AddressPart,
+    AddressParts,
     Authorities,
     CurrentUser,
     Entity,
@@ -269,6 +271,21 @@ class Plugin(BasePlugin):
     def renew_names(self, event: NamesChanged) -> None:
         """Show other names in all libraries."""
         self._store.renew_names(event.pids)
+
+    @provides(AddressParts)
+    def address_parts(self) -> AddressParts:
+        """What the address of the page can tell."""
+        return AddressParts(
+            [
+                AddressPart(
+                    id="list",
+                    labels={"en": "Trash, duplicates and other lists", "de": "Papierkorb, Dubletten und andere Listen"},
+                    needs=["library"],
+                ),
+                AddressPart(id="item", labels={"en": "Selected item", "de": "Ausgewählter Eintrag"}, needs=["library"]),
+                AddressPart(id="page", labels={"en": "Page of the editor", "de": "Seite des Editors"}, needs=["item"]),
+            ]
+        )
 
     @provides(RestoreStep)
     def versions(self) -> RestoreStep:

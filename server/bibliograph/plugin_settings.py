@@ -43,6 +43,8 @@ class SettingEntry(BaseModel):
     """Lower-case letters, digits and hyphens"""
     values: dict[str, str]
     """By the ID of the field"""
+    labels: dict[str, str] = {}
+    """The name by language, for an entry that the plugin brings along and that is no proper name. Empty: that in `values`"""
     enabled: bool = True
 
 

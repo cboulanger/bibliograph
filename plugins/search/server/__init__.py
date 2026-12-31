@@ -8,6 +8,8 @@ from itertools import islice
 from typing import Annotated
 
 from bibliograph.plugin_api import (
+    AddressPart,
+    AddressParts,
     ArchivePart,
     BibliographError,
     CurrentUser,
@@ -121,6 +123,11 @@ def read_searches(context: PluginContext, library: str) -> list[SavedSearch]:
 
 class Plugin(BasePlugin):
     """The server side of the plugin."""
+
+    @provides(AddressParts)
+    def address_parts(self) -> AddressParts:
+        """What the address of the page can tell."""
+        return AddressParts([AddressPart(id="search", labels={"en": "Search", "de": "Suche"}, needs=["library"])])
 
     @provides(QueryLanguage)
     def language(self) -> QueryLanguage:

@@ -172,7 +172,7 @@ class Plugin(BasePlugin, FileFormats, Vocabularies):
         wanted = _format_for(accept)
         # Relative, because the application can be below a path that only the web server before it knows
         path = f"../../api/v1/plugins/graph/libraries/{_quoted(library_id)}/items/{_quoted(key)}?format={wanted}"
-        page = f"../../#item={_quoted(library_id)}/{_quoted(key)}"
+        page = f"../../#id={_quoted(library_id)}/{_quoted(key)}"
         return Response(status_code=303, headers={"Location": path if wanted else page, "Vary": "Accept"})
 
     @get("/libraries/{library}/items/{key}", Permission.VIEW, response_class=Response)

@@ -23,6 +23,7 @@ from bibliograph.access import (
     User,
 )
 from bibliograph.adapting import adapt, copy_names, new_pids, title_of
+from bibliograph.address_api import AddressPart, AddressParts
 from bibliograph.authority_facts import (
     AFFILIATION,
     BORN,
@@ -270,6 +271,8 @@ __all__ = [
     "WORKPLACE",
     "Access",
     "Account",
+    "AddressPart",
+    "AddressParts",
     "AllOf",
     "Answer",
     "AnyOf",

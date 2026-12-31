@@ -52,7 +52,7 @@ test("the address of an item opens it after the login", async ({ page }) => {
   await page.goto("/id/books/GRAPH2");
   await enterCredentials(page, "ann", PASSWORD);
   await expect(widget(page, `${EDITOR}/title`)).toContainText(SECOND.fields.title);
-  expect(new URL(page.url()).hash).toBe("");
+  expect(new URL(page.url()).hash).not.toMatch(/[#&]id=/);
 
   const answer = await page.request.get("/api/v1/plugins/graph/libraries/secret/items/GRAPH2");
   expect(answer.status()).toBe(404);

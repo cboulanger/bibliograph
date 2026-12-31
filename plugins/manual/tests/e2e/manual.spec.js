@@ -70,7 +70,7 @@ test("addresses of sections, and a window of its own", async ({ page, context })
   await page.evaluate(() => (window.location.hash = "#manual=user-manual/the-window.md:arranging-the-window"));
   const heading = part(page, "page").locator("[data-anchor=arranging-the-window]");
   await expect(heading).toBeInViewport();
-  await expect.poll(() => page.evaluate(() => window.location.hash)).toBe("");
+  await expect.poll(() => page.evaluate(() => window.location.hash)).not.toContain("manual=");
   await heading.hover();
   await heading.locator("[data-copy]").click();
   const copied = await page.evaluate(() => navigator.clipboard.readText());

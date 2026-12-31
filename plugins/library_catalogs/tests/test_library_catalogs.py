@@ -292,7 +292,7 @@ Not complete | https://example.org"""
     values = next(each["values"] for each in settings if each["plugin"] == "library_catalogs")
     # The German National Library was removed by the administrator
     assert values["catalogs"] == {
-        "own": [{"id": "own-1", "values": dict(list(MINE.items())[:4]), "enabled": True}],
+        "own": [{"id": "own-1", "values": dict(list(MINE.items())[:4]), "labels": {}, "enabled": True}],
         "enabled": {"k10plus": True, "dnb": False},
     }
 

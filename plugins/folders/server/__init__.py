@@ -1,6 +1,8 @@
 """Routes for the folders of libraries. The store keeps them together with the items."""
 
 from bibliograph.plugin_api import (
+    AddressPart,
+    AddressParts,
     CurrentUser,
     Folder,
     FolderChange,
@@ -16,6 +18,7 @@ from bibliograph.plugin_api import (
     WriteResult,
     get,
     post,
+    provides,
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
 from pydantic import BaseModel, Field
@@ -42,6 +45,16 @@ class Counts(BaseModel):
 
 class Plugin(BasePlugin):
     """The server side of the plugin."""
+
+    @provides(AddressParts)
+    def address_parts(self) -> AddressParts:
+        """What the address of the page can tell."""
+        return AddressParts(
+            [
+                AddressPart(id="project", labels={"en": "Project", "de": "Projekt"}),
+                AddressPart(id="folder", labels={"en": "Folder", "de": "Ordner"}, needs=["library"]),
+            ]
+        )
 
     def _open(self, library: str, user: User) -> LibraryContent:
         return self.context.service(LibraryStore).open(library, user)

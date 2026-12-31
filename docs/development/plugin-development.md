@@ -120,7 +120,7 @@ On the server, `context.documentation` has the version of the application, the p
 - `settings.entries("servers")` returns all entries with `id`, `values` and `enabled`. The ID never changes, so use it instead of the position. In `validate`, use `entries_of(field, value)`.
 - For known entries, only whether they are switched on is stored, so changes in a new version arrive. Never give the ID of a known entry to another one.
 - `EntryFunctions` help with an entry that is not stored yet. `look_up` completes it, for example by asking the server what it offers, and can give `options` to choose from. `try_out` shows a few results. Both return messages by language for what users can expect to go wrong, and may block.
-- With `can_sort=True`, administrators decide about the order, with the mouse or with buttons. `settings.entries()` returns the entries in this order. New ones come last, or, as long as nobody has changed the order, where the plugin puts them. Without `add`, there is no button for new entries, and with `can_switch=False` there are no ticks. Example: [records](../../plugins/records/server/__init__.py).
+- With `can_sort=True`, administrators decide about the order, with the mouse or with buttons. `settings.entries()` returns the entries in this order. New ones come last, or, as long as nobody has changed the order, where the plugin puts them. Without `add`, there is no button for new entries, and with `can_switch=False` there are no ticks. If the names of entries that the plugin brings along depend on the language, give them as `labels`. Example: [records](../../plugins/records/server/__init__.py).
 - If the entries that the plugin brings along are known only while it runs, for example because a server names them, return them from `EntryFunctions.known`. It is called often, so store what the server has said. Example: [grobid](../../plugins/grobid/server/__init__.py).
 - With `placeholders`, a trial lets users paste an example: the texts found in it are replaced in the field.
 - Lists exist only for the settings of the installation.
@@ -283,6 +283,7 @@ The window follows version 3: a toolbar, the projects with their libraries and f
 | Settings of the user | a setting or a tab in the window "Settings", see [Settings of the user](#settings-of-the-user) |
 | The open library as a whole, such as its backups | `bibliograph.api.points.libraryMenu`, the menu "Library", and context menu of the libraries |
 | Configuration and maintenance of the whole application | `bibliograph.api.points.adminMenu`, the menu "Admin", which only administrators see |
+| What a link to the application should show again | `bibliograph.api.points.address`, see [Address of the page](#address-of-the-page) |
 | The whole application | `bibliograph.api.points.toolbar`, `toolbarEnd`, `sidebar`, `workspace` and `statusbar` |
 
 **Context menus** have no extension points of their own. A right click on an item, a folder or a library opens the same menu as the button with the gear or "Library", so a contribution to `itemMenu`, `menu` or `libraryMenu` is in both. The right click first selects the item, or opens the folder or library. Commands therefore always concern the present state, and never need to know what was clicked.
@@ -399,6 +400,36 @@ A plugin that requires `references` finds everything in `bibliograph.plugins.ref
 - **Items and folders dropped on other libraries** are handled by the first contribution to the extension point `copying` of `folders`, which is that of `clipboard`.
 
 The editor saves a field when the user leaves it. `Draft` combines this with changes of others and asks the user only if both have changed the same field. Statements of an item are combined one by one, without a question. A page that another plugin adds to the editor saves with the action `edit({ key, parts })`, so that the same happens there. [relations](../../plugins/relations/client/source/class/bibliograph/plugins/relations/Plugin.js) is an example.
+
+### Address of the page
+
+The address can tell what the user sees, so that a link shows the same again: `#library=books&folder=K2M4P6QR&item=AB12CD34`. A plugin adds a part with two contributions. The names below are those of a plugin `sample`.
+
+The client connects the part with a state, and opens a value from a link:
+
+```javascript
+@bibliograph.annotation.contributes(bibliograph.api.points.address)
+addressParts() {
+  const part = new bibliograph.AddressPart();
+  this.context.bind(bibliograph.plugins.sample.api.state.view, part, "value");
+  return [{ id: "sample-view", order: 80, part, open: async value => this.show(value ?? "default") }];
+}
+```
+
+The server names it for administrators, who can switch parts off:
+
+```python
+@provides(AddressParts)
+def address_parts(self) -> AddressParts:
+    return AddressParts([AddressPart(id="sample-view", labels={"en": "View", "de": "Ansicht"}, needs=["library"])])
+```
+
+- **Values** are short texts, best keys that do not change. Null means the default, which the address leaves out.
+- **`open` runs for each link**, with null if the link does not name the part. It ends when the next part can follow, and stops when its `signal` fires. An error has a message for the user. The entries `order` and `values` are described in the class [api](../../client/source/class/bibliograph/api.js).
+- **Links come from strangers.** `open` only shows something. It never changes data, and it goes through the same requests as a click, so the server checks the rights.
+- **`needs`** names the parts without which this one has no meaning.
+- **Existing parts:** `project` and `folder` of `folders`, `list`, `item` and `page` of `references`, `search` of `search`. The plugin that writes the address adds `library`, because the open library belongs to the core.
+- **Links that are followed once**, such as `#manual=…`, use no part. Take the parameter out of the address with `bibliograph.api.takeFromAddress(name)`, which leaves the others alone.
 
 ### Notes and attachments
 

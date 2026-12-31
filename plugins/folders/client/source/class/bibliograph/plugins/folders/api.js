@@ -28,11 +28,13 @@ class api {
    * - `folders`: all folders of the open library, as `{key, version, name, parent}`, or null while they are loaded
    * - `counts`: `{total, folders}`, how many items the library and each folder have, or null while they are counted. Empty
    *   folders are missing
+   * - `project`: ID of the project in which the user has opened the library, which can be in several, or null
    * - `revision`: changes when the folders have to be loaded again
    */
   static state = bibliograph.declare.state("folders", {
     folders: { check: "Array", nullable: true },
     counts: { check: "Object", nullable: true },
+    project: { check: "String", nullable: true },
     revision: { check: "Integer", init: 0 }
   });
 
@@ -54,7 +56,8 @@ class api {
    * - `save(change)`: creates or changes a folder, with the entries `key`, `version`, `name` and `parent`; returns the key
    * - `remove(folder)`: deletes a folder and those in it
    * - `changeMembership({items, add, remove})`: puts items into the folders `add` and takes them out of `remove`
+   * - `openProject(id)`: from now on, libraries are open in this project, if they are in it. Does not open one
    * - `reload()`: loads the folders again, those of all libraries that the user has expanded
    */
-  static actions = bibliograph.declare.actions("folders", { save: {}, remove: {}, changeMembership: {}, reload: {} });
+  static actions = bibliograph.declare.actions("folders", { save: {}, remove: {}, changeMembership: {}, openProject: {}, reload: {} });
 }
