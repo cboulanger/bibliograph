@@ -114,7 +114,9 @@ def test_session_of_a_visitor(app: RunningApp) -> None:
     session = response.json()
     assert session["user"] is None
     assert session["libraries"] == []
-    assert session["public"]["libraries"] == [{"id": "books", "name": "books", "right": "visit"}]
+    assert session["public"]["libraries"] == [
+        {"id": "books", "name": "books", "right": "visit", "owner": None, "is_shared": False}
+    ]
     names = {plugin["id"] for plugin in app.client.get("/api/v1/active-plugins").json()}
     assert names == set(session["public"]["plugins"])
     assert names == {"references", "folders", "preferences", "search", "citations", "import_export", "url_state"}

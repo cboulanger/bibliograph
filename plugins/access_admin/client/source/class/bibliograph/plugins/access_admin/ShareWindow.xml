@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qx:window xmlns:qx="https://qooxdoo.org/ns/markup" id="window" width="540">
+  <qx:hbox>
+    <qx:textfield id="username" placeholder="Login name of another user" layout.flex="1"/>
+    <qx:selectbox id="role" width="110">
+      <qx:option value="viewer">View</qx:option>
+      <qx:option value="editor">Edit</qx:option>
+      <qx:option value="manager">Manage</qx:option>
+    </qx:selectbox>
+    <qx:button id="add" on.execute="submit">Add</qx:button>
+  </qx:hbox>
+  <qx:label id="problem" rich="true" wrap="true" textColor="invalid" visibility="excluded"/>
+  <qx:scroll height="230">
+    <qx:vbox id="people"/>
+  </qx:scroll>
+  <qx:buttons>
+    <qx:button id="close" on.execute="cancel">Close</qx:button>
+  </qx:buttons>
+</qx:window>

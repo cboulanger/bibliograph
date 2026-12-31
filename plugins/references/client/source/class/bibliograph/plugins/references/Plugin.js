@@ -722,7 +722,11 @@ class Plugin extends bibliograph.Plugin {
     const view = new bibliograph.plugins.references.LibraryInfo({
       ...info,
       name: this.context.get(state.libraries).find(({ id }) => id === library).name,
-      projects: this.context.get(state.projects).filter(({ libraries }) => libraries.includes(library)).map(({ name }) => name),
+      owner: this.context.get(state.libraries).find(({ id }) => id === library).owner?.name ?? "",
+      projects: this.context
+        .get(state.projects)
+        .filter(({ id, libraries }) => libraries.includes(library) && ![bibliograph.api.OWN, bibliograph.api.SHARED].includes(id))
+        .map(({ name }) => name),
       right: this.context.get(state.right)
     });
     this.#hasInfo = true;

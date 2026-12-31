@@ -1,0 +1,31 @@
+# Own libraries and sharing
+
+Status: being built in three steps, 2026-12-31. Christian approved the [spec](https://claude.ai/artifact/UJjePk5AZAex6wCvhEtRVJ) with its recommendations. This page has the decisions of the steps that are done.
+
+## Goal
+
+Users create libraries of their own, in Bibliograph or from Zotero with their own key, and share them with others who may view, edit or manage. Administrators decide who may create libraries.
+
+1. Owners and sharing
+2. Creating libraries
+3. Libraries from Zotero
+
+## Decisions
+
+- **A library has at most one owner, and people with whom it is shared.** Both are stored in `app.db`, beside the projects, and `Access.libraries()` joins all three. The highest right counts. All other code asks `Access`, so no plugin had to change.
+- **Projects stay.** Sharing is for single libraries, projects are for groups with several.
+- **The owner is no right of its own.** `Right` still ends with `MANAGE`, because it is stored in the database and compared everywhere. Only deleting and handing over ask for the owner, in `access_admin`.
+- **Managers can share a library further,** as managers of a project can add members.
+- **Administrators do not see the content** of libraries that are not shared with them. They can add themselves, which the owner sees.
+- **Login names have to be entered completely.** A list would show everybody who has an account.
+- **Names of libraries may repeat,** because users do not know those of others. The ID is unique. The migration has to build the table again, since SQLite cannot remove `UNIQUE`; dropping the old table empties those that refer to it, so their content is copied before.
+
+## Decided while building owners and sharing
+
+- **"My libraries" and "Shared with me" are groups like projects** in the session (`own` and `shared`), as "Administration" was already. So the sidebar, links and other plugins show them without knowing more. They appear only if there is something in them.
+- **Whoever hands a library over can still manage it.** Otherwise they would lose access at once, also by mistake. The new owner can remove them.
+- **If a user is deleted, the library stays without an owner.** This happens only to guests, who have no libraries of their own.
+- **Guests cannot share,** because anybody can become one.
+- **Libraries that only administrators can open** have no owner and cannot be shared, as they belong to no project.
+- **Managers do not learn the names of projects** to which they do not belong, only how many there are.
+- **"Rename …", "Settings …" and "Delete …" are in the menu "Library"** too, because owners and people with the right to manage may be in no project, and find no other window with them.

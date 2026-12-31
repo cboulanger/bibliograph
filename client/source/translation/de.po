@@ -85,3 +85,11 @@ msgstr "Impressum"
 #: bibliograph/Application.js
 msgid "Privacy"
 msgstr "Datenschutz"
+
+#: bibliograph/CorePlugin.js
+msgid "My libraries"
+msgstr "Meine Bibliotheken"
+
+#: bibliograph/CorePlugin.js
+msgid "Shared with me"
+msgstr "Mit mir geteilt"

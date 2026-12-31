@@ -62,10 +62,10 @@ class CorePlugin extends bibliograph.Plugin {
    */
   #read(session) {
     const open = session.public?.libraries ?? [];
-    // The server supplies this one for administrators, with the libraries that nobody else can open
-    const projects = session.projects.map(project =>
-      project.id === "administration" ? { ...project, name: this.tr("Administration").toString() } : project
-    );
+    // The server supplies these groups too, for libraries that the user reaches without a project
+    const { OWN, SHARED, ADMINISTRATION } = bibliograph.api;
+    const names = { [OWN]: this.tr("My libraries"), [SHARED]: this.tr("Shared with me"), [ADMINISTRATION]: this.tr("Administration") };
+    const projects = session.projects.map(project => ({ ...project, name: String(names[project.id] ?? project.name) }));
     if (open.length) {
       const name = session.public.title || this.tr("Public libraries").toString();
       projects.push({ id: "public", name, libraries: open.map(({ id }) => id) });

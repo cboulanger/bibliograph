@@ -1,28 +1,40 @@
 # Projects, libraries and your rights
 
-You reach a library through a project. A project brings together people and the libraries they work with.
+You reach a library because it belongs to you, because somebody has shared it with you, or through a project. A project brings together people and the libraries they work with.
 
 ## Opening a library
 
-Click on its name in the sidebar. If it belongs to several projects, it appears in each of them, but it is the same library everywhere.
+Click on its name in the sidebar. "My libraries" has those that belong to you, "Shared with me" those of others, with the name of the owner. The projects follow below. If a library belongs to several projects, it appears in each of them, but it is the same library everywhere.
 
-If the sidebar is empty, you are not a member of any project yet. Ask an administrator, or the manager of the project, to add you.
+If the sidebar is empty, nobody has given you access to a library yet. Ask the owner of the library, the manager of the project, or an administrator.
 
 ## What you may do
 
-Your role in the project decides what you can do with its libraries.
+The right that you were given for a library, or your role in the project, decides what you can do.
 
-| Role | Rights |
-| --- | --- |
-| Viewer | Read, search, cite and export |
-| Editor | Also create, change and delete items and folders |
-| Manager | Also change the members and the libraries of the project |
+| Shared with the right | Role in a project | What you can do |
+| --- | --- | --- |
+| View | Viewer | Read, search, cite and export |
+| Edit | Editor | Also create, change and delete items and folders |
+| Manage | Manager | Also share and rename the library, and change its settings. In a project, also change its members and libraries |
+| Owner | | Also delete the library, and hand it over to another user |
 
-- If a library belongs to several of your projects, the highest role counts.
+- If you reach a library in several ways, the highest right counts.
 - A project can contain a library read-only. Then nobody can change it through this project.
 - Libraries in [Zotero](../../plugins/zotero/README.md) can also be read-only because of the settings there. A click on "read-only" below the table tells the reason.
 
 Buttons and entries of menus that need another right are grey. If you cannot change an item, you see it on a page for reading instead of in a form, with links that you can click.
+
+## Sharing a library
+
+1. Open the menu "Library" in the toolbar, or right-click the library in the sidebar, and choose "Share …". Owners and managers can do this.
+2. Enter the login name of the other person, choose "View", "Edit" or "Manage", and press "Add". Ask the person for the login name: Bibliograph does not show who has an account.
+
+The library appears at once under "Shared with me" in the sidebar of the other person. The window shows everybody who can reach the library. There you can change a right, or remove a person with the cross. A sign beside the number in "My libraries" marks the libraries that you share.
+
+If you choose "Owner" for somebody, the library belongs to that person. You can still manage it, until the new owner removes you.
+
+The same menu has "Rename …" and, for libraries of your own, "Delete …". Deleting is final, for everybody.
 
 ## Without an account
 

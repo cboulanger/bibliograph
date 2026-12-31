@@ -309,6 +309,9 @@ class Plugin extends bibliograph.Plugin {
             .map(id => ({
               id,
               name: libraries.get(id).name,
+              // In the other groups, it is clear why the library is there
+              owner: project.id === bibliograph.api.SHARED ? libraries.get(id).owner?.name ?? null : null,
+              isShared: project.id === bibliograph.api.OWN && libraries.get(id).is_shared,
               editable: id === this.#library ? editable : ["edit", "manage"].includes(libraries.get(id).right),
               folders: null,
               counts: null,

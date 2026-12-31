@@ -19,6 +19,15 @@ class api {
    */
   static phases = bibliograph.declare.phases(["setup", "ready"]);
 
+  /** ID in the state `projects` of the libraries that belong to the user. It is shown like a project, but is none */
+  static OWN = "own";
+
+  /** The same for those that others have shared with the user */
+  static SHARED = "shared";
+
+  /** The same for those that only administrators can open */
+  static ADMINISTRATION = "administration";
+
   /**
    * State of the core.
    *
@@ -28,9 +37,11 @@ class api {
    * - `publicAccess`: what everybody can read, as `{title, text, imprint, privacy, offers_login, libraries, plugins}`, or null.
    *   `libraries` are those that do not belong to the user anyway, `plugins` the IDs of those that work for them
    * - `loginWanted`: whether to show the login page, even if there are public libraries
-   * - `libraries`: the libraries the user can reach, as `{id, name, right}`, also the public ones with the right "visit"
+   * - `libraries`: the libraries the user can reach, as `{id, name, right, owner, is_shared}`, also the public ones with the right
+   *   "visit". `owner` is `{username, name}` or null, `is_shared` whether single users can reach it too
    * - `projects`: the projects of the user, as `{id, name, libraries}` with the IDs of the libraries. A library can be in
-   *   several projects, and a project can have none. The public libraries are in one with the ID `public`
+   *   several projects, and a project can have none. Libraries that the user reaches in another way are in groups that look
+   *   the same: {@link #OWN}, {@link #SHARED}, {@link #ADMINISTRATION}, and `public` for the public ones
    * - `loginMessage`: what administrators want to tell everybody on the login page, as plain text
    * - `guestNotice`: what visitors without an account should know, by language, or null if they cannot come in
    * - `library`: ID of the open library, or null

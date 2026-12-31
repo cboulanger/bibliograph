@@ -377,3 +377,7 @@ msgstr "Mit einer Normdatei verknüpfen"
 #: bibliograph/plugins/references/HoldingRow.js
 msgid "Call number"
 msgstr "Signatur"
+
+#: bibliograph/plugins/references/LibraryInfo.xml
+msgid "Owner"
+msgstr "Eigentümer:in"

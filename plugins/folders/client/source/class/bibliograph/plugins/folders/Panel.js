@@ -23,7 +23,7 @@ class Panel extends qx.ui.container.Composite {
   #scroll = new qx.ui.container.Scroll();
 
   /** @type {qx.ui.basic.Label} */
-  #hint = new qx.ui.basic.Label(this.tr("You are not a member of any project yet.")).set({
+  #hint = new qx.ui.basic.Label(this.tr("You have no libraries yet. Somebody can share one with you, or add you to a project.")).set({
     rich: true,
     textColor: "text-muted",
     padding: 8

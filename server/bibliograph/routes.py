@@ -41,6 +41,13 @@ class UserInfo(BaseModel):
     is_admin: bool
 
 
+class OwnerInfo(BaseModel):
+    """To whom a library belongs."""
+
+    username: str
+    name: str
+
+
 class LibraryInfo(BaseModel):
     """A library that the user can reach."""
 
@@ -48,6 +55,10 @@ class LibraryInfo(BaseModel):
     name: str
     right: Literal["visit", "view", "edit", "manage"]
     """`visit`: the user is no member, but everybody can read the library"""
+    owner: OwnerInfo | None = None
+    """Null if there is none, or if the user is no member"""
+    is_shared: bool = False
+    """Whether it is shared with single users"""
 
 
 class ProjectInfo(BaseModel):
@@ -220,7 +231,14 @@ def core_router(core: Core) -> APIRouter:
             )
         libraries = [
             LibraryInfo.model_validate(
-                {"id": library.id, "name": library.name, "right": Permission[library.right.name].value}
+                {
+                    "id": library.id,
+                    "name": library.name,
+                    "right": Permission[library.right.name].value,
+                    "owner": library.owner
+                    and OwnerInfo(username=library.owner.username, name=library.owner.name).model_dump(),
+                    "is_shared": library.is_shared,
+                }
             )
             for library in core.access.libraries(user)
         ]
