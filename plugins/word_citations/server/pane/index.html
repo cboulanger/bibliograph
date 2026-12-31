@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Bibliograph</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<script src="pane.js" defer></script>
+</head>
+<body>
+<h1>Bibliograph</h1>
+<p id="message" role="status"></p>
+<form id="login" hidden>
+<label><span id="username-label"></span><input id="username" autocomplete="username" required></label>
+<label><span id="password-label"></span><input id="password" type="password" autocomplete="current-password" required></label>
+<button id="log-in"></button>
+</form>
+<ul id="hits"></ul>
+<p id="libraries" class="note"></p>
+<footer id="account" hidden><span id="user"></span> <button id="log-out"></button></footer>
+</body>
+</html>

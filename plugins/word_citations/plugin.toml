@@ -1,0 +1,13 @@
+id = "word_citations"
+name = "Citing in Word"
+version = "1.0.0"
+api = 1
+category = "exchange"
+description = "An add-in for Microsoft Word: a hotkey finds items of Zotero libraries and inserts them as citations of Zotero."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/word_citations"
+
+[dependencies]
+required = ["references"]
+
+[extensions]
+"menu.js" = ["citations"]

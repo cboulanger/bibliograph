@@ -1,8 +1,12 @@
-"""Turns items into the form that citation styles work with, see https://docs.citationstyles.org/en/stable/specification.html."""
+"""Turns items into CSL-JSON, the form that citation styles work with.
+
+See https://docs.citationstyles.org/en/stable/specification.html. Several plugins use it, and it works on the types of the
+plugin API, so it belongs to that.
+"""
 
 from collections.abc import Mapping, Sequence
 
-from bibliograph.plugin_api import Creator, Item, Schema
+from bibliograph.library_api import Creator, Item, Schema
 
 CslValue = str | list[dict[str, str]] | dict[str, list[list[int]] | str]
 CslItem = dict[str, CslValue]
@@ -104,8 +108,8 @@ ROLES = {
 }
 
 
-def convert(item: Item, schema: Schema, key: str) -> CslItem:
-    """The item with the names as printed.
+def to_csl(item: Item, schema: Schema, key: str) -> CslItem:
+    """The item in CSL-JSON, with the names as printed.
 
     Args:
         item: An item of a library with this schema

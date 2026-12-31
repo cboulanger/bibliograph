@@ -75,7 +75,8 @@ test("copy a bibliography with the button in the toolbar", async ({ page, contex
   await login(page, "ann");
   await openLibrary(page, "books");
   await addItems(page, "books", [{ type: "book", fields: { title: "Amusing ourselves", date: "1985" }, creators: [{ role: "author", family: "Zipf", given: "Neil" }] }]);
-  const isPossible = () => page.evaluate(id => ["button", "arrow"].map(part => window.qx.core.Id.getQxObject(`${id}/${part}`).getEnabled()), button);
+  // The menu can have entries of other plugins, which need no items
+  const isPossible = () => page.evaluate(id => ["button", "citations-bibliography"].map(part => window.qx.core.Id.getQxObject(`${id}/${part}`).getEnabled()), button);
   expect(await isPossible()).toEqual([false, false]);
   await row(page, "Zipf, Neil").click();
   await expect.poll(isPossible).toEqual([true, true]);

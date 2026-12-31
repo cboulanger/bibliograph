@@ -75,6 +75,7 @@ from bibliograph.comparing import (
     shown_value,
 )
 from bibliograph.core import current_user
+from bibliograph.csl import CslItem, CslValue, to_csl
 from bibliograph.database import Database, Migration, sql
 from bibliograph.documentation import REPOSITORY, AppVersion, Documentation, DocumentedPlugin
 from bibliograph.errors import (
@@ -305,6 +306,8 @@ __all__ = [
     "ComparedValue",
     "Conflict",
     "Creator",
+    "CslItem",
+    "CslValue",
     "CurrentUser",
     "Database",
     "Direction",
@@ -513,6 +516,7 @@ __all__ = [
     "storage_fields",
     "text_fact",
     "title_of",
+    "to_csl",
     "wikidata_pid",
     "words_of",
     "work_address",

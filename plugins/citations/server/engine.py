@@ -8,12 +8,12 @@ from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
 
+from bibliograph.plugin_api import CslItem, CslValue
 from citeproc import LOCALES_PATH, Citation, CitationItem, CitationStylesBibliography, CitationStylesStyle, formatter
 from citeproc.source.json import CiteProcJSON
 from lxml import etree
 
 from .adaptations import prepare, quotes_contain_punctuation, set_language
-from .convert import CslItem, CslValue
 
 NAMESPACE = "{http://purl.org/net/xbiblio/csl}"
 DEFAULT_LOCALE = "en-US"
