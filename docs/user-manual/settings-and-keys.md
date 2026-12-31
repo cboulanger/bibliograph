@@ -15,4 +15,4 @@ Both are in the menu with your name, and belong to your account. So they are the
 
 Some services need a key of your own, for example those with language models. "API keys" lists them, with a link to the page where you get a key.
 
-Bibliograph encrypts a key, never shows it again, and uses it only for what you do yourself. If a key is missing when you need it, Bibliograph asks for it.
+Bibliograph encrypts a key, and never shows it again. It is used for what you do yourself, and for your libraries in [Zotero](zotero.md), also when others with whom you share them work there. If a key is missing when you need it, Bibliograph asks for it.

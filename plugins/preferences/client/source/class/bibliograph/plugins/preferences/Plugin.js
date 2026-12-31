@@ -92,7 +92,7 @@ class Plugin extends bibliograph.Plugin {
    */
   @bibliograph.annotation.contributes(bibliograph.api.points.userMenu)
   keysButton() {
-    const { actions } = bibliograph.plugins.preferences.api;
+    const { actions, state } = bibliograph.plugins.preferences.api;
     const removeAll = this.context.command({ label: this.tr("Remove all keys"), execute: () => this.removeAllKeys() });
     this.keys = new bibliograph.plugins.preferences.Keys({
       createCommand: options => this.context.command(options),
@@ -102,6 +102,13 @@ class Plugin extends bibliograph.Plugin {
         await this.context.call(actions.reloadSecrets);
       },
       remove: async service => {
+        // Something may have been added since the window was opened
+        await this.context.call(actions.reloadSecrets);
+        const { labels, used_by: users } = this.context.get(state.secrets).find(({ id }) => id === service);
+        const question = this.tr("Remove the key for “%1”? These libraries use it, and will not be synchronized any more: %2", bibliograph.api.localize(labels), users.join(", "));
+        if (users.length && !(await this.context.dialogs.confirm(question))) {
+          return;
+        }
         await this.context.request("core.delete_secret", { service });
         await this.context.call(actions.reloadSecrets);
       }
@@ -125,7 +132,14 @@ class Plugin extends bibliograph.Plugin {
    */
   async removeAllKeys() {
     const { dialogs } = this.context;
-    const question = this.tr("Remove all keys that you have stored? Functions that need one will ask for it again.");
+    await this.context.call(bibliograph.plugins.preferences.api.actions.reloadSecrets);
+    const users = this.context.get(bibliograph.plugins.preferences.api.state.secrets).flatMap(service => service.used_by);
+    const question = [
+      this.tr("Remove all keys that you have stored? Functions that need one will ask for it again."),
+      users.length ? this.tr("These libraries use one of them, and will not be synchronized any more: %1", users.join(", ")) : ""
+    ]
+      .filter(text => String(text))
+      .join("\n");
     if (!(await dialogs.confirm(question))) {
       return;
     }

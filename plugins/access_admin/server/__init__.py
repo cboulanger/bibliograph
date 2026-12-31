@@ -200,6 +200,8 @@ class Sharing(BaseModel):
     """How many more there are"""
     can_hand_over: bool
     """Whether the user can choose another owner"""
+    notice: dict[str, str]
+    """What to know before others can use the library, by language"""
 
 
 class LibraryLink(BaseModel):
@@ -487,6 +489,8 @@ class Plugin(BasePlugin):
         """Who can reach a library. For its managers and for administrators."""
         self._require_library_manager(user, library_id)
         access = self.context.access
+        library = self.context.libraries.get(library_id)
+        provider = self._provider_of(library)
         projects = access.projects_with(library_id)
         known = [
             project.name for project in projects if user.is_admin or access.project_role(user, project.id) is not None
@@ -500,6 +504,7 @@ class Plugin(BasePlugin):
             projects=known,
             other_projects=len(projects) - len(known),
             can_hand_over=self._is_owner(user, library_id),
+            notice=provider.sharing_notice(library) if provider else {},
         )
 
     @put("/libraries/{library_id}/people", status_code=204)
@@ -511,7 +516,7 @@ class Plugin(BasePlugin):
             access.share(library_id, self._find_user(role.username).id, None)
         elif role.role == OWNER:
             self._require_owner(user, library_id)
-            access.set_owner(library_id, access.find_user(role.username.strip()).id)
+            self._hand_over(library_id, access.find_user(role.username.strip()))
         elif role.role in ROLES:
             access.share(library_id, access.find_user(role.username.strip()).id, ROLES[role.role])
         else:
@@ -685,6 +690,22 @@ class Plugin(BasePlugin):
         self.context.access.require(user, library_id, Right.MANAGE)
         if self.context.access.is_guest(user):
             raise Forbidden("Guests cannot do this")
+
+    def _hand_over(self, library_id: str, user: User) -> None:
+        if self.context.access.owner(library_id) == user:
+            return
+        library = self.context.libraries.get(library_id)
+        provider = self._provider_of(library)
+        if provider:
+            provider.check_owner(library, user)
+        self.context.access.set_owner(library_id, user.id)
+        if provider:
+            provider.owner_changed(library)
+
+    def _provider_of(self, library: Library) -> LibraryProvider | None:
+        """The plugin to which a library belongs, None for those of Bibliograph."""
+        found = (each for each in self.context.services(LibraryProvider) if each.kind == library.kind)
+        return next(found, None)
 
     def _may_manage(self, user: User, project_id: str) -> bool:
         return user.is_admin or self.context.access.project_role(user, project_id) is Right.MANAGE

@@ -125,3 +125,223 @@ msgstr "In Bibliograph: %1"
 #: bibliograph/plugins/zotero/SyncWindow.js
 msgid "In Zotero: %1"
 msgstr "In Zotero: %1"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "New library: Zotero"
+msgstr "Neue Bibliothek: Zotero"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Change key …"
+msgstr "Schlüssel ändern …"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Filter"
+msgstr "Filter"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Select all"
+msgstr "Alle auswählen"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Enter your key for Zotero"
+msgstr "Geben Sie Ihren Schlüssel für Zotero ein"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Show libraries"
+msgstr "Bibliotheken anzeigen"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Library in Zotero"
+msgstr "Bibliothek in Zotero"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Items"
+msgstr "Einträge"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "The key allows"
+msgstr "Der Schlüssel erlaubt"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "For all selected libraries"
+msgstr "Für alle ausgewählten Bibliotheken"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Use"
+msgstr "Nutzung"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "With a local copy that is synchronized"
+msgstr "Mit einer lokalen Kopie, die synchronisiert wird"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Directly in Zotero"
+msgstr "Direkt in Zotero"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Attached files"
+msgstr "Angehängte Dateien"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Copy a file when somebody opens it"
+msgstr "Eine Datei kopieren, wenn jemand sie öffnet"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Copy all files"
+msgstr "Alle Dateien kopieren"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Leave them in Zotero"
+msgstr "In Zotero lassen"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "The address of a group on zotero.org, or “users/” with the number of a user"
+msgstr "Die Adresse einer Gruppe auf zotero.org, oder „users/“ mit der Nummer eines Benutzers"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Name"
+msgstr "Name"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Key"
+msgstr "Schlüssel"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Other key"
+msgstr "Anderer Schlüssel"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Back to the list"
+msgstr "Zurück zur Liste"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Connect"
+msgstr "Verbinden"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Choose libraries from Zotero"
+msgstr "Bibliotheken aus Zotero auswählen"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "All libraries that your key gives access to, and that you do not have here yet"
+msgstr "Alle Bibliotheken, auf die Ihr Schlüssel Zugriff gibt und die Sie hier noch nicht haben"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Set up a library by hand"
+msgstr "Eine Bibliothek von Hand einrichten"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "For a public library, or one that needs another key"
+msgstr "Für eine öffentliche Bibliothek oder eine, die einen anderen Schlüssel braucht"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Create it on %1. It is stored encrypted in “API keys”, in the menu with your name. Nobody else sees it."
+msgstr "Erstellen Sie ihn auf %1. Er wird verschlüsselt in „API-Schlüssel“ gespeichert, im Menü mit Ihrem Namen. Niemand sonst sieht ihn."
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Please enter the library in Zotero and a name."
+msgstr "Bitte geben Sie die Bibliothek in Zotero und einen Namen ein."
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Connecting library %1 of %2 …"
+msgstr "Bibliothek %1 von %2 wird verbunden …"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "%1 of %2 libraries are connected"
+msgstr "%1 von %2 Bibliotheken sind verbunden"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "%1. Nothing was created."
+msgstr "%1. Es wurde nichts angelegt."
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Its items are being fetched"
+msgstr "Die Einträge werden geholt"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Zotero does not accept your key any more. Create a new one, and enter it with “Change key …”. All libraries that use it follow."
+msgstr "Zotero akzeptiert Ihren Schlüssel nicht mehr. Erstellen Sie einen neuen und geben Sie ihn mit „Schlüssel ändern …“ ein. Er gilt dann für alle Bibliotheken, die ihn nutzen."
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Zotero does not answer at the moment."
+msgstr "Zotero antwortet im Moment nicht."
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "You have all libraries here that your key gives access to."
+msgstr "Sie haben hier schon alle Bibliotheken, auf die Ihr Schlüssel Zugriff gibt."
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Asking Zotero …"
+msgstr "Zotero wird gefragt …"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Your key (%1)"
+msgstr "Ihr Schlüssel (%1)"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Your key"
+msgstr "Ihr Schlüssel"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "%1 (shared by %2)"
+msgstr "%1 (geteilt von %2)"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "You have one more library of this key already: %1."
+msgid_plural "You have %2 more libraries of this key already: %1."
+msgstr[0] "Eine weitere Bibliothek dieses Schlüssels haben Sie schon: %1."
+msgstr[1] "%2 weitere Bibliotheken dieses Schlüssels haben Sie schon: %1."
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "My key (%1)"
+msgstr "Mein Schlüssel (%1)"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "No key: the library is public, and can only be read"
+msgstr "Kein Schlüssel: Die Bibliothek ist öffentlich und kann nur gelesen werden"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Another key"
+msgstr "Ein anderer Schlüssel"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Connect 1 library"
+msgid_plural "Connect %1 libraries"
+msgstr[0] "1 Bibliothek verbinden"
+msgstr[1] "%1 Bibliotheken verbinden"
+
+#: bibliograph/plugins/zotero/LibraryRow.js
+msgid "Library of %1"
+msgstr "Bibliothek von %1"
+
+#: bibliograph/plugins/zotero/LibraryRow.js
+msgid "Personal library"
+msgstr "Persönliche Bibliothek"
+
+#: bibliograph/plugins/zotero/LibraryRow.js
+msgid "Private group"
+msgstr "Private Gruppe"
+
+#: bibliograph/plugins/zotero/LibraryRow.js
+msgid "Public group"
+msgstr "Öffentliche Gruppe"
+
+#: bibliograph/plugins/zotero/LibraryRow.js
+msgid "Read and change"
+msgstr "Lesen und ändern"
+
+#: bibliograph/plugins/zotero/LibraryRow.js
+msgid "Read only"
+msgstr "Nur lesen"
+
+#: bibliograph/plugins/zotero/LibraryRow.js
+msgid "Give it another name here"
+msgstr "Hier anders nennen"

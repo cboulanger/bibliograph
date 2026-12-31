@@ -21,4 +21,4 @@ See [Import and export](../../plugins/import_export/README.md).
 
 ## Zotero
 
-If your references are in Zotero, you need no file: the library can be used directly, see [Zotero](zotero.md).
+If your references are in Zotero, you need no file: you can connect the library, see [Zotero](zotero.md).

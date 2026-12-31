@@ -2,11 +2,30 @@
 
 Connects libraries with [Zotero](https://www.zotero.org), so that you can work with the library of a group or a user in Bibliograph and in Zotero.
 
+## Connecting your libraries
+
+If you may create libraries, see [Users and projects](../access_admin/README.md):
+
+1. Click on "+" beside "My libraries" in the sidebar, and choose "Zotero …".
+2. The first time, enter your [key for Zotero](https://www.zotero.org/settings/keys). It is stored with your "API keys".
+3. Tick the libraries that you want to use here. The pencil gives a library another name in Bibliograph.
+4. Choose how to use them, and click on "Connect".
+
+The list has all libraries that your key gives access to and that you do not have here yet. For a public library, or one that needs another key, choose "Set up a library by hand".
+
+The libraries belong to you, and you can share them. **Everybody with whom you share a library uses it with your key,** and Zotero shows you as the author of their changes. Nobody else sees the key.
+
+- **Replacing the key:** enter the new one with "Change key …" or in "API keys". It applies to all libraries that use it.
+- **Removing the key:** the libraries are not synchronized any more. What was copied can still be read.
+- **Handing a library over:** the key of the new owner has to give access to it, and is used from then on.
+
 ## Setting up a library
+
+Administrators can also create a library that belongs to nobody, for a project:
 
 1. Choose "Libraries" in the menu "Admin", then "New" and "Zotero".
 2. Enter the address of the group on zotero.org, or `users/<number>` for the library of a user.
-3. Enter a [key for Zotero](https://www.zotero.org/settings/keys). Public libraries can be read without one.
+3. Enter a [key for Zotero](https://www.zotero.org/settings/keys) for this library. Public libraries can be read without one.
 4. Choose how to use the library, and press "Save and check".
 5. Add the library to a [project](../access_admin/README.md), so that its members can use it.
 
@@ -53,11 +72,11 @@ The [relations](../relations/README.md) of an item are stored in Zotero, so that
 
 Text files can be changed in Bibliograph, see [Text files](../text_editor/README.md).
 
-Attached files of a library with a copy are stored in a directory on the server, with WebDAV or in S3. You choose whether all files are copied, each when somebody opens it, or none.
+Attached files of a library with a copy are stored in a directory on the server, with WebDAV or in S3. You choose whether all files are copied, each when somebody opens it, or none. Only administrators choose the place.
 
 ## Good to know
 
-- **Everybody who may use the library in Bibliograph uses it with this one key.** Zotero shows the owner of the key as the author of all changes.
+- **Everybody who may use the library in Bibliograph uses it with one key,** that of the owner or one for this library. Zotero shows the owner of the key as the author of all changes.
 - The address of a library cannot be changed after the first synchronization.
 - Writing items, notes and relations, and adding and changing files, was tested with the real Zotero in a small group. Try it with a group made for this first.
 - The plugin [Backup](../backup/README.md) does not save these libraries.

@@ -1,12 +1,12 @@
 /* global qxl */
 /**
  * Shows who can reach a library, and lets its managers share it with others. Every change applies at once. The widgets are in
- * `ShareWindow.xml`: `username`, `role`, `add`, `problem`, `people` and `close`. `people` owns a row for each user, with
+ * `ShareWindow.xml`: `username`, `role`, `add`, `problem`, `people`, `notice` and `close`. `people` owns a row for each user, with
  * `role-<login name>` and `remove-<login name>`, and `owner`.
  *
  * @typedef {{username: string, name: string}} Person
  * @typedef {{owner: Person|null, people: Array<Person & {role: string}>, projects: string[], other_projects: number,
- *   can_hand_over: boolean}} Sharing
+ *   can_hand_over: boolean, notice: Record<string, string>}} Sharing
  */
 @qx.define.Class()
 class ShareWindow extends qxl.markup.Dialog {
@@ -60,6 +60,8 @@ class ShareWindow extends qxl.markup.Dialog {
   showSharing(sharing) {
     this.#sharing = sharing;
     const { owner, people, projects, other_projects: others } = sharing;
+    const notice = bibliograph.api.localize(sharing.notice);
+    this.getQxObject("notice").set({ value: qx.bom.String.escape(notice), visibility: notice ? "visible" : "excluded" });
     const container = this.getQxObject("people");
     this.#named.forEach(widget => container.removeOwnedQxObject(widget));
     this.#named = [];

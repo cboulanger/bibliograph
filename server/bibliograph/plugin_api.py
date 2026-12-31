@@ -89,7 +89,7 @@ from bibliograph.errors import (
     ServiceUnavailable,
     TooManyAttempts,
 )
-from bibliograph.events import ClientEvent, Event, LibraryEvent, UserDeleted
+from bibliograph.events import ClientEvent, Event, LibraryEvent, SecretChanged, UserDeleted
 from bibliograph.extraction_api import (
     ExtractedReference,
     ExtractedReferences,
@@ -422,6 +422,7 @@ __all__ = [
     "Right",
     "Schema",
     "Search",
+    "SecretChanged",
     "SecretRequired",
     "SecretScope",
     "SecretService",

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qx:window xmlns:qx="https://qooxdoo.org/ns/markup" id="window" caption="New library: Zotero" width="680">
+  <qx:vbox id="ways" spacing="8">
+    <qx:vbox id="chooseHeading" spacing="2"/>
+    <qx:vbox id="choosePart" spacing="8" paddingLeft="22">
+      <qx:hbox id="keyLine" spacing="8">
+        <qx:label id="username" alignY="middle"/>
+        <qx:button id="change-key" on.execute="askForKey">Change key …</qx:button>
+        <qx:spacer layout.flex="1"/>
+        <qx:textfield id="filter" placeholder="Filter" width="170"/>
+        <qx:button id="select-all" on.execute="selectAll">Select all</qx:button>
+      </qx:hbox>
+      <qx:vbox id="keyPart" spacing="4" visibility="excluded">
+        <qx:hbox spacing="8">
+          <qx:password id="key" placeholder="Enter your key for Zotero" layout.flex="1"/>
+          <qx:button id="show-libraries" on.execute="saveKey">Show libraries</qx:button>
+        </qx:hbox>
+        <qx:label id="keyHelp" rich="true" wrap="true" textColor="text-muted"/>
+      </qx:vbox>
+      <qx:hbox id="stateLine" spacing="8" visibility="excluded">
+        <qx:label id="state" rich="true" wrap="true" layout.flex="1" alignY="middle"/>
+        <qx:button id="try-again" on.execute="load">Try again</qx:button>
+      </qx:hbox>
+      <qx:vbox id="listPart" spacing="8" visibility="excluded">
+        <qx:vbox spacing="0">
+          <qx:hbox spacing="8" padding="4 26 4 34">
+            <qx:label textColor="text-muted" allowGrowX="true" layout.flex="1">Library in Zotero</qx:label>
+            <qx:label textColor="text-muted" width="60" textAlign="right">Items</qx:label>
+            <qx:label textColor="text-muted" width="164">The key allows</qx:label>
+          </qx:hbox>
+          <qx:scroll height="230">
+            <qx:vbox id="libraries" spacing="0"/>
+          </qx:scroll>
+        </qx:vbox>
+        <qx:label rich="true" wrap="true" font="bold">For all selected libraries</qx:label>
+        <qx:fields>
+          <qx:selectbox id="mode" fieldLabel="Use">
+            <qx:option value="copy">With a local copy that is synchronized</qx:option>
+            <qx:option value="direct">Directly in Zotero</qx:option>
+          </qx:selectbox>
+          <qx:selectbox id="files" fieldLabel="Attached files">
+            <qx:option value="on_demand">Copy a file when somebody opens it</qx:option>
+            <qx:option value="always">Copy all files</qx:option>
+            <qx:option value="none">Leave them in Zotero</qx:option>
+          </qx:selectbox>
+        </qx:fields>
+      </qx:vbox>
+      <qx:label id="present" rich="true" wrap="true" textColor="text-muted" visibility="excluded"/>
+    </qx:vbox>
+    <qx:vbox id="handHeading" spacing="2"/>
+    <qx:vbox id="handPart" spacing="4" paddingLeft="22" visibility="excluded">
+      <qx:fields>
+        <qx:textfield id="address" fieldLabel="Library in Zotero"/>
+        <qx:label rich="true" wrap="true" textColor="text-muted">The address of a group on zotero.org, or “users/” with the number of a user</qx:label>
+        <qx:textfield id="name" fieldLabel="Name"/>
+        <qx:selectbox id="key-source" fieldLabel="Key"/>
+        <qx:password id="other-key" fieldLabel="Other key" visibility="excluded"/>
+      </qx:fields>
+    </qx:vbox>
+  </qx:vbox>
+  <qx:vbox id="results" spacing="0" visibility="excluded"/>
+  <qx:label id="problem" rich="true" wrap="true" textColor="invalid" visibility="excluded"/>
+  <qx:buttons>
+    <qx:label id="progress" textColor="text-muted" alignY="middle"/>
+    <qx:spacer layout.flex="1"/>
+    <qx:button id="back" on.execute="goBack" visibility="excluded">Back to the list</qx:button>
+    <qx:button id="cancel" on.execute="cancel">Cancel</qx:button>
+    <qx:button id="connect" on.execute="submit">Connect</qx:button>
+  </qx:buttons>
+</qx:window>

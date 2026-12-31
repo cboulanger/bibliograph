@@ -1227,6 +1227,20 @@ class LibraryProvider(ABC):
     def schema(self) -> Schema:
         """Types and fields of all libraries of this kind."""
 
+    # Libraries that use something of their owner, such as a key
+
+    def sharing_notice(self, library: Library) -> dict[str, str]:
+        """What its owner should know before others can use the library, by language. Empty if there is nothing."""
+        return {}
+
+    def check_owner(self, library: Library, user: User) -> None:
+        """Raise `InvalidRequest` if a user cannot become the owner of a library, for example because a key is missing."""
+        return
+
+    def owner_changed(self, library: Library) -> None:
+        """Called when a library belongs to another user."""
+        return
+
     def web_page(self, library: Library) -> str:
         """Address of a page about the library in the other system, for users. Empty if there is none."""
         return ""
