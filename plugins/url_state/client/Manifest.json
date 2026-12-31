@@ -1,0 +1,19 @@
+{
+  "$schema": "https://qooxdoo.org/schema/Manifest-2-0-0.json",
+  "info": {
+    "name": "bibliograph.plugins.url_state",
+    "summary": "Client of the plugin url_state",
+    "description": "The state of the application in the address of the page",
+    "license": "MIT",
+    "authors": [],
+    "version": "1.0.0"
+  },
+  "provides": {
+    "namespace": "bibliograph.plugins.url_state",
+    "encoding": "utf-8",
+    "class": "source/class"
+  },
+  "requires": {
+    "@qooxdoo/framework": "^8.0.0-beta.3"
+  }
+}

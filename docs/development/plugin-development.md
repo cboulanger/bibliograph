@@ -428,7 +428,7 @@ def address_parts(self) -> AddressParts:
 - **`open` runs for each link**, with null if the link does not name the part. It ends when the next part can follow, and stops when its `signal` fires. An error has a message for the user. The entries `order` and `values` are described in the class [api](../../client/source/class/bibliograph/api.js).
 - **Links come from strangers.** `open` only shows something. It never changes data, and it goes through the same requests as a click, so the server checks the rights.
 - **`needs`** names the parts without which this one has no meaning.
-- **Existing parts:** `project` and `folder` of `folders`, `list`, `item` and `page` of `references`, `search` of `search`. The plugin that writes the address adds `library`, because the open library belongs to the core.
+- **Existing parts:** `project` and `folder` of `folders`, `list`, `item` and `page` of `references`, `search` of `search`. [url_state](../../plugins/url_state/README.md), which writes the address and follows links, adds `library`, because the open library belongs to the core.
 - **Links that are followed once**, such as `#manual=…`, use no part. Take the parameter out of the address with `bibliograph.api.takeFromAddress(name)`, which leaves the others alone.
 
 ### Notes and attachments
