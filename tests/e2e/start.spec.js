@@ -117,6 +117,20 @@ test("a session that has ended leads back to the login form", async ({ page, con
   await expect(widget(page, "application/login/username")).toBeVisible();
 });
 
+test("no message about a session that has ended covers the login form", async ({ page, context }) => {
+  await login(page, "bob");
+  await context.clearCookies();
+  // Several requests can fail before the application knows why. The first message is open then, the second one waits
+  await page.evaluate(async () => {
+    const application = window.qx.core.Init.getApplication();
+    const alert = error => void application.getDialogs().alert(error.message);
+    await Promise.all([0, 1].map(() => application.getServer().call("core.secrets").catch(alert)));
+  });
+  await expect(widget(page, "application/login/username")).toBeVisible();
+  await expect(widget(page, "application/dialog")).toHaveCount(0);
+  await widget(page, "application/login/username").click();
+});
+
 test("the colors follow the system", async ({ page }) => {
   const background = () => page.evaluate(() => getComputedStyle(window.qx.core.Init.getApplication().getRoot().getContentElement().getDomElement()).backgroundColor);
   await page.emulateMedia({ colorScheme: "dark" });
