@@ -56,6 +56,7 @@ WITHOUT_ACCESS = {
     "post /api/v1/session",
     "delete /api/v1/session",
     "post /api/v1/session/guest",
+    "get /word/{name}",
 }
 
 

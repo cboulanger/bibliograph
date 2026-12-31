@@ -1,0 +1,19 @@
+:root { color-scheme: light dark; --line: #8886; --mark: #2a78d626; --accent: #2a78d6; }
+body { font: 14px/1.4 system-ui, sans-serif; margin: 12px; }
+body.instructions { max-width: 640px; margin: 32px auto; padding: 0 16px; }
+h1 { font-size: 16px; margin: 0 0 8px; }
+.instructions h1 { font-size: 22px; }
+h2 { font-size: 16px; margin: 24px 0 8px; }
+li { margin-bottom: 4px; }
+code, kbd { font: 12px ui-monospace, monospace; background: #8882; border-radius: 3px; padding: 1px 4px; overflow-wrap: anywhere; }
+.note { font-size: 12px; opacity: 0.8; }
+#message { min-height: 1.4em; margin: 0 0 8px; }
+#hits { list-style: none; margin: 0; padding: 0; }
+#hits button { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin: 0 0 6px; cursor: pointer; }
+#hits button.marked { background: var(--mark); border-color: var(--accent); }
+#hits strong, #hits span, #hits small { display: block; }
+#hits span { font-size: 12px; }
+#hits small { font-size: 11px; opacity: 0.7; }
+form label { display: block; margin-bottom: 8px; }
+form input { display: block; box-sizing: border-box; width: 100%; font: inherit; padding: 4px 6px; }
+footer { margin-top: 16px; font-size: 12px; }

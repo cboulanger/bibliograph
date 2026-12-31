@@ -18,4 +18,4 @@ Among the included styles are APA, Chicago, MLA, Harvard, IEEE and ISO 690. To a
 
 - Citations use the printed names, not those of [authority files](../authorities/README.md).
 - For a file with a longer bibliography, use [Import and export](../import_export/README.md).
-- There are no page numbers or prefixes, and no plugin for word processors yet.
+- There are no page numbers or prefixes. For Microsoft Word, there is an add-in for items of Zotero libraries, see [Citing in Word](../word_citations/README.md).
