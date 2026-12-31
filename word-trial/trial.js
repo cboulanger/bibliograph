@@ -24,7 +24,7 @@ const MAX_HITS = 8;
 
 /** @type {Entry[]} */
 let entries = [...SAMPLES];
-/** @type {{ raw: string, words: string, locator: string, bracket: boolean, hits: Entry[], marked: number } | null} */
+/** @type {{ raw: string, words: string, locator: string, bracket: boolean, hits: Entry[], marked: number, target?: Word.Range } | null} */
 let open = null;
 /** Whether the pane is shown. Showing it again would take the focus away from the text */
 let visible = false;
@@ -100,7 +100,7 @@ function openBracket(text) {
 }
 
 /**
- * Read what stands before the cursor.
+ * Read what stands before the cursor. Each `sync` takes about a tenth of a second on the Mac, so one has to be enough.
  * @param {Word.RequestContext} context
  * @returns {Promise<{ query: Query, target: Word.Range } | null>}
  */
@@ -108,25 +108,27 @@ async function read(context) {
   const selection = context.document.getSelection();
   const cursor = selection.getRange("Start");
   const before = selection.paragraphs.getFirst().getRange("Start").expandTo(cursor);
+  const brackets = new Map(["(", "["].map((sign) => [sign, before.search(sign)]));
   selection.load("text");
   before.load("text");
+  brackets.forEach((found) => found.load("items/text"));
+  context.document.load("changeTrackingMode");
   await context.sync();
   if (selection.text.trim()) return { query: parse(selection.text.trim(), false), target: selection };
   const text = before.text;
   const bracket = openBracket(text);
   const place = bracket >= 0 ? bracket : text.trimEnd().lastIndexOf(" ") + 1;
   const raw = text.slice(place);
-  if (!raw.trim()) {
-    note(`Nothing before the cursor: selected "${selection.text}", ${text.length} characters before it in the paragraph`);
-    return null;
-  }
-  // The start is looked up as text. Counting from the end, because hidden codes of fields before it can match too
+  if (!raw.trim()) return null;
+  // Counting from the end, because hidden codes of fields before it can match too
+  let found = brackets.get(text[bracket]);
   const start = bracket >= 0 ? text[bracket] : raw.trim();
-  const after = text.slice(place).split(start).length - 2;
-  const found = before.search(start.replaceAll("^", "^^").slice(0, 200), { matchCase: true });
-  found.load("items");
-  await context.sync();
-  const first = found.items[found.items.length - 1 - after];
+  if (!found) {
+    found = before.search(start.replaceAll("^", "^^").slice(0, 200), { matchCase: true });
+    found.load("items/text");
+    await context.sync();
+  }
+  const first = found.items[found.items.length - 1 - (raw.split(start).length - 2)];
   if (!first) {
     note(`The start of "${raw}" was not found`);
     return null;
@@ -157,121 +159,47 @@ function xmlOf(code, text) {
 }
 
 /**
- * The ways to write a field. Each replaces the range and puts the cursor behind the field.
- * @type {Object<string, { label: string, write: (context: Word.RequestContext, target: Word.Range, code: string, text: string) => Promise<void> }>}
+ * Write the citation in place of the typed words, and put the cursor behind it.
+ * @param {Word.RequestContext} context @param {Word.Range} target @param {Entry} entry @param {string} locator
  */
-const WAYS = {
-  xml: {
-    label: "Office XML",
-    write: async (context, target, code, text) => {
-      target.insertOoxml(xmlOf(code, text), "Replace").getRange("After").select("End");
-      await context.sync();
-    },
-  },
-  xmlEnd: {
-    label: "Office XML at the end of an empty range",
-    write: async (context, target, code, text) => {
-      target.insertText("", "Replace").insertOoxml(xmlOf(code, text), "End").getRange("After").select("End");
-      await context.sync();
-    },
-  },
-  steps: {
-    label: "field, step by step",
-    write: async (context, target, code, text) => {
-      const field = target.insertField("Replace", "Addin", "", false);
-      await context.sync();
-      field.code = code;
-      await context.sync();
-      field.showCodes = false;
-      await context.sync();
-      field.result.insertText(text, "Replace");
-      await context.sync();
-      field.result.getRange("After").select("End");
-      await context.sync();
-    },
-  },
-  selected: {
-    label: "field with the text first",
-    write: async (context, target, code, text) => {
-      const field = target.insertField("Replace", "Addin", "", false);
-      field.result.insertText(text, "Replace");
-      await context.sync();
-      field.code = code;
-      field.showCodes = false;
-      field.result.getRange("After").select("End");
-      await context.sync();
-    },
-  },
-  parameter: {
-    label: "field with the code as parameter",
-    write: async (context, target, code, text) => {
-      const field = target.insertField("Replace", "Addin", code.trim().slice("ADDIN ".length), false);
-      field.showCodes = false;
-      field.result.insertText(text, "Replace");
-      field.result.getRange("After").select("End");
-      await context.sync();
-    },
-  },
-};
-
-/**
- * Write the citation in place of the typed words.
- * @param {Entry} entry @param {string} locator
- */
-async function insert(entry, locator) {
+async function write(context, target, entry, locator) {
   const started = performance.now();
   const { names, year } = describe(entry);
   const text = `(${names} ${year}${locator && `, ${locator}`})`;
-  const way = /** @type {HTMLSelectElement} */ (element("way")).value;
-  const done = await Word.run(async (context) => {
-    const found = await read(context);
-    if (!found) return false;
-    const readAt = performance.now();
-    context.document.load("changeTrackingMode");
-    await context.sync();
-    const tracking = context.document.changeTrackingMode;
-    if (tracking !== "Off") context.document.changeTrackingMode = "Off";
-    try {
-      await WAYS[way].write(context, found.target, codeOf(entry, locator), text);
-    } finally {
-      if (tracking !== "Off") {
-        context.document.changeTrackingMode = tracking;
-        await context.sync();
-      }
-    }
-    note(`Read again in ${Math.round(readAt - started)} ms, written as ${way} in ${Math.round(performance.now() - readAt)} ms`);
-    return true;
-  });
-  if (!done) return say("Nothing was inserted: the typed words are not before the cursor.");
+  const tracking = context.document.changeTrackingMode;
+  if (tracking !== "Off") context.document.changeTrackingMode = "Off";
+  target.insertOoxml(xmlOf(codeOf(entry, locator), text), "Replace").getRange("After").select("End");
+  if (tracking !== "Off") context.document.changeTrackingMode = tracking;
+  await context.sync();
+  note(`Written in ${Math.round(performance.now() - started)} ms`);
   say(`Inserted: ${text}`);
+  forget();
+}
+
+/** Forget the matches. */
+function forget() {
+  open?.target?.untrack();
   open = null;
   show();
 }
 
-const TRY = "Way ";
-const TYPED = "(typed words, 45";
-
-/** Write a citation in each way into a paragraph of its own, and a stroke at the cursor. */
-async function tryAll() {
-  for (const [way, { label, write }] of Object.entries(WAYS)) {
-    try {
-      await Word.run(async (context) => {
-        const paragraph = context.document.body.insertParagraph(`${TRY}${way}: before ${TYPED} after.`, "End");
-        const found = paragraph.search(TYPED, { matchCase: true });
-        found.load("items");
-        await context.sync();
-        const started = performance.now();
-        await write(context, found.items[0], codeOf(SAMPLES[0], "45"), "(Luhmann 1972, 45)");
-        note(`${way} (${label}): ${Math.round(performance.now() - started)} ms`);
-        context.document.getSelection().insertText("|", "End");
-        await context.sync();
-      });
-    } catch (error) {
-      note(`${way} failed: ${messageOf(error)}`);
+/**
+ * Insert a match from the pane. Word may have no cursor then, so the place is the one from when the hotkey was pressed.
+ * @param {Entry} entry
+ */
+async function insertFromPane(entry) {
+  const { target, raw, locator } = open ?? {};
+  if (!target) return;
+  await Word.run(target, async (context) => {
+    target.load("text");
+    context.document.load("changeTrackingMode");
+    await context.sync();
+    if (target.text !== raw) {
+      note(`Now "${target.text}" instead of "${raw}"`);
+      return say("The words have changed. Please press the hotkey again.");
     }
-  }
-  await look();
-  say('Now press "Refresh" in Zotero, then "Look again", then copy the report.');
+    await write(context, target, entry, locator);
+  });
 }
 
 /**
@@ -295,16 +223,15 @@ function outline(xml) {
   return of(body).trim();
 }
 
-/** Report how the citations of `tryAll` look in the document. */
+/** Report what Word made of the last paragraphs. */
 async function look() {
   await Word.run(async (context) => {
     const { paragraphs } = context.document.body;
-    paragraphs.load("items/text");
+    paragraphs.load("items/isListItem");
     await context.sync();
-    const first = paragraphs.items.findIndex(({ text }) => text.startsWith(TRY));
-    const found = first < 0 ? [] : paragraphs.items.slice(first).map((paragraph) => paragraph.getOoxml());
+    const last = paragraphs.items.slice(-5).map((paragraph) => paragraph.getOoxml());
     await context.sync();
-    note(`${paragraphs.items.length} paragraphs, from "${TRY}" on:\n${found.map(({ value }) => outline(value)).join("\n")}`);
+    note(`${paragraphs.items.length} paragraphs, the last ones:\n${last.map(({ value }) => outline(value)).join("\n")}`);
   });
 }
 
@@ -322,7 +249,7 @@ function show() {
     head.textContent = `${names} ${year}`;
     line.textContent = title;
     button.classList.toggle("marked", index === open?.marked);
-    button.addEventListener("click", () => act("Click", () => insert(entry, open?.locator ?? "")));
+    button.addEventListener("click", () => act("Click", () => insertFromPane(entry)));
     button.append(head, line);
     item.append(button);
     return item;
@@ -332,17 +259,34 @@ function show() {
 /** The hotkey: show matches, or insert the marked one if the words are still the same. */
 async function cite() {
   const started = performance.now();
-  if (!visible) await Office.addin.showAsTaskpane();
-  const shown = performance.now();
-  const query = await Word.run(async (context) => (await read(context))?.query);
-  note(`Pane was ${visible ? "" : "not "}visible, ${Math.round(shown - started)} ms to show it, ${Math.round(performance.now() - shown)} ms to read "${query?.raw ?? ""}", the pane has the focus: ${document.hasFocus()}`);
+  await Word.run(async (context) => {
+    const found = await read(context);
+    note(`Read "${found?.query.raw ?? ""}" in ${Math.round(performance.now() - started)} ms, the pane has the focus: ${document.hasFocus()}`);
+    const marked = open?.hits[open.marked];
+    if (marked && found?.query.raw === open?.raw) return write(context, found.target, marked, open.locator);
+    if (!found) {
+      if (marked) return insertFromPane(marked);
+      showPane();
+      return say("Type a bracket and a few words, then press the hotkey.");
+    }
+    forget();
+    const { query, target } = found;
+    const hits = search(query.words);
+    open = { ...query, hits, marked: 0 };
+    show();
+    say(hits.length ? "Press the hotkey again to insert the marked match." : `Nothing found for "${query.words}".`);
+    showPane();
+    target.track();
+    await context.sync();
+    open.target = target;
+  });
+}
+
+/** Show the pane if it is hidden. Otherwise it would only take the focus. */
+function showPane() {
+  if (visible) return;
   visible = true;
-  if (!query) return say("Type a bracket and a few words, then press the hotkey.");
-  if (open?.hits.length && open.raw === query.raw) return insert(open.hits[open.marked], open.locator);
-  const hits = search(query.words);
-  open = { ...query, hits, marked: 0 };
-  show();
-  say(hits.length ? "Press the hotkey again to insert the marked match." : `Nothing found for "${query.words}".`);
+  Office.addin.showAsTaskpane().catch((error) => note(`Pane: ${messageOf(error)}`));
 }
 
 /** @param {number} step Mark another match */
@@ -393,13 +337,11 @@ Office.onReady(async ({ host, platform }) => {
   Office.actions.associate("Cite", () => act("Hotkey", cite));
   Office.actions.associate("Next", () => act("Next", () => mark(1)));
   Office.actions.associate("Previous", () => act("Previous", () => mark(-1)));
-  element("way").replaceChildren(...Object.entries(WAYS).map(([value, { label }]) => new Option(label, value)));
-  element("try").addEventListener("click", () => act("Try all ways", tryAll));
-  element("look").addEventListener("click", () => act("Look again", look));
+  element("look").addEventListener("click", () => act("Paragraphs", look));
   // If the pane has the focus, the usual keys work there too
   document.addEventListener("keydown", (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey || /** @type {HTMLElement} */ (event.target).closest("button, select, summary")) return;
-    if (event.key === "Enter" && open?.hits.length) act("Enter", () => insert(open.hits[open.marked], open.locator));
+    if (event.key === "Enter" && open?.hits.length) act("Enter", () => insertFromPane(open.hits[open.marked]));
     if (event.key === "ArrowDown") act("Down", () => mark(1));
     if (event.key === "ArrowUp") act("Up", () => mark(-1));
   });
