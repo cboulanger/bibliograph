@@ -112,7 +112,7 @@ export default class Tour {
             prepare: () => openItem(CITED, "citation_links-cited_by"),
             task: context.tr("Relate the item to “The Sociological Concept of Law”."),
             hint: context.tr("Open the page “Relations” and click on “Add relation”. Search for the title, choose the item, and save."),
-            target: [`${EDITOR}/toolbar/relations`, `${EDITOR}/relations/add`, `${RELATION}/search`],
+            target: [`${EDITOR}/toolbar/relations`, `${EDITOR}/relations/add`, RELATION],
             done: () => {
               this.#asked = Date.now();
               return Boolean(context.get(state.item)?.statements?.some(({ object }) => object === OTHER));
