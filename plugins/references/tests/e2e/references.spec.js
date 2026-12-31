@@ -213,12 +213,16 @@ test("viewers cannot change anything", async ({ page }) => {
   await page.goto("about:blank");
   await page.context().clearCookies();
   await open(page, "bob", "books");
-  await select(page, "Read only");
+  await row(page, "Read only").click();
+  // A page to read replaces the form
+  await expect(widget(page, `${EDITOR}/main/reader/title`)).toHaveText("Read only");
+  await expect(widget(page, TITLE)).toHaveCount(0);
+  await expect(widget(page, `${EDITOR}/toolbar/about`)).toBeHidden();
   const enabled = await page.evaluate(
     ids => ids.map(id => window.qx.core.Id.getQxObject(id).getEnabled()),
-    [TITLE, `${LIST}/toolbar/add`, `${LIST}/toolbar/delete`, "application/sidebar/folders/toolbar/add"]
+    [`${LIST}/toolbar/add`, `${LIST}/toolbar/delete`, "application/sidebar/folders/toolbar/add"]
   );
-  expect(enabled).toEqual([false, false, false, false]);
+  expect(enabled).toEqual([false, false, false]);
 });
 
 const NOTES = `${EDITOR}/notes`;
@@ -389,13 +393,13 @@ test("tags are badges that can be added and deleted", async ({ page }) => {
   await page.goto("about:blank");
   await page.context().clearCookies();
   await open(page, "bob", "books");
-  await select(page, "Tagged");
-  await widget(page, `${EDITOR}/toolbar/about`).click();
+  await row(page, "Tagged").click();
+  const shown = `${EDITOR}/main/reader/tags`;
   for (const [index, tag] of ["law", LONG, "history", "left"].entries()) {
-    await expect(widget(page, `${TAGS}/tag-${index}`)).toContainText(tag);
+    await expect(widget(page, `${shown}/tag-${index}`)).toContainText(tag);
   }
-  await expect(widget(page, `${TAGS}/tag-0/remove`)).toHaveCount(0);
-  await expect(widget(page, `${TAGS}/add`)).toBeHidden();
+  await expect(widget(page, `${shown}/tag-0/remove`)).toHaveCount(0);
+  await expect(widget(page, `${shown}/add`)).toBeHidden();
   expect(errors).toEqual([]);
 });
 

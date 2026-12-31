@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 
 from bibliograph.database import Database
-from bibliograph.errors import Conflict, Forbidden, InvalidRequest, LoginFailed, NotFound, TooManyAttempts
+from bibliograph.errors import Conflict, Forbidden, InvalidRequest, LoginFailed, NotFound, NotLoggedIn, TooManyAttempts
 
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**15, 8, 1
 
@@ -373,11 +373,11 @@ class Access:
         """What a library shows to somebody who can only visit it. None: the user is a member, or the library is not public.
 
         Raises:
-            NotFound: If a visitor cannot open the library
+            NotLoggedIn: If a visitor cannot open the library, whether it exists or not
         """
         access = next((each for each in self.libraries(user, public=True) if each.id == library_id), None)
         if access is None and user.is_visitor:
-            raise NotFound("There is no such library")
+            raise NotLoggedIn
         if access is None or access.right is not Right.VISIT:
             return None
         public = self.public_access()
@@ -426,11 +426,12 @@ class Access:
 
         Raises:
             NotFound: If the user cannot see the library, whether it exists or not
+            NotLoggedIn: The same for a visitor. It can be a user whose session has ended
             Forbidden: If the user can see the library, but has not the right that is needed
         """
         access = next((library for library in self.libraries(user, public=True) if library.id == library_id), None)
         if access is None:
-            raise NotFound("There is no such library")
+            raise NotLoggedIn if user.is_visitor else NotFound("There is no such library")
         if access.right < right:
             raise Forbidden("You do not have the necessary right to this library")
         return access

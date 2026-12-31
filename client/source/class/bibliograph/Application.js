@@ -38,8 +38,17 @@ class Application extends qx.application.Standalone {
   /** @type {Map<bibliograph.runtime.Declaration, bibliograph.StateValue>} */
   #stateValues = new Map();
 
+  /** Stands for all visitors without an account, where users have their ID */
+  static VISITOR = "visitor";
+
   /** @type {string|null} ID of the user whose plugins run */
   #userId = null;
+
+  /** @type {string|null} the same at the latest update of the plugins */
+  #updatedFor = null;
+
+  /** Whether the server has not yet told who the user is. Until then, neither the window nor the login page is right */
+  #isStarting = true;
 
   /** @type {string|null} the user and the active plugins of the latest update, to notice changes */
   #active = null;
@@ -117,12 +126,16 @@ class Application extends qx.application.Standalone {
   }
 
   /**
-   * Writes an error to the log.
+   * Writes an error to the log. In a public library of others, many plugins ask for something that only members can see, which
+   * is no error.
    *
    * @param {string} label plugin and method
    * @param {Error} error
    */
   report(label, error) {
+    if (error?.code === "forbidden" && this.#store.get(bibliograph.api.state.right) === "visit") {
+      return;
+    }
     this.error(`${label}: ${error?.message ?? error}`, error);
   }
 
@@ -145,17 +158,38 @@ class Application extends qx.application.Standalone {
    * Shows the window and starts the plugins, or shows the login form and stops them.
    *
    * @param {{id: string}|null} user
+   * @param {boolean} isVisitor whether somebody without an account can come in
    */
-  showUser(user) {
-    this.getQxObject("login").setVisibility(user ? "excluded" : "visible");
-    this.getQxObject("window").setVisibility(user ? "visible" : "excluded");
-    if (this.#userId === (user?.id ?? null)) {
+  showUser(user, isVisitor) {
+    const id = user?.id ?? (isVisitor ? Application.VISITOR : null);
+    this.getQxObject("login").setVisibility(id || this.#isStarting ? "excluded" : "visible");
+    this.getQxObject("window").setVisibility(id ? "visible" : "excluded");
+    if (this.#userId === id) {
       return;
     }
-    this.#userId = user?.id ?? null;
+    this.#userId = id;
     this.#events?.close();
     this.#events = user ? this.#connect() : null;
     this.updatePlugins().catch(error => this.report("core", error));
+  }
+
+  /**
+   * Shows what belongs to the public libraries: the way to the login page and back, and the links that the law requires
+   *
+   * @param {{offers_login: boolean, imprint: string, privacy: string, libraries: object[]}|null} info
+   * @param {boolean} isVisitor
+   */
+  showPublicAccess(info, isVisitor) {
+    this.getQxObject("toolbar").showVisitor(isVisitor, Boolean(info?.offers_login));
+    this.getQxObject("login").offerWayBack(Boolean(info?.libraries.length));
+    const footer = this.getQxObject("footer");
+    const hasLinks = ["imprint", "privacy"].map(id => {
+      const address = info?.[id] ?? "";
+      const link = `<a href="${qx.bom.String.escape(address)}" target="_blank" rel="noopener noreferrer" style="color: inherit">${qx.bom.String.escape(footer.getQxObject(id).getUserData("label").toString())}</a>`;
+      footer.getQxObject(id).set({ value: address ? link : "", visibility: address ? "visible" : "excluded" });
+      return Boolean(address);
+    });
+    footer.setVisibility(isVisitor && hasLinks.includes(true) ? "visible" : "excluded");
   }
 
   /**
@@ -172,6 +206,11 @@ class Application extends qx.application.Standalone {
     }
     this.#active = signature;
     this.#server.refresh();
+    if (this.#updatedFor !== user) {
+      // Plugins know only the user for whom they have started
+      this.#updatedFor = user;
+      await this.#manager.update([this.#coreDefinition()]);
+    }
     await this.#manager.update([this.#coreDefinition(), ...(await this.#definitions(active))]);
   }
 
@@ -188,6 +227,7 @@ class Application extends qx.application.Standalone {
         login.showMessage(error.message);
       }
     });
+    login.addListener("leave", () => this.#manager.call(bibliograph.api.actions.leaveLogin));
     return login;
   }
 
@@ -199,7 +239,22 @@ class Application extends qx.application.Standalone {
     window.add(this.getQxObject("toolbar"));
     window.add(this.getQxObject("panes"), { flex: 1 });
     window.add(this.getQxObject("statusbar"));
+    window.add(this.getQxObject("footer"));
     return window;
+  }
+
+  /** @returns {qx.ui.container.Composite} links for visitors, with `imprint` and `privacy` */
+  @qx.define.Object()
+  footer() {
+    const footer = new qx.ui.container.Composite(new qx.ui.layout.HBox(15, "right")).set({ padding: 5, visibility: "excluded" });
+    const labels = { imprint: this.tr("Imprint"), privacy: this.tr("Privacy") };
+    for (const [id, text] of Object.entries(labels)) {
+      const label = new qx.ui.basic.Label().set({ rich: true, textColor: "text-muted" });
+      label.setUserData("label", text);
+      footer.add(label);
+      footer.addOwnedQxObject(label, id);
+    }
+    return footer;
   }
 
   /** @returns {qx.ui.splitpane.Pane} sidebar and workspace */
@@ -214,7 +269,9 @@ class Application extends qx.application.Standalone {
   /** @returns {bibliograph.ui.Toolbar} */
   @qx.define.Object()
   toolbar() {
-    return new bibliograph.ui.Toolbar();
+    const toolbar = new bibliograph.ui.Toolbar();
+    toolbar.getQxObject("login").addListener("execute", () => this.#manager.call(bibliograph.api.actions.openLogin));
+    return toolbar;
   }
 
   /** @returns {qx.ui.container.Composite} panels of plugins at the left edge */
@@ -259,11 +316,26 @@ class Application extends qx.application.Standalone {
       workspace.getChildControl("bar").setVisibility(length > 1 ? "visible" : "excluded");
     });
     this.#fillMenus();
+    window.addEventListener("hashchange", () => this.#followLoginLink());
+    await this.#followLoginLink();
     try {
       await this.#manager.call(actions.login);
     } catch (error) {
       this.report("core", error);
       this.getQxObject("login").showMessage(error.message);
+    }
+    this.#isStarting = false;
+    this.showUser(this.#store.get(bibliograph.api.state.user), this.#store.get(bibliograph.api.state.visitor));
+  }
+
+  /**
+   * Members find the login page with `#login` in the address, also if visitors have no button for it
+   *
+   * @returns {Promise<void>}
+   */
+  async #followLoginLink() {
+    if (bibliograph.api.takeFromAddress("login") !== null) {
+      await this.#manager.call(bibliograph.api.actions.openLogin);
     }
   }
 

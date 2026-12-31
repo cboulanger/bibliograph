@@ -73,7 +73,11 @@ class PublicContent(LibraryContent):
 
     @property
     def schema(self) -> Schema:
-        return self._content.schema
+        # Without these types, the client shows no pages for them
+        schema = self._content.schema
+        return schema.model_copy(
+            update={"types": {name: each for name, each in schema.types.items() if name not in self._hidden}}
+        )
 
     def can_edit(self) -> bool:
         return False

@@ -7,6 +7,7 @@ The heart of Bibliograph: stores the items of the libraries, and shows them in t
 - **Browse:** a click on the title of a column sorts the table.
 - **Create an item** with "New" in the toolbar. A click uses the type that you have chosen last, and the arrow beside it lets you choose another one, such as book or article. The plus sign below the table has all types too.
 - **Edit:** select an item, and change its fields, persons and tags in the editor. A field is saved when you leave it.
+- **Read:** if you cannot change an item, because you are a viewer or the library is read-only, you see a page for reading instead of the form. It shows only the fields that are filled in, with the tags.
 - **Library catalogs and call numbers:** an item can have any number of them. Click `…` beside "Library Catalog", add an entry for each catalog or library, and link it with an authority file if you like. As soon as there are entries, a list replaces the two fields. The first entry stays in the fields of the item, so citations, exports and Zotero have it. All of them are also among the [relations](../relations/README.md) as "is held by".
 - **Do something with items:** a right click shows the same menu as the button with the gear below the table. If several items are selected, it is for all of them.
 - **Tag an item:** on the page "About" of the editor, type a tag and press Enter. The `×` on a tag deletes it from the item.

@@ -10,6 +10,9 @@ class CorePlugin extends bibliograph.Plugin {
   /** @type {bibliograph.Application} */
   #application;
 
+  /** Whether a link has led a visitor to a library that is not public */
+  #wasRefused = false;
+
   /**
    * @param {bibliograph.Context} context
    * @param {bibliograph.Application} application
@@ -43,16 +46,38 @@ class CorePlugin extends bibliograph.Plugin {
     const [operation, parameters] = !credentials ? ["session"] :
       credentials.guest ? ["login_guest"] : ["login", { body: credentials }];
     const session = await this.context.request(operation, parameters);
-    set({
+    const { state } = bibliograph.api;
+    // Whoever has just worked with an account wants to go on with it
+    const hasEnded = !session.user && Boolean(this.context.get(state.user));
+    const loginWanted = !session.user && (hasEnded || this.context.get(state.loginWanted));
+    // Nothing is open behind the login page, so that members start with a library of their own
+    set({ ...this.#read(session), ...(loginWanted ? { libraries: [], projects: [] } : {}), loginWanted });
+  }
+
+  /**
+   * @param {{user: Record<string, unknown>|null, login_message: string, guest_notice: Record<string, string>|null,
+   *   libraries: Array<{id: string, name: string, right: string}>, projects: Array<{id: string, name: string, libraries: string[]}>,
+   *   public: {title: string, libraries: Array<{id: string, name: string, right: string}>}|null}} session
+   * @returns {Record<string, unknown>} the state that belongs to it
+   */
+  #read(session) {
+    const open = session.public?.libraries ?? [];
+    // The server supplies this one for administrators, with the libraries that nobody else can open
+    const projects = session.projects.map(project =>
+      project.id === "administration" ? { ...project, name: this.tr("Administration").toString() } : project
+    );
+    if (open.length) {
+      const name = session.public.title || this.tr("Public libraries").toString();
+      projects.push({ id: "public", name, libraries: open.map(({ id }) => id) });
+    }
+    return {
       user: session.user,
-      libraries: session.libraries,
-      // The server supplies this one for administrators, with the libraries that nobody else can open
-      projects: session.projects.map(project =>
-        project.id === "administration" ? { ...project, name: this.tr("Administration").toString() } : project
-      ),
+      publicAccess: session.public,
+      libraries: [...session.libraries, ...open],
+      projects,
       loginMessage: session.login_message,
       guestNotice: session.guest_notice
-    });
+    };
   }
 
   /**
@@ -62,19 +87,51 @@ class CorePlugin extends bibliograph.Plugin {
   @bibliograph.annotation.handles(bibliograph.api.actions.logout)
   async logout({ set }) {
     await this.context.request("logout");
-    set({ user: null, libraries: [], projects: [] });
-    // An administrator may have changed this in the meantime
-    const session = await this.context.request("session");
-    set({ loginMessage: session.login_message, guestNotice: session.guest_notice });
+    set({ user: null, publicAccess: null, libraries: [], projects: [] });
+    // An administrator may have changed what is there without an account
+    set(this.#read(await this.context.request("session")));
+  }
+
+  /**
+   * @param {string|undefined} message
+   * @param {{set: Function}} helpers
+   */
+  @bibliograph.annotation.handles(bibliograph.api.actions.openLogin)
+  openLogin(message, { set }) {
+    if (!this.context.get(bibliograph.api.state.user)) {
+      this.#application.getQxObject("login").showMessage(message ?? "");
+      set({ loginWanted: true });
+    }
+  }
+
+  /**
+   * @param {{set: Function}} helpers
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.handles(bibliograph.api.actions.leaveLogin)
+  async leaveLogin({ set }) {
+    if (this.#wasRefused) {
+      // The address would lead to the login page again
+      this.#wasRefused = false;
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+    set({ ...this.#read(await this.context.request("session")), loginWanted: false });
   }
 
   /**
    * @param {string} id
    * @param {{set: Function}} helpers
+   * @returns {Promise<void>}
    */
   @bibliograph.annotation.handles(bibliograph.api.actions.openLibrary)
-  openLibrary(id, { set }) {
+  async openLibrary(id, { set }) {
     if (!this.context.get(bibliograph.api.state.libraries).some(library => library.id === id)) {
+      if (this.context.isVisitor) {
+        const message = this.tr("This library is not public. Log in to open it.").toString();
+        this.#wasRefused = true;
+        await this.context.call(bibliograph.api.actions.openLogin, message);
+        throw new Error(message);
+      }
       throw new Error(this.tr("There is no such library, or you have no access to it").toString());
     }
     set({ library: id });
@@ -110,11 +167,32 @@ class CorePlugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{user: Record<string, unknown>|null}} state
+   * @param {{user: Record<string, unknown>|null, publicAccess: {libraries: object[]}|null, loginWanted: boolean}} state
+   * @returns {boolean}
    */
-  @bibliograph.annotation.observe(bibliograph.api.state.user)
-  switchUser({ user }) {
-    this.#application.showUser(user);
+  @bibliograph.annotation.computed(bibliograph.api.state.visitor, [
+    bibliograph.api.state.user,
+    bibliograph.api.state.publicAccess,
+    bibliograph.api.state.loginWanted
+  ])
+  isVisitor({ user, publicAccess, loginWanted }) {
+    return !user && !loginWanted && Boolean(publicAccess?.libraries.length);
+  }
+
+  /**
+   * @param {{user: Record<string, unknown>|null, visitor: boolean}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.api.state.user, bibliograph.api.state.visitor)
+  switchUser({ user, visitor }) {
+    this.#application.showUser(user, visitor);
+  }
+
+  /**
+   * @param {{publicAccess: {offers_login: boolean, imprint: string, privacy: string, libraries: object[]}|null, visitor: boolean}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.api.state.publicAccess, bibliograph.api.state.visitor)
+  showPublicAccess({ publicAccess, visitor }) {
+    this.#application.showPublicAccess(publicAccess, visitor);
   }
 
   /**

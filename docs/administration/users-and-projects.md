@@ -18,6 +18,10 @@ Give each project a manager. This person can then add members without you, under
 
 An administrator can manage everything, but sees a library in the sidebar only as a member of a project with it.
 
+## Reading without an account
+
+Switch on the plugin [public_access](../../plugins/public_access/README.md) to let everybody read chosen libraries. Managers can then open the libraries of their projects themselves.
+
 ## Moving or copying a library
 
 "Library from an archive …" in the menu "Admin" creates a library from a file that somebody has exported here or on another server, see [Library archives](../../plugins/library_archive/README.md).

@@ -36,6 +36,9 @@ class Plugin extends bibliograph.Plugin {
   /** @type {Array<{id: string, widget: qx.ui.menu.Button, section: string}>} the present entries for types in the menu "New" */
   #recent = [];
 
+  /** @type {Array<{id: string, plugin: string}>} the pages of the editor that other plugins contribute */
+  #pages = [];
+
   /** Whether the window about the library is open */
   #hasInfo = false;
 
@@ -52,6 +55,9 @@ class Plugin extends bibliograph.Plugin {
     this.toolsButton = new qx.ui.toolbar.MenuButton(this.tr("Tools"), "@BootstrapIcons/wrench/16", new qx.ui.menu.Menu());
     // Usually has no entries. If it was visible until the menus are filled, the labels in the toolbar could flicker
     this.toolsButton.exclude();
+    if (this.context.isVisitor) {
+      return [{ id: "references-query", widget: this.queryButton, section: "more" }];
+    }
     return [
       { id: "references-new", widget: this.newButton, section: "add" },
       { id: "references-import", widget: this.importButton, section: "add" },
@@ -72,6 +78,9 @@ class Plugin extends bibliograph.Plugin {
       execute: () => this.showLibraryInfo()
     });
     this.infoButton = new qx.ui.menu.Button(null, null, command);
+    if (this.context.isVisitor) {
+      return [];
+    }
     return [{ id: "references-info", widget: this.infoButton, order: -10 }];
   }
 
@@ -167,16 +176,18 @@ class Plugin extends bibliograph.Plugin {
   /**
    * Fetches changes of the system that the library belongs to. The server announces what it has found.
    *
-   * @param {{library: string|null}} state
+   * @param {{library: string|null, right: string|null}} state
    * @param {{signal: AbortSignal}} helpers
    * @returns {Promise<string>} the problem, if there is one
    */
   @bibliograph.annotation.loaded(bibliograph.plugins.references.api.state.problem, [
     bibliograph.api.state.library,
+    bibliograph.api.state.right,
     bibliograph.plugins.references.api.state.refreshes
   ])
-  async fetchChanges({ library }, { signal }) {
-    if (!library) {
+  async fetchChanges({ library, right }, { signal }) {
+    // Visitors see what is there
+    if (!library || right === "visit") {
       return "";
     }
     try {
@@ -325,7 +336,8 @@ class Plugin extends bibliograph.Plugin {
       this.editor.clear();
     }
     if (!this.#draft) {
-      const messages = [this.tr("No item is selected."), "", this.tr("%1 items are selected.", selection.length)];
+      const { text } = (this.context.isVisitor && this.context.get(bibliograph.api.state.publicAccess)) || {};
+      const messages = [text || this.tr("No item is selected."), "", this.tr("%1 items are selected.", selection.length)];
       this.editor.showMessage(messages[Math.min(selection.length, 2)]);
     }
   }
@@ -395,6 +407,7 @@ class Plugin extends bibliograph.Plugin {
     this.context.fill(points.editorPages, this.editor, { container: this.editor.getPages() });
     this.context.watch(points.editorPages, pages => {
       this.editor.setOtherPages(pages);
+      this.#pages = pages;
       this.#showDraft(this.#draft);
     });
     this.context.fill(points.attachmentButtons, this.attachments.getQxObject("toolbar"), { container: this.attachments.getExtras() });
@@ -803,6 +816,9 @@ class Plugin extends bibliograph.Plugin {
     this.table = new bibliograph.plugins.references.Table(model);
     this.table.addListener("select", event => this.#attempt(() => this.context.call(actions.select, event.getData())));
     const list = new bibliograph.plugins.references.ListView(this.table);
+    if (this.context.isVisitor) {
+      ["add", "delete"].forEach(id => list.getQxObject(`toolbar/${id}`).exclude());
+    }
     const remove = this.context.command({
       when: { keys: [state.selection, state.editable], test: ({ selection, editable }) => editable && selection.length > 0 },
       execute: () => this.discard()
@@ -1068,7 +1084,11 @@ class Plugin extends bibliograph.Plugin {
     const { state } = bibliograph.plugins.references.api;
     const info = this.context.get(state.info);
     if (draft && draft === this.#draft && info) {
-      this.editor.show(draft.item, info.schema, this.context.get(state.editable));
+      const isPublic = this.context.get(bibliograph.api.state.right) === "visit";
+      const allowed = this.context.get(bibliograph.api.state.publicAccess)?.plugins ?? [];
+      // The server does not answer the others
+      const withheld = isPublic ? this.#pages.filter(({ plugin }) => !allowed.includes(plugin)).map(({ id }) => id) : [];
+      this.editor.show(draft.item, info.schema, this.context.get(state.editable), withheld);
     }
   }
 

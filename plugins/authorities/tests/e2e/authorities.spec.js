@@ -143,7 +143,7 @@ test("enter several catalogs with call numbers, and link them", async ({ page })
   await expect.poll(async () => (await load()).statements.length).toBe(0);
 });
 
-test("viewers can look at the links and open entries, but not change them", async ({ page }) => {
+test("viewers can open linked entries, but not change the links", async ({ page }) => {
   await login(page, "ann");
   const creators = [{ role: "author", family: "Viewed", given: "Only", pids: [ROR] }, { role: "author", family: "Not", given: "Linked" }];
   const fields = { title: "Linked for viewers", publicationTitle: "Some journal" };
@@ -153,23 +153,14 @@ test("viewers can look at the links and open entries, but not change them", asyn
   await openLibrary(page, "books");
   await row(page, "Linked for viewers").click();
   await page.context().route("https://ror.org/**", route => route.fulfill({ body: "entry" }));
-  for (const link of [`${PERSON}/linked-0/file-0`, `${EDITOR}/main/linked-${JOURNAL}/file-0`]) {
+  const reader = `${EDITOR}/main/reader`;
+  for (const link of [`${reader}/creator-0/file-0`, `${reader}/field-publicationTitle/file-0`]) {
     const popup = page.waitForEvent("popup");
     await widget(page, link).click();
     expect((await popup).url()).toBe(ROR);
   }
-  const enabled = await page.evaluate(
-    ids => ids.map(id => window.qx.core.Id.getQxObject(id).getEnabled()),
-    [`${PERSON}/links-0`, `${PERSON}/links-1`, `${PERSON}/family-1`, `${EDITOR}/main/links-${JOURNAL}`]
-  );
-  expect(enabled).toEqual([true, false, false, true]);
-  await widget(page, `${PERSON}/links-0`).click();
-  await expect(widget(page, `${LINKS}/linked-0/name`)).toHaveText("Brown University");
-  for (const part of ["linked-0/remove", "save", "create", "search", "suggestion-0"]) {
-    await expect(widget(page, `${LINKS}/${part}`)).toHaveCount(0);
-  }
-  await widget(page, `${LINKS}/cancel`).click();
-  await expect(widget(page, LINKS)).toHaveCount(0);
+  await expect(widget(page, `${reader}/creator-1`)).toHaveText("Not, Linked");
+  await expect(widget(page, `${PERSON}/links-0`)).toHaveCount(0);
 });
 
 test("attachments stay when the authority files are known only later", async ({ page }) => {

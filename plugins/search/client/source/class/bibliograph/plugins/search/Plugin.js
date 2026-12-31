@@ -109,12 +109,12 @@ class Plugin extends bibliograph.Plugin {
   createSearchMenu() {
     const { searchMenu } = bibliograph.plugins.search.api.points;
     const menu = this.context.fillMenu(searchMenu, this.box.getQxObject("find"), { sections: [{ id: "scope" }, { id: "saved" }] });
-    const here = this.context.command({ label: this.tr("In this library"), right: "view", execute: () => this.box.search() });
+    const here = this.context.command({ label: this.tr("In this library"), right: "visit", execute: () => this.box.search() });
     const all = this.context.command({ label: this.tr("In all libraries"), execute: () => this.box.searchInAll() });
     menu.setOwn([
       { id: "search-here", widget: new qx.ui.menu.Button(null, null, here), section: "scope" },
       { id: "search-all", widget: new qx.ui.menu.Button(null, null, all), section: "scope" },
-      { id: "search-save", widget: this.#createSaveButton(), section: "saved" }
+      ...(this.context.isVisitor ? [] : [{ id: "search-save", widget: this.#createSaveButton(), section: "saved" }])
     ]);
   }
 
@@ -129,16 +129,18 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{library: string|null}} state
+   * @param {{library: string|null, right: string|null}} state
    * @param {{signal: AbortSignal}} helpers
    * @returns {Promise<Array<{id: string, name: string, text: string}>>|Array<never>}
    */
   @bibliograph.annotation.loaded(bibliograph.plugins.search.api.state.saved, [
     bibliograph.api.state.library,
+    bibliograph.api.state.right,
     bibliograph.plugins.search.api.state.revision
   ])
-  loadSaved({ library }, { signal }) {
-    return library ? this.context.request("list_searches", { library }, { signal }) : [];
+  loadSaved({ library, right }, { signal }) {
+    // The searches belong to the members
+    return library && right !== "visit" ? this.context.request("list_searches", { library }, { signal }) : [];
   }
 
   /**

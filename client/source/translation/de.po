@@ -65,3 +65,23 @@ msgstr "Verwaltung"
 #: bibliograph/ui/Toolbar.js
 msgid "Library"
 msgstr "Bibliothek"
+
+#: bibliograph/ui/Login.js
+msgid "To the public libraries"
+msgstr "Zu den öffentlichen Bibliotheken"
+
+#: bibliograph/CorePlugin.js
+msgid "Public libraries"
+msgstr "Öffentliche Bibliotheken"
+
+#: bibliograph/CorePlugin.js
+msgid "This library is not public. Log in to open it."
+msgstr "Diese Bibliothek ist nicht öffentlich. Melden Sie sich an, um sie zu öffnen."
+
+#: bibliograph/Application.js
+msgid "Imprint"
+msgstr "Impressum"
+
+#: bibliograph/Application.js
+msgid "Privacy"
+msgstr "Datenschutz"

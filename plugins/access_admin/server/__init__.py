@@ -207,8 +207,11 @@ class LibrarySettingsInfo(SettingsInfo):
     """The settings that a plugin has for a library."""
 
     library: str
+    plugin_name: str
     stored: list[str]
     """The passwords and keys that are stored. Their values stay on the server"""
+    for_managers: bool
+    """Whether managers of the library can change them too"""
 
 
 class CheckResult(BaseModel):
@@ -501,11 +504,13 @@ class Plugin(BasePlugin):
                     LibrarySettingsInfo(
                         library=library.id,
                         plugin=settings.plugin_id,
+                        plugin_name=self.context.plugin_name(settings.plugin_id),
+                        for_managers=settings.for_managers,
                         fields=list(settings.fields),
                         values=values.values(),
                         changed=values.stored(),
                         stored=values.stored_secrets(),
-                        can_check=settings.check is not None,
+                        can_check=user.is_admin and settings.check is not None,
                     )
                 )
         return found

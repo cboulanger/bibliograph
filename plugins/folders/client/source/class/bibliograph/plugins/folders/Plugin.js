@@ -65,6 +65,7 @@ class Plugin extends bibliograph.Plugin {
     const connect = (id, options) => this.panel.getQxObject(`toolbar/${id}`).setCommand(this.context.command(options));
     connect("add", { when: editable, execute: () => this.askForFolder() });
     connect("delete", { when: isOpen, execute: () => this.confirmRemoval() });
+    this.panel.getQxObject("toolbar").setVisibility(this.context.isVisitor ? "excluded" : "visible");
     // The panel uses the height of the sidebar
     this.panel.setLayoutProperties({ flex: 1 });
     return [{ id: "folders", widget: this.panel, order: -10 }];
@@ -123,7 +124,8 @@ class Plugin extends bibliograph.Plugin {
         return this.context.call(bibliograph.plugins.folders.api.actions.changeMembership, change);
       }
     });
-    return [{ id: "folders-remove-items", widget: new qx.ui.menu.Button(null, null, command) }];
+    const button = new qx.ui.menu.Button(null, null, command);
+    return this.context.isVisitor ? [] : [{ id: "folders-remove-items", widget: button }];
   }
 
   /**
@@ -307,7 +309,7 @@ class Plugin extends bibliograph.Plugin {
             .map(id => ({
               id,
               name: libraries.get(id).name,
-              editable: id === this.#library ? editable : libraries.get(id).right !== "view",
+              editable: id === this.#library ? editable : ["edit", "manage"].includes(libraries.get(id).right),
               folders: null,
               counts: null,
               ...this.#contents.get(id)
@@ -393,6 +395,10 @@ class Plugin extends bibliograph.Plugin {
    * @returns {Promise<void>}
    */
   async #openMenu({ isLibrary, left, top }) {
+    // Everything in these menus changes something
+    if (this.context.isVisitor) {
+      return;
+    }
     const showing = this.#showing;
     if (!(await showing) || showing !== this.#showing || this.context.signal.aborted) {
       return;

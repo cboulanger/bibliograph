@@ -4,13 +4,15 @@ Lets everybody read libraries that you open, without an account. Visitors can se
 
 ## For visitors
 
-The page shows the public libraries with their folders at once. "Log in" leads members to the login page.
+The page shows the public libraries with their folders at once, and each item on a page that is easy to read, with working links. "Log in" leads members to the login page, and "To the public libraries" there leads back.
+
+Members see the public libraries of others too, in a part of their own in the sidebar. They cannot change them.
 
 Visitors have no account, and the server stores nothing about them. A choice such as the width of a column lasts until the page is closed.
 
 ## For managers
 
-Managers of a project can open its libraries. In the menu "Admin" or, without this menu, under your name, open "My projects" and choose "Settings" for the library. The library then has these settings, all of them off at first:
+Managers of a project can open its libraries. In the menu with your name, open "My projects", select the project, and click "Settings …" beside the library. The library then has these settings, all of them off at first:
 
 | Setting | What it does |
 | --- | --- |

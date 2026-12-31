@@ -9,6 +9,8 @@
  *   linked name, see {@link bibliograph.plugins.references.LinkedName}, and `links-field-<name>` is the button to edit links
  *   `holdings` contains the fields for the library catalog and the call number, or the list that replaces them, see
  *   {@link bibliograph.plugins.references.HoldingsField}
+ *   Without the right to change the item, `main` has only `reader`, see {@link bibliograph.plugins.references.ItemReader}, and
+ *   there is no page `about`
  * - `about`: the page with long texts, also `field-<name>`, and `tags`, see {@link bibliograph.plugins.references.TagsField}
  * - `notes`, `attachments`: pages with a list, see {@link bibliograph.plugins.references.ChildrenPage}
  * - `toolbar`: below the form, with `main`, `about`, `notes` and `attachments`, which show the pages
@@ -48,6 +50,9 @@ class Editor extends qx.ui.container.Composite {
 
   /** @type {qx.ui.container.Composite} the fields of the page `main` */
   #form;
+
+  /** @type {bibliograph.plugins.references.ItemReader} replaces the form if the user cannot change the item */
+  #reader;
 
   /** @type {qx.ui.container.Composite} the long texts of the page `about` */
   #texts;
@@ -142,7 +147,14 @@ class Editor extends qx.ui.container.Composite {
     [0, 2].forEach(column => layout.setColumnMaxWidth(column, 140));
     [1, 3].forEach(column => layout.setColumnFlex(column, 1));
     this.#form = new qx.ui.container.Composite(layout).set({ padding: 10 });
-    return new qx.ui.container.Scroll(this.#form);
+    this.#reader = new bibliograph.plugins.references.ItemReader();
+    this.#reader.exclude();
+    const content = new qx.ui.container.Composite(new qx.ui.layout.VBox());
+    content.add(this.#form);
+    content.add(this.#reader);
+    const main = new qx.ui.container.Scroll(content);
+    main.addOwnedQxObject(this.#reader, "reader");
+    return main;
   }
 
   /** @returns {qx.ui.container.Scroll} */
@@ -388,10 +400,11 @@ class Editor extends qx.ui.container.Composite {
    * @param {bibliograph.plugins.references.Draft.Item} item
    * @param {bibliograph.plugins.references.Schema.SchemaData} schema
    * @param {boolean} editable
+   * @param {string[]} withheld
    */
-  #showOthers(item, schema, editable) {
+  #showOthers(item, schema, editable, withheld) {
     for (const { id, isOffered, show } of this.#others) {
-      const offered = isOffered(schema);
+      const offered = isOffered(schema) && !withheld.includes(id);
       this.#offer(id, offered);
       show(offered ? item : null, editable, number => this.#item?.key === item.key && this.#showNumber(id, number));
     }
@@ -474,12 +487,12 @@ class Editor extends qx.ui.container.Composite {
   /**
    * Shows a message above the form.
    *
-   * @param {string} text plain text, empty to remove the message
+   * @param {string} text plain text, empty to remove the message. Addresses in it become links
    * @param {boolean} [isError]
    */
   showMessage(text, isError = false) {
     this.getQxObject("message").set({
-      value: qx.bom.String.escape(String(text)),
+      value: bibliograph.api.toHtml(String(text)),
       visibility: text ? "visible" : "excluded",
       textColor: isError ? "invalid" : null
     });
@@ -527,17 +540,26 @@ class Editor extends qx.ui.container.Composite {
    * @param {bibliograph.plugins.references.Draft.Item} item
    * @param {bibliograph.plugins.references.Schema.SchemaData} schema
    * @param {boolean} editable
+   * @param {string[]} withheld IDs of pages of other plugins that the user may not see
    */
-  show(item, schema, editable) {
+  show(item, schema, editable, withheld = []) {
     const other = this.#item?.key !== item.key;
     const isEmpty = other || !this.#built;
     if (other) {
       this.#others.forEach(({ id }) => this.#showNumber(id, 0));
     }
-    const form = JSON.stringify([item.type, editable, Object.keys(item.fields).filter(name => !schema.types[item.type]?.fields.includes(name))]);
+    const form = !editable ? "reader" : JSON.stringify([item.type, Object.keys(item.fields).filter(name => !schema.types[item.type]?.fields.includes(name))]);
     if (form !== this.#built) {
-      this.#build(item, schema, editable);
+      this.#removeForm();
+      if (editable) {
+        this.#build(item, schema);
+      }
+      this.#form.setVisibility(editable ? "visible" : "excluded");
+      this.#reader.setVisibility(editable ? "excluded" : "visible");
       this.#built = form;
+    }
+    if (!editable) {
+      this.#reader.show(item, schema, this.#linker.label);
     }
     this.#item = item;
     this.#filling = true;
@@ -553,10 +575,11 @@ class Editor extends qx.ui.container.Composite {
       }
     }
     this.#filling = false;
-    this.#showLinks(item, editable);
+    this.#showLinks(item);
+    this.#offer("about", editable);
     this.#offer("notes", Boolean(schema.types.note));
     this.#offer("attachments", Boolean(schema.types.attachment));
-    this.#showOthers(item, schema, editable);
+    this.#showOthers(item, schema, editable, withheld);
     this.getQxObject("title").setValue(bibliograph.plugins.references.Schema.describe(schema, item));
     this.#setPagesVisible(true);
     if (this.#wanted) {
@@ -612,26 +635,31 @@ class Editor extends qx.ui.container.Composite {
     this.#filling = false;
   }
 
-  /**
-   * @param {object} item
-   * @param {bibliograph.plugins.references.Schema.SchemaData} schema
-   * @param {boolean} editable
-   */
-  #build(item, schema, editable) {
-    const { Schema, CreatorsField } = bibliograph.plugins.references;
+  /** Removes the fields */
+  #removeForm() {
     this.#fields.forEach(widget => widget.getQxOwner().removeOwnedQxObject(widget));
     this.#fields = [];
     this.#names.clear();
     this.#holdings = null;
     [this.#form, this.#texts, this.#tags].forEach(part => part.removeAll().forEach(widget => widget.destroy()));
     this.#parts.clear();
+  }
+
+  /**
+   * Creates the fields
+   *
+   * @param {object} item
+   * @param {bibliograph.plugins.references.Schema.SchemaData} schema
+   */
+  #build(item, schema) {
+    const { Schema, CreatorsField } = bibliograph.plugins.references;
     const info = schema.types[item.type] ?? { fields: [], creators: [] };
     // Fields that the schema does not know, from another system
     const names = [...info.fields, ...Object.keys(item.fields).filter(name => !info.fields.includes(name))];
     const [main, about] = [this.getQxObject("main"), this.getQxObject("about")];
     let row = 0;
     let column = 0;
-    const add = (label, widget, id, { isWide = false, isEnabled = editable, linked, edit } = {}) => {
+    const add = (label, widget, id, { isWide = false, linked, edit } = {}) => {
       if (isWide && column) {
         row++;
         column = 0;
@@ -643,14 +671,13 @@ class Editor extends qx.ui.container.Composite {
         cell = new qx.ui.container.Composite(new qx.ui.layout.HBox(4));
         cell.add(widget, { flex: 1 });
         cell.add(linked, { flex: 1 });
-        // Viewers can open the entries too
-        this.#own(main, linked, `linked-${id}`, true);
+        this.#own(main, linked, `linked-${id}`);
       }
       if (edit) {
         cell.add(edit);
-        this.#own(main, edit, `links-${id}`, editable);
+        this.#own(main, edit, `links-${id}`);
       }
-      this.#own(main, widget, id, isEnabled);
+      this.#own(main, widget, id);
       this.#form.add(cell, { row, column: column + 1, colSpan: isWide ? 3 : 1 });
       if (isWide || column) {
         row++;
@@ -662,7 +689,7 @@ class Editor extends qx.ui.container.Composite {
     const addText = (part, label, widget, id) => {
       part.add(new qx.ui.basic.Label(label).set({ buddy: widget }));
       part.add(widget.set({ minHeight: 60 }), { flex: 1 });
-      this.#own(about, widget, id, editable);
+      this.#own(about, widget, id);
     };
 
     const type = new qx.ui.form.SelectBox();
@@ -692,14 +719,14 @@ class Editor extends qx.ui.container.Composite {
     const hasHoldings = schema.statements && FIELDS.every(name => info.fields.includes(name));
     names.forEach((name, index) => {
       if (!hasHoldings || !FIELDS.includes(name)) {
-        this.#addField(name, schema, editable, add, (...field) => addText(this.#texts, ...field));
+        this.#addField(name, schema, add, (...field) => addText(this.#texts, ...field));
       } else if (!this.#holdings) {
-        this.#addHoldings(schema, editable, add);
+        this.#addHoldings(schema, add);
       }
       if (index === 0 && info.creators.length) {
-        const creators = new CreatorsField(info.creators, role => Schema.label(schema, "creators", role), this.#linker, editable);
+        const creators = new CreatorsField(info.creators, role => Schema.label(schema, "creators", role), this.#linker);
         creators.addListener("edited", () => this.#edited("creators"));
-        add(this.tr("Persons"), creators, "creators", { isWide: true, isEnabled: true });
+        add(this.tr("Persons"), creators, "creators", { isWide: true });
         this.#parts.set("creators", {
           widget: creators,
           shown: null,
@@ -719,12 +746,11 @@ class Editor extends qx.ui.container.Composite {
     });
 
     this.#texts.setVisibility(this.#texts.hasChildren() ? "visible" : "excluded");
-    const tags = new bibliograph.plugins.references.TagsField(editable);
+    const tags = new bibliograph.plugins.references.TagsField(true);
     tags.addListener("edited", () => this.#edited("tags"));
-    this.#tags.add(new qx.ui.basic.Label(this.tr("Tags")).set({ buddy: editable ? tags.getQxObject("add") : null }));
+    this.#tags.add(new qx.ui.basic.Label(this.tr("Tags")).set({ buddy: tags.getQxObject("add") }));
     this.#tags.add(tags);
-    // Viewers get badges without buttons instead of a disabled field
-    this.#own(about, tags, "tags", true);
+    this.#own(about, tags, "tags");
     this.#parts.set("tags", {
       widget: tags,
       shown: null,
@@ -742,12 +768,11 @@ class Editor extends qx.ui.container.Composite {
   /**
    * @param {string} name
    * @param {bibliograph.plugins.references.Schema.SchemaData} schema
-   * @param {boolean} editable
-   * @param {(label: string, widget: qx.ui.core.Widget, id: string, options: {isWide: boolean, isEnabled?: boolean,
+   * @param {(label: string, widget: qx.ui.core.Widget, id: string, options: {isWide: boolean,
    *   linked?: qx.ui.core.Widget, edit?: qx.ui.core.Widget}) => void} add
    * @param {(label: string, widget: qx.ui.core.Widget, id: string) => void} addText
    */
-  #addField(name, schema, editable, add, addText) {
+  #addField(name, schema, add, addText) {
     const { Schema } = bibliograph.plugins.references;
     const long = schema.fields[name]?.kind === "long";
     const field = long ? new qx.ui.form.TextArea() : new qx.ui.form.TextField();
@@ -759,11 +784,11 @@ class Editor extends qx.ui.container.Composite {
     if (kind && !long) {
       linked = new bibliograph.plugins.references.LinkedName(this.#linker.label);
       linked.addListener("unlink", () => this.#changeLinks(name, { printed: [this.#parts.get(part).get()], pids: [] }));
-      linked.getQxObject("unlink").setVisibility(editable && !this.#linker.edit ? "visible" : "excluded");
+      linked.getQxObject("unlink").setVisibility(!this.#linker.edit ? "visible" : "excluded");
       this.#names.set(name, { field, linked });
       if (this.#linker.edit) {
         edit = new qx.ui.form.Button("…").set({ toolTipText: this.tr("Links of this name"), padding: [0, 6] });
-        edit.addListener("execute", () => this.#editLinks(name, kind, editable));
+        edit.addListener("execute", () => this.#editLinks(name, kind));
       }
     }
     const label = Schema.label(schema, "fields", name);
@@ -785,16 +810,15 @@ class Editor extends qx.ui.container.Composite {
    * Adds the fields for the library catalog and the call number, and the list that replaces them
    *
    * @param {bibliograph.plugins.references.Schema.SchemaData} schema
-   * @param {boolean} editable
-   * @param {(label: string, widget: qx.ui.core.Widget, id: string, options: {isWide: boolean, isEnabled: boolean}) => void} add
+   * @param {(label: string, widget: qx.ui.core.Widget, id: string, options: {isWide: boolean}) => void} add
    */
-  #addHoldings(schema, editable, add) {
+  #addHoldings(schema, add) {
     const { Holdings, HoldingsField } = bibliograph.plugins.references;
     const [catalog, callNumber] = Holdings.FIELDS.map(name => {
       let part;
-      this.#addField(name, schema, editable, (label, field, id) => {
+      this.#addField(name, schema, (label, field, id) => {
         part = { label, field };
-        this.#own(this.getQxObject("main"), field, id, editable);
+        this.#own(this.getQxObject("main"), field, id);
       });
       return part;
     });
@@ -802,12 +826,10 @@ class Editor extends qx.ui.container.Composite {
       catalog: catalog.field,
       callNumber: callNumber.field,
       label: callNumber.label,
-      fileOf: this.#linker.label,
-      editable
+      fileOf: this.#linker.label
     });
     this.#holdings.addListener("edit", () => this.#changeHoldings());
-    // Viewers can open the entries too
-    add(catalog.label, this.#holdings, "holdings", { isWide: true, isEnabled: true });
+    add(catalog.label, this.#holdings, "holdings", { isWide: true });
   }
 
   /**
@@ -861,14 +883,13 @@ class Editor extends qx.ui.container.Composite {
    *
    * @param {string} name of the field
    * @param {string} kind
-   * @param {boolean} editable
    * @returns {Promise<void>}
    */
-  async #editLinks(name, kind, editable) {
+  async #editLinks(name, kind) {
     const { key } = this.#item;
     const { field } = this.#names.get(name);
     const printed = [this.#parts.get(`field:${name}`).get()];
-    const result = await this.#linker.edit({ printed, kind, pids: this.#item.pids[name] ?? [], editable });
+    const result = await this.#linker.edit({ printed, kind, pids: this.#item.pids[name] ?? [], editable: true });
     if (result && this.#item?.key === key && !field.isDisposed()) {
       this.#changeLinks(name, result);
     }
@@ -899,28 +920,24 @@ class Editor extends qx.ui.container.Composite {
    * @param {qx.ui.core.Widget} page
    * @param {qx.ui.core.Widget} widget
    * @param {string} id
-   * @param {boolean} editable
    */
-  #own(page, widget, id, editable) {
+  #own(page, widget, id) {
     page.addOwnedQxObject(widget, id);
     this.#fields.push(widget);
-    widget.setEnabled(editable);
   }
 
   /**
    * Shows the linked names in place of the fields
    *
    * @param {bibliograph.plugins.references.Draft.Item & {names: Record<string, string>}} item
-   * @param {boolean} editable
    */
-  #showLinks(item, editable) {
+  #showLinks(item) {
     this.#holdings?.show(bibliograph.plugins.references.Holdings.read(item.statements));
     for (const [name, { field, linked }] of this.#names) {
       const pids = item.pids[name] ?? [];
       const printed = (field.getValue() ?? "").trim();
       linked.show(pids, item.names[name] || printed, printed);
       field.setVisibility(pids.length ? "excluded" : "visible");
-      this.getQxObject("main").getQxObject(`links-field-${name}`)?.setEnabled(editable || pids.length > 0);
     }
   }
 

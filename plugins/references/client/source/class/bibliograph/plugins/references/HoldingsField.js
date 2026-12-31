@@ -28,9 +28,8 @@ class HoldingsField extends qx.ui.container.Composite {
    * @param {qx.ui.core.Widget} options.callNumber
    * @param {string} options.label of the field for the call number
    * @param {(pid: string) => string} options.fileOf the name of the authority file to which an identifier belongs
-   * @param {boolean} options.editable
    */
-  constructor({ catalog, callNumber, label, fileOf, editable }) {
+  constructor({ catalog, callNumber, label, fileOf }) {
     super(new qx.ui.layout.HBox(4));
     this.#fileOf = fileOf;
     this.#fields.add(catalog, { flex: 1 });
@@ -39,7 +38,6 @@ class HoldingsField extends qx.ui.container.Composite {
     this.add(this.#fields, { flex: 1 });
     this.add(this.#list, { flex: 1 });
     this.add(this.getQxObject("edit"));
-    this.getQxObject("edit").setVisibility(editable ? "visible" : "excluded");
   }
 
   /** @returns {qx.ui.form.Button} */

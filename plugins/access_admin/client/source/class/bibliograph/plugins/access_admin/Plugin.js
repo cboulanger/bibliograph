@@ -53,6 +53,8 @@ class Plugin extends bibliograph.Plugin {
     const { projects, users, groups, libraries, plugins } = this;
     this.accessTabs = new qx.ui.tabview.TabView();
     this.accessWindow = this.#createWindow({ projects, users, groups }, this.accessTabs);
+    this.settingsWindow = this.#createSettingsWindow();
+    this.accessWindow.addOwnedQxObject(this.settingsWindow, "library-settings");
     this.librariesWindow = this.#createWindow({ libraries });
     this.pluginsWindow = this.#createWindow({ plugins });
     const entry = (id, section, label, icon, window) => {
@@ -164,10 +166,14 @@ class Plugin extends bibliograph.Plugin {
 
   /**
    * @param {{overview: {is_admin: boolean, users: Array<Record<string, unknown>>, groups: Array<Record<string, unknown>>,
-   *   projects: Array<Record<string, unknown>>, libraries: Array<Record<string, unknown>>}|null}} state
+   *   projects: Array<Record<string, unknown>>, libraries: Array<Record<string, unknown>>}|null,
+   *   librarySettings: Array<{library: string, for_managers: boolean}>}} state
    */
-  @bibliograph.annotation.observe(bibliograph.plugins.access_admin.api.state.overview)
-  show({ overview }) {
+  @bibliograph.annotation.observe(
+    bibliograph.plugins.access_admin.api.state.overview,
+    bibliograph.plugins.access_admin.api.state.librarySettings
+  )
+  show({ overview, librarySettings }) {
     const isAdmin = Boolean(overview?.is_admin);
     const isManager = !isAdmin && Boolean(overview?.projects.length);
     this.ownProjects.setVisibility(isManager ? "visible" : "excluded");
@@ -175,7 +181,7 @@ class Plugin extends bibliograph.Plugin {
       [this.librariesWindow, this.pluginsWindow].forEach(window => window.close());
     }
     if (!isAdmin && !isManager) {
-      this.accessWindow.close();
+      [this.accessWindow, this.settingsWindow].forEach(window => window.close());
       return;
     }
     // Managers see only the page with their projects, which needs no tab
@@ -187,7 +193,8 @@ class Plugin extends bibliograph.Plugin {
     const label = entry => ({ ...entry, label: entry.name });
     // What a project offers to add depends on these lists
     const [usernames, libraries] = [overview.users.map(({ username }) => username), overview.libraries.filter(library => !library.admin_only)];
-    this.projects.showEntries(overview.projects.map(project => ({ ...label(project), isAdmin, usernames, all: libraries })));
+    const withSettings = [...new Set(librarySettings.filter(each => each.for_managers).map(({ library }) => library))];
+    this.projects.showEntries(overview.projects.map(project => ({ ...label(project), isAdmin, usernames, all: libraries, withSettings })));
     this.groups.showEntries(overview.groups.map(group => ({ ...label(group), usernames })));
     this.users.showEntries(
       overview.users.map(user => ({ ...user, label: `${user.name} (${user.username})${user.is_active ? "" : " –"}` }))
@@ -196,26 +203,22 @@ class Plugin extends bibliograph.Plugin {
 
   /**
    * @param {{overview: {is_admin: boolean, libraries: Array<{id: string, name: string, kind: string}>,
-   *   kinds: Array<{id: string, label: string}>}|null, plugins: Array<{id: string, name: string}>,
+   *   kinds: Array<{id: string, label: string}>}|null,
    *   librarySettings: Array<{library: string, plugin: string}>}} state
    */
   @bibliograph.annotation.observe(
     bibliograph.plugins.access_admin.api.state.overview,
-    bibliograph.plugins.access_admin.api.state.plugins,
     bibliograph.plugins.access_admin.api.state.librarySettings
   )
-  showLibraries({ overview, plugins, librarySettings }) {
+  showLibraries({ overview, librarySettings }) {
     const types = (overview?.kinds ?? []).map(kind => ({ id: kind.id, label: this.#kindLabel(kind) }));
     this.libraries.offerTypes(types, kind => this.#attempt(() => this.addLibrary(kind)));
-    const name = id => plugins.find(plugin => plugin.id === id)?.name ?? id;
     this.libraries.showEntries(
       (overview?.libraries ?? []).map(library => ({
         ...library,
         label: library.name,
         kinds: overview.kinds,
-        settings: librarySettings
-          .filter(each => each.library === library.id)
-          .map(each => ({ ...each, plugin_name: name(each.plugin) }))
+        settings: librarySettings.filter(each => each.library === library.id)
       }))
     );
   }
@@ -356,11 +359,10 @@ class Plugin extends bibliograph.Plugin {
    */
   async #load() {
     const overview = await this.context.request("overview");
-    let [plugins, librarySettings] = [[], []];
+    const librarySettings = overview.projects.length || overview.is_admin ? await this.context.request("library_settings") : [];
+    let plugins = [];
     if (overview.is_admin) {
-      const requests = ["core.plugins", "plugin_settings", "library_settings"].map(operation => this.context.request(operation));
-      const [all, settings, ofLibraries] = await Promise.all(requests);
-      librarySettings = ofLibraries;
+      const [all, settings] = await Promise.all(["core.plugins", "plugin_settings"].map(operation => this.context.request(operation)));
       plugins = all.map(plugin => ({
         ...plugin,
         settings: settings.find(each => each.plugin === plugin.id) ?? null
@@ -497,10 +499,10 @@ class Plugin extends bibliograph.Plugin {
    * @param {bibliograph.plugins.access_admin.Details} details
    * @param {{id: string, name: string, members: Array<{username: string, name: string, role: string}>,
    *   libraries: Array<{id: string, name: string, read_only: boolean}>, isAdmin: boolean, usernames: string[],
-   *   all: Array<{id: string, name: string}>}} project
+   *   all: Array<{id: string, name: string}>, withSettings: string[]}} project
    */
   #buildProject(details, project) {
-    const { id, members, libraries, isAdmin, usernames, all } = project;
+    const { id, members, libraries, isAdmin, usernames, all, withSettings } = project;
     const setRole = (username, role) => this.#change("set_role", { project_id: id, body: { username, role } });
     const setLibrary = body => this.#change("set_library", { project_id: id, body });
     this.#addName(details, project, "rename_project", { project_id: id });
@@ -527,10 +529,12 @@ class Plugin extends bibliograph.Plugin {
         this.#attempt(() => setLibrary({ library: library.id, read_only: event.getData() }), this.projects)
       );
       const remove = this.#button(this.tr("Remove"), () => setLibrary({ library: library.id, is_member: false }));
+      const settings = this.#button(this.tr("Settings …"), () => this.openLibrarySettings(library.id, library.name));
       details.addRow([
         { widget: new qx.ui.basic.Label(library.name).set({ width: 200 }) },
         { id: `read-only-${library.id}`, widget: readOnly },
-        { id: `remove-library-${library.id}`, widget: remove }
+        { id: `remove-library-${library.id}`, widget: remove },
+        ...(withSettings.includes(library.id) ? [{ id: `settings-${library.id}`, widget: settings }] : [])
       ]);
     });
     const others = all.filter(library => !libraries.some(present => present.id === library.id));
@@ -564,10 +568,7 @@ class Plugin extends bibliograph.Plugin {
     details.addField("id", this.tr("ID"), new qx.ui.basic.Label(id).set({ selectable: true }));
     details.addField("kind", this.tr("Type"), new qx.ui.basic.Label(this.#kindLabel(kind)));
     this.#addName(details, library, "rename_library", { library_id: id });
-    for (const each of settings) {
-      const parameters = { library_id: id, plugin: each.plugin };
-      this.#addSettings(details, `settings-${each.plugin}`, each.plugin_name, each, "change_library_settings", parameters);
-    }
+    this.#addLibrarySettings(details, settings);
     const remove = async () => {
       const question = this.tr("This deletes the library “%1” with everything in it, and cannot be undone. Enter the ID of the library to confirm.", library.name);
       const answer = await this.context.dialogs.prompt(question);
@@ -579,6 +580,49 @@ class Plugin extends bibliograph.Plugin {
     };
     details.addHeading("");
     details.addRow([{ id: "delete", widget: this.#button(this.tr("Delete library …"), remove) }]);
+  }
+
+  /**
+   * @param {bibliograph.plugins.access_admin.Details} details
+   * @param {Array<bibliograph.plugins.access_admin.SettingsForm.Description & {library: string, plugin: string, plugin_name: string}>} settings
+   */
+  #addLibrarySettings(details, settings) {
+    for (const each of settings) {
+      const parameters = { library_id: each.library, plugin: each.plugin };
+      this.#addSettings(details, `settings-${each.plugin}`, each.plugin_name, each, "change_library_settings", parameters);
+    }
+  }
+
+  /**
+   * Shows the settings of a library that its managers can change
+   *
+   * @param {string} id
+   * @param {string} name
+   */
+  openLibrarySettings(id, name) {
+    const settings = this.context.get(bibliograph.plugins.access_admin.api.state.librarySettings);
+    const details = this.settingsWindow.getQxObject("details");
+    details.clear();
+    this.#addLibrarySettings(details, settings.filter(each => each.library === id && each.for_managers));
+    this.settingsWindow.setCaption(this.tr("Settings of “%1”", name));
+    this.settingsWindow.open();
+  }
+
+  /** @returns {bibliograph.Window} for {@link #openLibrarySettings} */
+  #createSettingsWindow() {
+    const window = new bibliograph.Window().set({
+      layout: new qx.ui.layout.Grow(),
+      width: 600,
+      height: 420,
+      showMinimize: false,
+      contentPadding: 10
+    });
+    window.addListener("appear", () => window.center());
+    this.context.onStop(() => window.destroy());
+    const details = new bibliograph.plugins.access_admin.Details();
+    window.add(new qx.ui.container.Scroll(details));
+    window.addOwnedQxObject(details, "details");
+    return window;
   }
 
   /**

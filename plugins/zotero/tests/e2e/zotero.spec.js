@@ -241,7 +241,7 @@ test("a library that is open while its settings change", async ({ page }) => {
     await configure();
     await row(page, "Read-only at first").click();
     await expect(widget(page, STATUS)).toHaveText("Zotero: read-only");
-    await expect(widget(page, TITLE)).toBeDisabled();
+    await expect(widget(page, `${EDITOR}/main/reader/title`)).toHaveText("Read-only at first");
     await widget(page, STATUS).click();
     await expect(widget(page, "application/dialog/message")).toContainText("the key for Zotero does not allow changes");
     await widget(page, "application/dialog/ok").click();

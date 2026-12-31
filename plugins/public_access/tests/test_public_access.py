@@ -269,7 +269,7 @@ def test_closing(app: RunningApp) -> None:
     change(ann, "secret", open=True)
     assert app.client.get(f"{REFERENCES}/books/items").status_code == 200
     change(ann, "books", open=False)
-    assert app.client.get(f"{REFERENCES}/books/items").status_code == 404
+    assert app.client.get(f"{REFERENCES}/books/items").status_code == 401
     assert app.login("admin").put("/api/v1/plugins/public_access", json={"enabled": False}).status_code == 204
     assert app.client.get(f"{REFERENCES}/secret/items").status_code == 401
 
