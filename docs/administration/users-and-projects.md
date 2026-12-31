@@ -24,7 +24,7 @@ An administrator can manage everything, but sees a library in the sidebar only a
 
 ## When somebody leaves
 
-Remove the user from the projects, or lock them out. Users are not deleted, because other data can refer to them.
+Remove the user from the projects, or lock them out. Users are not deleted, because other data can refer to them. Only [guests](../../plugins/guest_login/README.md) of a demo are, by themselves.
 
 ## Deleting
 

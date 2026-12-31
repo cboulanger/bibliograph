@@ -13,8 +13,10 @@ from bibliograph.plugin_api import (
     Permission,
     PluginContext,
     User,
+    UserDeleted,
     get,
     migration,
+    on,
     put,
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
@@ -71,6 +73,12 @@ class Plugin(BasePlugin):
     def __init__(self, context: PluginContext):
         super().__init__(context)
         self._defaults_lock = threading.Lock()
+
+    @on(UserDeleted)
+    def forget_user(self, event: UserDeleted) -> None:
+        """Delete the settings of the user."""
+        with self.context.database.write() as connection:
+            connection.execute("DELETE FROM preferences_values WHERE user_id = ?", (event.user,))
 
     @get("/values")
     def get_values(self, user: CurrentUser) -> UserValues:

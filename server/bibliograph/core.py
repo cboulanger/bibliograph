@@ -7,13 +7,13 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, Request, Response
 from fastapi_jobqueue import Principal
 
-from bibliograph.access import Access, LoginProvider, User
+from bibliograph.access import Access, GuestLogin, LoginProvider, User
 from bibliograph.config import Settings
 from bibliograph.core_settings import CoreSettings
 from bibliograph.database import Database
 from bibliograph.documentation import Documentation
 from bibliograph.errors import Forbidden, NotLoggedIn
-from bibliograph.events import Events
+from bibliograph.events import Events, UserDeleted
 from bibliograph.jobs import Jobs
 from bibliograph.libraries import Libraries, LibraryDeleted
 from bibliograph.plugin_settings import PluginSettings
@@ -47,7 +47,13 @@ class Core:
         self.services = Services(store)
         self.own_settings = CoreSettings(store)
         self.services.add(PluginSettings, CORE, self.own_settings)
-        self.access = Access(self.database, lambda: self.services.all(LoginProvider), self.own_settings.login_rules)
+        self.access = Access(
+            self.database,
+            lambda: self.services.all(LoginProvider),
+            self.own_settings.login_rules,
+            lambda: self.services.all(GuestLogin),
+            self._user_deleted,
+        )
         self.libraries = Libraries(
             self.database,
             settings.data_dir / "libraries",
@@ -130,9 +136,13 @@ class Core:
             raise NotLoggedIn
         return Principal(id=user.id, is_admin=user.is_admin)
 
-    def _library_deleted(self, library_id: str) -> None:
+    def _library_deleted(self, library_id: str, forever: bool) -> None:
         self.secrets.forget_library(library_id)
-        self.events.emit(LibraryDeleted(library=library_id))
+        self.events.emit(LibraryDeleted(library=library_id, forever=forever))
+
+    def _user_deleted(self, user: User) -> None:
+        self.secrets.delete_all(user)
+        self.events.emit(UserDeleted(user=user.id))
 
     def _create_first_user(self) -> None:
         if self.access.users():

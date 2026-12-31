@@ -128,6 +128,37 @@ class LoginProvider(ABC):
         """Return the user if the password is right, or None. Called in a thread, so it may block."""
 
 
+@dataclass(frozen=True)
+class Guest:
+    """A user who has come without a password, see `GuestLogin`."""
+
+    user: User
+    last_used: float | None
+    """When the guest was here last, as seconds since 1970. None if no session is left, so that the guest cannot return"""
+
+
+class GuestLogin(ABC):
+    """Lets everybody in who can reach the server, each as a new user. Its methods run in threads, so they may block."""
+
+    @abstractmethod
+    def notice(self) -> dict[str, str]:
+        """What visitors should know before they come in, as plain text by language. It appears on the login page."""
+
+    @abstractmethod
+    def admit(self, client: str) -> ExternalUser:
+        """Return a user to create, or raise an error with the reason why there cannot be another one.
+
+        No two calls overlap, and the user of the last one exists already.
+
+        Args:
+            client: Address of the visitor
+        """
+
+    @abstractmethod
+    def count_upload(self, user: User, size: int) -> None:
+        """Called before each request with a content. Raises an error if the guest may not send so much."""
+
+
 def hash_password(password: str) -> str:
     """Hash a password with a random salt."""
     salt = secrets.token_bytes(16)
@@ -205,17 +236,24 @@ class Access:
         database: Database,
         login_providers: Callable[[], Sequence[tuple[str, LoginProvider]]],
         rules: Callable[[], LoginRules],
+        guest_logins: Callable[[], Sequence[tuple[str, GuestLogin]]] = list,
+        user_deleted: Callable[[User], None] = lambda user: None,
     ):
         """
         Args:
             database: `app.db`
             login_providers: Returns the login providers of all active plugins, with the ID of the plugin
             rules: Returns the present rules for logins and sessions
+            guest_logins: Like `login_providers`, for guests. Only the first one is used
+            user_deleted: Called with a user who was deleted
         """
         self._database = database
         self._login_providers = login_providers
         self._rules = rules
+        self._guest_logins = guest_logins
+        self._user_deleted = user_deleted
         self._limit = LoginLimit(rules)
+        self._guest_lock = threading.Lock()
 
     # Rights
 
@@ -313,12 +351,67 @@ class Access:
             self._limit.failed(key)
             raise LoginFailed
         self._limit.succeeded(key)
+        with self._database.write() as connection:
+            return user, self._start_session(connection, user)
+
+    def _start_session(self, connection: sqlite3.Connection, user: User) -> str:
+        """Return the token of a new session."""
         token = secrets.token_urlsafe(32)
         now = time.time()
-        with self._database.write() as connection:
-            connection.execute("DELETE FROM sessions WHERE last_used < ?", (now - self._rules().session_lifetime,))
-            connection.execute("INSERT INTO sessions VALUES (?, ?, ?)", (_token_hash(token), user.id, now))
-        return user, token
+        connection.execute("DELETE FROM sessions WHERE last_used < ?", (now - self._rules().session_lifetime,))
+        connection.execute("INSERT INTO sessions VALUES (?, ?, ?)", (_token_hash(token), user.id, now))
+        return token
+
+    def guest_notice(self) -> dict[str, str] | None:
+        """What visitors without an account should know, by language, or None if they cannot come in."""
+        logins = self._guest_logins()
+        return logins[0][1].notice() if logins else None
+
+    def login_guest(self, client: str) -> tuple[User, str]:
+        """Create a guest and start a session.
+
+        Args:
+            client: Address of the visitor
+
+        Returns:
+            The user and the token of the new session
+        """
+        logins = self._guest_logins()
+        if not logins:
+            raise Forbidden("This server has no access without an account")
+        plugin, login = logins[0]
+        with self._guest_lock:
+            new = login.admit(client)
+            user = User(_new_id(), new.username, new.name, new.email, is_admin=False)
+            with self._database.write() as connection:
+                _insert(
+                    connection,
+                    "INSERT INTO users (id, username, name, email, provider) VALUES (?, ?, ?, ?, ?)",
+                    (user.id, user.username, user.name, user.email, plugin),
+                    f"There is already a user '{user.username}'",
+                )
+                # At once, because a guest without a session may be deleted
+                return user, self._start_session(connection, user)
+
+    def guests(self, provider: str) -> list[Guest]:
+        """The guests of a plugin, except those whom somebody has made administrators."""
+        with self._database.read() as connection:
+            rows = connection.execute(
+                "SELECT users.*, MAX(last_used) AS last_used FROM users LEFT JOIN sessions ON user_id = users.id "
+                "WHERE provider = ? AND NOT is_admin GROUP BY users.id",
+                (provider,),
+            ).fetchall()
+        return [Guest(_user(row), row["last_used"]) for row in rows]
+
+    def count_upload(self, user: User, size: int) -> None:
+        """Raise an error if the user is a guest and may not send so much."""
+        logins = dict(self._guest_logins())
+        if not logins:
+            return
+        with self._database.read() as connection:
+            row = connection.execute("SELECT provider FROM users WHERE id = ?", (user.id,)).fetchone()
+        if row is not None and row["provider"] in logins:
+            logins[row["provider"]].count_upload(user, size)
 
     def logout(self, token: str) -> None:
         """End a session."""
@@ -469,6 +562,18 @@ class Access:
         """Let a user in again."""
         with self._database.write() as connection:
             connection.execute("UPDATE users SET is_active = 1 WHERE id = ?", (user_id,))
+
+    def delete_user(self, user_id: str) -> None:
+        """Delete a user with all rights, sessions and secrets. Plugins delete their data when they receive `UserDeleted`.
+
+        For people whose name others may still want to see, use `deactivate_user`.
+        """
+        with self._database.write() as connection:
+            row = connection.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+            if row is None:
+                raise NotFound("There is no such user")
+            connection.execute("DELETE FROM users WHERE id = ?", (user_id,))
+        self._user_deleted(_user(row))
 
     def deactivate_user(self, user_id: str) -> None:
         """Lock a user out. The record stays, because other data may refer to it."""

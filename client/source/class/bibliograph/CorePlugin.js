@@ -33,16 +33,16 @@ class CorePlugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{username: string, password: string}|undefined} credentials
+   * @param {{username: string, password: string}|{guest: true}|undefined} credentials
    * @param {{set: Function}} helpers
    * @returns {Promise<void>}
    */
   @bibliograph.annotation.handles(bibliograph.api.actions.login)
   async login(credentials, { set }) {
     // Without credentials: continue the session of the cookie, if there is one
-    const session = await (credentials ?
-      this.context.request("login", { body: credentials }) :
-      this.context.request("session"));
+    const [operation, parameters] = !credentials ? ["session"] :
+      credentials.guest ? ["login_guest"] : ["login", { body: credentials }];
+    const session = await this.context.request(operation, parameters);
     set({
       user: session.user,
       libraries: session.libraries,
@@ -50,7 +50,8 @@ class CorePlugin extends bibliograph.Plugin {
       projects: session.projects.map(project =>
         project.id === "administration" ? { ...project, name: this.tr("Administration").toString() } : project
       ),
-      loginMessage: session.login_message
+      loginMessage: session.login_message,
+      guestNotice: session.guest_notice
     });
   }
 
@@ -62,8 +63,9 @@ class CorePlugin extends bibliograph.Plugin {
   async logout({ set }) {
     await this.context.request("logout");
     set({ user: null, libraries: [], projects: [] });
-    // An administrator may have changed the message in the meantime
-    set({ loginMessage: (await this.context.request("session")).login_message });
+    // An administrator may have changed this in the meantime
+    const session = await this.context.request("session");
+    set({ loginMessage: session.login_message, guestNotice: session.guest_notice });
   }
 
   /**
@@ -121,6 +123,14 @@ class CorePlugin extends bibliograph.Plugin {
   @bibliograph.annotation.observe(bibliograph.api.state.loginMessage)
   showLoginMessage({ loginMessage }) {
     this.#application.getQxObject("login").showNotice(loginMessage);
+  }
+
+  /**
+   * @param {{guestNotice: Record<string, string>|null}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.api.state.guestNotice)
+  showGuestLogin({ guestNotice }) {
+    this.#application.getQxObject("login").showGuestLogin(guestNotice);
   }
 
   /**

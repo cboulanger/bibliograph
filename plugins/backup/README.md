@@ -15,7 +15,7 @@ Restoring replaces the whole content of the library, also for all other users. T
 | Hours between two snapshots. 0 switches the regular snapshots off | 24 |
 | Number of regular snapshots to keep for each library | 14 |
 
-Libraries that have not changed get no new snapshot. Snapshots that somebody has made by hand stay until somebody deletes them.
+Libraries that have not changed get no new snapshot. Snapshots that somebody has made by hand stay until somebody deletes them. Snapshots of deleted libraries stay on the server too, except those of the example libraries of the [guided tour](../demo/README.md).
 
 ## Good to know
 

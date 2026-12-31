@@ -1,5 +1,6 @@
 """Snapshots of libraries: made by hand, at regular intervals, and before older content is restored."""
 
+import shutil
 import sqlite3
 import threading
 import time
@@ -12,6 +13,7 @@ from bibliograph.plugin_api import (
     File,
     InvalidRequest,
     Library,
+    LibraryDeleted,
     LibraryRestored,
     LibrarySnapshots,
     Permission,
@@ -23,6 +25,7 @@ from bibliograph.plugin_api import (
     get,
     migration,
     new_key,
+    on,
     on_start,
     post,
     provides,
@@ -118,6 +121,16 @@ class Plugin(BasePlugin):
         self.context.on_stop(lambda: thread.join(timeout=10))
         self.context.on_stop(self._stopped.set)
         thread.start()
+
+    @on(LibraryDeleted)
+    def forget_library(self, event: LibraryDeleted) -> None:
+        """Snapshots of deleted libraries stay for administrators, unless nobody wants the library back."""
+        if not event.forever:
+            return
+        for directory in (self.context.directory / "libraries").glob("*-*"):
+            # The mark after the last hyphen is unknown now, because the file is gone
+            if directory.name.rpartition("-")[0] == event.library:
+                shutil.rmtree(directory, ignore_errors=True)
 
     @get("/libraries/{library}/snapshots", Permission.MANAGE)
     def list_snapshots(self, library: str) -> list[Snapshot]:

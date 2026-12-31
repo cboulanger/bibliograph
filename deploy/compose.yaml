@@ -10,6 +10,8 @@ services:
       - "127.0.0.1:${PORT:-8000}:8000"
     environment:
       BIBLIOGRAPH_SECURE_COOKIES: ${SECURE_COOKIES:-1}
+      # Plugins that are on although they are off by default, until an administrator decides
+      BIBLIOGRAPH_ENABLED_PLUGINS: ${ENABLED_PLUGINS:-}
       # The web server tells the address of the client, which limits failed logins
       FORWARDED_ALLOW_IPS: "*"
     volumes:
