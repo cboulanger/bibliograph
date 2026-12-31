@@ -1,0 +1,12 @@
+{
+  "actions": [
+    { "id": "Cite", "type": "ExecuteFunction", "name": "Find or insert a citation" },
+    { "id": "Next", "type": "ExecuteFunction", "name": "Mark the next match" },
+    { "id": "Previous", "type": "ExecuteFunction", "name": "Mark the previous match" }
+  ],
+  "shortcuts": [
+    { "action": "Cite", "key": { "default": "Ctrl+Alt+B", "mac": "Command+Option+B" } },
+    { "action": "Next", "key": { "default": "Ctrl+Alt+Down", "mac": "Command+Option+Down" } },
+    { "action": "Previous", "key": { "default": "Ctrl+Alt+Up", "mac": "Command+Option+Up" } }
+  ]
+}
