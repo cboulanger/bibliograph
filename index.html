@@ -30,7 +30,7 @@
 <a class="shot" href="images/screens/zotero.webp" aria-label="Open the picture in full size"><picture><source srcset="images/screens/zotero-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/screens/zotero.webp" width="2000" height="818" alt="A library that is connected with a Zotero group, with folders, a table of publications and, below it, the state of the synchronization"></picture></a></div>
 <div class="pillar"><div><h3>You decide who may do what</h3>
 <p>In a Zotero group, either all members may edit the library, or only its administrators. In Bibliograph, each person is a viewer, an editor or a manager of a project, and a library can belong to several projects.</p>
-<p>Your team edits a bibliography, for example, while you publish it to a wider circle. These readers log in, and can search, read, cite and export it, but not change it.</p></div>
+<p>Your team edits a bibliography, for example, while others can only read, search, cite and export it. These can be readers that you choose, or everybody: you can publish a library on the web, and visitors need no account.</p></div>
 <a class="shot" href="images/screens/access.webp" aria-label="Open the picture in full size"><picture><source srcset="images/screens/access-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/screens/access.webp" width="1484" height="1134" alt="The members of the project Teaching: a manager, an editor and a viewer. The library Law and society is read-only in this project" loading="lazy"></picture></a></div>
 <div class="pillar"><div><h3>A knowledge graph is built in</h3>
 <p>Your libraries are also a network of publications, people and subjects, and you can ask it questions.</p>
@@ -49,8 +49,8 @@
 <a class="books d" href="#names"><ul><li style="height:92%;width:27px"><span>Authorities</span></li><li style="height:97%;width:25px"><span>GND</span></li><li style="height:92%;width:27px"><span>Wikidata</span></li><li style="height:83%;width:24px"><span>Records in databases</span></li></ul><b>Names</b></a>
 <a class="books e" href="#citing"><ul><li style="height:87%;width:25px"><span>References from PDFs</span></li><li style="height:79%;width:23px"><span>GROBID</span></li><li style="height:79%;width:27px"><span>Citations between items</span></li><li style="height:87%;width:27px"><span>Citation data</span></li><li style="height:87%;width:24px"><span>OpenCitations</span></li></ul><b>Citations</b></a>
 <a class="books f" href="#relations"><ul><li style="height:83%;width:23px"><span>Relations</span></li><li style="height:92%;width:24px"><span>Knowledge graph</span></li><li style="height:92%;width:25px"><span>Questions to the graph</span></li></ul><b>Connect</b></a>
-<a class="books g" href="#cite"><ul><li style="height:83%;width:25px"><span>Citations</span></li></ul><b>Cite</b></a>
-<a class="books h" href="#own"><ul><li style="height:92%;width:25px"><span>Preferences</span></li><li style="height:97%;width:24px"><span>Light and dark</span></li><li style="height:87%;width:23px"><span>Guided tour</span></li><li style="height:79%;width:24px"><span>Guest accounts</span></li><li style="height:87%;width:24px"><span>Manual</span></li><li style="height:79%;width:25px"><span>Language models</span></li><li style="height:83%;width:25px"><span>LDAP</span></li></ul><b>Make it yours</b></a>
+<a class="books g" href="#cite"><ul><li style="height:83%;width:25px"><span>Public access</span></li><li style="height:92%;width:25px"><span>Citations</span></li></ul><b>Cite</b></a>
+<a class="books h" href="#own"><ul><li style="height:97%;width:24px"><span>Preferences</span></li><li style="height:87%;width:23px"><span>Light and dark</span></li><li style="height:79%;width:24px"><span>Guided tour</span></li><li style="height:87%;width:24px"><span>Guest accounts</span></li><li style="height:79%;width:25px"><span>Manual</span></li><li style="height:83%;width:25px"><span>Language models</span></li><li style="height:92%;width:23px"><span>LDAP</span></li></ul><b>Make it yours</b></a>
 </nav>
 <section id="together" class="topic a plain">
 <header><h2>Work on the same library</h2><p>Bibliograph runs in the browser. Nobody has to install anything, and everybody sees the same data.</p></header>
@@ -123,10 +123,11 @@
 </ul>
 </section>
 <section id="cite" class="topic g">
-<header><h2>Cite in the style you need</h2><p>Select publications, choose a style, and copy the bibliography into your text.</p></header>
-<a class="shot" href="images/screens/cite.webp" aria-label="Open the picture in full size"><picture><source srcset="images/screens/cite-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/screens/cite.webp" width="1394" height="1034" alt="A bibliography of five publications in APA style, and the references for the text" loading="lazy"></picture></a>
-<ul class="features n2">
-<li><h3>14 styles included</h3><p>APA, Chicago, MLA, Harvard, IEEE, ISO 690 and others are there. Administrators can add any style from the large collection that Zotero uses.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/citations/README.md">Citations</a></p></li>
+<header><h2>Cite and publish</h2><p>Take your literature into your own text, or show it to the world.</p></header>
+<a class="shot" href="images/screens/public.webp" aria-label="Open the picture in full size"><picture><source srcset="images/screens/public-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/screens/public.webp" width="2000" height="1287" alt="A public library as visitors see it, without an account: the folders, a list of publications, and one of them on a page for reading" loading="lazy"></picture></a>
+<ul class="features n3">
+<li><h3>Publish on the web</h3><p>If an administrator has switched this on, you can open a library to everybody. Visitors browse its folders, search, cite and export, and read each publication on a clear page with working links. They need no account and cannot change anything. You decide whether notes and attached files are shown too.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/public_access/README.md">Public access</a></p></li>
+<li><h3>14 citation styles</h3><p>APA, Chicago, MLA, Harvard, IEEE, ISO 690 and others are there. Administrators can add any style from the large collection that Zotero uses.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/citations/README.md">Citations</a></p></li>
 <li><h3>For the text and the bibliography</h3><p>You get both: the full entries, and the short references for the sentence or the footnote.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/citations/README.md">Citations</a></p></li>
 </ul>
 </section>
@@ -149,7 +150,6 @@
 <li>Citing directly from Word or LibreOffice. For now, you copy and paste.</li>
 <li>Recognizing during an import what you already have. You can find and merge the duplicates afterwards.</li>
 <li>Marking or selecting text in the built-in PDF viewer. The browser’s own viewer can open the same file.</li>
-<li>Showing a library to visitors without an account. For now, all readers have to log in.</li>
 <li>Subscribing to a folder as an RSS feed, and the user forum.</li>
 </ul>
 </section>
