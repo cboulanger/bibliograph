@@ -11,3 +11,6 @@ required = ["references"]
 
 [packages]
 node = { "pdfjs-dist" = "6.5.438" }
+
+[extensions]
+"tour.js" = ["demo"]

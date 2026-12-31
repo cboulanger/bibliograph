@@ -51,4 +51,34 @@ class api {
    * - `quit()`: ends the tour. Everything stays as it is
    */
   static actions = bibliograph.declare.actions("demo", { open: {}, start: {}, quit: {} });
+
+  /**
+   * @param {string} id object ID of a widget
+   * @returns {boolean} whether it can be seen, also in another browser window
+   */
+  static isVisible(id) {
+    return bibliograph.plugins.demo.Places.find([id]) !== null;
+  }
+
+  /**
+   * Clicks a button for the user, as soon as it can be clicked. What it belongs to may still be loading
+   *
+   * @param {string} id object ID of the button
+   * @returns {Promise<void>}
+   * @throws {Error} if that takes too long
+   */
+  static async click(id) {
+    const { api } = bibliograph.plugins.demo;
+    const deadline = Date.now() + api.CLICK_TIME;
+    while (!api.isVisible(id) || !qx.core.Id.getQxObject(id).isEnabled()) {
+      if (Date.now() > deadline) {
+        throw new Error(qx.locale.Manager.tr("This takes too long. Perhaps a service does not answer.").toString());
+      }
+      await new Promise(resolve => window.setTimeout(resolve, 50));
+    }
+    qx.core.Id.getQxObject(id).execute();
+  }
+
+  /** Milliseconds */
+  static CLICK_TIME = 15_000;
 }

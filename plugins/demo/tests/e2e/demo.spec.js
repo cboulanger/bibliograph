@@ -47,7 +47,7 @@ async function startTour(page, user) {
 }
 
 test("leads through all chapters", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(70_000);
   await startTour(page, "ann");
   const card = widget(page, `${DEMO}/card`);
   await expect(async () => {
@@ -59,7 +59,7 @@ test("leads through all chapters", async ({ page }) => {
       await expect(card).not.toHaveText(before, { useInnerText: true });
     }
     expect(label).toBe("All chapters");
-  }).toPass({ intervals: [50], timeout: 110_000 });
+  }).toPass({ intervals: [50], timeout: 60_000 });
   await button(page, "All chapters").click();
   await expect(widget(page, `${DEMO}/window/summary`)).toHaveText(/^(\d+) of \1 chapters completed$/);
   await expect(card).toBeHidden();
@@ -96,6 +96,69 @@ test("notices what the user does", async ({ page }) => {
   // The card is above the window that blocks everything else
   await button(page, "Show me").click();
   await expect(card).toContainText("The entry has changed");
+});
+
+test("notices the search, the link and the relation", async ({ page }) => {
+  test.setTimeout(60_000);
+  await login(page, "lea");
+  await widget(page, `${DEMO}/welcome/cancel`).click();
+  const card = widget(page, `${DEMO}/card`);
+  const start = async id => {
+    await widget(page, DEMO).click();
+    await widget(page, `${DEMO}/window/chapters/${id}/start`).click();
+    await expect(button(page, "Show me")).toBeVisible();
+  };
+
+  await start("crossref");
+  const sources = "application/toolbar/references-import/sources/window";
+  await widget(page, "application/toolbar/references-import").getByText("Import").click();
+  await button(page, "Next").click();
+  await page.evaluate(id => {
+    const box = window.qx.core.Id.getQxObject(id);
+    box.setSelection(box.getChildren().filter(item => item.getModel() === "crossref"));
+  }, `${sources}/source`);
+  await widget(page, `${sources}/text`).fill("Finding");
+  await widget(page, `${sources}/text`).press("Enter");
+  await button(page, "Next").click();
+  await expect(button(page, "Show me")).toBeVisible();
+  await widget(page, `${sources}/table`).getByText("The second finding").click();
+  await widget(page, `${sources}/import`).click();
+  await expect(card).toContainText("The item is in your library now");
+  await widget(page, "application/dialog/ok").click();
+  await widget(page, `${DEMO}/card/quit`).click();
+
+  // The window of the last chapter is closed
+  await start("gnd");
+  await expect(widget(page, sources)).toBeHidden();
+  const links = "application/workspace/references/authorities";
+  await widget(page, `${EDITOR}/main/creators/links-0`).click();
+  await button(page, "Next").click();
+  await expect(card).toContainText("Choose “GND”");
+  await button(page, "Show me").click();
+  await button(page, "Next").click();
+  await expect(card).toContainText("Click on “Save”");
+  await widget(page, `${links}/save`).click();
+  await expect(card).toContainText("The person is linked now");
+  await widget(page, `${DEMO}/card/quit`).click();
+
+  await start("citation_links");
+  await widget(page, `${EDITOR}/toolbar/citation_links-citing`).click();
+  await button(page, "Next").click();
+  await expect(button(page, "Show me")).toBeVisible();
+  await widget(page, `${EDITOR}/citation_links-citing/table`).getByText("What is Legal Pluralism?").click();
+  await button(page, "Next").click();
+  await expect(button(page, "Show me")).toBeVisible();
+  await widget(page, `${EDITOR}/toolbar/citation_links-cited_by`).click();
+  await button(page, "Next").click();
+  await expect(button(page, "Show me")).toBeVisible();
+  await widget(page, `${EDITOR}/toolbar/relations`).click();
+  await widget(page, `${EDITOR}/relations/add`).click();
+  const relation = "application/workspace/references/relation";
+  await widget(page, `${relation}/search`).fill("The Sociological Concept of Law");
+  await widget(page, `${relation}/find`).click();
+  await widget(page, `${relation}/found`).getByText("The Sociological Concept of Law").click();
+  await widget(page, `${relation}/save`).click();
+  await expect(card).toContainText("Citing is only one kind of relation");
 });
 
 test("continues where the user has stopped", async ({ page }) => {

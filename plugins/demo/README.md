@@ -26,6 +26,13 @@ The chapters belong to other plugins. If one of them is switched off, its chapte
 | Find your way | [folders](../folders/README.md) |
 | Search | [search](../search/README.md) |
 | Cite | [citations](../citations/README.md) |
+| Get items from databases | [crossref](../crossref/README.md) |
+| Names and authority files | [gnd](../gnd/README.md) |
+| Relations and citations | [citation_links](../citation_links/README.md) |
+| Merge duplicates | [duplicates](../duplicates/README.md) |
+| Read a PDF | [pdf_viewer](../pdf_viewer/README.md) |
+
+"Get items from databases" and "Names and authority files" ask services in the internet, Crossref and the German National Library. If they do not answer, skip these tasks.
 
 ## For administrators
 

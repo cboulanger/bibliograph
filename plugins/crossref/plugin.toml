@@ -8,3 +8,6 @@ repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/crossr
 
 [dependencies]
 required = ["sources"]
+
+[extensions]
+"tour.js" = ["demo", "references"]

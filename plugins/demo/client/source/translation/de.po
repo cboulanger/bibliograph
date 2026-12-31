@@ -148,3 +148,7 @@ msgstr "Selbst umsehen"
 #: bibliograph/plugins/demo/Welcome.xml
 msgid "Start the tour"
 msgstr "Rundgang starten"
+
+#: bibliograph/plugins/demo/api.js
+msgid "This takes too long. Perhaps a service does not answer."
+msgstr "Das dauert zu lange. Vielleicht antwortet ein Dienst nicht."

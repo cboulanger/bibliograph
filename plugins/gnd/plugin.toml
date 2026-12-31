@@ -11,3 +11,6 @@ required = ["authorities"]
 
 [packages]
 python = ["sru-marc"]
+
+[extensions]
+"tour.js" = ["demo", "references"]
