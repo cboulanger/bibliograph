@@ -59,12 +59,12 @@ class Plugin(BasePlugin):
     def _open(self, library: str, user: User) -> LibraryContent:
         return self.context.service(LibraryStore).open(library, user)
 
-    @get("/libraries/{library}/folders", Permission.VIEW)
+    @get("/libraries/{library}/folders", Permission.VISIT)
     def list_folders(self, library: str, user: CurrentUser) -> list[Folder]:
         """All folders of a library, sorted by name. `parent` contains the key of the folder above."""
         return self._open(library, user).folders()
 
-    @get("/libraries/{library}/counts", Permission.VIEW)
+    @get("/libraries/{library}/counts", Permission.VISIT)
     def count_items(self, library: str, user: CurrentUser) -> Counts:
         """How many items the library and its folders have."""
         content = self._open(library, user)

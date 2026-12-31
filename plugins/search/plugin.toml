@@ -5,6 +5,7 @@ api = 1
 category = "library"
 description = "Search in one library and in all, and saved searches."
 repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/search"
+visitors = "on"
 
 [dependencies]
 required = ["references", "folders", "preferences"]

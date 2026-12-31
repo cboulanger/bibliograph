@@ -5,6 +5,7 @@ api = 1
 category = "interface"
 description = "Shows in the address of the page what is open, such as the library, folder and item. A link with this address opens the same again."
 repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/url_state"
+visitors = "on"
 
 [dependencies]
 required = ["references"]

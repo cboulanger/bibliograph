@@ -313,10 +313,33 @@ def test_only_reading(setup: Setup) -> None:
     assert "'Group'" in message and "only be read" in message
 
 
+def test_public_access(setup: Setup) -> None:
+    """Visitors read the copy, and send nothing to Zotero."""
+    setup.library.put("items", book("Title"))
+    setup.sync()
+    assert setup.admin.put("/api/v1/plugins/public_access", json={"enabled": True}).status_code == 204
+    response = setup.admin.put(f"{ADMIN}/library-settings/books/public_access", json={"open": True})
+    if setup.mode == "direct":
+        assert response.status_code == 400
+        assert "no copy" in response.json()["message"]
+        return
+    assert response.status_code == 204, response.text
+    setup.zotero.requests.clear()
+    visitor = setup.app.client
+    assert [each["title"] for each in visitor.get(f"{ITEMS}/items").json()["items"]] == ["Title"]
+    assert not visitor.get(ITEMS).json()["can_edit"]
+    assert visitor.post(f"{ZOTERO}/synchronize").status_code == 401
+    assert setup.zotero.requests == []
+    # Without the copy, the library is closed again
+    setup.configure(mode="direct")
+    assert visitor.get(f"{ITEMS}/items").status_code == 404
+
+
 def test_settings(setup: Setup) -> None:
     [shown] = [each for each in setup.admin.get(f"{ADMIN}/library-settings").json() if each["plugin"] == "zotero"]
     assert shown["stored"] == ["api_key"] and KEY not in str(shown)
-    assert setup.ann.get(f"{ADMIN}/library-settings").status_code == 403
+    # Only administrators see the settings of a connection
+    assert setup.ann.get(f"{ADMIN}/library-settings").json() == []
     assert KEY.encode() not in (setup.app.core.settings.data_dir / "app.db").read_bytes()
     message = setup.admin.post(f"{SETTINGS}/check").json()["message"]
     assert "read and changed" in message

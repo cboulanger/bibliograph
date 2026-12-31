@@ -5,6 +5,7 @@ api = 1
 category = "library"
 description = "Items of libraries with their fields, persons and names: storage, table and editor."
 repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/references"
+visitors = "on"
 required = true
 
 [packages]

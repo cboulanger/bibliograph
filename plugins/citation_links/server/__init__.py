@@ -110,20 +110,20 @@ class Wanted(BaseModel):
 class Plugin(BasePlugin):
     """The server side of the plugin."""
 
-    @get("/libraries/{library}/items/{key}/numbers", Permission.VIEW)
+    @get("/libraries/{library}/items/{key}/numbers", Permission.VISIT)
     def count(self, library: str, key: str, user: CurrentUser) -> Numbers:
         """How long both lists are."""
         linked = self._linked(library, user)
         citing = self._publications_cited(linked, library, key, user)
         return Numbers(citing=len(citing), cited_by=len(self._publications_citing(linked, library, key, user)))
 
-    @get("/libraries/{library}/items/{key}/citing", Permission.VIEW)
+    @get("/libraries/{library}/items/{key}/citing", Permission.VISIT)
     def list_cited(self, library: str, key: str, wanted: Annotated[Wanted, Query()], user: CurrentUser) -> Page:
         """What the item cites."""
         publications = self._publications_cited(self._linked(library, user), library, key, user)
         return self._page(publications, wanted, inverse=False)
 
-    @get("/libraries/{library}/items/{key}/cited-by", Permission.VIEW)
+    @get("/libraries/{library}/items/{key}/cited-by", Permission.VISIT)
     def list_citing(self, library: str, key: str, wanted: Annotated[Wanted, Query()], user: CurrentUser) -> Page:
         """What cites the item, in all libraries that the user can open."""
         publications = self._publications_citing(self._linked(library, user), library, key, user)
@@ -131,9 +131,7 @@ class Plugin(BasePlugin):
 
     def _publications_cited(self, linked: LinkedItems, library: str, key: str, user: User) -> list[Publication]:
         cited = _cited(linked, library, key)
-        found = [
-            each for service in self.context.services(KeptReferences) for each in service.cited_by(user, library, key)
-        ]
+        found = [each for service in self._kept(user, library) for each in service.cited_by(user, library, key)]
         items = [each for each, (kind, _) in cited.items() if kind is ObjectKind.ITEM]
         targets = linked.targets({*items, *(each.key for each in found if each.state is ReferenceState.KNOWN)})
         publications = {
@@ -154,9 +152,7 @@ class Plugin(BasePlugin):
     def _publications_citing(self, linked: LinkedItems, library: str, key: str, user: User) -> list[Publication]:
         publications = _citing(linked, key)
         present = {(each.target.library, each.target.key) for each in publications if each.target}
-        found = [
-            each for service in self.context.services(KeptReferences) for each in service.citing(user, library, key)
-        ]
+        found = [each for service in self._kept(user, library) for each in service.citing(user, library, key)]
         missing = [f"{other}/{item}" for other, item in found if (other, item) not in present]
         targets = linked.targets(missing).values()
         # Items in the trash cite nothing
@@ -164,8 +160,14 @@ class Plugin(BasePlugin):
             Publication(target=each, predicates=[]) for each in targets if each.state is TargetState.KNOWN
         ]
 
+    def _kept(self, user: User, library: str) -> Sequence[KeptReferences]:
+        """What was found in PDFs is work in progress, so it is only for members of the library."""
+        is_member = self.context.access.released(user, library) is None
+        return self.context.services(KeptReferences) if is_member else []
+
     def _linked(self, library: str, user: User) -> LinkedItems:
-        return LinkedItems(self.context.service(LibraryStore), self.context.access.libraries(user), user, library)
+        libraries = self.context.access.libraries(user, public=True)
+        return LinkedItems(self.context.service(LibraryStore), libraries, user, library)
 
     def _page(self, publications: Sequence[Publication], wanted: Wanted, inverse: bool) -> Page:
         words = wanted.search.casefold().split()

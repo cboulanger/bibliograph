@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from bibliograph.plugin_api import AppVersion, Category, CurrentUser, NotFound, get
+from bibliograph.plugin_api import AppVersion, Category, CurrentUser, NotFound, Permission, get
 from bibliograph.plugin_api import Plugin as BasePlugin
 from bibliograph.plugin_api import PluginContext as Context
 from fastapi import Query as QueryParameter
@@ -103,7 +103,7 @@ class Plugin(BasePlugin):
     def _manual(self, user: CurrentUser, language: str) -> Manual:
         return Manual(self.context.documentation, self._reader, language, user.is_admin)
 
-    @get("/contents")
+    @get("/contents", Permission.VISIT)
     def contents(self, user: CurrentUser, language: Language = "") -> Contents:
         """The version, and the pages that concern the user."""
         manual = self._manual(user, language)
@@ -120,7 +120,7 @@ class Plugin(BasePlugin):
         ]
         return Contents(version=self.context.documentation.version, pages=pages)
 
-    @get("/page")
+    @get("/page", Permission.VISIT)
     def page(self, user: CurrentUser, path: Path, language: Language = "") -> PageContent:
         """A page as HTML."""
         rendered = self._manual(user, language).render(path)
@@ -135,7 +135,7 @@ class Plugin(BasePlugin):
             edit=rendered.edit,
         )
 
-    @get("/find")
+    @get("/find", Permission.VISIT)
     def find(
         self, user: CurrentUser, text: Annotated[str, QueryParameter(max_length=200)], language: Language = ""
     ) -> Found:
@@ -156,7 +156,7 @@ class Plugin(BasePlugin):
         ]
         return Found(words=query.words, sections=sections)
 
-    @get("/image", response_class=FileResponse)
+    @get("/image", Permission.VISIT, response_class=FileResponse)
     def image(self, path: Path) -> FileResponse:
         """An image of a page."""
         found = find_image(self.context.documentation, path)

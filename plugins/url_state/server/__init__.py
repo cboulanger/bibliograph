@@ -10,6 +10,7 @@ from bibliograph.plugin_api import (
     EntryField,
     EntryFunctions,
     EntryList,
+    Permission,
     PluginSettings,
     SettingEntry,
     SettingField,
@@ -68,7 +69,7 @@ class Plugin(BasePlugin):
         )
         return self._settings
 
-    @get("/parts")
+    @get("/parts", Permission.VISIT)
     def list_parts(self) -> list[PartState]:
         """All parts that the active plugins know."""
         ticked = {entry.id for entry in self._settings.entries(PARTS.id) if entry.enabled}

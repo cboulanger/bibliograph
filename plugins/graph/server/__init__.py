@@ -175,7 +175,7 @@ class Plugin(BasePlugin, FileFormats, Vocabularies):
         page = f"../../#id={_quoted(library_id)}/{_quoted(key)}"
         return Response(status_code=303, headers={"Location": path if wanted else page, "Vary": "Accept"})
 
-    @get("/libraries/{library}/items/{key}", Permission.VIEW, response_class=Response)
+    @get("/libraries/{library}/items/{key}", Permission.VISIT, response_class=Response)
     def describe_item(
         self, library: str, key: str, user: CurrentUser, format: Literal["turtle", "jsonld"] = "turtle"
     ) -> Response:

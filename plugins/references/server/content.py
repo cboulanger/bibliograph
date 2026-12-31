@@ -156,9 +156,14 @@ class Content(LibraryContent):
         with self._reading() as copy:
             return [stored.current for stored in copy.folders()]
 
-    def count_by_folder(self) -> dict[str, int]:
+    def count_by_folder(self, without: Collection[str] = ()) -> dict[str, int]:
+        """See `LibraryContent`.
+
+        Args:
+            without: Types of items that do not count
+        """
         with self._reading() as copy:
-            return copy.count_by_folder()
+            return copy.count_by_folder(without)
 
     def entities(self, kind: EntityKind | None = None) -> list[Entity]:
         with self._reading() as copy:
