@@ -163,6 +163,29 @@ test("relate an item to addresses, texts and entries of authority files", async 
   await expect(widget(page, `${PAGE}/relation-1/target`)).toHaveText("Carberry, Josiah");
 });
 
+test("a relation can be edited before the names of the other items are known", async ({ page }) => {
+  await login(page, "ann");
+  await openLibrary(page, "books");
+  const statement = { predicate: "http://purl.org/spar/cito/refutes", kind: "item", object: "LATE1" };
+  // The other item first, so that the relation leads to it
+  await addForNow(page, "books", [
+    { key: "LATE1", type: "book", fields: { title: "Late target", date: "1888" } },
+    { key: "LATE0", type: "book", fields: { title: "Late source", date: "1888" }, statements: [statement] }
+  ]);
+  let answer = () => {};
+  const waiting = new Promise(resolve => (answer = resolve));
+  await page.route("**/items/LATE0/links*", async route => {
+    await waiting;
+    await route.continue();
+  });
+  await openRelations(page, "Late source");
+  await widget(page, `${PAGE}/relation-0/edit`).click();
+  await expect(widget(page, `${WINDOW}/found`)).toContainText("Late target");
+  await widget(page, `${WINDOW}/cancel`).click();
+  answer();
+  await expect(widget(page, `${PAGE}/relation-0/target`)).toHaveText("(1888): Late target");
+});
+
 test("changes of two users are both kept", async ({ page, browser }) => {
   await login(page, "ann");
   await openLibrary(page, "books");

@@ -12,6 +12,9 @@ class Plugin extends bibliograph.Plugin {
   /** Entry of `history.state` with the ID of the user whose view the address shows. Links from elsewhere do not have it */
   static USER = "bibliographUser";
 
+  /** Stands for all visitors without an account in that entry */
+  static VISITOR = "visitor";
+
   /** @type {Array<{id: string, part: bibliograph.AddressPart, open: Function}>} */
   #contributions = [];
 
@@ -131,8 +134,8 @@ class Plugin extends bibliograph.Plugin {
     this.#afterFailure = null;
     const link = bibliograph.plugins.url_state.Address.parse(window.location.hash);
     const writer = window.history.state?.[Plugin.USER];
-    // What another user has left in this tab is no link
-    const isOther = writer !== undefined && writer !== this.#user();
+    // What another user has left in this tab is no link. What a visitor has seen is one, who has logged in now
+    const isOther = ![undefined, Plugin.VISITOR, this.#user()].includes(writer);
     if (isOther || !this.#parts.concerns(link)) {
       this.#plan();
       return;
@@ -143,6 +146,9 @@ class Plugin extends bibliograph.Plugin {
       return;
     }
     this.#opening = null;
+    if (this.context.get(bibliograph.api.state.loginWanted)) {
+      return; // The login page tells about the problem
+    }
     if (problems.length) {
       this.#afterFailure = this.#describeValues();
       await this.context.dialogs.alert(problems.join("\n"));
@@ -180,6 +186,6 @@ class Plugin extends bibliograph.Plugin {
 
   /** @returns {string|undefined} ID of the user */
   #user() {
-    return this.context.get(bibliograph.api.state.user)?.id;
+    return this.context.isVisitor ? Plugin.VISITOR : this.context.get(bibliograph.api.state.user)?.id;
   }
 }

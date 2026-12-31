@@ -1,6 +1,6 @@
 # Public access
 
-Status: the server is built, 2026-12-31. The client follows. Christian approved the recommendations of the [spec](https://claude.ai/artifact/6s2FFV1pqnxvvuQ1UMrAio) with two changes: managers can open libraries too, and viewers get the page for reading instead of the disabled form.
+Status: built, 2026-12-31. Christian approved the recommendations of the [spec](https://claude.ai/artifact/6s2FFV1pqnxvvuQ1UMrAio) with two changes: managers can open libraries too, and viewers get the page for reading instead of the disabled form.
 
 ## Goal
 
@@ -26,6 +26,17 @@ Everybody can read libraries that were opened, without an account: search, cite,
 - **Searching in all libraries** covers the public ones for visitors only. Members search in their own.
 - **`LibrarySettings` has `for_managers`**, so that other plugins can leave decisions about a library to its managers too.
 - **`RateLimit`** is part of the plugin API, and `guest_login` uses it as well.
+
+## Decided while building the client
+
+- **Visitors start in the normal application** with a state `visitor` instead of a second one. When the user changes, all plugins stop and start again, so no plugin has to handle a login while it runs.
+- **`ItemReader` replaces the form for everybody who cannot edit**, not only for visitors: viewers, and members in read-only libraries. It has the tags too, so the page "About" is not shown.
+- **401 instead of 404** for a visitor who asks for a library that is not public. The client can then offer the login, and an old link of a member works after it. It says the same whether the library exists or not.
+- **A member whose session ends sees the login page**, with a way to the public libraries, and not suddenly the public view.
+- **Notes and files that are not released have no page.** The schema for these users leaves out their types.
+- **Settings of visitors**, such as widths of columns, live only until the page is closed.
+- **Managers find the settings of a library in "My projects"**, because the window for libraries is only for administrators. They see only the settings with `for_managers`.
+- **No graph queries for visitors:** they can make the server work for a long time.
 
 ## Not included
 

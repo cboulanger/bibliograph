@@ -116,6 +116,11 @@ class PluginContext:
         """Announce an event and return at once. Can be called from any thread."""
         self._core.events.emit(event)
 
+    def plugin_name(self, plugin_id: str) -> str:
+        """The name of a plugin for users, or its ID if there is no such plugin."""
+        entry = self._core.plugins.entries.get(plugin_id)
+        return entry.manifest.name if entry and entry.manifest else plugin_id
+
     def visitor_plugins(self) -> list[VisitorPlugin]:
         """The running plugins that can work for visitors without an account."""
         return [

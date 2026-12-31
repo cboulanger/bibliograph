@@ -463,3 +463,11 @@ msgstr "Nach oben"
 #: bibliograph/plugins/access_admin/ListSetting.js
 msgid "Move down"
 msgstr "Nach unten"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Settings …"
+msgstr "Einstellungen …"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Settings of “%1”"
+msgstr "Einstellungen von „%1“"

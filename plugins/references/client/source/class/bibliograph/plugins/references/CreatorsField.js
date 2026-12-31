@@ -18,7 +18,6 @@ class CreatorsField extends qx.ui.container.Composite {
   #label;
   #linker;
   #list;
-  #editable;
 
   /** Whether the program is filling in the fields */
   #filling = false;
@@ -27,21 +26,18 @@ class CreatorsField extends qx.ui.container.Composite {
    * @param {string[]} roles that the type of the item allows
    * @param {(role: string) => string} label translates a role
    * @param {bibliograph.plugins.references.Editor.Linker} linker links names with authority files
-   * @param {boolean} [editable] otherwise, the user can only look at linked entries
    */
-  constructor(roles, label, linker, editable = true) {
+  constructor(roles, label, linker) {
     super(new qx.ui.layout.VBox(4));
     this.#roles = roles;
     this.#label = label;
     this.#linker = linker;
-    this.#editable = editable;
     this.#list = new qx.ui.container.Composite(new qx.ui.layout.VBox(4));
     this.add(this.#list);
     // In a narrow editor, one is below the other
     const buttons = new qx.ui.container.Composite(new qx.ui.layout.Flow(5, 4));
     buttons.add(this.getQxObject("add-person"));
     buttons.add(this.getQxObject("add-organization"));
-    buttons.getChildren().forEach(button => button.setEnabled(editable));
     this.add(buttons);
   }
 
@@ -148,12 +144,7 @@ class CreatorsField extends qx.ui.container.Composite {
     }
     line.add(remove);
     CreatorsField.#showLinks(row, name);
-    // Not the whole field, so that viewers can still open a linked entry
-    for (const widget of [select, familyField, givenField, remove]) {
-      widget?.setEnabled(this.#editable);
-    }
-    row.edit?.setEnabled(this.#editable || pids.length > 0);
-    linked.getQxObject("unlink").setVisibility(this.#editable && !row.edit ? "visible" : "excluded");
+    linked.getQxObject("unlink").setVisibility(!row.edit ? "visible" : "excluded");
 
     this.#rows.push(row);
     this.#list.add(line);
@@ -200,7 +191,7 @@ class CreatorsField extends qx.ui.container.Composite {
    */
   async #editLinks(row) {
     const kind = row.given ? "person" : "organization";
-    const result = await this.#linker.edit({ printed: CreatorsField.#printed(row), kind, pids: row.pids, editable: this.#editable });
+    const result = await this.#linker.edit({ printed: CreatorsField.#printed(row), kind, pids: row.pids, editable: true });
     if (!result || !this.#rows.includes(row)) {
       return;
     }

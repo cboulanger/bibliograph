@@ -6,6 +6,9 @@ class Plugin extends bibliograph.Plugin {
   /** @type {bibliograph.plugins.references.Draft.Item|null} the item in the editor */
   #item = null;
 
+  /** @type {bibliograph.plugins.references.Draft.Item|null} the version whose relations the page shows. `#item` can be newer */
+  #shown = null;
+
   #editable = false;
 
   /** @type {bibliograph.plugins.relations.RelationsPage.Links|null} what is at the other ends */
@@ -126,6 +129,7 @@ class Plugin extends bibliograph.Plugin {
     const elsewhere = new Set(shown.flat());
     const refresh = () => {
       if (number === this.#requests && !this.context.signal.aborted) {
+        this.#shown = this.#item;
         const statements = this.#item.statements.filter(statement => !elsewhere.has(statement));
         this.page.showItem(key, statements, this.#links, vocabulary, this.#editable);
       }
@@ -195,7 +199,7 @@ class Plugin extends bibliograph.Plugin {
    * @returns {Promise<void>}
    */
   async #edit(statement) {
-    const item = this.#item; // A newer version can arrive while the window is open
+    const item = this.#shown; // A newer version can arrive while the window is open
     const changed = await this.#ask(statement, []);
     if (changed) {
       await this.#replace(statement, changed, item);
@@ -208,7 +212,7 @@ class Plugin extends bibliograph.Plugin {
    * @param {bibliograph.plugins.references.Draft.Item} [item] the version that contains the statement
    * @returns {Promise<void>}
    */
-  async #replace(statement, others, item = this.#item) {
+  async #replace(statement, others, item = this.#shown) {
     await this.#save(item, item.statements.flatMap(each => (each === statement ? others : [each])));
   }
 
@@ -220,6 +224,26 @@ class Plugin extends bibliograph.Plugin {
   async #save({ key, statements: from }, statements) {
     const { actions } = bibliograph.plugins.references.api;
     await this.context.call(actions.edit, { key, parts: { statements: { from, to: statements } } });
+  }
+
+  /**
+   * The name of the item to which a relation leads. The page shows a relation before it knows the names
+   *
+   * @param {bibliograph.plugins.references.Statements.Statement|null} statement
+   * @returns {Promise<string>} empty if there is none
+   */
+  async #nameOfTarget(statement) {
+    const known = this.#links?.items[statement?.object];
+    if (statement?.kind !== "item" || known) {
+      return known?.label ?? "";
+    }
+    const [key, library = this.context.get(bibliograph.api.state.library)] = statement.object.split("/").reverse();
+    try {
+      const [target] = await this.context.request("find_items", { library, keys: [key] });
+      return target?.label ?? "";
+    } catch {
+      return ""; // The library may be closed to the user. The window then shows the key
+    }
   }
 
   /**
@@ -236,10 +260,10 @@ class Plugin extends bibliograph.Plugin {
     const relation = new bibliograph.plugins.relations.RelationWindow({
       statement,
       items,
-      name: (statement && this.#links?.items[statement.object]?.label) ?? "",
       item: this.#item.key,
       library: this.context.get(state.library),
       libraries: this.context.get(state.libraries),
+      name: await this.#nameOfTarget(statement),
       vocabulary: await this.#getVocabulary(),
       find: (library, text) => this.context.request("find_items", { library, text }),
       findEntry: linker && (kind => linker.edit({ printed: [""], kind, pids: [], editable: true }))

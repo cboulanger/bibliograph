@@ -22,23 +22,32 @@ class api {
   /**
    * State of the core.
    *
-   * - `user`: `{id, username, name, is_admin}`, or null before login
-   * - `libraries`: the libraries the user can reach, as `{id, name, right}`
+   * - `user`: `{id, username, name, is_admin}`, or null before login, and for visitors without an account
+   * - `visitor`: whether somebody without an account reads public libraries. Then, only the plugins that the server allows for
+   *   this run, and nothing can be stored
+   * - `publicAccess`: what everybody can read, as `{title, text, imprint, privacy, offers_login, libraries, plugins}`, or null.
+   *   `libraries` are those that do not belong to the user anyway, `plugins` the IDs of those that work for them
+   * - `loginWanted`: whether to show the login page, even if there are public libraries
+   * - `libraries`: the libraries the user can reach, as `{id, name, right}`, also the public ones with the right "visit"
    * - `projects`: the projects of the user, as `{id, name, libraries}` with the IDs of the libraries. A library can be in
-   *   several projects, and a project can have none
+   *   several projects, and a project can have none. The public libraries are in one with the ID `public`
    * - `loginMessage`: what administrators want to tell everybody on the login page, as plain text
    * - `guestNotice`: what visitors without an account should know, by language, or null if they cannot come in
    * - `library`: ID of the open library, or null
-   * - `right`: what the user may do with the open library: "view", "edit", "manage" or null
+   * - `right`: what the user may do with the open library: "visit", "view", "edit", "manage" or null. "visit" is
+   *   for public libraries of others: only plugins in `publicAccess` get answers of the server about them
    */
   static state = bibliograph.declare.state("core", {
     user: { check: "Object", nullable: true },
+    visitor: { check: "Boolean", init: false },
+    publicAccess: { check: "Object", nullable: true },
+    loginWanted: { check: "Boolean", init: false },
     libraries: { check: "Array", init: [] },
     projects: { check: "Array", init: [] },
     loginMessage: { check: "String", init: "" },
     guestNotice: { check: "Object", nullable: true },
     library: { check: "String", nullable: true },
-    right: { check: ["view", "edit", "manage"], nullable: true }
+    right: { check: ["visit", "view", "edit", "manage"], nullable: true }
   });
 
   /**
@@ -94,10 +103,19 @@ class api {
    *
    * - `login({username, password})`, or `login({guest: true})` for a new user without an account; without an argument, it reads the current session again
    * - `logout()`
+   * - `openLogin(message)`: shows the login page to a visitor, with a text that tells why, if there is one
+   * - `leaveLogin()`: returns to the public libraries
    * - `openLibrary(id)`
    * - `setColorScheme(choice)`: "light", "dark", or "system" to follow the operating system. The browser remembers it
    */
-  static actions = bibliograph.declare.actions("core", { login: {}, logout: {}, openLibrary: {}, setColorScheme: {} });
+  static actions = bibliograph.declare.actions("core", {
+    login: {},
+    logout: {},
+    openLogin: {},
+    leaveLogin: {},
+    openLibrary: {},
+    setColorScheme: {}
+  });
 
   /**
    * Events of the core.
@@ -155,12 +173,12 @@ class api {
    * Takes a parameter out of the part of the page's address after the `#`, for links that a plugin follows once. All others stay.
    *
    * @param {string} name
-   * @returns {string|null} the value as it is written there, or null if there is none
+   * @returns {string|null} the value as it is written there, empty if there is only the name, or null if there is none
    */
   static takeFromAddress(name) {
     const { hash, pathname, search } = window.location;
     const all = hash.slice(1).split("&");
-    const found = all.find(each => each.startsWith(`${name}=`));
+    const found = all.find(each => each === name || each.startsWith(`${name}=`));
     if (found === undefined) {
       return null;
     }
