@@ -20,7 +20,8 @@ Administrators find the entry "Defaults for users" in the menu "Admin". It has t
 
 Some plugins use services for which you need a key of your own, for example [language models](../inference/README.md). The window lists these services, with a link to the page where you get a key.
 
-- Enter the key and press "Save". Bibliograph encrypts it and never shows it again. It is used only for what you do yourself.
+- Enter the key and press "Save". Bibliograph encrypts it and never shows it again. It is used for what you do yourself, and for your libraries in Zotero, also when others with whom you share them work there.
+- Before you remove a key, Bibliograph names the libraries that need it.
 - To replace a key, enter the new one.
 - "Remove all keys" also removes keys for plugins that are switched off at the moment.
 

@@ -23,7 +23,9 @@ from bibliograph.plugin_api import (
     RemoteLibrary,
     Schema,
     Search,
+    SecretChanged,
     User,
+    UserDeleted,
     get,
     note_text,
     on,
@@ -35,12 +37,13 @@ from bibliograph.plugin_api import Plugin as BasePlugin
 from pydantic import BaseModel, JsonValue
 from zotero_replica import Data, Kind, LibraryId, Limit, Side
 
+from .connecting import KEY, Account, Connector, Created, NewKey, NewLibrary
 from .convert import to_content, zotero_schema
 from .direct import DirectLibrary, DirectState
 from .errors import translated
 from .relations import Translator
 from .service import Service, Status, is_synchronized_elsewhere, storage_of
-from .settings import ENDPOINT_FIELD, KIND, LIBRARY_FIELDS, PLUGIN_FIELDS, LibraryConfig, Mode, check_values
+from .settings import ENDPOINT_FIELD, KIND, LIBRARY_FIELDS, PLUGIN_FIELDS, Mode, address_of, check_values
 from .synced import SyncedLibrary
 
 
@@ -77,9 +80,10 @@ class Provider(LibraryProvider):
     kind = KIND
     label = "Zotero"
 
-    def __init__(self, context: PluginContext, service: Service):
+    def __init__(self, context: PluginContext, service: Service, connector: Connector):
         self._context = context
         self._service = service
+        self._connector = connector
         self._schemas: dict[bool, Schema] = {}
         self._states: defaultdict[str, DirectState] = defaultdict(DirectState)
 
@@ -111,10 +115,23 @@ class Provider(LibraryProvider):
             )
         return SyncedLibrary(library.id, self._service, connection, self.schema, translator, in_background=user is None)
 
+    def sharing_notice(self, library: Library) -> dict[str, str]:
+        """Others use the library with the key of its owner."""
+        return self._connector.sharing_notice(library.id)
+
+    def check_owner(self, library: Library, user: User) -> None:
+        """The key of the new owner has to reach the library."""
+        self._connector.check_owner(library.id, user)
+
+    def owner_changed(self, library: Library) -> None:
+        """Use the key of the new owner."""
+        if self._connector.uses_owner_key(library.id):
+            self._service.reconnect(library.id)
+
     def web_page(self, library: Library) -> str:
         """The page of a group. Those of users have the name of the user in their address, which is not known here."""
         try:
-            path = self._service.connection(library.id).config.address.path
+            path = self._connector.address(library.id).path
         except LibraryUnavailable:
             return ""
         return f"https://www.zotero.org/{path}" if path.startswith("groups/") else ""
@@ -147,7 +164,7 @@ class Addresses(ItemAddresses):
         try:
             if self._context.libraries.get(library).kind != KIND:
                 return None
-            return f"http://zotero.org/{LibraryConfig.read(self._settings.of(library)).address.path}/items/"
+            return f"http://zotero.org/{address_of(self._settings.of(library)).path}/items/"
         except (NotFound, LibraryUnavailable):
             return None
 
@@ -167,17 +184,19 @@ class Plugin(BasePlugin):
             context.library_settings,
             LIBRARY_FIELDS,
             kinds=[KIND],
+            for_managers=True,
             validate=self._check_library,
             changed=lambda library_id: self._service.reconnect(library_id),
             check=self._try_library,
         )
+        self._connector = Connector(context, self._library_settings, lambda: self._plugin_settings.text(ENDPOINT_FIELD))
         self._service = Service(
             context,
-            lambda library_id: LibraryConfig.read(self._library_settings.of(library_id)),
+            self._connector.config,
             lambda: self._plugin_settings.text(ENDPOINT_FIELD),
             lambda library_id: context.service(LibraryStore).open(library_id, None).refresh(),
         )
-        return Provider(context, self._service)
+        return Provider(context, self._service, self._connector)
 
     @provides(PluginSettings)
     def plugin_settings(self) -> PluginSettings:
@@ -205,7 +224,41 @@ class Plugin(BasePlugin):
         """Delete the local copy."""
         self._service.forget(event.library)
 
+    @on(SecretChanged)
+    def use_other_key(self, event: SecretChanged) -> None:
+        """The key of a user applies to all libraries that use it."""
+        if event.service == f"{self.context.plugin_id}.{KEY}":
+            self._reconnect_libraries_of(event.user)
+
+    @on(UserDeleted)
+    def stop_using_key(self, event: UserDeleted) -> None:
+        """Without an owner, there is no key."""
+        self._reconnect_libraries_of(None)
+
+    def _reconnect_libraries_of(self, user_id: str | None) -> None:
+        for library in self._connector.with_owner_key():
+            owner = self.context.access.owner(library.id)
+            if (owner.id if owner else None) == user_id:
+                self._service.reconnect(library.id)
+
     # Routes
+
+    @get("/account")
+    def account(self, user: CurrentUser) -> Account:
+        """The libraries that the key of the user reaches, for somebody who wants to connect some of them."""
+        return self._connector.account(user)
+
+    @post("/key")
+    def change_key(self, key: NewKey, user: CurrentUser) -> Account:
+        """Store another key of the user, unless Zotero does not know it."""
+        account = self._connector.change_key(user, key.value)
+        self._reconnect_libraries_of(user.id)
+        return account
+
+    @post("/own-libraries")
+    def connect_library(self, new: NewLibrary, user: CurrentUser) -> Created:
+        """Create a library of the user that is connected with one in Zotero. If this fails, nothing remains."""
+        return self._connector.connect(user, new)
 
     @get("/libraries/{library}/status", Permission.VIEW)
     def status(self, library: str) -> Status | None:
@@ -277,6 +330,11 @@ class Plugin(BasePlugin):
     def _check_library(self, present: LibraryValues, changes: Mapping[str, JsonValue]) -> None:
         """Refuse what would lose data, or mix two libraries."""
         check_values(present, changes)
+        before, after = (str(values["address"]) for values in (present.values(), {**present.values(), **changes}))
+        has_key = self.context.access.owner(present.library_id) and present.secret("api_key")
+        if before and before != after and has_key and not changes.get("api_key"):
+            # Somebody else may have entered the key before the library was handed over, and it may open private libraries
+            raise InvalidRequest("Please enter the key again if you choose another library in Zotero")
         replica = self._service.known(present.library_id)
         if replica is None:
             return

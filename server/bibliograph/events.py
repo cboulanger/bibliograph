@@ -64,6 +64,15 @@ class UserDeleted(Event):
     """The ID"""
 
 
+class SecretChanged(Event):
+    """A user has stored, replaced or removed a password or key."""
+
+    service: str
+    """The ID with that of the plugin, for example `sample.key`"""
+    user: str
+    """The ID of the user, also if the secret is one of the installation"""
+
+
 Handler = Callable[[Any], Awaitable[None] | None]
 
 

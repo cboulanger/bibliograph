@@ -3,8 +3,8 @@ msgid "API keys"
 msgstr "API-Schlüssel"
 
 #: bibliograph/plugins/preferences/Keys.js
-msgid "Some functions use services for which you need a key of your own. Your keys are stored encrypted, are never shown again, and are used only for what you do yourself."
-msgstr "Einige Funktionen verwenden Dienste, für die Sie einen eigenen Schlüssel brauchen. Ihre Schlüssel werden verschlüsselt gespeichert, nie wieder angezeigt und nur für das verwendet, was Sie selbst tun."
+msgid "Some functions use services for which you need a key of your own. Your keys are stored encrypted and are never shown again."
+msgstr "Einige Funktionen verwenden Dienste, für die Sie einen eigenen Schlüssel brauchen. Ihre Schlüssel werden verschlüsselt gespeichert und nie wieder angezeigt."
 
 #: bibliograph/plugins/preferences/Keys.js
 msgid "Close"
@@ -101,3 +101,11 @@ msgstr "Voreinstellungen für alle"
 #: bibliograph/plugins/preferences/Plugin.js
 msgid "These settings apply to all users who have not chosen something else."
 msgstr "Diese Einstellungen gelten für alle, die nichts anderes gewählt haben."
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "Remove the key for “%1”? These libraries use it, and will not be synchronized any more: %2"
+msgstr "Den Schlüssel für „%1“ entfernen? Diese Bibliotheken nutzen ihn und werden dann nicht mehr synchronisiert: %2"
+
+#: bibliograph/plugins/preferences/Plugin.js
+msgid "These libraries use one of them, and will not be synchronized any more: %1"
+msgstr "Diese Bibliotheken nutzen einen davon und werden dann nicht mehr synchronisiert: %1"

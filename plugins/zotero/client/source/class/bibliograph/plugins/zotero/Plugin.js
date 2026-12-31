@@ -1,5 +1,5 @@
 /**
- * The client side: shows how the open library is synchronized with Zotero, and lets users decide about conflicts.
+ * The client side: connects libraries with Zotero, shows how the open one is synchronized, and lets users decide about conflicts.
  *
  * @asset(qx/icon/${qx.icontheme}/16/actions/view-refresh.png)
  */
@@ -9,6 +9,9 @@ class Plugin extends bibliograph.Plugin {
 
   /** @type {bibliograph.plugins.zotero.SyncWindow|null} */
   #window = null;
+
+  /** @type {bibliograph.plugins.zotero.ConnectWindow|null} */
+  #connecting = null;
 
   /** Number of conflicts that the window shows */
   #shown = 0;
@@ -37,6 +40,16 @@ class Plugin extends bibliograph.Plugin {
     });
     this.button = new qx.ui.menu.Button(null, null, command).set({ visibility: "excluded" });
     return [{ id: "zotero", widget: this.button, order: 10 }];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.api.points.newLibraryMenu)
+  newLibraryEntries() {
+    const command = this.context.command({ label: "Zotero …", icon: "@BootstrapIcons/link-45deg/16", execute: () => this.connectLibraries() });
+    this.connectButton = new qx.ui.menu.Button(null, null, command);
+    return [{ id: "zotero", widget: this.connectButton }];
   }
 
   // State
@@ -134,7 +147,35 @@ class Plugin extends bibliograph.Plugin {
     }
   }
 
-  // Window
+  // Windows
+
+  /**
+   * Lets the user connect libraries, and opens the first one
+   *
+   * @returns {Promise<void>}
+   */
+  async connectLibraries() {
+    if (this.#connecting) {
+      return;
+    }
+    const view = new bibliograph.plugins.zotero.ConnectWindow({
+      loadAccount: () => this.context.request("account"),
+      changeKey: value => this.context.request("change_key", { body: { value } }),
+      connect: async library => (await this.context.request("connect_library", { body: library })).id
+    });
+    this.#connecting = view;
+    this.connectButton.addOwnedQxObject(view, "window");
+    const stop = () => view.cancel();
+    this.context.signal.addEventListener("abort", stop);
+    const closed = view.edit();
+    view.load();
+    const created = await closed;
+    this.context.signal.removeEventListener("abort", stop);
+    this.#connecting = null;
+    if (created && !this.context.signal.aborted) {
+      await this.context.call(bibliograph.api.actions.openNewLibrary, created[0]);
+    }
+  }
 
   /**
    * Tells more than the label

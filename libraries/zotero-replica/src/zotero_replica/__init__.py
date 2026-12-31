@@ -14,7 +14,18 @@ from .errors import (
 )
 from .files import Fetch, Files, OpenedFile, attachment, opened_file
 from .model import FILE_LINK_MODES, Data, Json, Kind, LibraryId, differences, has_file, new_key, now, patch
-from .remote import ENDPOINT, KeyAccess, Limit, Page, Remote, Written, md5_of
+from .remote import (
+    ENDPOINT,
+    KeyAccess,
+    KeyLibraries,
+    Limit,
+    Page,
+    ReachedLibrary,
+    Remote,
+    Written,
+    libraries_of_key,
+    md5_of,
+)
 from .replica import Changes, Conflict, FileRecord, FileState, Pending, Replica, Rules, Side, Stored, Writer
 from .sync import Phase, Progress, Synchronizer
 
@@ -33,6 +44,7 @@ __all__ = [
     "Files",
     "Json",
     "KeyAccess",
+    "KeyLibraries",
     "Kind",
     "LibraryChanged",
     "LibraryId",
@@ -45,6 +57,7 @@ __all__ = [
     "Pending",
     "Phase",
     "Progress",
+    "ReachedLibrary",
     "Refused",
     "Remote",
     "Replica",
@@ -63,6 +76,7 @@ __all__ = [
     "differences",
     "has_file",
     "is_key",
+    "libraries_of_key",
     "md5_of",
     "new_key",
     "now",

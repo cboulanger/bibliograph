@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from bibliograph.access import Access, User
 from bibliograph.core import SESSION_COOKIE, Core, client_of, current_user
 from bibliograph.errors import NotFound
-from bibliograph.events import ClientEvent
+from bibliograph.events import ClientEvent, SecretChanged
 from bibliograph.readme import readme_html
 from bibliograph.runtime.annotations import Permission
 from bibliograph.runtime.manager import Entry, Status
@@ -170,6 +170,8 @@ class SecretInfo(BaseModel):
     description: dict[str, str]
     help_url: str
     stored: bool
+    used_by: list[str]
+    """What stops working without the secret of the user, for example names of libraries"""
 
 
 class SecretValue(BaseModel):
@@ -402,6 +404,7 @@ def core_router(core: Core) -> APIRouter:
                 description=service.description,
                 help_url=service.help_url,
                 stored=core.secrets.has(service.id, user),
+                used_by=list(service.used_by(user)),
             )
             for service in core.secrets.services()
         ]
@@ -410,15 +413,25 @@ def core_router(core: Core) -> APIRouter:
     def store_secret(service: str, secret: SecretValue, user: SessionUser) -> None:
         """Store or replace a secret."""
         core.secrets.set(service, user, secret.value)
+        core.events.emit(SecretChanged(service=service, user=user.id))
 
     @router.delete("/secrets")
     def delete_secrets(user: SessionUser) -> SecretsDeleted:
         """Delete all secrets of the user, also those for services that are not offered any more."""
-        return SecretsDeleted(deleted=core.secrets.delete_all(user))
+        stored = [
+            service.id
+            for service in core.secrets.services()
+            if service.scope is SecretScope.USER and core.secrets.has(service.id, user)
+        ]
+        deleted = core.secrets.delete_all(user)
+        for service_id in stored:
+            core.events.emit(SecretChanged(service=service_id, user=user.id))
+        return SecretsDeleted(deleted=deleted)
 
     @router.delete("/secrets/{service}", status_code=204)
     def delete_secret(service: str, user: SessionUser) -> None:
         """Delete a secret."""
         core.secrets.delete(service, user)
+        core.events.emit(SecretChanged(service=service, user=user.id))
 
     return router

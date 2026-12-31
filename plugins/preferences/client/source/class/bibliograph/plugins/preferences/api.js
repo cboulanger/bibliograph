@@ -15,7 +15,7 @@ class api {
    * - `own`: only what the user has chosen
    * - `defaults`: only what administrators have set for everybody
    * - `loaded`: whether the server has sent `values`. Before, nobody can know what the user has chosen
-   * - `secrets`: services that need a password or key, as `{id, labels, scope, description, help_url, stored}`, with
+   * - `secrets`: services that need a password or key, as `{id, labels, scope, description, help_url, stored, used_by}`, with
    *   `labels` and `description` by language. The ID starts with that of the plugin and a dot. The `scope` is "user", or "installation" if only administrators can change it
    */
   static state = bibliograph.declare.state("preferences", {

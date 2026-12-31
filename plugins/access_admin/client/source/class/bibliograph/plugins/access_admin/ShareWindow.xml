@@ -13,6 +13,7 @@
   <qx:scroll height="230">
     <qx:vbox id="people"/>
   </qx:scroll>
+  <qx:label id="notice" rich="true" wrap="true" textColor="text-muted" visibility="excluded"/>
   <qx:buttons>
     <qx:button id="close" on.execute="cancel">Close</qx:button>
   </qx:buttons>

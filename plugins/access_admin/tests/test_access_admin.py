@@ -204,6 +204,7 @@ def test_owners_share_their_libraries(start_app: StartApp) -> None:
         "projects": [],
         "other_projects": 1,
         "can_hand_over": False,
+        "notice": {},
     }
     assert admin.get(f"{URL}/libraries/books/sharing").json()["projects"] == ["Secret"]
     [info] = [each for each in overview(admin)["libraries"] if each["id"] == "books"]

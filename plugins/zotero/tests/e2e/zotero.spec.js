@@ -10,6 +10,10 @@ const RELATIONS = `${EDITOR}/relations`;
 const RELATION = "application/workspace/references/relation";
 const ADMIN = "application/toolbar/admin";
 const LIBRARY = "application/toolbar/library";
+const NEW = "application/sidebar/folders/new-library";
+const CONNECT = `${NEW}/zotero/window`;
+const OWN = "application/sidebar/folders/projects/own/tree";
+const LIBRARIES = ["groups/7", "groups/8", "groups/9", "users/1", "groups/21=History of Law", "groups/22=Seminar", "groups/23=Reading group"];
 
 /** @type {import("node:child_process").ChildProcess} */
 let zotero;
@@ -24,7 +28,7 @@ let endpoint = "";
 let admin;
 
 test.beforeAll(async ({ playwright, baseURL }) => {
-  zotero = spawn("uv", ["run", "python", "plugins/zotero/tests/e2e/zotero.py", KEY, "groups/7", "groups/8", "groups/9"], {
+  zotero = spawn("uv", ["run", "python", "plugins/zotero/tests/e2e/zotero.py", KEY, ...LIBRARIES], {
     stdio: ["pipe", "pipe", "inherit"]
   });
   output = createInterface({ input: zotero.stdout });
@@ -58,9 +62,17 @@ async function expectSuccess(request) {
  * @param {"read-only"|"writable"} right
  * @returns {Promise<void>}
  */
-async function setRight(right) {
+function setRight(right) {
+  return tellZotero(right);
+}
+
+/**
+ * @param {string} command see `zotero.py`
+ * @returns {Promise<void>}
+ */
+async function tellZotero(command) {
   const done = new Promise(resolve => output.once("line", resolve));
-  zotero.stdin.write(`${right}\n`);
+  zotero.stdin.write(`${command}\n`);
   await done;
 }
 
@@ -251,4 +263,70 @@ test("a library that is open while its settings change", async ({ page }) => {
   await configure();
   await expect(widget(page, TITLE)).toBeEnabled();
   await expect(widget(page, STATUS)).toHaveText("");
+});
+
+test("a user connects libraries with the own key", async ({ page }) => {
+  await writeToZotero("groups/21", [{ itemType: "book", title: "Living Law" }]);
+  const users = "/api/v1/plugins/access_admin/users";
+  const { id } = await (await expectSuccess(admin.post(users, { data: { username: "zoe", password: PASSWORD, name: "Zoe" } }))).json();
+  await expectSuccess(admin.put(`${users}/${id}`, { data: { name: "Zoe", is_admin: false, is_active: true, may_create: true } }));
+  await login(page, "zoe");
+
+  // The first time, the window asks for the key
+  await choose(page, NEW, "zotero");
+  await expect(widget(page, `${CONNECT}/connect`)).toBeVisible();
+  await widget(page, `${CONNECT}/key`).fill("wrong");
+  await widget(page, `${CONNECT}/key`).press("Enter");
+  await expect(widget(page, `${CONNECT}/problem`)).toContainText("The key may be missing or wrong");
+  await widget(page, `${CONNECT}/key`).fill(KEY);
+  await widget(page, `${CONNECT}/show-libraries`).click();
+  const line = name => `${CONNECT}/libraries/${name}`;
+  await expect(widget(page, line("users-1"))).toContainText("Library of ann");
+  await expect(widget(page, line("groups-21"))).toContainText("Private group");
+
+  // Tick two, one with another name. One of them does not exist any more
+  await widget(page, `${CONNECT}/filter`).fill("law");
+  await expect(widget(page, line("groups-22"))).toBeHidden();
+  await widget(page, `${line("groups-21")}/selected`).click();
+  await widget(page, `${line("groups-21")}/rename`).click();
+  await widget(page, `${line("groups-21")}/name`).fill("Legal history");
+  await widget(page, `${CONNECT}/filter`).fill("");
+  await widget(page, `${line("groups-22")}/selected`).click();
+  await expect(widget(page, `${CONNECT}/connect`)).toHaveText("Connect 2 libraries");
+  await tellZotero("remove groups/22");
+  await widget(page, `${CONNECT}/connect`).click();
+  await expect(widget(page, `${CONNECT}/results`)).toContainText("1 of 2 libraries are connected");
+  await expect(widget(page, `${CONNECT}/results`)).toContainText("Nothing was created");
+  await widget(page, `${CONNECT}/back`).click();
+  await expect(widget(page, `${CONNECT}/present`)).toContainText("Legal history");
+  await expect(widget(page, line("groups-21"))).toHaveCount(0);
+
+  // Another one by hand
+  await widget(page, `${CONNECT}/by-hand`).click();
+  await widget(page, `${CONNECT}/address`).fill("https://www.zotero.org/groups/23/reading");
+  await widget(page, `${CONNECT}/name`).fill("Readings");
+  await widget(page, `${CONNECT}/key-source`).click();
+  await page.getByText("No key: the library is public, and can only be read", { exact: true }).last().click();
+  await widget(page, `${CONNECT}/connect`).click();
+  await expect(widget(page, `${CONNECT}/problem`)).toContainText("Zotero refuses the access");
+  await widget(page, `${CONNECT}/key-source`).click();
+  await page.getByText("My key (ann)", { exact: true }).last().click();
+  await widget(page, `${CONNECT}/connect`).click();
+  await expect(widget(page, `${OWN}/readings`)).toBeVisible();
+  await expect(row(page, "Living Law")).toBeVisible();
+
+  // The window for sharing says whose key it is, and removing the key names the libraries
+  await choose(page, LIBRARY, "access_admin-share");
+  const window = `${ADMIN}/access_admin-access/window/share`;
+  await expect(widget(page, `${window}/notice`)).toContainText("with the owner's key for Zotero");
+  await widget(page, `${window}/close`).click();
+  await choose(page, "application/toolbar/user", "preferences-keys");
+  const keys = "application/toolbar/user/preferences-keys/window";
+  const remove = "services/remove-zotero.key";
+  await widget(page, `${keys}/${remove}`).click();
+  await expect(widget(page, "application/dialog/message")).toContainText("Legal history, Readings");
+  await widget(page, "application/dialog/ok").click();
+  await widget(page, `${keys}/close`).click();
+  await expect(widget(page, STATUS)).toHaveText("Zotero: there is a problem");
+  await expect(row(page, "Living Law")).toBeVisible();
 });
