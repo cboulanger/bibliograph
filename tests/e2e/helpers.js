@@ -260,8 +260,9 @@ export async function drag(page, source, target, beforeDrop) {
   // Other tests add items to the same table. If it is loaded again just after the button is pressed, no drag starts, and if
   // that moves the rows, another item is dragged. Then try again
   await expect(async () => {
-    await source.hover();
+    // Measured first: if the rows move after that, the pointer may be over another one
     const before = await measure(source);
+    await source.hover();
     await page.mouse.down();
     await page.mouse.move(before.x + before.width / 2 + 20, before.y + before.height / 2 + 5, { steps: 5 });
     const started = await isDragging();
