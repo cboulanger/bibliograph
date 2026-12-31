@@ -63,6 +63,26 @@ class Table extends qx.ui.table.Table {
     this.#adapt();
   }
 
+  /**
+   * Where the row of an item is in the page
+   *
+   * @param {string} key
+   * @returns {{left: number, top: number, width: number, height: number}|null} null if it cannot be seen
+   */
+  getRowArea(key) {
+    const scroller = this.getPaneScroller(0);
+    const [pane, clipper] = [scroller?.getTablePane(), scroller?.getPaneClipper()].map(widget => widget?.getContentElement().getDomElement());
+    const found = this.getTableModel().getLoadedRows().find(({ row }) => row.key === key);
+    if (!found || !pane?.offsetWidth) {
+      return null;
+    }
+    const visible = clipper.getBoundingClientRect();
+    const height = this.getRowHeight();
+    const top = pane.getBoundingClientRect().top + (found.index - scroller.getTablePane().getFirstVisibleRow()) * height;
+    const isInside = top >= visible.top - 1 && top + height <= visible.bottom + 1;
+    return isInside ? { left: visible.left, top, width: visible.width, height } : null;
+  }
+
   /** Selects the rows of the selected items */
   #adapt() {
     const model = this.getSelectionModel();

@@ -11,3 +11,6 @@ required = ["references", "preferences"]
 
 [packages]
 python = ["citeproc-py>=0.13.2", "lxml>=6.0.0"]
+
+[extensions]
+"tour.js" = ["demo"]

@@ -1,0 +1,11 @@
+id = "demo"
+name = "Guided tour"
+version = "1.0.0"
+api = 1
+category = "interface"
+description = "A tour through the application, in which users try its features with an example library of their own. Other plugins add chapters."
+repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/demo"
+enabled = false
+
+[dependencies]
+required = ["references", "folders", "preferences"]

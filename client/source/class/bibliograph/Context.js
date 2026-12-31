@@ -168,21 +168,55 @@ class Context extends bibliograph.runtime.Context {
     const rights = ["view", "edit", "manage"];
     let [allowed, possible] = [false, !when];
     const update = () => command.setEnabled(allowed && possible);
-    const observe = (from, run) => this.onStop(this.#application.getStore().observe({ label: `${this.id} command`, from, run }));
-    observe([state.user, state.right], values => {
+    this.#observe("command", [state.user, state.right], values => {
       allowed =
         (!admin || Boolean(values.user?.is_admin)) && (!right || rights.indexOf(values.right) >= rights.indexOf(right));
       update();
     });
     if (when) {
-      when.keys.forEach(key => this.check(key));
-      observe(when.keys, values => {
-        possible = Boolean(when.test(values));
+      const condition = this.condition(when.keys, when.test);
+      const follow = () => {
+        possible = condition.getValue();
         update();
-      });
+      };
+      condition.addListener("changeValue", follow);
+      follow();
     }
     this.onStop(() => command.dispose());
     return command;
+  }
+
+  /**
+   * Follows whether something is the case, for example to know when the user has done what was suggested.
+   *
+   * @param {bibliograph.runtime.Declaration[]} keys
+   * @param {(values: Record<string, unknown>) => boolean} test receives the values of the state keys whenever one of them
+   *   changes. An error counts as false
+   * @returns {bibliograph.StateValue} its property `value` is true or false. Listeners cannot change the state
+   */
+  condition(keys, test) {
+    const condition = new bibliograph.StateValue();
+    condition.setValue(false);
+    keys.forEach(key => this.check(key));
+    this.#observe("condition", keys, values => {
+      let result = false;
+      try {
+        result = Boolean(test(values));
+      } finally {
+        condition.setValue(result);
+      }
+    });
+    this.onStop(() => condition.dispose());
+    return condition;
+  }
+
+  /**
+   * @param {string} label
+   * @param {bibliograph.runtime.Declaration[]} from
+   * @param {(values: Record<string, unknown>) => void} run
+   */
+  #observe(label, from, run) {
+    this.onStop(this.#application.getStore().observe({ label: `${this.id} ${label}`, from, run }));
   }
 
   /**

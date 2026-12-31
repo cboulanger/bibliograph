@@ -1,0 +1,150 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: de\n"
+
+#: bibliograph/plugins/demo/Card.js
+#: bibliograph/plugins/demo/ChaptersWindow.js
+#: bibliograph/plugins/demo/Plugin.js
+msgid "Guided tour"
+msgstr "Rundgang"
+
+#: bibliograph/plugins/demo/Card.js
+msgid "Quit the tour"
+msgstr "Rundgang beenden"
+
+#: bibliograph/plugins/demo/ChaptersWindow.js
+msgid "Forget my progress"
+msgstr "Fortschritt vergessen"
+
+#: bibliograph/plugins/demo/ChaptersWindow.js
+msgid "Reset the example library"
+msgstr "Beispielbibliothek zurücksetzen"
+
+#: bibliograph/plugins/demo/ChaptersWindow.js
+msgid "Close"
+msgstr "Schließen"
+
+#: bibliograph/plugins/demo/ChaptersWindow.js
+msgid "%1 of %2 chapters completed"
+msgstr "%1 von %2 Kapiteln abgeschlossen"
+
+#: bibliograph/plugins/demo/ChaptersWindow.js
+msgid "Repeat"
+msgstr "Wiederholen"
+
+#: bibliograph/plugins/demo/ChaptersWindow.js
+msgid "Continue"
+msgstr "Fortsetzen"
+
+#: bibliograph/plugins/demo/ChaptersWindow.js
+msgid "Start"
+msgstr "Starten"
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "Tour"
+msgstr "Rundgang"
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "This chapter is not available"
+msgstr "Dieses Kapitel ist nicht verfügbar"
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "Everything stays as it is. “Tour” takes you back to where you were."
+msgstr "Alles bleibt, wie es ist. „Rundgang“ bringt Sie dorthin zurück, wo Sie waren."
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "Delete the example library with everything that you have changed in it, and create it again?"
+msgstr "Die Beispielbibliothek mit allem, was Sie darin geändert haben, löschen und neu anlegen?"
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "The example library is as it was at first."
+msgstr "Die Beispielbibliothek ist wieder wie am Anfang."
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "The example library could not be opened."
+msgstr "Die Beispielbibliothek konnte nicht geöffnet werden."
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "%1 of %2"
+msgstr "%1 von %2"
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "Skip"
+msgstr "Überspringen"
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "One moment …"
+msgstr "Einen Moment …"
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "This is in the other browser window."
+msgstr "Das ist im anderen Browserfenster."
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "Take me there"
+msgstr "Dorthin gehen"
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "Show me"
+msgstr "Zeigen"
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "Next"
+msgstr "Weiter"
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "This is not possible at the moment."
+msgstr "Das ist im Moment nicht möglich."
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "Try again"
+msgstr "Noch einmal versuchen"
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "“%1” is completed"
+msgstr "„%1“ ist abgeschlossen"
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "All chapters"
+msgstr "Alle Kapitel"
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "You have completed the whole tour. The example library stays, so you can go on trying things."
+msgstr "Sie haben den ganzen Rundgang abgeschlossen. Die Beispielbibliothek bleibt, sodass Sie weiter ausprobieren können."
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "Next: %1"
+msgstr "Weiter: %1"
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "Stopped at step %1 of %2"
+msgstr "Unterbrochen bei Schritt %1 von %2"
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "There is something new in this chapter"
+msgstr "In diesem Kapitel gibt es etwas Neues"
+
+#: bibliograph/plugins/demo/Plugin.js
+msgid "Tour %1/%2"
+msgstr "Rundgang %1/%2"
+
+#: bibliograph/plugins/demo/Welcome.xml
+msgid "Welcome to Bibliograph"
+msgstr "Willkommen bei Bibliograph"
+
+#: bibliograph/plugins/demo/Welcome.xml
+msgid "The tour gives you small tasks in the real application. You carry them out, and see what happens."
+msgstr "Der Rundgang stellt Ihnen kleine Aufgaben in der echten Anwendung. Sie führen sie aus und sehen, was geschieht."
+
+#: bibliograph/plugins/demo/Welcome.xml
+msgid "You can quit at any time and go on working with what you see. “Tour” in the toolbar takes you back. The example library is yours alone, so you cannot break anything."
+msgstr "Sie können jederzeit aufhören und mit dem weiterarbeiten, was Sie sehen. „Rundgang“ in der Werkzeugleiste bringt Sie zurück. Die Beispielbibliothek gehört nur Ihnen, Sie können also nichts kaputt machen."
+
+#: bibliograph/plugins/demo/Welcome.xml
+msgid "Look around on my own"
+msgstr "Selbst umsehen"
+
+#: bibliograph/plugins/demo/Welcome.xml
+msgid "Start the tour"
+msgstr "Rundgang starten"

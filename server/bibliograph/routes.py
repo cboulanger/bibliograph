@@ -67,6 +67,14 @@ class Session(BaseModel):
     projects: list[ProjectInfo] = []
 
 
+class ActiveExtension(BaseModel):
+    """A client extension of a running plugin."""
+
+    url: str
+    needs: list[str]
+    """Other plugins that this extension uses. All of them are running"""
+
+
 class ActivePlugin(BaseModel):
     """A running plugin, for the client to start its counterpart."""
 
@@ -74,8 +82,7 @@ class ActivePlugin(BaseModel):
     requires: list[str]
     late: list[str]
     optional: list[str]
-    extensions: list[str]
-    """URLs of the client extensions"""
+    extensions: list[ActiveExtension]
 
 
 class PluginInfo(BaseModel):
@@ -215,7 +222,9 @@ def core_router(core: Core) -> APIRouter:
     def active_plugins(user: SessionUser) -> list[ActivePlugin]:
         """The running plugins; those that others need come first."""
         plugins = []
-        for entry in core.plugins.running():
+        running = core.plugins.running()
+        ids = {entry.id for entry in running}
+        for entry in running:
             assert entry.manifest is not None
             dependencies = entry.manifest.dependencies
             plugins.append(
@@ -224,7 +233,11 @@ def core_router(core: Core) -> APIRouter:
                     requires=dependencies.required,
                     late=dependencies.late,
                     optional=dependencies.optional,
-                    extensions=[f"/api/v1/extensions/{entry.id}/{name}" for name in entry.extensions],
+                    extensions=[
+                        ActiveExtension(url=f"/api/v1/extensions/{entry.id}/{name}", needs=needs)
+                        for name in entry.extensions
+                        if ids.issuperset(needs := entry.extension_needs(name))
+                    ],
                 )
             )
         return plugins

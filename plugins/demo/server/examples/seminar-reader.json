@@ -1,0 +1,276 @@
+{
+  "name": "Seminar reader",
+  "folders": [],
+  "items": [
+    {
+      "key": "D4321186",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Return to Legal Pluralism: Twenty Years Later",
+        "date": "1989",
+        "publicationTitle": "The Journal of Legal Pluralism and Unofficial Law",
+        "DOI": "10.1080/07329113.1989.10756411",
+        "language": "en",
+        "volume": "21",
+        "issue": "28",
+        "pages": "149–157",
+        "ISSN": "0732-9113"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Vanderlinden",
+          "given": "Jacques"
+        }
+      ]
+    },
+    {
+      "key": "D7355985",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Transnational Legal Pluralism",
+        "date": "2010",
+        "publicationTitle": "Transnational Legal Theory",
+        "DOI": "10.1080/20414005.2010.11424506",
+        "language": "en",
+        "volume": "1",
+        "issue": "2",
+        "pages": "141–189",
+        "ISSN": "2041-4005"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Zumbansen",
+          "given": "Peer C."
+        }
+      ]
+    },
+    {
+      "key": "D0470814",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Law in action or living law? Back to the beginning in sociology of law",
+        "date": "1984",
+        "publicationTitle": "Legal Studies",
+        "DOI": "10.1111/j.1748-121x.1984.tb00439.x",
+        "language": "en",
+        "volume": "4",
+        "issue": "2",
+        "pages": "157–174",
+        "ISSN": "0261-3875"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Nelken",
+          "given": "David"
+        }
+      ]
+    },
+    {
+      "key": "D5755498",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Relational Legal Consciousness of U.S. Citizenship: Privilege, Responsibility, Guilt, and Love in Latino Mixed-Status Families",
+        "date": "2019",
+        "publicationTitle": "Law & Society Review",
+        "DOI": "10.1111/lasr.12414",
+        "language": "en",
+        "volume": "53",
+        "issue": "3",
+        "pages": "641–670",
+        "ISSN": "0023-9216"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Abrego",
+          "given": "Leisy J."
+        }
+      ]
+    },
+    {
+      "key": "D6140025",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Critical Traditions in Law and Society Research",
+        "date": "1987",
+        "publicationTitle": "Law & Society Review",
+        "DOI": "10.2307/3053389",
+        "language": "en",
+        "volume": "21",
+        "issue": "1",
+        "pages": "165–174",
+        "ISSN": "0023-9216"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Silbey",
+          "given": "Susan S."
+        },
+        {
+          "role": "author",
+          "family": "Sarat",
+          "given": "Austin D."
+        }
+      ]
+    },
+    {
+      "key": "D0310723",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Everyone Knows the Game: Legal Consciousness in the Hawaiian Cockfight",
+        "date": "2014",
+        "publicationTitle": "Law & Society Review",
+        "DOI": "10.1111/lasr.12094",
+        "language": "en",
+        "volume": "48",
+        "issue": "3",
+        "pages": "499–530",
+        "ISSN": "0023-9216"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Young",
+          "given": "Kathryne M."
+        }
+      ]
+    },
+    {
+      "key": "D5110734",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Against Legal Pluralism: Some Reflections on the Contemporary Enlargement of the Legal Domain",
+        "date": "1998",
+        "publicationTitle": "The Journal of Legal Pluralism and Unofficial Law",
+        "DOI": "10.1080/07329113.1998.10756517",
+        "language": "en",
+        "volume": "30",
+        "issue": "42",
+        "pages": "95–106",
+        "ISSN": "0732-9113"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Roberts",
+          "given": "Simon A."
+        }
+      ]
+    },
+    {
+      "key": "D6139340",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Legal Transplants and the Frontiers of Legal Knowledge",
+        "date": "2009",
+        "publicationTitle": "Theoretical Inquiries in Law",
+        "DOI": "10.2202/1565-3404.1231",
+        "language": "en",
+        "volume": "10",
+        "issue": "2",
+        "pages": "723–743",
+        "ISSN": "1565-1509"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Graziadei",
+          "given": "Michele"
+        }
+      ]
+    },
+    {
+      "key": "D7729983",
+      "type": "journalArticle",
+      "fields": {
+        "title": "The More the Merrier? A New Take on Legal Pluralism",
+        "date": "2004",
+        "publicationTitle": "Social & Legal Studies",
+        "DOI": "10.1177/0964663904040192",
+        "language": "en",
+        "volume": "13",
+        "issue": "1",
+        "pages": "57–79",
+        "ISSN": "0964-6639"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Melissaris",
+          "given": "Emmanuel"
+        }
+      ]
+    },
+    {
+      "key": "D3499247",
+      "type": "journalArticle",
+      "fields": {
+        "title": "The case for an economic sociology of law",
+        "date": "2003",
+        "publicationTitle": "Theory and Society",
+        "DOI": "10.1023/a:1023005905397",
+        "language": "en",
+        "volume": "32",
+        "issue": "1",
+        "pages": "1–37",
+        "ISSN": "0304-2421"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Swedberg",
+          "given": "Richard"
+        }
+      ]
+    },
+    {
+      "key": "D6557804",
+      "type": "journalArticle",
+      "fields": {
+        "title": "From Legal Transplants to Legal Formants",
+        "date": "1995",
+        "publicationTitle": "The American Journal of Comparative Law",
+        "DOI": "10.2307/840649",
+        "language": "en",
+        "volume": "43",
+        "issue": "3",
+        "pages": "469–476",
+        "ISSN": "0002-919X"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Watson",
+          "given": "Alan"
+        }
+      ]
+    },
+    {
+      "key": "D8090271",
+      "type": "journalArticle",
+      "fields": {
+        "title": "Eugen Ehrlich, Living Law, and Plural Legalities",
+        "date": "2008",
+        "publicationTitle": "Theoretical Inquiries in Law",
+        "DOI": "10.2202/1565-3404.1193",
+        "language": "en",
+        "volume": "9",
+        "issue": "2",
+        "pages": "443–471",
+        "ISSN": "1565-1509"
+      },
+      "creators": [
+        {
+          "role": "author",
+          "family": "Nelken",
+          "given": "David"
+        }
+      ]
+    }
+  ],
+  "files": []
+}

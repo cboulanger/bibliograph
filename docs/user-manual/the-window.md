@@ -66,6 +66,10 @@ The address of the page contains what is open: the library, the folder, the sele
 
 Choose both in "Settings", in the menu with your name, see [Preferences](../../plugins/preferences/README.md).
 
+## The guided tour
+
+If "Tour" is in the toolbar, you can try the most important functions step by step, with an example library of your own. You can quit at any time and continue later, see [Guided tour](../../plugins/demo/README.md). Administrators switch it on in the plugin manager.
+
 ## Using this manual
 
 - **Search:** enter words in the field at the top. All of them have to occur in a section, and the beginning of a word is enough. For exact words, use quotation marks, such as `"empty trash"`.
