@@ -3,48 +3,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bibliograph: a shared library for research groups</title>
-<meta name="description" content="Bibliograph is an open source web application in which groups collect, describe, connect and cite literature together.">
+<title>Bibliograph: Zotero libraries for groups, with access rights and a knowledge graph</title>
+<meta name="description" content="Bibliograph is an open source web application for groups. It reads and writes Zotero libraries, and adds finer access rights and a knowledge graph.">
 <meta name="color-scheme" content="light dark">
 <meta property="og:title" content="Bibliograph">
-<meta property="og:description" content="Collect, describe, connect and cite literature together, in the browser.">
+<meta property="og:description" content="Reads and writes Zotero libraries, and adds finer access rights and a knowledge graph.">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/alegreya-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="hero">
-<nav><a class="name" href="#top" id="top">Bibliograph</a><a href="#features">Features</a><a href="#missing">Not there yet</a><a href="#start">Get started</a><a href="https://github.com/cboulanger/bibliograph">GitHub</a></nav>
+<nav><a class="name" href="#top" id="top">Bibliograph</a><a href="#zotero">Zotero and more</a><a href="#features">Features</a><a href="#missing">Not there yet</a><a href="#start">Get started</a><a href="https://github.com/cboulanger/bibliograph">GitHub</a></nav>
 <div class="lead">
-<h1>One library for everybody in your group</h1>
-<div><p>Bibliograph is a web application in which research groups, institutes and libraries collect literature together, describe it well, and cite it. It is free and open source.</p>
+<h1>Zotero libraries, with finer access rights and a knowledge graph</h1>
+<div><p>Bibliograph is a web application in which groups collect, connect and publish literature. It reads and writes the libraries of Zotero, and works without Zotero too. It is free and open source.</p>
 <p class="actions"><a class="button" href="#start">Get started</a><a href="#features">See what it can do</a></p></div>
 </div>
 <a class="shot" href="images/screens/main.webp" aria-label="Open the picture in full size"><picture><source srcset="images/screens/main-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/screens/main.webp" width="2000" height="1294" alt="The window of Bibliograph: projects and folders at the left, a table of publications, and below it the form for a book by Eugen Ehrlich"></picture></a>
 </header>
 <main>
+<section id="zotero" class="why">
+<h2>Compatible with Zotero, and more than that</h2>
+<div class="pillar"><div><h3>Reads and writes Zotero libraries</h3>
+<p>Connect a Zotero group, or your own library. What you change in Bibliograph appears in Zotero, and the other way round: publications, folders, tags, notes and files.</p>
+<p>So nobody has to move. Some of you keep working in Zotero, and the others open the same library in the browser. If both sides change the same field, you decide which version stays.</p></div>
+<a class="shot" href="images/screens/zotero.webp" aria-label="Open the picture in full size"><picture><source srcset="images/screens/zotero-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/screens/zotero.webp" width="2000" height="818" alt="A library that is connected with a Zotero group, with folders, a table of publications and, below it, the state of the synchronization"></picture></a></div>
+<div class="pillar"><div><h3>You decide who may do what</h3>
+<p>In a Zotero group, either all members may edit the library, or only its administrators. In Bibliograph, each person is a viewer, an editor or a manager of a project, and a library can belong to several projects.</p>
+<p>Your team edits a bibliography, for example, while you publish it to a wider circle. These readers log in, and can search, read, cite and export it, but not change it.</p></div>
+<a class="shot" href="images/screens/access.webp" aria-label="Open the picture in full size"><picture><source srcset="images/screens/access-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/screens/access.webp" width="1484" height="1134" alt="The members of the project Teaching: a manager, an editor and a viewer. The library Law and society is read-only in this project" loading="lazy"></picture></a></div>
+<div class="pillar"><div><h3>A knowledge graph is built in</h3>
+<p>Your libraries are also a network of publications, people and subjects, and you can ask it questions.</p>
+<dl><dt>Web ontologies</dt><dd>Say how two texts are related, in terms that other projects understand too.</dd>
+<dt>Citation graph</dt><dd>See what a publication cites and what cites it, across all your libraries.</dd>
+<dt>Authority files</dt><dd>Link names with the GND, ORCID, ROR, GeoNames or Wikidata, so that it is clear who is meant.</dd></dl></div>
+<a class="shot" href="images/screens/relations.webp" aria-label="Open the picture in full size"><picture><source srcset="images/screens/relations-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/screens/relations.webp" width="2000" height="758" alt="The relations of an article about Eugen Ehrlich: what it cites, that it discusses his book, and which articles cite it" loading="lazy"></picture></a></div>
+</section>
 <aside class="status"><p><strong>Version 4 is new from the ground up, and still under development.</strong> The functions on this page work and can be tried out. There is no official release yet, so do not trust it with your only copy.</p></aside>
 <div class="shelf-head" id="features"><h2>What it can do</h2><p>Every book on this shelf is a plugin, a part of Bibliograph. Administrators can switch nearly all of them on and off. Pick a group to read what it gives you.</p></div>
 <nav class="shelf" aria-label="Groups of features">
-<a class="books a" href="#together"><ul><li style="height:83%;width:31px"><span>Administration</span></li><li style="height:79%;width:34px"><span>References</span></li><li style="height:92%;width:29px"><span>Folders</span></li><li style="height:79%;width:27px"><span>Search</span></li><li style="height:79%;width:34px"><span>Clipboard</span></li><li style="height:97%;width:31px"><span>Trash</span></li><li style="height:79%;width:29px"><span>Backup</span></li></ul><b>Work together</b></a>
-<a class="books b" href="#fill"><ul><li style="height:97%;width:31px"><span>Library catalogues</span></li><li style="height:87%;width:29px"><span>Search in other services</span></li><li style="height:79%;width:31px"><span>Crossref</span></li><li style="height:83%;width:27px"><span>OpenAlex</span></li><li style="height:87%;width:31px"><span>Import and export</span></li><li style="height:83%;width:29px"><span>References from text</span></li><li style="height:87%;width:31px"><span>Zotero</span></li></ul><b>Fill a library</b></a>
-<a class="books c" href="#read"><ul><li style="height:87%;width:27px"><span>PDF files</span></li><li style="height:97%;width:31px"><span>Notes</span></li><li style="height:92%;width:29px"><span>Markdown editor</span></li><li style="height:83%;width:29px"><span>Text recognition</span></li><li style="height:92%;width:31px"><span>Text files</span></li></ul><b>Read and note</b></a>
-<a class="books d" href="#names"><ul><li style="height:79%;width:31px"><span>Authorities</span></li><li style="height:79%;width:31px"><span>Wikidata</span></li><li style="height:97%;width:31px"><span>Records in databases</span></li></ul><b>Names</b></a>
-<a class="books e" href="#citing"><ul><li style="height:97%;width:29px"><span>References from PDFs</span></li><li style="height:92%;width:34px"><span>GROBID</span></li><li style="height:97%;width:31px"><span>Citations between items</span></li><li style="height:92%;width:34px"><span>Citation data</span></li><li style="height:83%;width:29px"><span>OpenCitations</span></li></ul><b>Citations</b></a>
-<a class="books f" href="#relations"><ul><li style="height:87%;width:31px"><span>Relations</span></li><li style="height:79%;width:27px"><span>Knowledge graph</span></li><li style="height:79%;width:34px"><span>Questions to the graph</span></li></ul><b>Connect</b></a>
-<a class="books g" href="#cite"><ul><li style="height:87%;width:34px"><span>Citations</span></li></ul><b>Cite</b></a>
-<a class="books h" href="#own"><ul><li style="height:87%;width:29px"><span>Preferences</span></li><li style="height:83%;width:27px"><span>Light and dark</span></li><li style="height:92%;width:29px"><span>Manual</span></li><li style="height:92%;width:31px"><span>Language models</span></li><li style="height:83%;width:31px"><span>LDAP</span></li></ul><b>Make it yours</b></a>
+<a class="books a" href="#together"><ul><li style="height:83%;width:27px"><span>Administration</span></li><li style="height:79%;width:29px"><span>References</span></li><li style="height:92%;width:25px"><span>Folders</span></li><li style="height:79%;width:24px"><span>Search</span></li><li style="height:79%;width:29px"><span>Clipboard</span></li></ul><b>Work together</b></a>
+<a class="books i" href="#tidy"><ul><li style="height:97%;width:27px"><span>Duplicates</span></li><li style="height:79%;width:25px"><span>Locations</span></li><li style="height:97%;width:27px"><span>Trash</span></li><li style="height:87%;width:25px"><span>Backup</span></li><li style="height:79%;width:27px"><span>Library archive</span></li></ul><b>Keep order</b></a>
+<a class="books b" href="#fill"><ul><li style="height:83%;width:24px"><span>Library catalogues</span></li><li style="height:87%;width:27px"><span>Search in other services</span></li><li style="height:83%;width:25px"><span>Crossref</span></li><li style="height:87%;width:27px"><span>OpenAlex</span></li><li style="height:87%;width:24px"><span>Import and export</span></li><li style="height:97%;width:27px"><span>References from text</span></li><li style="height:92%;width:25px"><span>Zotero</span></li></ul><b>Fill a library</b></a>
+<a class="books c" href="#read"><ul><li style="height:83%;width:25px"><span>PDF files</span></li><li style="height:92%;width:27px"><span>Notes</span></li><li style="height:79%;width:27px"><span>Markdown editor</span></li><li style="height:79%;width:27px"><span>Text recognition</span></li><li style="height:97%;width:27px"><span>Text files</span></li></ul><b>Read and note</b></a>
+<a class="books d" href="#names"><ul><li style="height:97%;width:25px"><span>Authorities</span></li><li style="height:92%;width:29px"><span>GND</span></li><li style="height:97%;width:27px"><span>Wikidata</span></li><li style="height:92%;width:29px"><span>Records in databases</span></li></ul><b>Names</b></a>
+<a class="books e" href="#citing"><ul><li style="height:83%;width:25px"><span>References from PDFs</span></li><li style="height:87%;width:27px"><span>GROBID</span></li><li style="height:79%;width:24px"><span>Citations between items</span></li><li style="height:79%;width:29px"><span>Citation data</span></li><li style="height:87%;width:29px"><span>OpenCitations</span></li></ul><b>Citations</b></a>
+<a class="books f" href="#relations"><ul><li style="height:87%;width:25px"><span>Relations</span></li><li style="height:83%;width:24px"><span>Knowledge graph</span></li><li style="height:92%;width:25px"><span>Questions to the graph</span></li></ul><b>Connect</b></a>
+<a class="books g" href="#cite"><ul><li style="height:92%;width:27px"><span>Citations</span></li></ul><b>Cite</b></a>
+<a class="books h" href="#own"><ul><li style="height:83%;width:27px"><span>Preferences</span></li><li style="height:92%;width:27px"><span>Light and dark</span></li><li style="height:97%;width:25px"><span>Manual</span></li><li style="height:87%;width:24px"><span>Language models</span></li><li style="height:79%;width:25px"><span>LDAP</span></li></ul><b>Make it yours</b></a>
 </nav>
 <section id="together" class="topic a plain">
 <header><h2>Work on the same library</h2><p>Bibliograph runs in the browser. Nobody has to install anything, and everybody sees the same data.</p></header>
 
-<ul class="features n6">
-<li><h3>Projects for people and libraries</h3><p>A project brings together the people of a group and the libraries they use. Each member is a viewer, an editor or a manager, so you decide who may read, change or administrate.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/access_admin/README.md">Administration</a></p></li>
+<ul class="features n5">
+<li><h3>Projects for people and libraries</h3><p>A project brings together the people of a group and the libraries they use. Managers add members and libraries to their projects themselves.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/access_admin/README.md">Administration</a></p></li>
 <li><h3>Changes appear at once</h3><p>You see what others add or correct while you work, without reloading. If two people change the same field at the same moment, Bibliograph asks which version to keep.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/references/README.md">References</a></p></li>
 <li><h3>Folders and tags</h3><p>Sort publications into folders by dragging them. One publication can be in several folders, without copies. Tags add your own keywords.</p><p class="by">Plugins: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/folders/README.md">Folders</a>, <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/references/README.md">References</a></p></li>
 <li><h3>Search that finds it</h3><p>Search one library or all of them, for single words, exact phrases, persons, years or types. Save a search, and it stays in the sidebar for the whole group.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/search/README.md">Search</a></p></li>
-<li><h3>Copy between libraries</h3><p>Drag publications to another library, or copy and paste them. Notes and attached files come along.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/clipboard/README.md">Clipboard</a></p></li>
+<li><h3>Copy between libraries</h3><p>Drag publications or whole folders to another library, or copy and paste them. Notes, attached files and subfolders come along.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/clipboard/README.md">Clipboard</a></p></li>
+</ul>
+</section>
+<section id="tidy" class="topic i">
+<header><h2>Keep it in order</h2><p>A library that many people fill needs some care. Bibliograph shows where it is needed, and lets you decide.</p></header>
+<a class="shot" href="images/screens/duplicates.webp" aria-label="Open the picture in full size"><picture><source srcset="images/screens/duplicates-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/screens/duplicates.webp" width="1194" height="754" alt="Two entries for the same book by Eugen Ehrlich, compared field by field before they are merged" loading="lazy"></picture></a>
+<ul class="features n4">
+<li><h3>Find and merge duplicates</h3><p>Bibliograph finds publications that are there twice, in this library and in the others that you can open, and tells you why it thinks so. Compare them side by side, keep the better values, and undo it if you were wrong.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/duplicates/README.md">Duplicates</a></p></li>
+<li><h3>Copies that stay correct</h3><p>See in which folders and libraries a publication is. If its copies have become different, bring them up to date, one by one or many at once.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/locations/README.md">Locations</a></p></li>
 <li><h3>Mistakes can be undone</h3><p>Deleted publications wait in the trash. Snapshots of the whole library are made every day, and a manager can go back to one.</p><p class="by">Plugins: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/trash/README.md">Trash</a>, <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/backup/README.md">Backup</a></p></li>
+<li><h3>Take everything with you</h3><p>Save a whole library in one file, with folders, notes and attachments. You can make a new library from it, in Bibliograph or in Zotero.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/library_archive/README.md">Library archive</a></p></li>
 </ul>
 </section>
 <section id="fill" class="topic b">
@@ -55,7 +81,7 @@
 <li><h3>Articles by title or DOI</h3><p>Crossref and OpenAlex know most scholarly articles. Search by title, name or DOI, tick what you need, and add it.</p><p class="by">Plugins: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/crossref/README.md">Crossref</a>, <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/openalex/README.md">OpenAlex</a></p></li>
 <li><h3>Files from other programs</h3><p>Read and write BibTeX and RIS, the formats of most reference managers, and CSV for spreadsheets.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/import_export/README.md">Import and export</a></p></li>
 <li><h3>From a typed bibliography</h3><p>Paste a list of references or footnotes, or choose a PDF. A language model turns it into separate entries, and you check them before they are saved.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/text_import/README.md">References from text</a></p></li>
-<li><h3>Side by side with Zotero</h3><p>Connect a Zotero library. Some of you can work in Zotero and others in Bibliograph, and changes travel in both directions.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/zotero/README.md">Zotero</a></p></li>
+<li><h3>From Zotero, and back</h3><p>Connect the library of a Zotero group or your own. Some of you can work in Zotero and others in Bibliograph, and changes travel in both directions.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/zotero/README.md">Zotero</a></p></li>
 </ul>
 </section>
 <section id="read" class="topic c">
@@ -72,7 +98,7 @@
 <header><h2>Know who is meant</h2><p>There are many people called Weber. Link a name with its entry in a public register, and it is clear which one wrote the book.</p></header>
 <a class="shot" href="images/screens/auth.webp" aria-label="Open the picture in full size"><picture><source srcset="images/screens/auth-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/screens/auth.webp" width="1354" height="1194" alt="A window that links the name Eugen Ehrlich with his entry in the GND: 1862 to 1922, jurist and sociologist" loading="lazy"></picture></a>
 <ul class="features n2">
-<li><h3>Persons, institutions, places, journals</h3><p>Choose the right entry in ORCID, the GND of the German-speaking libraries, ROR, GeoNames, the list of journals or Wikidata. One click then shows everything that is linked with the same person, however the name was printed.</p><p class="by">Plugins: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/authorities/README.md">Authorities</a>, <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/wikidata/README.md">Wikidata</a></p></li>
+<li><h3>Persons, institutions, places, journals</h3><p>Choose the right entry in ORCID, the GND of the German-speaking libraries, ROR, GeoNames, the international list of journals or Wikidata. One click then shows everything that is linked with the same person, however the name was printed.</p><p class="by">Plugins: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/authorities/README.md">Authorities</a>, <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/gnd/README.md">GND</a>, <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/wikidata/README.md">Wikidata</a></p></li>
 <li><h3>Compare with the databases</h3><p>Find the entry of a publication in Crossref, OpenAlex or a library catalogue, see where yours differs, and take over what is missing. This also works for many publications at once.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/records/README.md">Records in databases</a></p></li>
 </ul>
 </section>
@@ -82,17 +108,17 @@
 <ul class="features n3">
 <li><h3>Read the references out of a PDF</h3><p>Bibliograph lists the references in an article, tells you which of them you already have, and completes the others from databases. Tick those that you want in your library.</p><p class="by">Plugins: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/reference_extraction/README.md">References from PDFs</a>, <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/grobid/README.md">GROBID</a>, <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/text_import/README.md">References from text</a></p></li>
 <li><h3>Two lists for every publication</h3><p>“Citing” and “Cited by” can be sorted and searched, and one click opens the other publication.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/citation_links/README.md">Citations between items</a></p></li>
-<li><h3>Look up known citations</h3><p>OpenCitations and Wikidata collect who cites whom. Bibliograph asks them, and suggests the links that your library lacks.</p><p class="by">Plugins: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/citation_data/README.md">Citation data</a>, <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/opencitations/README.md">OpenCitations</a>, <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/wikidata/README.md">Wikidata</a></p></li>
+<li><h3>Look up known citations</h3><p>OpenCitations, OpenAlex and Wikidata collect who cites whom. Bibliograph asks them, and suggests the links that your library lacks.</p><p class="by">Plugins: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/citation_data/README.md">Citation data</a>, <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/opencitations/README.md">OpenCitations</a>, <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/openalex/README.md">OpenAlex</a>, <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/wikidata/README.md">Wikidata</a></p></li>
 </ul>
 </section>
 <section id="relations" class="topic f">
 <header><h2>Connect what belongs together</h2><p>A translation, a reply, a review, the letter behind an article: say how publications are related, and ask questions about it.</p></header>
-<a class="shot" href="images/screens/relations.webp" aria-label="Open the picture in full size"><picture><source srcset="images/screens/relations-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/screens/relations.webp" width="2000" height="758" alt="The relations of an article about Eugen Ehrlich: what it cites, that it discusses his book, and which articles cite it" loading="lazy"></picture></a>
+<a class="shot" href="images/screens/graph.webp" aria-label="Open the picture in full size"><picture><source srcset="images/screens/graph-dark.webp" media="(prefers-color-scheme: dark)"><img src="images/screens/graph.webp" width="1694" height="1234" alt="The answer to the question what is cited most often in the library Law and society: a list of publications, with numbers" loading="lazy"></picture></a>
 <ul class="features n4">
-<li><h3>Relations with a meaning</h3><p>Record that one text translates, discusses or refutes another, and add the page or the period. Publications can also be connected with persons, subjects and web addresses.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/relations/README.md">Relations</a></p></li>
+<li><h3>Relations with a meaning</h3><p>Record that one text translates, discusses or refutes another, and add the page or the period. The terms come from established web ontologies, such as Dublin Core, CiTO for citations, Schema.org and BIBFRAME, and administrators can add others.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/relations/README.md">Relations</a></p></li>
 <li><h3>Questions that a search can’t answer</h3><p>Who has published together? What is cited most often? Which authors were born before 1900? Ready-made questions need no special knowledge.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/graph/README.md">Knowledge graph</a></p></li>
 <li><h3>Ask in your own words</h3><p>Type a question such as “Who has cited works by Max Weber since 2000?”. A language model translates it for the database, and shows you how it understood you.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/graph_questions/README.md">Questions to the graph</a></p></li>
-<li><h3>Open data</h3><p>Pass your library on in the formats that other research projects use for linked data.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/graph/README.md">Knowledge graph</a></p></li>
+<li><h3>Open data</h3><p>Each publication has a permanent address, and a library can be passed on as linked data (RDF), for other research projects.</p><p class="by">Plugin: <a href="https://github.com/cboulanger/bibliograph/blob/main/plugins/graph/README.md">Knowledge graph</a></p></li>
 </ul>
 </section>
 <section id="cite" class="topic g">
@@ -118,22 +144,27 @@
 <header><h2>Not there yet</h2><p>Some things that you may expect, or know from version 3, are still missing.</p></header>
 <ul>
 <li>Citing directly from Word or LibreOffice. For now, you copy and paste.</li>
-<li>Finding duplicates. If you import a file twice, everything is there twice.</li>
+<li>Recognizing during an import what you already have. You can find and merge the duplicates afterwards.</li>
 <li>Marking or selecting text in the built-in PDF viewer. The browser’s own viewer can open the same file.</li>
-<li>Showing a library to visitors without an account.</li>
+<li>Showing a library to visitors without an account. For now, all readers have to log in.</li>
 <li>Subscribing to a folder as an RSS feed, and the user forum.</li>
 </ul>
 </section>
 <section id="start" class="start">
-<header><h2>Get started</h2></header>
+<header><h2>Get started</h2><p>To try Bibliograph on your own computer, you need <a href="https://podman.io">Podman</a> or <a href="https://www.docker.com">Docker</a>. With Docker, write <code>docker</code> instead of <code>podman</code>.</p></header>
+<pre tabindex="0"><code>podman run -d --name bibliograph -p 127.0.0.1:8000:8000 \
+  -v bibliograph-data:/data -v bibliograph-keys:/keys \
+  ghcr.io/cboulanger/bibliograph:edge
+podman exec -it bibliograph python -m bibliograph add-user ann --admin</code></pre>
+<p class="after">The second command asks for a password. Then open <code>http://localhost:8000</code> and log in as <code>ann</code>.</p>
 <ul>
 <li><h3>Read</h3><p>The manual explains the window, projects and rights, and each plugin has a page of its own.</p><p><a href="https://github.com/cboulanger/bibliograph/blob/main/docs/user-manual/index.md">Open the manual</a></p></li>
-<li><h3>Install</h3><p>One script sets up Bibliograph on a Linux server, or on a Mac to try it out. It needs Podman or Docker.</p><p><a href="https://github.com/cboulanger/bibliograph/blob/main/docs/administration/deployment.md">Installation guide</a></p></li>
+<li><h3>Install on a server</h3><p>One script sets up Bibliograph for your group, with HTTPS, updates and backups.</p><p><a href="https://github.com/cboulanger/bibliograph/blob/main/docs/administration/deployment.md">Installation guide</a></p></li>
 <li><h3>Take part</h3><p>Report a mistake, suggest a function, or write a plugin.</p><p><a href="https://github.com/cboulanger/bibliograph/issues">Issues</a> <a href="https://github.com/cboulanger/bibliograph/blob/main/docs/development/contributing.md">For developers</a></p></li>
 </ul>
 </section>
 </main>
-<footer><p>Bibliograph was created by <a href="https://github.com/cboulanger">Christian Boulanger</a>, with the help of <a href="https://github.com/cboulanger/bibliograph#credits">many others</a>. Licence: <a href="https://github.com/cboulanger/bibliograph/blob/main/LICENSE">MIT</a>.</p>
-<p>The pictures show an example library. The publications in it are real, and the users are invented. Version 3 is no longer developed, but <a href="https://github.com/cboulanger/bibliograph/tree/legacy_v3">its code is still available</a>.</p></footer>
+<footer><p>Bibliograph was created by <a href="https://github.com/cboulanger">Christian Boulanger</a>, with the help of <a href="https://github.com/cboulanger/bibliograph/graphs/contributors">many others</a>. Licence: <a href="https://github.com/cboulanger/bibliograph/blob/main/LICENSE">MIT</a>.</p>
+<p>The pictures show an example library. The publications in it are real, and the users are invented. Version 3 is no longer developed, but <a href="https://github.com/cboulanger/bibliograph/tree/legacy_v3">its code is still available</a>. Bibliograph is an independent project, and not part of Zotero.</p></footer>
 </body>
 </html>
