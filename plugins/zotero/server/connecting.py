@@ -142,7 +142,7 @@ class Connector:
                     "de": "Für die Bibliotheken in Zotero, die Sie verbinden. Andere, mit denen Sie eine solche Bibliothek teilen, nutzen sie auch mit diesem Schlüssel, können den Schlüssel aber nicht sehen.",
                 },
                 help_url="https://www.zotero.org/settings/keys",
-                used_by=self._used_by,
+                used_by=self.libraries_with_key_of,
             )
         )
 
@@ -202,7 +202,8 @@ class Connector:
     def _key_of(self, user: User) -> str:
         return self._context.secrets.find(KEY, user) or ""
 
-    def _used_by(self, user: User) -> list[str]:
+    def libraries_with_key_of(self, user: User) -> list[str]:
+        """Names of the libraries that use the key of a user."""
         return [each.name for each in self.with_owner_key() if self._context.access.owner(each.id) == user]
 
     def _check_key(self, address: LibraryId, key: str) -> None:

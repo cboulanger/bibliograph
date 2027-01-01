@@ -128,4 +128,19 @@ APP_MIGRATIONS: tuple[Migration, ...] = (
         INSERT INTO used_library_ids SELECT id FROM libraries;
         """,
     ),
+    sql(
+        CORE,
+        7,
+        """
+        CREATE TABLE connected_accounts (
+            provider TEXT NOT NULL,  -- ID of the plugin for the other site
+            subject TEXT NOT NULL,   -- what identifies the account there, and never changes
+            user_id TEXT NOT NULL REFERENCES users ON DELETE CASCADE,
+            name TEXT NOT NULL,      -- the one there, only to show it
+            since REAL NOT NULL,
+            PRIMARY KEY (provider, subject),
+            UNIQUE (user_id, provider)
+        ) WITHOUT ROWID;
+        """,
+    ),
 )

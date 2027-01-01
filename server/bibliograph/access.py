@@ -141,6 +141,25 @@ class ExternalUser:
     groups: Sequence[str] = ()
 
 
+@dataclass(frozen=True)
+class Identity:
+    """Who somebody is at another web site, see `ExternalLogin`."""
+
+    subject: str
+    """Identifies the account there, and never changes, such as a number"""
+    name: str
+    """Only to show it, because it can change"""
+
+
+@dataclass(frozen=True)
+class ConnectedAccount:
+    """An account at another web site with which a user can log in."""
+
+    identity: Identity
+    since: float
+    """Seconds since 1970"""
+
+
 class LoginProvider(ABC):
     """Checks passwords of users who have none in Bibliograph, for example with an LDAP server."""
 
@@ -608,6 +627,83 @@ class Access:
         connection.execute("INSERT INTO sessions VALUES (?, ?, ?)", (_token_hash(token), user.id, now))
         return token
 
+    # Accounts at other web sites
+
+    def login_external(self, provider: str, identity: Identity) -> tuple[User, str] | None:
+        """Start a session for the user who is connected with an account at another site.
+
+        Args:
+            provider: ID of the plugin that has confirmed the identity
+            identity: Who it is there
+
+        Returns:
+            The user and the token of the new session, or None if nobody is connected
+        """
+        with self._database.write() as connection:
+            row = connection.execute(
+                "SELECT users.* FROM users JOIN connected_accounts ON user_id = users.id "
+                "WHERE connected_accounts.provider = ? AND subject = ?",
+                (provider, identity.subject),
+            ).fetchone()
+            if row is None:
+                return None
+            _check_external(row)
+            connection.execute(
+                "UPDATE connected_accounts SET name = ? WHERE provider = ? AND subject = ?",
+                (identity.name, provider, identity.subject),
+            )
+            return _user(row), self._start_session(connection, _user(row))
+
+    def may_connect(self, user: User) -> bool:
+        """Whether the user can log in with an account at another site."""
+        with self._database.read() as connection:
+            row = connection.execute("SELECT * FROM users WHERE id = ?", (user.id,)).fetchone()
+        try:
+            _check_external(row)
+        except Forbidden:
+            return False
+        return True
+
+    def connect(self, user: User, provider: str, identity: Identity) -> None:
+        """Let a user log in with an account at another site from now on.
+
+        Call this only if the user is logged in, or has just entered the password.
+        """
+        with self._database.write() as connection:
+            _check_external(connection.execute("SELECT * FROM users WHERE id = ?", (user.id,)).fetchone())
+            row = connection.execute(
+                "SELECT user_id FROM connected_accounts WHERE provider = ? AND subject = ?",
+                (provider, identity.subject),
+            ).fetchone()
+            if row is not None and row["user_id"] != user.id:
+                raise Conflict("Another user is connected with this account already")
+            connection.execute(
+                "DELETE FROM connected_accounts WHERE provider = ? AND user_id = ?",
+                (provider, user.id),
+            )
+            connection.execute(
+                "INSERT INTO connected_accounts VALUES (?, ?, ?, ?, ?)",
+                (provider, identity.subject, user.id, identity.name, time.time()),
+            )
+
+    def connected_account(self, user: User, provider: str) -> ConnectedAccount | None:
+        """The account with which a user can log in."""
+        with self._database.read() as connection:
+            row = connection.execute(
+                "SELECT * FROM connected_accounts WHERE provider = ? AND user_id = ?", (provider, user.id)
+            ).fetchone()
+        return ConnectedAccount(Identity(row["subject"], row["name"]), row["since"]) if row else None
+
+    def disconnect(self, user: User, provider: str) -> None:
+        """Do not let a user log in with the other account any more. Nothing happens if there is none."""
+        with self._database.write() as connection:
+            row = connection.execute("SELECT password_hash FROM users WHERE id = ?", (user.id,)).fetchone()
+            if row is None or row["password_hash"] is None:
+                raise InvalidRequest("Please set a password first. Without one, you could not log in any more")
+            connection.execute("DELETE FROM connected_accounts WHERE provider = ? AND user_id = ?", (provider, user.id))
+
+    # Guests
+
     def guest_notice(self) -> dict[str, str] | None:
         """What visitors without an account should know, by language, or None if they cannot come in."""
         logins = self._guest_logins()
@@ -1045,6 +1141,16 @@ def _name(value: str) -> str:
     if not value:
         raise InvalidRequest("The name is empty")
     return value
+
+
+def _check_external(row: sqlite3.Row | None) -> None:
+    """Raise an error if this user cannot log in with an account at another site."""
+    if row is None or not row["is_active"]:
+        raise Forbidden("Your account is locked. Please ask an administrator")
+    if row["is_admin"]:
+        raise Forbidden("Administrators can log in only with their password")
+    if row["provider"] is not None:
+        raise Forbidden("Your password is kept in another system. Please log in with it")
 
 
 def _password(value: str) -> None:

@@ -14,6 +14,7 @@ from bibliograph.database import Database
 from bibliograph.documentation import Documentation
 from bibliograph.errors import Forbidden, NotLoggedIn
 from bibliograph.events import Events, UserDeleted
+from bibliograph.external_login import ExternalLogin, ExternalLogins
 from bibliograph.jobs import Jobs
 from bibliograph.libraries import Libraries, LibraryDeleted
 from bibliograph.plugin_settings import PluginSettings
@@ -55,6 +56,9 @@ class Core:
             self._user_deleted,
             lambda: self.services.all(PublicAccess),
             self.own_settings.new_users_create,
+        )
+        self.external_logins = ExternalLogins(
+            self.access, lambda: self.services.all(ExternalLogin), self.set_session_cookie, settings.secure_cookies
         )
         self.libraries = Libraries(
             self.database,

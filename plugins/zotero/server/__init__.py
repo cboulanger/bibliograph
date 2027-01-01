@@ -6,6 +6,7 @@ from typing import Annotated
 
 from bibliograph.plugin_api import (
     CurrentUser,
+    ExternalLogin,
     InvalidRequest,
     ItemAddresses,
     Library,
@@ -39,7 +40,7 @@ from bibliograph.plugin_api import (
 from bibliograph.plugin_api import Plugin as BasePlugin
 from fastapi import Query, Request, Response
 from pydantic import BaseModel, JsonValue
-from zotero_replica import Data, Identity, Kind, LibraryId, Limit, Side
+from zotero_replica import Data, Kind, LibraryId, Limit, Side
 
 from .approval import Approvals, Handler, Progress, Started
 from .connecting import KEY, Account, Connector, Created, NewKey, NewLibrary, WantedRights
@@ -59,6 +60,7 @@ from .settings import (
     address_of,
     check_values,
 )
+from .sign_in import SignIn, ZoteroAccount
 from .synced import SyncedLibrary
 
 
@@ -214,6 +216,7 @@ class Plugin(BasePlugin):
             self._registrar,
             lambda user: self._reconnect_libraries_of(user.id),
         )
+        self._sign_in = SignIn(context, self._registrar, self._approvals, self._connector)
         self._service = Service(
             context,
             self._connector.config,
@@ -221,6 +224,11 @@ class Plugin(BasePlugin):
             lambda library_id: context.service(LibraryStore).open(library_id, None).refresh(),
         )
         return Provider(context, self._service, self._connector)
+
+    @provides(ExternalLogin)
+    def external_login(self) -> ExternalLogin:
+        """Users can sign in with their account at Zotero."""
+        return self._sign_in
 
     @provides(PluginSettings)
     def plugin_settings(self) -> PluginSettings:
@@ -284,6 +292,21 @@ class Plugin(BasePlugin):
         handler, key = self._connector.key_request(user, rights)
         return self._approvals.begin(request, response, user, handler, key)
 
+    @get("/own-account")
+    def own_account(self, user: CurrentUser) -> ZoteroAccount:
+        """Whether the user signs in with Zotero, and what the own key is used for."""
+        return self._sign_in.account(user)
+
+    @post("/own-account/request")
+    def connect_account(self, user: CurrentUser, request: Request, response: Response) -> Started:
+        """Ask Zotero who the user is, to let the user sign in with Zotero from then on."""
+        return self._approvals.begin(request, response, user, self._sign_in.connection_handler(user), None)
+
+    @delete("/own-account", status_code=204)
+    def disconnect_account(self, user: CurrentUser) -> None:
+        """Do not let the user sign in with Zotero any more. The key and the libraries stay."""
+        self.context.access.disconnect(user, self.context.plugin_id)
+
     @get("/requests/{request_id}")
     def request_progress(self, request_id: str, user: CurrentUser) -> Progress:
         """Whether the user has approved a request at Zotero."""
@@ -327,7 +350,7 @@ class Plugin(BasePlugin):
     @post("/registration/trial", Permission.ADMIN)
     def try_registration(self, user: CurrentUser, request: Request, response: Response) -> Started:
         """Ask Zotero who the administrator is. This creates no key and changes nothing here."""
-        return self._approvals.begin(request, response, user, Handler(finish=_identified), None)
+        return self._approvals.begin(request, response, user, Handler(), None)
 
     @post("/own-libraries")
     def connect_library(self, new: NewLibrary, user: CurrentUser) -> Created:
@@ -462,10 +485,6 @@ _PLACES = frozenset(
     {"files", "storage", "path", "webdav_url", "webdav_shared", "s3_endpoint", "s3_bucket", "s3_prefix"}
 )
 """Settings that say where files are"""
-
-
-def _identified(identity: Identity) -> Progress:
-    return Progress(state="done", username=identity.username, user_id=identity.user_id)
 
 
 def _shown(data: Data, name: str) -> str:

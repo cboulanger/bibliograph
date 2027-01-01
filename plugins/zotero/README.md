@@ -21,17 +21,32 @@ The libraries belong to you, and you can share them. **Everybody with whom you s
 - **Removing the key:** the libraries are not synchronized any more. What was copied can still be read.
 - **Handing a library over:** the key of the new owner has to give access to it, and is used from then on.
 
+## Signing in with Zotero
+
+If an administrator allows it, the login page has the button "Sign in with Zotero". Your account in Bibliograph stays the same, and Zotero only confirms that it is you.
+
+1. Click on "Sign in with Zotero", and confirm it at Zotero.
+2. The first time, enter your user name and password of Bibliograph, and click on "Log in and connect". From then on, Zotero is enough.
+
+"Zotero account …" in the menu with your name does the same while you are logged in. It shows the connected account, lets you disconnect it, and has the key for your libraries.
+
+- Your password still works.
+- Signing in gives Bibliograph no access to your libraries in Zotero. For these, you need a key, see above. A key does not let you sign in either.
+- Administrators, and users whose password is checked elsewhere, for example with [LDAP](../ldap/README.md), cannot sign in with Zotero. They can use a key.
+- Whoever can sign in to your account at Zotero can also sign in here. Disconnect it if you lose control of it.
+
 ## Registering the server at Zotero
 
-With this, users get their keys without copying them. Administrators do it once for each server:
+With this, users get their keys without copying them, and can sign in with Zotero. Administrators do it once for each server:
 
 1. Choose "Registration at Zotero …" in the menu "Admin", and click on "Open zotero.org". Sign in with the account that should own the registration, for example one of your institution.
 2. Copy the name, the website and the callback URL into the form there.
 3. Zotero then shows a client key and a client secret. Enter both in Bibliograph. The secret is stored encrypted, and nobody can read it here again.
 4. Click on "Save, and sign in at Zotero". Zotero only tells who you are. This creates no key.
+5. Choose who may sign in with Zotero: nobody, or users who have an account here. Nobody gets a new account by this.
 
 - **The address has to start with `https://`,** except on your own computer. Users have to open Bibliograph at this address. If it changes, change it at Zotero too.
-- **Removing the registration** changes nothing for the keys that users have got already.
+- **Removing the registration** changes nothing for the keys that users have got already. Nobody can sign in with Zotero any more, so users need their passwords.
 
 ## Setting up a library
 

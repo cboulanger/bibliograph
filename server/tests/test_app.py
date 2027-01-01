@@ -46,6 +46,8 @@ def test_login_and_logout(start_app: StartApp) -> None:
         "user": None,
         "login_message": "",
         "guest_notice": None,
+        "login_ways": [],
+        "arrival": None,
         "libraries": [],
         "projects": [],
         "public": None,
@@ -97,4 +99,6 @@ def test_every_route_has_a_permission(start_app: StartApp) -> None:
     session = {f"{method} /api/v1/session" for method in ("get", "post", "delete")}
     # It refuses everybody as long as no plugin lets guests in
     session.add("post /api/v1/session/guest")
+    # These two concern only who has no session yet, like the login itself
+    session |= {"post /api/v1/session/external/{provider}", "delete /api/v1/session/external"}
     assert public == {"get /api/v1/health", *session}

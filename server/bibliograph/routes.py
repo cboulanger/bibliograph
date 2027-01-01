@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from bibliograph.access import Access, User
 from bibliograph.core import SESSION_COOKIE, Core, client_of, current_user
-from bibliograph.errors import NotFound
+from bibliograph.errors import BibliographError, NotFound
 from bibliograph.events import ClientEvent, SecretChanged
 from bibliograph.readme import readme_html
 from bibliograph.runtime.annotations import Permission
@@ -30,6 +30,39 @@ class Credentials(BaseModel):
 
     username: str = Field(max_length=200)
     password: str = Field(max_length=1000)
+    connect: bool = False
+    """Whether to connect the account with the one at the other site from which the user has just come"""
+
+
+class LoginWay(BaseModel):
+    """Another web site at which users can log in."""
+
+    id: str
+    name: str
+
+
+class LoginStart(BaseModel):
+    """What the browser needs to remember while the user is at the other site."""
+
+    back: str = Field(default="", max_length=4000)
+    """The part of the address after the `#`, with this character"""
+
+
+class LoginPage(BaseModel):
+    """The page of the other site."""
+
+    address: str
+
+
+class ArrivalInfo(BaseModel):
+    """Somebody has come back from another site without a session."""
+
+    site: str
+    """Name of the site"""
+    username: str
+    """The name there"""
+    problem: str
+    """Why the login has failed. Empty: the account there is not connected with one here yet"""
 
 
 class UserInfo(BaseModel):
@@ -97,6 +130,10 @@ class Session(BaseModel):
     """Plain text of the administrators for the login page. Everybody can read it"""
     guest_notice: dict[str, str] | None = None
     """Before login: what visitors without an account should know, by language. Null if they cannot come in"""
+    login_ways: list[LoginWay] = []
+    """Before login: other sites at which users can log in"""
+    arrival: ArrivalInfo | None = None
+    """Before login: what has become of a login at another site"""
     libraries: list[LibraryInfo] = []
     projects: list[ProjectInfo] = []
     public: PublicInfo | None = None
@@ -227,11 +264,24 @@ def core_router(core: Core) -> APIRouter:
 
     Reader = Annotated[User, Depends(user_or_visitor)]
 
-    def session_of(user: User | None) -> Session:
+    def arrival_info(request: Request) -> ArrivalInfo | None:
+        arrival = core.external_logins.arrival(request)
+        if arrival is None:
+            return None
+        username = arrival.identity.name or arrival.identity.subject if arrival.identity else ""
+        site = core.external_logins.name_of(arrival.provider)
+        return ArrivalInfo(site=site, username=username, problem=arrival.problem)
+
+    def session_of(user: User | None, request: Request | None = None) -> Session:
         login_message = core.own_settings.login_message()
         if user is None:
             return Session(
-                user=None, login_message=login_message, guest_notice=core.access.guest_notice(), public=public_info([])
+                user=None,
+                login_message=login_message,
+                guest_notice=core.access.guest_notice(),
+                login_ways=[LoginWay(id=plugin, name=name) for plugin, name in core.external_logins.open()],
+                arrival=arrival_info(request) if request else None,
+                public=public_info([]),
             )
         libraries = [
             LibraryInfo.model_validate(
@@ -272,12 +322,19 @@ def core_router(core: Core) -> APIRouter:
         user = core.session_user(request)
         if user is None and SESSION_COOKIE in request.cookies:
             forget_cookie(response)  # From now on, the browser can read what is public
-        return session_of(user)
+        return session_of(user, request)
 
     @router.post("/session")
     def login(credentials: Credentials, request: Request, response: Response) -> Session:
         """Check the password and set the session cookie."""
         user, token = core.access.login(credentials.username, credentials.password, client_of(request))
+        if credentials.connect:
+            try:
+                core.external_logins.connect(request, user)
+            except BibliographError:
+                core.access.logout(token)
+                raise
+        core.external_logins.forget(request, response)
         core.set_session_cookie(response, token)
         return session_of(user)
 
@@ -287,6 +344,17 @@ def core_router(core: Core) -> APIRouter:
         user, token = core.access.login_guest(client_of(request))
         core.set_session_cookie(response, token)
         return session_of(user)
+
+    @router.post("/session/external/{provider}")
+    def begin_external_login(provider: str, start: LoginStart, request: Request, response: Response) -> LoginPage:
+        """Prepare a login at another web site. The browser then opens the address."""
+        address = core.external_logins.begin(provider, request, response, client_of(request), start.back)
+        return LoginPage(address=address)
+
+    @router.delete("/session/external", status_code=204)
+    def forget_external_login(request: Request, response: Response) -> None:
+        """Forget who has come back from another site, because the user does not want to connect this account."""
+        core.external_logins.forget(request, response)
 
     @router.delete("/session", status_code=204)
     def logout(request: Request, response: Response) -> None:

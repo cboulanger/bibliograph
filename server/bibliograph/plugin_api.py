@@ -13,10 +13,12 @@ from bibliograph.access import (
     VISITOR,
     Access,
     Account,
+    ConnectedAccount,
     ExternalUser,
     Group,
     Guest,
     GuestLogin,
+    Identity,
     LibraryAccess,
     LoginProvider,
     Member,
@@ -90,6 +92,7 @@ from bibliograph.errors import (
     TooManyAttempts,
 )
 from bibliograph.events import ClientEvent, Event, LibraryEvent, SecretChanged, UserDeleted
+from bibliograph.external_login import ExternalLogin, LoginAnswer
 from bibliograph.extraction_api import (
     ExtractedReference,
     ExtractedReferences,
@@ -305,6 +308,7 @@ __all__ = [
     "ComparedRow",
     "ComparedValue",
     "Conflict",
+    "ConnectedAccount",
     "Creator",
     "CslItem",
     "CslValue",
@@ -320,6 +324,7 @@ __all__ = [
     "EntryList",
     "EntryOption",
     "Event",
+    "ExternalLogin",
     "ExternalUser",
     "ExtractedReference",
     "ExtractedReferences",
@@ -341,6 +346,7 @@ __all__ = [
     "Group",
     "Guest",
     "GuestLogin",
+    "Identity",
     "Incoming",
     "Inference",
     "InvalidRequest",
@@ -377,6 +383,7 @@ __all__ = [
     "LibraryUnavailable",
     "LibraryValues",
     "LinkedItems",
+    "LoginAnswer",
     "LoginProvider",
     "LookUp",
     "Member",

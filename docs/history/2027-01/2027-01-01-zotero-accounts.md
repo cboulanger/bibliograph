@@ -27,6 +27,16 @@ Users who work with Zotero have an account there. Bibliograph uses it to save th
 - **A replaced key is deleted at Zotero if it was made for Bibliograph this way.** Only its digest says so, beside the encrypted key. Keys that users have made themselves stay, because they may use them elsewhere. If a user removes or replaces a key in "API keys", or is deleted, it stays at Zotero too: the secret store does not know what a key is.
 - **The address of Zotero's web site is a setting,** beside that of the web API, for servers of one's own and for tests.
 
+## Decided while building signing in
+
+- **The core knows only identities.** `ExternalLogin` is the interface for plugins, and the table `connected_accounts` has the ID of the plugin, the number of the account there and its name. Sessions, rights and locked accounts work as before.
+- **An account is connected only by somebody who has proved to own both sides:** with a password or a session here, and by signing in at Zotero. The same names or email addresses mean nothing.
+- **The user comes back without a session,** because of its strict cookie. If the account is connected, the answer begins a new session. Otherwise a second strict cookie refers to what Zotero has said, for ten minutes, and the login page asks for the password.
+- **Administrators need their password.** Otherwise the whole server would depend on an account at Zotero. This is also checked at each login, so it applies to users who become administrators later.
+- **The whole page goes to Zotero, without a second window,** because nothing is open before the login. It returns to the same address, so links to items work.
+- **One account at Zotero belongs to one account here,** and the other way round.
+- **Removing the registration keeps the connections,** so that they work again after a new one.
+
 ## Not tried with the real Zotero yet
 
 `FakeZotero` has the three steps of OAuth now. They follow [Zotero's documentation](https://www.zotero.org/support/dev/web_api/v3/oauth) and the code of its browser extension. The real server was only asked with an unknown client key, and answered as expected. Open are: what it sends with `identity=1`, whether the callback address has to be exactly the registered one, and whether the page for new keys takes over the rights in its address.

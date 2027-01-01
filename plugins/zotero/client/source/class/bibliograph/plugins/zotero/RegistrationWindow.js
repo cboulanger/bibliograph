@@ -3,9 +3,9 @@
  * Leads an administrator through the registration of this server at Zotero. The widgets are in `RegistrationWindow.xml`.
  *
  * Object IDs: `open-zotero`, `app-name`, `address`, `callback`, a button to copy each of them, such as `copy-callback`,
- * `client-key`, `client-secret`, `try`, `open-again`, `stop`, `result`, `problem`, `remove`, `close` and `save`.
+ * `client-key`, `client-secret`, `try`, `open-again`, `stop`, `result`, `sign-in`, `problem`, `remove`, `close` and `save`.
  *
- * @typedef {{address: string, client_key: string, has_secret: boolean, page: string}} Registration
+ * @typedef {{address: string, client_key: string, has_secret: boolean, sign_in: string, page: string}} Registration
  */
 @qx.define.Class()
 class RegistrationWindow extends qxl.markup.Dialog {
@@ -22,7 +22,7 @@ class RegistrationWindow extends qxl.markup.Dialog {
   /**
    * @param {object} options
    * @param {Registration} options.registration
-   * @param {(values: {address: string, client_key: string, client_secret: string}) => Promise<Registration>} options.save
+   * @param {(values: {address: string, client_key: string, client_secret: string, sign_in: string}) => Promise<Registration>} options.save
    * @param {() => bibliograph.plugins.zotero.Visit} options.tryOut opens Zotero
    * @param {() => Promise<Registration|null>} options.remove returns null if the user does not want this
    */
@@ -156,7 +156,8 @@ class RegistrationWindow extends qxl.markup.Dialog {
     const registration = await this.#options.save({
       address: text("address"),
       client_key: text("client-key"),
-      client_secret: text("client-secret")
+      client_secret: text("client-secret"),
+      sign_in: this.getQxObject("sign-in").getSelection()[0].getModel()
     });
     if (!this.isDisposed()) {
       this.#show(registration);
@@ -174,6 +175,7 @@ class RegistrationWindow extends qxl.markup.Dialog {
     this.getQxObject("address").setValue(address || present);
     this.getQxObject("client-key").setValue(key);
     this.getQxObject("client-secret").set({ value: "", placeholder: hasSecret ? this.tr("Stored") : "" });
+    this.getQxObject("sign-in").setModelSelection([registration.sign_in]);
     this.getQxObject("remove").setVisibility(key || hasSecret ? "visible" : "excluded");
     this.#showAddress();
   }

@@ -227,6 +227,7 @@ class Application extends qx.application.Standalone {
         login.showMessage(error.message);
       }
     });
+    login.addListener("forgetArrival", () => this.#manager.call(bibliograph.api.actions.forgetArrival));
     login.addListener("leave", () => this.#manager.call(bibliograph.api.actions.leaveLogin));
     return login;
   }
