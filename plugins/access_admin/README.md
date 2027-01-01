@@ -8,6 +8,7 @@ All entries are in the menu "Admin" of the toolbar, which only administrators se
 
 - **General:** write a message for the login page, set when an unused session ends and how many failed logins are allowed, and decide whether new users may create libraries. Changes apply at once.
 - **Users and projects:** create users, lock them out and set new passwords; put users into groups; create projects and add members and libraries to them.
+- **New users who wait:** if people can create accounts themselves, for example with [Zotero](../zotero/README.md), the entry "Users and projects" shows how many wait for approval. They are at the top of the list of users, with the buttons "Approve" and "Refuse". Whoever is refused is locked out, and can be let in later.
 - **Libraries:** create, rename and delete libraries, and change the settings that other plugins have for a library, for example the connection with [Zotero](../zotero/README.md).
 - **Plugins:** switch plugins on and off, change their settings, and enter keys for the whole installation. Plugins that are switched off are grey in the list. The search field above it finds plugins by words in their name or description. Each plugin has a switch and three tabs: "System" with its version, its source code and the plugins that it needs or that need it and the Python and Node packages that it uses, "Settings", and "Info" with its description.
 
@@ -17,7 +18,7 @@ All entries are in the menu "Admin" of the toolbar, which only administrators se
 
 A project gives a group of users access to several libraries. Members of a project are viewers, editors or managers. **Managers** find the projects they manage under "My projects" in the menu with their name, and can change members and libraries there. The button "Settings …" beside a library has those settings that its managers may decide about, such as [public access](../public_access/README.md).
 
-Every user can change their own password in the window "Settings", in the tab "Password".
+Every user can change their own password in the window "Settings", in the tab "Password". Users who have created their account with another site set their first one there.
 
 ## Good to know
 

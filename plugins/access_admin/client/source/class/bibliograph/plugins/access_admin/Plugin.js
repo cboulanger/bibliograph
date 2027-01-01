@@ -68,9 +68,11 @@ class Plugin extends bibliograph.Plugin {
       widget.addOwnedQxObject(window, "window");
       return { id, section, widget };
     };
+    const access = entry("access_admin-access", "access", this.tr("Users and projects"), "icon/16/apps/preferences-users.png", this.accessWindow);
+    this.accessButton = access.widget;
     return [
       { id: "access_admin-general", section: "system", widget: this.#createGeneral() },
-      entry("access_admin-access", "access", this.tr("Users and projects"), "icon/16/apps/preferences-users.png", this.accessWindow),
+      access,
       entry("access_admin-plugins", "system", this.tr("Plugins"), "@BootstrapIcons/plug/16", this.pluginsWindow),
       entry("access_admin-libraries", "data", this.tr("Libraries"), "icon/16/apps/utilities-archiver.png", this.librariesWindow)
     ];
@@ -206,9 +208,19 @@ class Plugin extends bibliograph.Plugin {
   passwordSection() {
     const details = new bibliograph.plugins.access_admin.Details();
     const old = details.addField("old", this.tr("Old password"), new qx.ui.form.PasswordField());
+    const rows = [...details.getChildren()];
     const first = details.addField("new", this.tr("New password"), new qx.ui.form.PasswordField());
     const second = details.addField("repeated", this.tr("Repeat the new password"), new qx.ui.form.PasswordField());
     const save = new qx.ui.form.Button(this.tr("Change password"));
+    let isFirst = false;
+    // Users with an account at another site may have no password yet
+    const show = async () => {
+      const { state } = await this.context.request("own_password");
+      isFirst = state === "missing";
+      rows.forEach(widget => widget.setVisibility(isFirst ? "excluded" : "visible"));
+      save.setLabel(isFirst ? this.tr("Set password") : this.tr("Change password"));
+    };
+    details.addListener("appear", () => this.#attempt(show));
     this.#onExecute(save, async () => {
       if ((first.getValue() ?? "") !== (second.getValue() ?? "")) {
         throw new Error(this.tr("The new passwords are not the same").toString());
@@ -216,6 +228,11 @@ class Plugin extends bibliograph.Plugin {
       const body = { old: old.getValue() ?? "", new: first.getValue() ?? "" };
       await this.context.request("change_own_password", { body });
       [old, first, second].forEach(field => field.resetValue());
+      if (isFirst) {
+        await show();
+        await this.context.dialogs.alert(this.tr("The password was set. From now on, you can also log in with it."));
+        return;
+      }
       await this.context.dialogs.alert(this.tr("The password was changed. Please log in again."));
       await this.context.call(bibliograph.api.actions.login);
     });
@@ -283,9 +300,16 @@ class Plugin extends bibliograph.Plugin {
     const withSettings = [...new Set(librarySettings.filter(each => each.for_managers).map(({ library }) => library))];
     this.projects.showEntries(overview.projects.map(project => ({ ...label(project), isAdmin, usernames, all: libraries, withSettings })));
     this.groups.showEntries(overview.groups.map(group => ({ ...label(group), usernames })));
-    this.users.showEntries(
-      overview.users.map(user => ({ ...user, label: `${user.name} (${user.username})${user.is_active ? "" : " –"}` }))
-    );
+    const isWaiting = user => user.is_waiting;
+    const waiting = overview.users.filter(isWaiting);
+    const nameOf = user => `${user.name} (${user.username})`;
+    this.users.showEntries([
+      ...waiting.map(user => ({ ...user, label: this.tr("Waiting: %1", nameOf(user)).toString() })),
+      ...overview.users.filter(user => !isWaiting(user)).map(user => ({ ...user, label: `${nameOf(user)}${user.is_active ? "" : " –"}` }))
+    ]);
+    this.accessButton
+      .getCommand()
+      .setLabel(waiting.length ? this.tr("Users and projects (%1 waiting)", waiting.length) : this.tr("Users and projects"));
   }
 
   /**
@@ -615,9 +639,13 @@ class Plugin extends bibliograph.Plugin {
   /**
    * @param {bibliograph.plugins.access_admin.Details} details
    * @param {{id: string, name: string, username: string, email: string, is_admin: boolean, is_active: boolean,
-   *   provider: string|null, may_create: boolean}} user
+   *   provider: string|null, may_create: boolean, is_waiting: boolean}} user
    */
   #buildUser(details, user) {
+    if (user.is_waiting) {
+      this.#buildNewUser(details, user);
+      return;
+    }
     details.addField("username", this.tr("Login name"), new qx.ui.basic.Label(user.username).set({ selectable: true }));
     const name = details.addField("name", this.tr("Name"), new qx.ui.form.TextField(user.name));
     const email = details.addField("email", this.tr("Email"), new qx.ui.form.TextField(user.email));
@@ -649,6 +677,28 @@ class Plugin extends bibliograph.Plugin {
     if (user.provider) {
       details.addHeading(this.tr("Name, email and password come from another system."));
     }
+  }
+
+  /**
+   * Somebody who has created the account alone, for example with an account at another site
+   *
+   * @param {bibliograph.plugins.access_admin.Details} details
+   * @param {{id: string, name: string, username: string, email: string}} user
+   */
+  #buildNewUser(details, { id, name, username, email }) {
+    details.addHeading(this.tr("This user has created an account, and waits for your approval."));
+    const label = text => new qx.ui.basic.Label(text).set({ selectable: true });
+    details.addField("username", this.tr("Login name"), label(username));
+    details.addField("name", this.tr("Name"), label(name));
+    details.addField("email", this.tr("Email"), label(email || "–"));
+    const decide = isApproved => this.#change("decide_about_user", { user_id: id, body: { is_approved: isApproved } });
+    const approve = this.#button(this.tr("Approve"), () => decide(true));
+    const refuse = this.#button(this.tr("Refuse"), async () => {
+      if (await this.context.dialogs.confirm(this.tr("Refuse %1? The user stays in the list, but cannot log in.", qx.bom.String.escape(name)))) {
+        await decide(false);
+      }
+    });
+    details.addRow([{ id: "approve", widget: approve }, { id: "refuse", widget: refuse }]);
   }
 
   /**

@@ -37,6 +37,15 @@ Users who work with Zotero have an account there. Bibliograph uses it to save th
 - **One account at Zotero belongs to one account here,** and the other way round.
 - **Removing the registration keeps the connections,** so that they work again after a new one.
 
+## Decided while building new users
+
+- **The core creates the account, not the plugin.** It has no `provider`, so that it stays usable when the plugin is switched off. The password is empty until the user or an administrator sets one.
+- **Waiting is a state of its own.** Such a user is not active, so that every check of the rights already refuses them, and a second column tells administrators and the login page why. A refused user is locked out, not deleted. Otherwise the same person could ask again at once.
+- **The first password ends no sessions** and needs no old one. A session is enough, because there is nothing else to prove.
+- **Limits:** 20 new accounts in an hour from one network, and 200 that wait at the same time.
+- **The user name can be taken.** The page says so and asks for another one. That this tells whether a user name exists cannot be avoided if people choose their own.
+- **User names from LDAP are not reserved,** because the server does not know those who have never logged in. The manual warns about it.
+
 ## Not tried with the real Zotero yet
 
 `FakeZotero` has the three steps of OAuth now. They follow [Zotero's documentation](https://www.zotero.org/support/dev/web_api/v3/oauth) and the code of its browser extension. The real server was only asked with an unknown client key, and answered as expected. Open are: what it sends with `identity=1`, whether the callback address has to be exactly the registered one, and whether the page for new keys takes over the rights in its address.

@@ -60,7 +60,7 @@ from .settings import (
     address_of,
     check_values,
 )
-from .sign_in import SignIn, ZoteroAccount
+from .sign_in import Disconnection, SignIn, ZoteroAccount
 from .synced import SyncedLibrary
 
 
@@ -302,9 +302,11 @@ class Plugin(BasePlugin):
         """Ask Zotero who the user is, to let the user sign in with Zotero from then on."""
         return self._approvals.begin(request, response, user, self._sign_in.connection_handler(user), None)
 
-    @delete("/own-account", status_code=204)
-    def disconnect_account(self, user: CurrentUser) -> None:
+    @post("/own-account/disconnect", status_code=204)
+    def disconnect_account(self, disconnection: Disconnection, user: CurrentUser) -> None:
         """Do not let the user sign in with Zotero any more. The key and the libraries stay."""
+        if disconnection.password:
+            self.context.access.set_first_password(user, disconnection.password)
         self.context.access.disconnect(user, self.context.plugin_id)
 
     @get("/requests/{request_id}")

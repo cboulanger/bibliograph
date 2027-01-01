@@ -1,6 +1,6 @@
 """Administration of users, groups, projects and libraries. Managers of a project can change that project."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from bibliograph.plugin_api import (
     LOCAL,
@@ -22,6 +22,7 @@ from bibliograph.plugin_api import (
     SettingField,
     Trial,
     User,
+    UserRegistered,
     delete,
     get,
     on,
@@ -50,6 +51,8 @@ class UserInfo(BaseModel):
     """ID of the plugin that checks the password, null if it is stored here"""
     may_create: bool
     """Whether the user may create libraries. Administrators may in any case"""
+    is_waiting: bool
+    """The user has created the account, and waits for approval"""
 
 
 class PersonInfo(BaseModel):
@@ -146,6 +149,12 @@ class UserChange(BaseModel):
     """Null leaves it as it is"""
 
 
+class Approval(BaseModel):
+    """What an administrator has decided about a new user."""
+
+    is_approved: bool
+
+
 class Password(BaseModel):
     """A new password."""
 
@@ -155,8 +164,16 @@ class Password(BaseModel):
 class OwnPassword(BaseModel):
     """What a user enters to change the password."""
 
-    old: str = Field(max_length=1000, repr=False)
+    old: str = Field(default="", max_length=1000, repr=False)
+    """Not necessary if there is none, because the user logs in with an account at another site"""
     new: str = Field(max_length=1000, repr=False)
+
+
+class OwnPasswordInfo(BaseModel):
+    """Whether the user has a password."""
+
+    state: Literal["stored", "missing", "elsewhere"]
+    """`missing`: the user can set one. `elsewhere`: another system checks it"""
 
 
 class Name(BaseModel):
@@ -312,6 +329,7 @@ class Plugin(BasePlugin):
                     is_active=account.is_active,
                     provider=account.provider,
                     may_create=account.may_create,
+                    is_waiting=account.is_waiting,
                 )
                 for account in access.accounts()
             ],
@@ -357,6 +375,8 @@ class Plugin(BasePlugin):
             # So there is always an administrator left
             raise InvalidRequest("You cannot take away your own rights. Another administrator can do that")
         access = self.context.access
+        if not change.is_active and any(each.is_waiting and each.user.id == user_id for each in access.accounts()):
+            raise InvalidRequest("Please approve or refuse this user first")
         access.update_user(user_id, change.name, change.email, change.is_admin, change.may_create)
         if change.is_active:
             access.activate_user(user_id)
@@ -364,14 +384,40 @@ class Plugin(BasePlugin):
             access.deactivate_user(user_id)
         self.context.emit(AccessChanged())
 
+    @put("/users/{user_id}/approval", Permission.ADMIN, status_code=204)
+    def decide_about_user(self, user_id: str, approval: Approval) -> None:
+        """Let a user in who has created an account, or refuse this. Then the user stays locked out."""
+        access = self.context.access
+        if not any(each.is_waiting and each.user.id == user_id for each in access.accounts()):
+            raise InvalidRequest("This user is not waiting any more")
+        if approval.is_approved:
+            access.activate_user(user_id)
+        else:
+            access.deactivate_user(user_id)
+        self.context.emit(AccessChanged())
+
+    @on(UserRegistered)
+    def show_new_user(self, event: UserRegistered) -> None:
+        """Somebody has created an account, so administrators see it."""
+        self.context.emit(AccessChanged())
+
     @put("/users/{user_id}/password", Permission.ADMIN, status_code=204)
     def set_password(self, user_id: str, password: Password) -> None:
         """Give a user a new password."""
         self.context.access.set_password(user_id, password.password)
 
+    @get("/own-password")
+    def own_password(self, user: CurrentUser) -> OwnPasswordInfo:
+        """Whether the user of this session has a password."""
+        has_password = self.context.access.has_password(user)
+        return OwnPasswordInfo(state="elsewhere" if has_password is None else "stored" if has_password else "missing")
+
     @put("/own-password", status_code=204)
     def change_own_password(self, passwords: OwnPassword, user: CurrentUser) -> None:
-        """Change the password of the user of this session. All sessions end."""
+        """Change the password of the user of this session. All sessions end, unless it is the first password."""
+        if self.context.access.has_password(user) is False:
+            self.context.access.set_first_password(user, passwords.new)
+            return
         self.context.access.change_password(user, passwords.old, passwords.new)
 
     # Groups

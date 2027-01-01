@@ -10,7 +10,7 @@ You can share such a library like every other. The others then use it with your 
 
 ## Signing in with Zotero
 
-If the login page has the button "Sign in with Zotero", you can use your account there instead of a password. The first time, you enter your password of Bibliograph once, to connect the two accounts. See [Signing in with Zotero](../../plugins/zotero/README.md#signing-in-with-zotero).
+If the login page has the button "Sign in with Zotero", you can use your account there instead of a password. The first time, you enter your password of Bibliograph once, to connect the two accounts. If you have no account here, you may be able to create one there. See [Signing in with Zotero](../../plugins/zotero/README.md#signing-in-with-zotero).
 
 ## What is different
 

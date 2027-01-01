@@ -15,8 +15,19 @@ from dataclasses import dataclass, replace
 from enum import IntEnum
 
 from bibliograph.database import Database
-from bibliograph.errors import Conflict, Forbidden, InvalidRequest, LoginFailed, NotFound, NotLoggedIn, TooManyAttempts
+from bibliograph.errors import (
+    Conflict,
+    Forbidden,
+    InvalidRequest,
+    LoginFailed,
+    NotFound,
+    NotLoggedIn,
+    TooManyAttempts,
+    WaitingForApproval,
+)
 
+MAX_WAITING = 200
+"""How many accounts can wait for approval, so that nobody fills the list of the administrators"""
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**15, 8, 1
 
 
@@ -63,6 +74,8 @@ class Account:
     """ID of the plugin that checks the password, None if the password is stored here"""
     may_create: bool = False
     """Whether the user may create libraries. Administrators always may"""
+    is_waiting: bool = False
+    """Whether the user has created the account, and no administrator has approved it yet. Then it is not active"""
 
 
 @dataclass(frozen=True)
@@ -654,6 +667,48 @@ class Access:
             )
             return _user(row), self._start_session(connection, _user(row))
 
+    def register_external(
+        self, provider: str, identity: Identity, username: str, name: str, email: str, *, needs_approval: bool
+    ) -> tuple[User, str | None]:
+        """Create a user who logs in with an account at another site. It is a normal user, but has no password at first.
+
+        Args:
+            provider: ID of the plugin that has confirmed the identity
+            identity: Who it is there
+            username: Chosen by the user
+            name: The same
+            email: The same, can be empty
+            needs_approval: Whether the user can log in only after `activate_user()`
+
+        Returns:
+            The user and the token of a new session, or None instead of it if the user has to wait
+        """
+        username = _name(username)
+        name = name.strip() or username
+        email = email.strip()
+        if not all(text.isprintable() for text in (username, name, email)):
+            raise InvalidRequest("Names cannot contain such characters")
+        user = User(_new_id(), username, name, email, is_admin=False)
+        with self._database.write() as connection:
+            if connection.execute(
+                "SELECT 1 FROM connected_accounts WHERE provider = ? AND subject = ?", (provider, identity.subject)
+            ).fetchone():
+                raise Conflict("Another user is connected with this account already")
+            waiting = connection.execute("SELECT COUNT(*) AS number FROM users WHERE is_waiting").fetchone()["number"]
+            if needs_approval and waiting >= MAX_WAITING:
+                raise TooManyAttempts("Too many new users are waiting for approval, please try again later")
+            _insert(
+                connection,
+                "INSERT INTO users (id, username, name, email, may_create, is_active, is_waiting) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (user.id, username, name, email, self._new_users_create(), not needs_approval, needs_approval),
+                f"There is already a user '{username}'. Please choose another user name",
+            )
+            connection.execute(
+                "INSERT INTO connected_accounts VALUES (?, ?, ?, ?, ?)",
+                (provider, identity.subject, user.id, identity.name, time.time()),
+            )
+            return user, None if needs_approval else self._start_session(connection, user)
+
     def may_connect(self, user: User) -> bool:
         """Whether the user can log in with an account at another site."""
         with self._database.read() as connection:
@@ -840,7 +895,16 @@ class Access:
         """All users, including those who are locked out, sorted by name."""
         with self._database.read() as connection:
             rows = connection.execute("SELECT * FROM users ORDER BY name COLLATE NOCASE").fetchall()
-        return [Account(_user(row), bool(row["is_active"]), row["provider"], bool(row["may_create"])) for row in rows]
+        return [
+            Account(
+                _user(row),
+                bool(row["is_active"]),
+                row["provider"],
+                bool(row["may_create"]),
+                bool(row["is_waiting"]),
+            )
+            for row in rows
+        ]
 
     def update_user(self, user_id: str, name: str, email: str, is_admin: bool, may_create: bool | None = None) -> None:
         """Change what is known about a user, and what the user may do. None leaves the last one as it is."""
@@ -908,10 +972,27 @@ class Access:
         self._limit.succeeded(key)
         self.set_password(user.id, new)
 
-    def activate_user(self, user_id: str) -> None:
-        """Let a user in again."""
+    def has_password(self, user: User) -> bool | None:
+        """Whether the user has a password here. None if it is kept elsewhere, so that there cannot be one."""
+        with self._database.read() as connection:
+            row = connection.execute("SELECT password_hash, provider FROM users WHERE id = ?", (user.id,)).fetchone()
+        return None if row is None or row["provider"] is not None else row["password_hash"] is not None
+
+    def set_first_password(self, user: User, password: str) -> None:
+        """Give a user a password who has none yet, because of an account at another site. All sessions go on."""
+        _password(password)
         with self._database.write() as connection:
-            connection.execute("UPDATE users SET is_active = 1 WHERE id = ?", (user_id,))
+            changed = connection.execute(
+                "UPDATE users SET password_hash = ? WHERE id = ? AND provider IS NULL AND password_hash IS NULL",
+                (hash_password(password), user.id),
+            )
+            if not changed.rowcount:
+                raise InvalidRequest("You have a password already")
+
+    def activate_user(self, user_id: str) -> None:
+        """Let a user in, who was locked out or has waited for approval."""
+        with self._database.write() as connection:
+            connection.execute("UPDATE users SET is_active = 1, is_waiting = 0 WHERE id = ?", (user_id,))
 
     def delete_user(self, user_id: str) -> None:
         """Delete a user with all rights, sessions and secrets. Plugins delete their data when they receive `UserDeleted`.
@@ -928,7 +1009,7 @@ class Access:
     def deactivate_user(self, user_id: str) -> None:
         """Lock a user out. The record stays, because other data may refer to it."""
         with self._database.write() as connection:
-            connection.execute("UPDATE users SET is_active = 0 WHERE id = ?", (user_id,))
+            connection.execute("UPDATE users SET is_active = 0, is_waiting = 0 WHERE id = ?", (user_id,))
             connection.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
 
     # Groups
@@ -1145,6 +1226,8 @@ def _name(value: str) -> str:
 
 def _check_external(row: sqlite3.Row | None) -> None:
     """Raise an error if this user cannot log in with an account at another site."""
+    if row is not None and row["is_waiting"]:
+        raise WaitingForApproval
     if row is None or not row["is_active"]:
         raise Forbidden("Your account is locked. Please ask an administrator")
     if row["is_admin"]:

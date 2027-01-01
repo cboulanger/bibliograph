@@ -14,7 +14,7 @@ APP_MIGRATIONS: tuple[Migration, ...] = (
             username TEXT NOT NULL UNIQUE COLLATE NOCASE,
             name TEXT NOT NULL,
             email TEXT NOT NULL DEFAULT '',
-            password_hash TEXT,  -- NULL: the user logs in through a login provider
+            password_hash TEXT,  -- NULL: the user logs in in another way
             provider TEXT,       -- ID of the plugin that vouches for the user
             is_admin INTEGER NOT NULL DEFAULT 0,
             is_active INTEGER NOT NULL DEFAULT 1
@@ -141,6 +141,14 @@ APP_MIGRATIONS: tuple[Migration, ...] = (
             PRIMARY KEY (provider, subject),
             UNIQUE (user_id, provider)
         ) WITHOUT ROWID;
+        """,
+    ),
+    sql(
+        CORE,
+        8,
+        """
+        -- The user has created the account, and no administrator has approved it yet. Then it is not active
+        ALTER TABLE users ADD COLUMN is_waiting INTEGER NOT NULL DEFAULT 0;
         """,
     ),
 )

@@ -36,7 +36,8 @@ class CorePlugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{username: string, password: string, connect?: boolean}|{guest: true}|{external: string}|undefined} credentials
+   * @param {{username: string, password: string, connect?: boolean}|{guest: true}|{external: string}|
+   *   {account: {username: string, name: string, email: string}}|undefined} credentials
    * @param {{set: Function}} helpers
    * @returns {Promise<void>}
    */
@@ -51,7 +52,8 @@ class CorePlugin extends bibliograph.Plugin {
     }
     // Without credentials: continue the session of the cookie, if there is one
     const [operation, parameters] = !credentials ? ["session"] :
-      credentials.guest ? ["login_guest"] : ["login", { body: credentials }];
+      credentials.guest ? ["login_guest"] :
+      credentials.account ? ["create_account", { body: credentials.account }] : ["login", { body: credentials }];
     const session = await this.context.request(operation, parameters);
     if (session.arrival?.problem) {
       await this.context.request("forget_external_login"); // It is shown once
@@ -66,7 +68,8 @@ class CorePlugin extends bibliograph.Plugin {
 
   /**
    * @param {{user: Record<string, unknown>|null, login_message: string, guest_notice: Record<string, string>|null,
-   *   login_ways: Array<{id: string, name: string}>, arrival: {site: string, username: string, problem: string}|null,
+   *   login_ways: Array<{id: string, name: string}>, arrival: {site: string, username: string, problem: string,
+   *   new_users: string, is_waiting: boolean}|null,
    *   libraries: Array<{id: string, name: string, right: string}>, projects: Array<{id: string, name: string, libraries: string[]}>,
    *   public: {title: string, libraries: Array<{id: string, name: string, right: string}>}|null}} session
    * @returns {Record<string, unknown>} the state that belongs to it
@@ -248,7 +251,8 @@ class CorePlugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{loginWays: Array<{id: string, name: string}>, arrival: {site: string, username: string, problem: string}|null}} state
+   * @param {{loginWays: Array<{id: string, name: string}>, arrival: {site: string, username: string, problem: string,
+   *   new_users: string, is_waiting: boolean}|null}} state
    */
   @bibliograph.annotation.observe(bibliograph.api.state.loginWays, bibliograph.api.state.arrival)
   showLoginWays({ loginWays, arrival }) {
