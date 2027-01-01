@@ -49,8 +49,10 @@
       <qx:selectbox id="sign-in">
         <qx:option value="nobody">Nobody</qx:option>
         <qx:option value="users">Users who have an account here</qx:option>
+        <qx:option value="after_approval">Also new users, after an administrator has approved them</qx:option>
+        <qx:option value="everybody">Also new users, at once</qx:option>
       </qx:selectbox>
-      <qx:label rich="true" wrap="true" textColor="text-muted">Users connect their account with Zotero once. Administrators always need their password.</qx:label>
+      <qx:label rich="true" wrap="true" textColor="text-muted">Users connect their account with Zotero once. Administrators always need their password. Anybody can open an account at Zotero. New users see no libraries until somebody shares one with them or adds them to a project.</qx:label>
     </qx:vbox>
   </qx:vbox>
   <qx:label id="problem" rich="true" wrap="true" textColor="invalid" visibility="excluded"/>

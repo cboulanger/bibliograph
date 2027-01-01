@@ -417,6 +417,7 @@ test("an administrator registers the server, and a user gets a key without copyi
   await widget(zan, `${account}/connect`).click();
   await saveAtZotero(await popup);
   await expect(widget(zan, `${account}/disconnect`)).toBeVisible();
+  await expectSuccess(zan.request.post("/api/v1/plugins/zotero/own-account/disconnect", { data: {} }));
   await zan.context().close();
 
   // Without the registration, users copy their keys
@@ -424,4 +425,60 @@ test("an administrator registers the server, and a user gets a key without copyi
   await widget(page, `${window}/remove`).click();
   await widget(page, "application/dialog/ok").click();
   await expect(widget(page, `${window}/client-key`)).toHaveValue("");
+});
+
+test("a new user creates an account with Zotero, and an administrator approves it", async ({ page, browser }) => {
+  await login(page, "admin");
+  const address = new URL(page.url()).origin;
+  const data = { address, client_key: "client-key", client_secret: "client-secret", sign_in: "after_approval" };
+  await expectSuccess(admin.put("/api/v1/plugins/zotero/registration", { data }));
+  const newcomer = await (await browser.newContext()).newPage();
+  const way = "application/login/ways/zotero";
+  await newcomer.goto("/#login");
+  await widget(newcomer, way).click();
+  await newcomer.locator("#save").click();
+  await widget(newcomer, "application/login/create").click();
+  const form = "application/login/new-account";
+  await expect(widget(newcomer, `${form}/username`)).toHaveValue("ann");
+  await widget(newcomer, `${form}/username`).fill("admin");
+  await widget(newcomer, `${form}/submit`).click();
+  await expect(widget(newcomer, `${form}/message`)).toContainText("another user name");
+  await widget(newcomer, `${form}/username`).fill("newton");
+  await widget(newcomer, `${form}/name`).fill("Isaac Newton");
+  await widget(newcomer, `${form}/submit`).click();
+  await expect(widget(newcomer, "application/login/waiting")).toBeVisible();
+  await widget(newcomer, "application/login/to-login").click();
+
+  await widget(page, "application/toolbar/admin").click();
+  const access = "application/toolbar/admin/access_admin-access";
+  await expect(widget(page, access)).toContainText("(1 waiting)");
+  await widget(page, access).click();
+  const list = `${access}/window/users`;
+  await widget(page, `${access}/window`).getByText("Users", { exact: true }).click();
+  await widget(page, `${list}/list`).getByText("Waiting: Isaac Newton (newton)").click();
+  await widget(page, `${list}/details/approve`).click();
+  await expect(widget(page, `${list}/list`)).not.toContainText("Waiting");
+  await page.keyboard.press("Escape");
+
+  await widget(newcomer, way).click();
+  await newcomer.locator("#save").click();
+  await expect(widget(newcomer, "application/toolbar/user")).toContainText("Isaac Newton");
+
+  // Without a password, there is no old one to enter
+  await choose(newcomer, "application/toolbar/user", "preferences");
+  const settings = "application/toolbar/user/preferences/window";
+  await widget(newcomer, settings).getByText("Password", { exact: true }).click();
+  await expect(widget(newcomer, `${settings}/tabs/password/save`)).toHaveText("Set password");
+  await expect(widget(newcomer, `${settings}/tabs/password/old`)).toBeHidden();
+  await newcomer.reload();
+
+  // The user sets one to disconnect the account
+  await choose(newcomer, "application/toolbar/user", "zotero");
+  const account = "application/toolbar/user/zotero/window";
+  await widget(newcomer, `${account}/disconnect`).click();
+  await widget(newcomer, "application/dialog/input").fill(PASSWORD);
+  await widget(newcomer, "application/dialog/ok").click();
+  await expect(widget(newcomer, `${account}/connect`)).toBeVisible();
+  await newcomer.context().close();
+  await expectSuccess(admin.delete("/api/v1/plugins/zotero/registration"));
 });

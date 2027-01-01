@@ -21,6 +21,10 @@ class WhoMaySignIn(StrEnum):
     NOBODY = "nobody"
     USERS = "users"
     """Everybody who has an account here"""
+    AFTER_APPROVAL = "after_approval"
+    """Also new users, whom an administrator has to approve"""
+    EVERYBODY = "everybody"
+    """Also new users, at once"""
 
 
 class Registration(BaseModel):

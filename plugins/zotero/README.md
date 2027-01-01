@@ -28,9 +28,12 @@ If an administrator allows it, the login page has the button "Sign in with Zoter
 1. Click on "Sign in with Zotero", and confirm it at Zotero.
 2. The first time, enter your user name and password of Bibliograph, and click on "Log in and connect". From then on, Zotero is enough.
 
+If you have no account in Bibliograph, click on "Create an account" instead, if it is there. Choose a user name, enter your name, and an email address if you want. An administrator may have to approve the account before you can sign in. Without this button, an administrator has to create an account for you.
+
 "Zotero account …" in the menu with your name does the same while you are logged in. It shows the connected account, lets you disconnect it, and has the key for your libraries.
 
-- Your password still works.
+- Your password still works. If you have none, because you have created your account with Zotero, set one in "Settings", "Password". You need it before you can disconnect the account.
+- Your name and email address are kept in Bibliograph. What you change in Zotero later has no effect here.
 - Signing in gives Bibliograph no access to your libraries in Zotero. For these, you need a key, see above. A key does not let you sign in either.
 - Administrators, and users whose password is checked elsewhere, for example with [LDAP](../ldap/README.md), cannot sign in with Zotero. They can use a key.
 - Whoever can sign in to your account at Zotero can also sign in here. Disconnect it if you lose control of it.
@@ -43,7 +46,17 @@ With this, users get their keys without copying them, and can sign in with Zoter
 2. Copy the name, the website and the callback URL into the form there.
 3. Zotero then shows a client key and a client secret. Enter both in Bibliograph. The secret is stored encrypted, and nobody can read it here again.
 4. Click on "Save, and sign in at Zotero". Zotero only tells who you are. This creates no key.
-5. Choose who may sign in with Zotero: nobody, or users who have an account here. Nobody gets a new account by this.
+5. Choose who may sign in with Zotero, and save:
+
+| Choice | What it means |
+| --- | --- |
+| Nobody | Zotero is used only to get keys for libraries |
+| Users who have an account here | They connect it with Zotero once. Nobody gets a new account |
+| Also new users, after an administrator has approved them | New users create an account, and wait. See [Administration](../access_admin/README.md) for how to approve them |
+| Also new users, at once | Anybody with an account at Zotero can come in, and anybody can open one |
+
+New users see no libraries until somebody shares one with them or adds them to a project. "New users may create libraries" in the menu "Admin", "General" applies to them too. They choose their user names, so check who somebody is before you share something. If you also use [LDAP](../ldap/README.md), do not let new users in at once: somebody could take the user name of a person who has not logged in yet.
+
 
 - **The address has to start with `https://`,** except on your own computer. Users have to open Bibliograph at this address. If it changes, change it at Zotero too.
 - **Removing the registration** changes nothing for the keys that users have got already. Nobody can sign in with Zotero any more, so users need their passwords.

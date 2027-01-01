@@ -264,10 +264,18 @@ class Plugin extends bibliograph.Plugin {
       account,
       load,
       connect: () => this.#visitZotero(() => this.context.request("connect_account")),
-      disconnect: async () => {
+      disconnect: async ({ has_password: hasPassword }) => {
+        if (!hasPassword) {
+          const request = this.tr("You have no password yet, and need one to log in after disconnecting the account. Enter a new password with at least 8 characters.");
+          const password = await this.context.dialogs.prompt(request, { password: true });
+          if (password) {
+            await this.context.request("disconnect_account", { body: { password } });
+          }
+          return;
+        }
         const question = this.tr("Disconnect the account? Then you need your password to log in to Bibliograph. Your key and your libraries stay.");
         if (await this.context.dialogs.confirm(question)) {
-          await this.context.request("disconnect_account");
+          await this.context.request("disconnect_account", { body: {} });
         }
       },
       removeKey: async () => {

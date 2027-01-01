@@ -91,8 +91,8 @@ from bibliograph.errors import (
     ServiceUnavailable,
     TooManyAttempts,
 )
-from bibliograph.events import ClientEvent, Event, LibraryEvent, SecretChanged, UserDeleted
-from bibliograph.external_login import ExternalLogin, LoginAnswer
+from bibliograph.events import ClientEvent, Event, LibraryEvent, SecretChanged, UserDeleted, UserRegistered
+from bibliograph.external_login import ExternalLogin, LoginAnswer, NewUsers
 from bibliograph.extraction_api import (
     ExtractedReference,
     ExtractedReferences,
@@ -390,6 +390,7 @@ __all__ = [
     "Migration",
     "ModelsChanged",
     "NamesChanged",
+    "NewUsers",
     "NoTextLayer",
     "NoneOf",
     "NotFound",
@@ -457,6 +458,7 @@ __all__ = [
     "User",
     "UserDeleted",
     "UserLibraries",
+    "UserRegistered",
     "VisitorPlugin",
     "Vocabularies",
     "Vocabulary",
