@@ -35,6 +35,20 @@ The errors are subclasses of `ReplicaError`. Their messages can be shown to user
 
 `libraries_of_key(api_key)` returns the name of its owner and all libraries that can be read with it, with the number of items and whether they can be changed.
 
+`OAuth` lets the users of an application create a key at zotero.org without copying it, or confirm who they are:
+
+```python
+from zotero_replica import App, KeyRequest, OAuth
+
+oauth = OAuth(App("client key", "client secret"))  # from https://www.zotero.org/oauth/apps
+token = oauth.begin("https://example.org/callback")
+print(oauth.address(token, KeyRequest("My application", groups="read")))  # open this in the browser of the user
+# Zotero then opens the callback address with the parameters oauth_token and oauth_verifier
+identity = oauth.finish(token, "the verifier")  # user_id, username and api_key
+```
+
+Without a `KeyRequest`, Zotero creates no key. `delete_key(api_key)` deletes one at Zotero.
+
 ## Storages for files
 
 They come from the package [zotero-storage](../zotero-storage/README.md): a directory, a WebDAV server in the format of the Zotero

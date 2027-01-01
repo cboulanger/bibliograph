@@ -4,7 +4,7 @@ A library in [Zotero](https://www.zotero.org) can be used in Bibliograph, while 
 
 ## Connecting libraries
 
-If you may create libraries, click on "+" beside "My libraries" in the sidebar, and choose "Zotero …". With your key for Zotero, you see all your libraries and groups there, and tick those that you want to use here. See [Connecting your libraries](../../plugins/zotero/README.md#connecting-your-libraries).
+If you may create libraries, click on "+" beside "My libraries" in the sidebar, and choose "Zotero …". Bibliograph leads you to Zotero, where you create a key for it. Then you see all your libraries and groups there, and tick those that you want to use here. See [Connecting your libraries](../../plugins/zotero/README.md#connecting-your-libraries).
 
 You can share such a library like every other. The others then use it with your key, which they do not see.
 

@@ -17,6 +17,7 @@ Version 4 is a complete reimplementation, with a new client and a new server. It
 
 One document for each change, with the decisions behind it, in a directory for each month:
 
+- [January 2027](2027-01)
 - [December 2026](2026-12)
 
 ## Versions 2 and 3

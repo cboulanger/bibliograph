@@ -10,7 +10,43 @@
         <qx:textfield id="filter" placeholder="Filter" width="170"/>
         <qx:button id="select-all" on.execute="selectAll">Select all</qx:button>
       </qx:hbox>
+      <qx:vbox id="requestPart" spacing="8" visibility="excluded">
+        <qx:label rich="true" wrap="true">Bibliograph needs a key from Zotero. You create it at Zotero, and it comes here by itself.</qx:label>
+        <qx:label font="bold">What should Bibliograph be able to do?</qx:label>
+        <qx:fields>
+          <qx:selectbox id="library-right" fieldLabel="Your own library">
+            <qx:option value="write">Read and change</qx:option>
+            <qx:option value="read">Read only</qx:option>
+          </qx:selectbox>
+          <qx:selectbox id="groups-right" fieldLabel="Your groups">
+            <qx:option value="write">Read and change</qx:option>
+            <qx:option value="read">Read only</qx:option>
+            <qx:option value="none">No access</qx:option>
+          </qx:selectbox>
+        </qx:fields>
+        <qx:checkbox id="notes-right" value="true">Also read notes</qx:checkbox>
+        <qx:label rich="true" wrap="true" textColor="text-muted">Zotero shows these rights before you save the key, and you can change them there.</qx:label>
+        <qx:hbox spacing="8">
+          <qx:button id="get-key" on.execute="getKey" icon="@BootstrapIcons/box-arrow-up-right/16">Get a key from Zotero</qx:button>
+          <qx:button id="have-key" on.execute="enterKey">I have a key already</qx:button>
+        </qx:hbox>
+      </qx:vbox>
+      <qx:vbox id="waitPart" spacing="8" visibility="excluded">
+        <qx:label id="waiting" rich="true" wrap="true"/>
+        <qx:hbox spacing="8">
+          <qx:button id="open-again" on.execute="openAgain" icon="@BootstrapIcons/box-arrow-up-right/16">Open Zotero again</qx:button>
+          <qx:button id="stop" on.execute="stopWaiting">Stop waiting</qx:button>
+        </qx:hbox>
+      </qx:vbox>
       <qx:vbox id="keyPart" spacing="4" visibility="excluded">
+        <qx:vbox id="steps" spacing="4">
+          <qx:label font="bold">1. Create a key at Zotero</qx:label>
+          <qx:hbox>
+            <qx:button id="create-key" on.execute="openKeyForm" icon="@BootstrapIcons/box-arrow-up-right/16">Open zotero.org</qx:button>
+          </qx:hbox>
+          <qx:label rich="true" wrap="true" textColor="text-muted">Choose what Bibliograph should be able to do, save the key, and copy it.</qx:label>
+          <qx:label font="bold" paddingTop="6">2. Enter the key</qx:label>
+        </qx:vbox>
         <qx:hbox spacing="8">
           <qx:password id="key" placeholder="Enter your key for Zotero" layout.flex="1"/>
           <qx:button id="show-libraries" on.execute="saveKey">Show libraries</qx:button>

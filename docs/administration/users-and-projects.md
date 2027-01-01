@@ -4,7 +4,7 @@ A library can belong to a user, who shares it with others, or to projects, whose
 
 ## Setting up a group
 
-1. **Libraries:** create a library. Choose "Zotero" to use one that is there, see [Setting up a library](../../plugins/zotero/README.md#setting-up-a-library).
+1. **Libraries:** create a library. Choose "Zotero" to use one that is there, see [Setting up a library](../../plugins/zotero/README.md#setting-up-a-library). If users connect their own libraries in Zotero, [register the server at Zotero](../../plugins/zotero/README.md#registering-the-server-at-zotero) once.
 2. **Users and projects:** create the users. With [LDAP](../../plugins/ldap/README.md), they are created by themselves at their first login.
 3. In the same window, create a project, and add the library and the members with their roles.
 

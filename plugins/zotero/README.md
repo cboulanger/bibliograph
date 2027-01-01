@@ -7,17 +7,31 @@ Connects libraries with [Zotero](https://www.zotero.org), so that you can work w
 If you may create libraries, see [Users and projects](../access_admin/README.md):
 
 1. Click on "+" beside "My libraries" in the sidebar, and choose "Zotero …".
-2. The first time, enter your [key for Zotero](https://www.zotero.org/settings/keys). It is stored with your "API keys".
+2. The first time, Bibliograph needs a key from Zotero. Choose what Bibliograph should be able to do, and click on "Get a key from Zotero". Zotero opens in a second window. Sign in there if it asks you, and save the key. It comes to Bibliograph by itself, and is stored with your "API keys".
 3. Tick the libraries that you want to use here. The pencil gives a library another name in Bibliograph.
 4. Choose how to use them, and click on "Connect".
+
+If "Get a key from Zotero" is missing, the server is not registered at Zotero, see below. Then the window leads you to the page where you create a key, and you copy it from there.
 
 The list has all libraries that your key gives access to and that you do not have here yet. For a public library, or one that needs another key, choose "Set up a library by hand".
 
 The libraries belong to you, and you can share them. **Everybody with whom you share a library uses it with your key,** and Zotero shows you as the author of their changes. Nobody else sees the key.
 
-- **Replacing the key:** enter the new one with "Change key …" or in "API keys". It applies to all libraries that use it.
+- **Replacing the key:** get a new one with "Change key …", or enter it in "API keys". It applies to all libraries that use it. If Bibliograph got the old one from Zotero, "Change key …" deletes it there. If libraries would stop working with the new key, Bibliograph asks first.
 - **Removing the key:** the libraries are not synchronized any more. What was copied can still be read.
 - **Handing a library over:** the key of the new owner has to give access to it, and is used from then on.
+
+## Registering the server at Zotero
+
+With this, users get their keys without copying them. Administrators do it once for each server:
+
+1. Choose "Registration at Zotero …" in the menu "Admin", and click on "Open zotero.org". Sign in with the account that should own the registration, for example one of your institution.
+2. Copy the name, the website and the callback URL into the form there.
+3. Zotero then shows a client key and a client secret. Enter both in Bibliograph. The secret is stored encrypted, and nobody can read it here again.
+4. Click on "Save, and sign in at Zotero". Zotero only tells who you are. This creates no key.
+
+- **The address has to start with `https://`,** except on your own computer. Users have to open Bibliograph at this address. If it changes, change it at Zotero too.
+- **Removing the registration** changes nothing for the keys that users have got already.
 
 ## Setting up a library
 

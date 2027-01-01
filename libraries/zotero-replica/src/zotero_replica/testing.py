@@ -5,19 +5,34 @@ partial changes and files follow the source code of Zotero's server, https://git
 """
 
 import hashlib
+import hmac
+import html
 import json
+import secrets
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import TracebackType
 from typing import Self
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
 from .model import Data, Json, new_key, now
+from .oauth import App, signature
 
 _KINDS = {"items": "itemKey", "collections": "collectionKey", "searches": "searchKey"}
 _SORT = {"dateModified": "dateModified", "title": "title", "date": "date", "itemType": "itemType"}
+
+
+@dataclass
+class _Visit:
+    """A request of an application that the user has to approve."""
+
+    callback: str
+    secret: str
+    verifier: str = ""
+    """Empty until the user has approved it"""
+    is_identity: bool = False
 
 
 @dataclass
@@ -97,9 +112,18 @@ class FakeZotero:
         """
         Args:
             paths: The libraries, for example `groups/7`. By default `users/1`, which belongs to the key
-            key: The only key that exists
+            key: The key that exists at the beginning
         """
         self.key = key
+        """Change it, and the old one does not exist any more"""
+        self.new_keys: dict[str, Data] = {}
+        """Keys that applications have got with OAuth, with the rights that they have asked for"""
+        self.app = App("client-key", "client-secret")
+        """The only application that is registered"""
+        self.user_id = 1
+        """The user who is signed in on the web site, and for whom it creates keys. Other users than 1 reach no library"""
+        self.username = "ann"
+        self.visits: dict[str, _Visit] = {}
         self.libraries = {path: FakeLibrary(path) for path in paths or ("users/1",)}
         self.lock = threading.RLock()
         self.requests: list[tuple[str, str]] = []
@@ -125,7 +149,7 @@ class FakeZotero:
 
     @property
     def endpoint(self) -> str:
-        """The address of the API."""
+        """The address of the API, and of the web site with the pages for OAuth."""
         return f"http://127.0.0.1:{self._server.server_port}"
 
     @property
@@ -202,23 +226,34 @@ class _Handler(BaseHTTPRequestHandler):
         zotero = self.zotero
         if path == ["upload"]:
             return self._receive_file(body)
+        if path[0] == "oauth":
+            return self._oauth(path[-1], query)
         key = self.headers.get("Zotero-API-Key") or self.headers.get("Authorization", "").removeprefix("Bearer ")
-        if key and key != zotero.key:
+        if key and key != zotero.key and key not in zotero.new_keys:
             raise _Problem(403, "Invalid key")
         if path == ["keys", "current"]:
             if not key:
                 raise _Problem(403)
+            if self.command == "DELETE":
+                zotero.new_keys.pop(key, None)
+                if key == zotero.key:
+                    zotero.key = ""
+                return self._send(204)
+            if key in zotero.new_keys:
+                return self._json(zotero.new_keys[key])
             rights: Data = {"library": True, "files": True, "notes": True, "write": zotero.can_write}
             groups: Data = zotero.group_rights if zotero.group_rights is not None else {"all": dict(rights)}
             return self._json({"userID": 1, "username": "ann", "access": {"user": rights, "groups": groups}})
-        if path == ["users", "1", "groups"]:
+        if path[0] == "users" and path[2:] == ["groups"]:
             if not key:
                 raise _Problem(403)
+            if path[1] != "1":
+                return self._json([])
             start, limit = int(query.get("start", 0)), int(query.get("limit", 25))
             groups_there = [each for each in zotero.libraries if each.startswith("groups/")]
             return self._json([self._group(each) for each in groups_there[start : start + limit]])
         library = zotero.libraries.get("/".join(path[:2]))
-        if library is None:
+        if library is None or (key in zotero.new_keys and zotero.new_keys[key]["userID"] != 1):
             raise _Problem(404, "Not found")
         rest = path[2:]
         if not rest:
@@ -232,6 +267,67 @@ class _Handler(BaseHTTPRequestHandler):
         if self.command == "GET":
             return self._read(library, rest, query)
         return self._write(library, rest[0], query, body)
+
+    # The web site
+
+    def _oauth(self, step: str, query: dict[str, str]) -> None:
+        zotero = self.zotero
+        if step == "authorize":
+            visit = zotero.visits.get(query.get("oauth_token", ""))
+            if visit is None:
+                raise _Problem(404, "This request does not exist")
+            if query.pop("save", "") != "1":
+                # The page that the user sees. Tests click on the link
+                link = f"authorize?{urlencode({**query, 'save': '1'})}"
+                page = f'<title>Zotero</title><a id="save" href="{html.escape(link)}">Save Key</a>'
+                return self._send(200, page.encode(), {}, "text/html")
+            visit.verifier = secrets.token_hex(8)
+            visit.is_identity = query.get("identity") == "1"
+            if not visit.is_identity:
+                own: Data = {
+                    "library": query.get("library_access") == "1",
+                    "files": query.get("library_access") == "1",
+                    "notes": query.get("notes_access") == "1",
+                    "write": query.get("write_access") == "1",
+                }
+                groups = query.get("all_groups", "none")
+                every: Data = {"library": True, "write": groups == "write"}
+                access: Data = {"user": own, "groups": {"all": every} if groups != "none" else {}}
+                zotero.new_keys[visit.secret] = {
+                    "userID": zotero.user_id,
+                    "username": zotero.username,
+                    "access": access,
+                }
+            answer = urlencode({"oauth_token": query["oauth_token"], "oauth_verifier": visit.verifier})
+            return self._send(302, b"", {"Location": f"{visit.callback}?{answer}"})
+        header = self.headers.get("Authorization", "").removeprefix("OAuth ")
+        entries = (each.partition("=") for each in header.split(", "))
+        sent = {unquote(name): unquote(value.strip('"')) for name, _, value in entries}
+        if sent.get("oauth_consumer_key") != zotero.app.key:
+            raise _Problem(401, "oauth_problem=consumer_key_unknown")
+        visit = zotero.visits.get(sent.get("oauth_token", ""))
+        expected = signature(
+            self.command,
+            f"{zotero.endpoint}/oauth/{step}",
+            {name: value for name, value in sent.items() if name != "oauth_signature"},
+            zotero.app.secret,
+            visit.secret if visit else "",
+        )
+        if not hmac.compare_digest(expected, sent.get("oauth_signature", "")):
+            raise _Problem(401, "oauth_problem=signature_invalid")
+        if step == "request":
+            token, visit = secrets.token_hex(10), _Visit(sent["oauth_callback"], secrets.token_hex(12))
+            zotero.visits[token] = visit
+            return self._form(oauth_token=token, oauth_token_secret=visit.secret, oauth_callback_confirmed="true")
+        if step != "access" or visit is None or not visit.verifier or sent.get("oauth_verifier") != visit.verifier:
+            raise _Problem(401, "oauth_problem=verifier_invalid")
+        del zotero.visits[sent["oauth_token"]]
+        # Zotero's documentation does not say what the secret is if no key was created
+        key = {} if visit.is_identity else {"oauth_token": visit.secret, "oauth_token_secret": visit.secret}
+        self._form(**key, userID=str(zotero.user_id), username=zotero.username)
+
+    def _form(self, **values: str) -> None:
+        self._send(200, urlencode(values).encode(), {}, "application/x-www-form-urlencoded")
 
     # Reading
 

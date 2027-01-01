@@ -243,10 +243,6 @@ msgid "For a public library, or one that needs another key"
 msgstr "Für eine öffentliche Bibliothek oder eine, die einen anderen Schlüssel braucht"
 
 #: bibliograph/plugins/zotero/ConnectWindow.js
-msgid "Create it on %1. It is stored encrypted in “API keys”, in the menu with your name. Nobody else sees it."
-msgstr "Erstellen Sie ihn auf %1. Er wird verschlüsselt in „API-Schlüssel“ gespeichert, im Menü mit Ihrem Namen. Niemand sonst sieht ihn."
-
-#: bibliograph/plugins/zotero/ConnectWindow.js
 msgid "Please enter the library in Zotero and a name."
 msgstr "Bitte geben Sie die Bibliothek in Zotero und einen Namen ein."
 
@@ -345,3 +341,175 @@ msgstr "Nur lesen"
 #: bibliograph/plugins/zotero/LibraryRow.js
 msgid "Give it another name here"
 msgstr "Hier anders nennen"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "Registration at Zotero"
+msgstr "Registrierung bei Zotero"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "Zotero has to know this server before users can get a key without copying it."
+msgstr "Zotero muss diesen Server kennen, bevor Benutzer einen Schlüssel bekommen können, ohne ihn zu kopieren."
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "1. Register a new application at Zotero"
+msgstr "1. Eine neue Anwendung bei Zotero registrieren"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "Open zotero.org"
+msgstr "zotero.org öffnen"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "Sign in with the account in Zotero that should own the registration, for example one of your institution."
+msgstr "Melden Sie sich mit dem Zotero-Konto an, dem die Registrierung gehören soll, zum Beispiel einem Konto Ihrer Einrichtung."
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "2. Copy these values into Zotero’s form"
+msgstr "2. Diese Werte in das Formular von Zotero kopieren"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "Website"
+msgstr "Website"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "Callback URL"
+msgstr "Callback-URL"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "Copy"
+msgstr "Kopieren"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "“Website” is the address in your browser. Change it here if users reach this server at another one."
+msgstr "„Website“ ist die Adresse in Ihrem Browser. Ändern Sie sie hier, wenn Benutzer diesen Server unter einer anderen erreichen."
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "3. Enter what Zotero shows after saving"
+msgstr "3. Eingeben, was Zotero nach dem Speichern zeigt"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "Client key"
+msgstr "Client Key"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "Client secret"
+msgstr "Client Secret"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "The secret is stored encrypted. Nobody can read it here again."
+msgstr "Das Client Secret wird verschlüsselt gespeichert. Niemand kann es hier wieder lesen."
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "4. Try it"
+msgstr "4. Ausprobieren"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "Save, and sign in at Zotero"
+msgstr "Speichern und bei Zotero anmelden"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "Open Zotero again"
+msgstr "Zotero noch einmal öffnen"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "Stop waiting"
+msgstr "Nicht mehr warten"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "Remove registration …"
+msgstr "Registrierung entfernen …"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "Save"
+msgstr "Speichern"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.js
+msgid "The registration is stored."
+msgstr "Die Registrierung ist gespeichert."
+
+#: bibliograph/plugins/zotero/RegistrationWindow.js
+msgid "It works. Zotero has answered with the user %1, number %2. Nothing was changed in this account."
+msgstr "Es funktioniert. Zotero hat mit dem Benutzer %1, Nummer %2, geantwortet. In diesem Konto wurde nichts geändert."
+
+#: bibliograph/plugins/zotero/RegistrationWindow.js
+msgid "It works. Zotero has answered with the user number %1. Nothing was changed in this account."
+msgstr "Es funktioniert. Zotero hat mit dem Benutzer Nummer %1 geantwortet. In diesem Konto wurde nichts geändert."
+
+#: bibliograph/plugins/zotero/RegistrationWindow.js
+msgid "Stored"
+msgstr "Gespeichert"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.js
+msgid "Your browser has not opened a window. Click on “Open Zotero again”."
+msgstr "Ihr Browser hat kein Fenster geöffnet. Klicken Sie auf „Zotero noch einmal öffnen“."
+
+#: bibliograph/plugins/zotero/RegistrationWindow.js
+msgid "Zotero is open in another window. Sign in there."
+msgstr "Zotero ist in einem anderen Fenster geöffnet. Melden Sie sich dort an."
+
+#: bibliograph/plugins/zotero/ConnectWindow.xml
+msgid "Bibliograph needs a key from Zotero. You create it at Zotero, and it comes here by itself."
+msgstr "Bibliograph braucht einen Schlüssel von Zotero. Sie erstellen ihn bei Zotero, und er kommt von selbst hierher."
+
+#: bibliograph/plugins/zotero/ConnectWindow.xml
+msgid "What should Bibliograph be able to do?"
+msgstr "Was soll Bibliograph dürfen?"
+
+#: bibliograph/plugins/zotero/ConnectWindow.xml
+msgid "Your own library"
+msgstr "Ihre eigene Bibliothek"
+
+#: bibliograph/plugins/zotero/ConnectWindow.xml
+msgid "Your groups"
+msgstr "Ihre Gruppen"
+
+#: bibliograph/plugins/zotero/ConnectWindow.xml
+msgid "No access"
+msgstr "Kein Zugriff"
+
+#: bibliograph/plugins/zotero/ConnectWindow.xml
+msgid "Also read notes"
+msgstr "Auch Notizen lesen"
+
+#: bibliograph/plugins/zotero/ConnectWindow.xml
+msgid "Zotero shows these rights before you save the key, and you can change them there."
+msgstr "Zotero zeigt diese Rechte, bevor Sie den Schlüssel speichern, und Sie können sie dort ändern."
+
+#: bibliograph/plugins/zotero/ConnectWindow.xml
+msgid "Get a key from Zotero"
+msgstr "Schlüssel von Zotero holen"
+
+#: bibliograph/plugins/zotero/ConnectWindow.xml
+msgid "I have a key already"
+msgstr "Ich habe schon einen Schlüssel"
+
+#: bibliograph/plugins/zotero/ConnectWindow.xml
+msgid "1. Create a key at Zotero"
+msgstr "1. Einen Schlüssel bei Zotero erstellen"
+
+#: bibliograph/plugins/zotero/ConnectWindow.xml
+msgid "Choose what Bibliograph should be able to do, save the key, and copy it."
+msgstr "Wählen Sie, was Bibliograph dürfen soll, speichern Sie den Schlüssel und kopieren Sie ihn."
+
+#: bibliograph/plugins/zotero/ConnectWindow.xml
+msgid "2. Enter the key"
+msgstr "2. Den Schlüssel eingeben"
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Zotero is open in another window. Sign in there if it asks you, check the rights, and save the key. The list of your libraries then appears here."
+msgstr "Zotero ist in einem anderen Fenster geöffnet. Melden Sie sich dort an, falls es Sie fragt, prüfen Sie die Rechte und speichern Sie den Schlüssel. Danach erscheint hier die Liste Ihrer Bibliotheken."
+
+#: bibliograph/plugins/zotero/ConnectWindow.js
+msgid "Your keys are on %1. The key is stored encrypted in “API keys”, in the menu with your name. Nobody else sees it."
+msgstr "Ihre Schlüssel stehen auf %1. Der Schlüssel wird verschlüsselt unter „API-Schlüssel“ gespeichert, im Menü mit Ihrem Namen. Niemand sonst sieht ihn."
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "Registration at Zotero …"
+msgstr "Registrierung bei Zotero …"
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "Remove the registration? Then users have to copy their keys from Zotero themselves. Keys that are stored already still work."
+msgstr "Die Registrierung entfernen? Dann müssen Benutzer ihre Schlüssel selbst von Zotero kopieren. Schon gespeicherte Schlüssel funktionieren weiter."
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "The new key belongs to the account “%1” at Zotero, and gives no access to these libraries. With it, they cannot be synchronized any more. Use it anyway?"
+msgstr "Der neue Schlüssel gehört zum Konto „%1“ bei Zotero und gibt keinen Zugriff auf diese Bibliotheken. Mit ihm können sie nicht mehr synchronisiert werden. Trotzdem verwenden?"

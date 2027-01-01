@@ -16,10 +16,11 @@ from bibliograph.plugin_api import (
     storage_fields,
 )
 from pydantic import JsonValue
-from zotero_replica import ENDPOINT, LibraryId, Storage
+from zotero_replica import ENDPOINT, WEBSITE, LibraryId, Storage
 
 KIND = "zotero"
 ENDPOINT_FIELD = "endpoint"
+WEBSITE_FIELD = "website"
 
 
 class Mode(StrEnum):
@@ -156,7 +157,16 @@ PLUGIN_FIELDS = [
             "en": "Change it only if you run a Zotero server of your own.",
             "de": "Ändern Sie sie nur, wenn Sie einen eigenen Zotero-Server betreiben.",
         },
-    )
+    ),
+    SettingField(
+        id=WEBSITE_FIELD,
+        default=WEBSITE,
+        labels={"en": "Address of Zotero's web site", "de": "Adresse der Website von Zotero"},
+        help={
+            "en": "Users create their keys there. Change it only if you run a Zotero server of your own.",
+            "de": "Dort erstellen Benutzer ihre Schlüssel. Ändern Sie sie nur, wenn Sie einen eigenen Zotero-Server betreiben.",
+        },
+    ),
 ]
 
 

@@ -13,6 +13,12 @@ class Plugin extends bibliograph.Plugin {
   /** @type {bibliograph.plugins.zotero.ConnectWindow|null} */
   #connecting = null;
 
+  /** @type {bibliograph.plugins.zotero.RegistrationWindow|null} */
+  #registering = null;
+
+  /** @type {Set<bibliograph.plugins.zotero.Visit>} those that have no answer yet */
+  #visits = new Set();
+
   /** Number of conflicts that the window shows */
   #shown = 0;
 
@@ -50,6 +56,21 @@ class Plugin extends bibliograph.Plugin {
     const command = this.context.command({ label: "Zotero …", icon: "@BootstrapIcons/link-45deg/16", execute: () => this.connectLibraries() });
     this.connectButton = new qx.ui.menu.Button(null, null, command);
     return [{ id: "zotero", widget: this.connectButton }];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, section: string, order: number}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.api.points.adminMenu)
+  adminButtons() {
+    const command = this.context.command({
+      label: this.tr("Registration at Zotero …"),
+      icon: "@BootstrapIcons/box-arrow-in-right/16",
+      admin: true,
+      execute: () => this.openRegistration()
+    });
+    this.registrationButton = new qx.ui.menu.Button(null, null, command);
+    return [{ id: "zotero", section: "access", widget: this.registrationButton, order: 10 }];
   }
 
   // State
@@ -134,12 +155,24 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
+   * The user comes back from Zotero, perhaps in another window of Bibliograph
+   *
+   * @param {{id: string}} event
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.on(bibliograph.plugins.zotero.api.events.answered)
+  async noticeAnswer({ id }) {
+    await Promise.all([...this.#visits].filter(visit => visit.getRequestId() === id).map(visit => visit.check()));
+  }
+
+  /**
    * Events may have been missed while there was no connection
    *
    * @returns {Promise<void>}
    */
   @bibliograph.annotation.on(bibliograph.api.events.connected)
   async readAgain() {
+    await Promise.all([...this.#visits].map(visit => visit.check()));
     const library = this.context.get(bibliograph.api.state.library);
     if (library) {
       const status = await this.#load(library, this.context.signal);
@@ -161,6 +194,8 @@ class Plugin extends bibliograph.Plugin {
     const view = new bibliograph.plugins.zotero.ConnectWindow({
       loadAccount: () => this.context.request("account"),
       changeKey: value => this.context.request("change_key", { body: { value } }),
+      visitZotero: rights => this.#visitZotero(() => this.context.request("request_key", { body: rights })),
+      useKey: (visit, answer) => this.#useKey(visit, answer),
       connect: async library => (await this.context.request("connect_library", { body: library })).id
     });
     this.#connecting = view;
@@ -175,6 +210,80 @@ class Plugin extends bibliograph.Plugin {
     if (created && !this.context.signal.aborted) {
       await this.context.call(bibliograph.api.actions.openNewLibrary, created[0]);
     }
+  }
+
+  /**
+   * Shows the window for the registration of this server at Zotero, until the administrator closes it
+   *
+   * @returns {Promise<void>}
+   */
+  async openRegistration() {
+    if (this.#registering) {
+      return;
+    }
+    const registration = await this.context.request("registration");
+    if (this.#registering || this.context.signal.aborted) {
+      return;
+    }
+    const view = new bibliograph.plugins.zotero.RegistrationWindow({
+      registration,
+      save: body => this.context.request("register", { body }),
+      tryOut: () => this.#visitZotero(() => this.context.request("try_registration")),
+      remove: async () => {
+        const question = this.tr("Remove the registration? Then users have to copy their keys from Zotero themselves. Keys that are stored already still work.");
+        if (!(await this.context.dialogs.confirm(question))) {
+          return null;
+        }
+        await this.context.request("unregister");
+        return this.context.request("registration");
+      }
+    });
+    this.#registering = view;
+    this.registrationButton.addOwnedQxObject(view, "window");
+    const stop = () => view.cancel();
+    this.context.signal.addEventListener("abort", stop);
+    await view.edit();
+    this.context.signal.removeEventListener("abort", stop);
+    this.#registering = null;
+  }
+
+  /**
+   * Opens Zotero in another window
+   *
+   * @param {() => Promise<bibliograph.plugins.zotero.Visit.Started>} begin
+   * @returns {bibliograph.plugins.zotero.Visit}
+   */
+  #visitZotero(begin) {
+    const visit = new bibliograph.plugins.zotero.Visit({
+      begin,
+      load: id => this.context.request("request_progress", { request_id: id }),
+      cancel: id => this.context.request("cancel_request", { request_id: id })
+    });
+    this.#visits.add(visit);
+    visit.getAnswer().then(() => this.#visits.delete(visit));
+    return visit;
+  }
+
+  /**
+   * Asks before libraries stop working with a new key
+   *
+   * @param {bibliograph.plugins.zotero.Visit} visit
+   * @param {bibliograph.plugins.zotero.Visit.Progress} answer
+   * @returns {Promise<boolean>} whether the key is stored
+   */
+  async #useKey(visit, { state, username, libraries }) {
+    if (state !== "question") {
+      return true;
+    }
+    const names = libraries.map(name => `• ${name}`).join("\n");
+    const question = this.tr("The new key belongs to the account “%1” at Zotero, and gives no access to these libraries. With it, they cannot be synchronized any more. Use it anyway?", username);
+    const request = { request_id: visit.getRequestId() };
+    if (!(await this.context.dialogs.confirm(`${question}\n\n${names}`))) {
+      await this.context.request("cancel_request", request);
+      return false;
+    }
+    await this.context.request("accept_request", request);
+    return true;
   }
 
   /**
