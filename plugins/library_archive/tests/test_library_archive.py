@@ -357,7 +357,6 @@ def test_uploads(app: RunningApp, mia: TestClient, admin: TestClient, tmp_path: 
     address = f"{ARCHIVES}/uploads/{upload_id}"
     assert admin.put(address, params={"offset": 1}, content=b"x").status_code == 409
     assert admin.post(f"{address}/import", json={"id": "old", "name": "New"}).status_code == 409
-    assert admin.post(f"{address}/import", json={"id": "new", "name": "old"}).status_code == 409
     assert admin.post(f"{address}/import", json={"id": "../new", "name": "New"}).status_code == 422
     assert admin.post(f"{address}/import", json={"id": "n", "name": "N", "project": "x"}).status_code == 400
     assert admin.delete(address).status_code == 204

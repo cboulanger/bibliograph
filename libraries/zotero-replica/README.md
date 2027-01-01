@@ -33,6 +33,8 @@ Synchronizer(replica, remote, files).run()
 
 The errors are subclasses of `ReplicaError`. Their messages can be shown to users, and contain no addresses and keys.
 
+`libraries_of_key(api_key)` returns the name of its owner and all libraries that can be read with it, with the number of items and whether they can be changed.
+
 ## Storages for files
 
 They come from the package [zotero-storage](../zotero-storage/README.md): a directory, a WebDAV server in the format of the Zotero

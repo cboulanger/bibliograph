@@ -20,6 +20,7 @@ from zotero_replica import (
     Stored,
     Synchronizer,
     Unavailable,
+    libraries_of_key,
 )
 from zotero_replica.testing import FakeLibrary, FakeZotero
 
@@ -531,3 +532,42 @@ def test_notes_that_belong_to_the_application(zotero: FakeZotero, tmp_path: Path
     with app.replica.writing() as writer:
         writer.touch(Kind.ITEM)
     assert app.item(item).sequence > before
+
+
+def test_libraries_of_a_key() -> None:
+    with FakeZotero("groups/7", "users/1", "groups/8", "groups/9", "groups/10") as zotero:
+        zotero.libraries["users/1"].put("items", {"itemType": "book", "title": "One"})
+        zotero.groups = {
+            "groups/7": {"name": "zebra"},
+            "groups/8": {"name": "Open", "type": "PublicOpen", "libraryReading": "all"},
+            "groups/9": {"name": "Hidden"},
+            "groups/10": {"name": "For administrators", "owner": 2, "libraryEditing": "admins"},
+        }
+
+        def found() -> list[tuple[str, str, bool, int | None, bool]]:
+            reached = libraries_of_key(zotero.key, endpoint=zotero.endpoint)
+            assert reached.username == "ann"
+            return [
+                (each.library.path, each.name, each.is_public, each.items, each.can_write) for each in reached.libraries
+            ]
+
+        everything: Data = {"library": True, "write": True}
+        zotero.group_rights = {"7": everything, "10": dict(everything)}
+        assert found() == [
+            ("users/1", "ann", False, 1, True),
+            ("groups/10", "For administrators", False, 0, False),
+            ("groups/8", "Open", True, 0, False),
+            ("groups/7", "zebra", False, 0, True),
+        ]
+
+        zotero.group_rights = None
+        zotero.can_write = False
+        assert [each[4] for each in found()] == [False] * 5
+
+        with pytest.raises(AccessDenied):
+            libraries_of_key("wrong-key", endpoint=zotero.endpoint)
+
+
+def test_more_groups_than_zotero_sends_at_once() -> None:
+    with FakeZotero("users/1", *(f"groups/{number}" for number in range(1, 151))) as zotero:
+        assert len(libraries_of_key(zotero.key, endpoint=zotero.endpoint).libraries) == 151

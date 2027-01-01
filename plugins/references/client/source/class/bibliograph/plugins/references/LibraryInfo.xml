@@ -3,6 +3,7 @@
   <qx:fields>
     <qx:label id="type" fieldLabel="Type" rich="true" wrap="true" selectable="true"/>
     <qx:label id="page" fieldLabel="Web page" rich="true" wrap="true" selectable="true"/>
+    <qx:label id="owner" fieldLabel="Owner" rich="true" wrap="true" selectable="true"/>
     <qx:label id="projects" fieldLabel="Projects" rich="true" wrap="true" selectable="true"/>
     <qx:label id="right" fieldLabel="Your rights" rich="true" wrap="true" selectable="true"/>
     <qx:label id="items" fieldLabel="Items" rich="true" wrap="true" selectable="true"/>

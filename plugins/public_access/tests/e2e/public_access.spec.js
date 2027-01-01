@@ -172,6 +172,20 @@ test.describe("with an open library", () => {
     await expect(widget(page, "application/login/submit")).toBeVisible();
   });
 
+  test("a table that is still loading shows no message on the login page", async ({ page }) => {
+    await page.goto("/");
+    await expect(widget(page, `${LIST}/table`)).toContainText("Law & Society");
+    await page.evaluate(id => (window.tableModel = window.qx.core.Id.getQxObject(id).getTableModel()), `${LIST}/table`);
+    await widget(page, LOGIN).click();
+    await expect(widget(page, "application/login/submit")).toBeVisible();
+    await expect.poll(() => page.evaluate(id => !window.qx.core.Id.getQxObject(id), `${LIST}/table`)).toBe(true);
+    // The table itself is gone, so showing the result fails. In reality it asks just before that
+    await page.evaluate(() => window.tableModel._loadRowCount().catch(() => {}));
+    await expect(widget(page, "application/dialog")).toHaveCount(0);
+    await widget(page, "application/login/leave").click();
+    await expect(widget(page, LOGIN)).toBeVisible();
+  });
+
   test("members read public libraries of others", async ({ page }) => {
     await page.goto("/#login");
     await enterCredentials(page, "bob", PASSWORD);

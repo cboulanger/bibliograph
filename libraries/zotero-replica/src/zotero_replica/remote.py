@@ -63,6 +63,28 @@ class KeyAccess:
 
 
 @dataclass(frozen=True)
+class ReachedLibrary:
+    """A library that a key can read."""
+
+    library: LibraryId
+    name: str
+    """For the library of a user, the name of the user"""
+    is_public: bool
+    items: int | None
+    """How many items Zotero counts, None if it does not say"""
+    can_write: bool
+
+
+@dataclass(frozen=True)
+class KeyLibraries:
+    """To whom a key belongs, and what can be read with it."""
+
+    username: str
+    libraries: list[ReachedLibrary]
+    """The library of the user first, then groups by name"""
+
+
+@dataclass(frozen=True)
 class Written:
     """What Zotero says about objects that were sent. The numbers are places in the list of objects."""
 
@@ -133,6 +155,7 @@ class Remote:
         """
         name, may_edit, may_edit_files = "", True, True
         own: Data
+        group: Data = {}
         if self.library.kind == "group":
             group = _object(self._get_json(f"groups/{self.library.number}").get("data"))
             name = str(group.get("name", ""))
@@ -143,18 +166,9 @@ class Remote:
         rights = _object(key.get("access"))
         user_id = key.get("userID")
         if self.library.kind == "group":
-            groups = _object(rights.get("groups"))
-            single, every = (_object(groups.get(name)) for name in (str(self.library.number), "all"))
-            # Either can give a right. If one is assumed wrongly, Zotero still refuses the change
-            own = {
-                right: single.get(right) is True or every.get(right) is True for right in single.keys() | every.keys()
-            }
-            staff = [group.get("owner"), *_list(group.get("admins"))]
-            members = [*staff, *_list(group.get("members"))]
-            may_edit = user_id in (members if group.get("libraryEditing") == "members" else staff)
-            may_edit_files = group.get("fileEditing") != "none" and user_id in (
-                members if group.get("fileEditing") == "members" else staff
-            )
+            own = _group_rights(rights, self.library.number)
+            may_edit = _may_edit(group, user_id, "libraryEditing")
+            may_edit_files = group.get("fileEditing") != "none" and _may_edit(group, user_id, "fileEditing")
         else:
             own = _object(rights.get("user")) if user_id == self.library.number else {}
         limit = None
@@ -381,6 +395,78 @@ class Remote:
                     continue
                 raise Unavailable("Zotero cannot be reached at the moment") from error
         raise AssertionError("The last attempt returns or raises")
+
+
+def libraries_of_key(api_key: str, *, endpoint: str = ENDPOINT, client: httpx2.Client | None = None) -> KeyLibraries:
+    """All libraries that can be read with a key, also public groups of its owner to which the key gives no right.
+
+    Args:
+        api_key: The key
+        endpoint: See `Remote`
+        client: See `Remote`
+
+    Raises:
+        AccessDenied: If the key does not exist
+    """
+    # Neither request needs a library
+    remote = Remote(LibraryId("user", 0), api_key, endpoint=endpoint, client=client)
+    try:
+        key = remote._get_json("keys/current")
+        user_id, username = key.get("userID"), str(key.get("username", ""))
+        rights = _object(key.get("access"))
+        found = []
+        own = _object(rights.get("user"))
+        if own.get("library") is True:
+            page = remote._get(f"users/{user_id}/items", {"limit": 1, "format": "json"})
+            total = page.headers.get("Total-Results", "")
+            library = LibraryId("user", int(str(user_id)))
+            count = int(total) if total.isdecimal() else None
+            found.append(ReachedLibrary(library, username, False, count, own.get("write") is True))
+        groups: list[Json] = []
+        while True:
+            answer = remote._get(f"users/{user_id}/groups", {"start": len(groups), "limit": PAGE_SIZE})
+            part = _list(answer.json())
+            groups += part
+            if len(part) < PAGE_SIZE:
+                break
+    finally:
+        remote.close()
+    reached = [_reached(_object(group), rights, user_id) for group in groups]
+    return KeyLibraries(username, found + sorted(filter(None, reached), key=lambda each: each.name.casefold()))
+
+
+def _reached(entry: Data, rights: Data, user_id: Json) -> ReachedLibrary | None:
+    """A group as the key can use it, or None if the key cannot read it."""
+    group = _object(entry.get("data"))
+    number = int(str(entry.get("id")))
+    own = _group_rights(rights, number)
+    is_public = str(group.get("type", "Private")).startswith("Public")
+    if own.get("library") is not True and not (is_public and group.get("libraryReading") == "all"):
+        return None
+    items = _object(entry.get("meta")).get("numItems")
+    return ReachedLibrary(
+        LibraryId("group", number),
+        str(group.get("name", "")),
+        is_public,
+        items if isinstance(items, int) else None,
+        own.get("write") is True and _may_edit(group, user_id, "libraryEditing"),
+    )
+
+
+def _group_rights(rights: Data, number: int) -> Data:
+    """What a key allows in a group. Zotero gives rights to single groups, and to all of them.
+
+    Either can give a right. If one is assumed wrongly, Zotero still refuses the change.
+    """
+    groups = _object(rights.get("groups"))
+    single, every = (_object(groups.get(name)) for name in (str(number), "all"))
+    return {right: single.get(right) is True or every.get(right) is True for right in single.keys() | every.keys()}
+
+
+def _may_edit(group: Data, user_id: Json, rule: str) -> bool:
+    """Whether the settings of a group let a user edit. The rule is `libraryEditing` or `fileEditing`."""
+    staff = [group.get("owner"), *_list(group.get("admins"))]
+    return user_id in ([*staff, *_list(group.get("members"))] if group.get(rule) == "members" else staff)
 
 
 def _check(response: httpx2.Response) -> None:

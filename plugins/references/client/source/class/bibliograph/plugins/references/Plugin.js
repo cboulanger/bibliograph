@@ -722,7 +722,11 @@ class Plugin extends bibliograph.Plugin {
     const view = new bibliograph.plugins.references.LibraryInfo({
       ...info,
       name: this.context.get(state.libraries).find(({ id }) => id === library).name,
-      projects: this.context.get(state.projects).filter(({ libraries }) => libraries.includes(library)).map(({ name }) => name),
+      owner: this.context.get(state.libraries).find(({ id }) => id === library).owner?.name ?? "",
+      projects: this.context
+        .get(state.projects)
+        .filter(({ id, libraries }) => libraries.includes(library) && ![bibliograph.api.OWN, bibliograph.api.SHARED].includes(id))
+        .map(({ name }) => name),
       right: this.context.get(state.right)
     });
     this.#hasInfo = true;
@@ -811,7 +815,8 @@ class Plugin extends bibliograph.Plugin {
         modified: this.tr("Changed")
       },
       find: (parameters, options) => this.#find(parameters, options),
-      report: error => this.context.dialogs.alert(error.message)
+      // The table can still ask for rows when the plugin has just stopped, for example because the login page appears
+      report: error => this.context.signal.aborted || this.context.dialogs.alert(error.message)
     });
     this.table = new bibliograph.plugins.references.Table(model);
     this.table.addListener("select", event => this.#attempt(() => this.context.call(actions.select, event.getData())));

@@ -110,6 +110,10 @@ class FakeZotero:
         """Whether everybody can read without a key"""
         self.group: Data = {"name": "Group", "owner": 1, "libraryEditing": "members", "fileEditing": "members"}
         """Properties of all groups. The key belongs to the user 1"""
+        self.groups: dict[str, Data] = {}
+        """Properties in which single groups differ, by their paths, for example `{"groups/7": {"name": "Books"}}`"""
+        self.group_rights: Data | None = None
+        """What the key allows in groups, as Zotero writes it. None: the same in all as in the library of the user"""
         self.before: Callable[[str, str], None] = lambda method, path: None
         """Called before each request, for example to change something at a certain moment"""
         self.failures: list[int] = []
@@ -205,15 +209,20 @@ class _Handler(BaseHTTPRequestHandler):
             if not key:
                 raise _Problem(403)
             rights: Data = {"library": True, "files": True, "notes": True, "write": zotero.can_write}
-            return self._json(
-                {"userID": 1, "username": "ann", "access": {"user": rights, "groups": {"all": dict(rights)}}}
-            )
+            groups: Data = zotero.group_rights if zotero.group_rights is not None else {"all": dict(rights)}
+            return self._json({"userID": 1, "username": "ann", "access": {"user": rights, "groups": groups}})
+        if path == ["users", "1", "groups"]:
+            if not key:
+                raise _Problem(403)
+            start, limit = int(query.get("start", 0)), int(query.get("limit", 25))
+            groups_there = [each for each in zotero.libraries if each.startswith("groups/")]
+            return self._json([self._group(each) for each in groups_there[start : start + limit]])
         library = zotero.libraries.get("/".join(path[:2]))
         if library is None:
             raise _Problem(404, "Not found")
         rest = path[2:]
         if not rest:
-            return self._json({"id": path[1], "data": zotero.group})
+            return self._json(self._group(library.path))
         if not key and not (zotero.public and self.command == "GET"):
             raise _Problem(403, "Forbidden")
         if self.command != "GET" and not zotero.can_write:
@@ -225,6 +234,14 @@ class _Handler(BaseHTTPRequestHandler):
         return self._write(library, rest[0], query, body)
 
     # Reading
+
+    def _group(self, path: str) -> Data:
+        zotero = self.zotero
+        return {
+            "id": int(path.partition("/")[2]),
+            "meta": {"numItems": len(zotero.libraries[path].objects["items"])},
+            "data": {"type": "Private", "libraryReading": "members", **zotero.group, **zotero.groups.get(path, {})},
+        }
 
     def _read(self, library: FakeLibrary, path: list[str], query: dict[str, str]) -> None:
         version = {"Last-Modified-Version": str(library.version)}

@@ -1,7 +1,8 @@
 /**
  * The projects of the user, one below the other, with a toolbar for the folders of the open library.
  *
- * Object IDs: `projects`, which owns a {@link bibliograph.plugins.folders.ProjectPanel} for each project with the ID of the
+ * Object IDs: `new-library`, the button "+" beside "My libraries", which owns the entries of the point `newLibraryMenu` of the core;
+ * `projects`, which owns a {@link bibliograph.plugins.folders.ProjectPanel} for each project with the ID of the
  * project; `toolbar` with `add`, `delete` and `menu`. `menu` owns the contributions of all plugins. Its menu is also the context
  * menu of the folders.
  *
@@ -23,7 +24,7 @@ class Panel extends qx.ui.container.Composite {
   #scroll = new qx.ui.container.Scroll();
 
   /** @type {qx.ui.basic.Label} */
-  #hint = new qx.ui.basic.Label(this.tr("You are not a member of any project yet.")).set({
+  #hint = new qx.ui.basic.Label(this.tr("You have no libraries yet. Somebody can share one with you, or add you to a project.")).set({
     rich: true,
     textColor: "text-muted",
     padding: 8
@@ -41,6 +42,13 @@ class Panel extends qx.ui.container.Composite {
   @qx.define.Object()
   projects() {
     return new qx.ui.container.Composite(new qx.ui.layout.VBox());
+  }
+
+  /** @returns {qx.ui.form.MenuButton} it stays when the panel "My libraries" disappears */
+  @qx.define.Object("new-library")
+  newLibrary() {
+    const button = new qx.ui.form.MenuButton(this.tr("New library"), "@BootstrapIcons/plus-lg/16", new qx.ui.menu.Menu());
+    return button.set({ appearance: "toolbar-button", showFeatures: "icon", toolTipText: button.getLabel() });
   }
 
   /** @returns {qx.ui.toolbar.ToolBar} */
@@ -70,6 +78,9 @@ class Panel extends qx.ui.container.Composite {
     this.#projects.forEach((panel, id) => {
       if (!projects.some(project => project.id === id)) {
         this.#projects.delete(id);
+        if (id === bibliograph.api.OWN) {
+          panel.getQxObject("header").remove(this.getQxObject("new-library"));
+        }
         container.remove(panel);
         container.removeOwnedQxObject(panel);
         panel.destroy();
@@ -80,7 +91,10 @@ class Panel extends qx.ui.container.Composite {
       if (container.indexOf(panel) !== index) {
         container.addAt(panel, index);
       }
-      panel.showContent(name, content);
+      const hint = id === bibliograph.api.OWN ?
+        this.tr("You have no libraries of your own yet. Create one with “+”.") :
+        this.tr("This project has no libraries.");
+      panel.showContent(name, content, hint);
     });
     this.#hint.setVisibility(projects.length ? "excluded" : "visible");
   }
@@ -93,6 +107,9 @@ class Panel extends qx.ui.container.Composite {
     const panel = new bibliograph.plugins.folders.ProjectPanel();
     this.#projects.set(id, panel);
     this.getQxObject("projects").addOwnedQxObject(panel, id);
+    if (id === bibliograph.api.OWN) {
+      panel.getQxObject("header").addAt(this.getQxObject("new-library"), 1);
+    }
     // The layout has to know the node first
     panel.getQxObject("tree").addListener("reveal", event => this.#scroll.scrollChildIntoViewY(event.getData(), null, false));
     this.fireDataEvent("addProject", { id, panel });

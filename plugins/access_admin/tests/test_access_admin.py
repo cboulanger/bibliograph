@@ -1,6 +1,8 @@
 from typing import Any
 
 from bibliograph.access import Right
+from bibliograph.library_settings import LibrarySettings, LibrarySettingsStore
+from bibliograph.plugin_settings import SettingField
 from bibliograph.testing import PASSWORD
 from fastapi.testclient import TestClient
 
@@ -79,7 +81,8 @@ def test_only_administrators(start_app: StartApp) -> None:
         values = {"username": "x", "password": PASSWORD, "name": "x", "id": "x"}
         assert ann.post(f"{URL}/{what}", json=values).status_code == 403
         if what != "users":  # They cannot be deleted
-            assert ann.delete(f"{URL}/{what}/x").status_code == 403
+            # Owners delete their libraries, but this is none that she could see
+            assert ann.delete(f"{URL}/{what}/x").status_code == (404 if what == "libraries" else 403)
     assert put(ann, "users/x/password", password=PASSWORD) == 403
     assert put(ann, f"projects/{project}/members", username="ann", role="manager") == 403
     assert put(ann, f"projects/{project}", name="x") == 403
@@ -151,3 +154,124 @@ def test_own_password(start_app: StartApp) -> None:
     for _ in range(10):
         put(ann, "own-password", old="wrong", new="new password")
     assert put(ann, "own-password", old="new password", new="newer password") == 429
+
+
+def test_owners_share_their_libraries(start_app: StartApp) -> None:
+    running_app = start_app("access_admin")
+    admin = running_app.login("admin")
+    for name in ("ann", "ben", "eve"):
+        create(admin, "users", username=name, password=PASSWORD, name=name.title())
+    ann, ben, eve = (running_app.login(name) for name in ("ann", "ben", "eve"))
+    create(admin, "libraries", id="books", name="Books")
+    create(admin, "libraries", id="others", name="Books")
+    assert put(admin, "libraries/books/people", username="ann", role="owner") == 204
+    assert libraries(ann) == {"books": "manage"}
+    # Administrators decide about the library, but cannot open it
+    assert libraries(admin) == {}
+
+    assert put(ann, "libraries/books/people", username="BEN", role="viewer") == 204
+    [seen] = ben.get("/api/v1/session").json()["libraries"]
+    assert seen == {
+        "id": "books",
+        "name": "Books",
+        "right": "view",
+        "owner": {"username": "ann", "name": "Ann"},
+        "is_shared": True,
+    }
+    assert put(ann, "libraries/books/people", username="nobody", role="viewer") == 404
+    assert put(ann, "libraries/books/people", username="eve", role="nonsense") == 400
+    assert put(ann, "libraries/others/people", username="eve", role="viewer") == 404
+    for path in ("libraries/books", "libraries/books/people"):
+        assert put(ben, path, name="X", username="eve", role="viewer") == 403
+        assert put(eve, path, name="X", username="eve", role="viewer") == 404
+    assert ben.get(f"{URL}/libraries/books/sharing").status_code == 403
+
+    # Managers share it too, but only the owner deletes it or hands it over
+    assert put(ann, "libraries/books/people", username="ben", role="manager") == 204
+    assert put(ben, "libraries/books/people", username="eve", role="editor") == 204
+    assert put(ben, "libraries/books", name="Old books") == 204
+    assert put(ben, "libraries/books/people", username="ben", role="owner") == 403
+    assert ben.delete(f"{URL}/libraries/books").status_code == 403
+    project = create(admin, "projects", name="Secret")
+    assert put(admin, f"projects/{project}/libraries", library="books") == 204
+    sharing = ben.get(f"{URL}/libraries/books/sharing").json()
+    assert sharing == {
+        "owner": {"username": "ann", "name": "Ann"},
+        "people": [
+            {"username": "ben", "name": "Ben", "role": "manager"},
+            {"username": "eve", "name": "Eve", "role": "editor"},
+        ],
+        "projects": [],
+        "other_projects": 1,
+        "can_hand_over": False,
+        "notice": {},
+    }
+    assert admin.get(f"{URL}/libraries/books/sharing").json()["projects"] == ["Secret"]
+    [info] = [each for each in overview(admin)["libraries"] if each["id"] == "books"]
+    assert (info["owner"]["username"], info["people"], info["projects"]) == ("ann", 2, 1)
+
+    assert put(ann, "libraries/books/people", username="ben", role="owner") == 204
+    assert ann.get(f"{URL}/libraries/books/sharing").json()["can_hand_over"] is False
+    assert ann.delete(f"{URL}/libraries/books").status_code == 403
+    assert put(ben, "libraries/books/people", username="ann", role=None) == 204
+    assert libraries(ann) == {}
+    assert ben.delete(f"{URL}/libraries/books").status_code == 204
+    assert libraries(eve) == {}
+
+
+def test_users_create_libraries_if_they_may(start_app: StartApp) -> None:
+    running_app = start_app("access_admin")
+    admin = running_app.login("admin")
+    ann_id = create(admin, "users", username="ann", password=PASSWORD)
+    ann = running_app.login("ann")
+    assert ann.post(f"{URL}/own-libraries", json={"name": "Maps"}).status_code == 403
+    assert ann.get("/api/v1/session").json()["user"]["may_create"] is False
+    assert put(admin, f"users/{ann_id}", name="Ann", is_admin=False, is_active=True, may_create=True) == 204
+    assert ann.get("/api/v1/session").json()["user"]["may_create"] is True
+    assert create(ann, "own-libraries", name="Maps") == "maps"
+    assert create(admin, "own-libraries", name="Maps") == "maps-2"
+    assert libraries(ann) == {"maps": "manage"}
+
+    # What is there stays
+    assert put(admin, f"users/{ann_id}", name="Ann", is_admin=False, is_active=True, may_create=False) == 204
+    assert libraries(ann) == {"maps": "manage"}
+    assert ann.post(f"{URL}/own-libraries", json={"name": "Maps"}).status_code == 403
+
+    # What administrators decide for new users
+    assert put(admin, "plugin-settings/core", new_users_create=True) == 204
+    create(admin, "users", username="ben", password=PASSWORD)
+    assert create(running_app.login("ben"), "own-libraries", name="Notes") == "notes"
+
+
+def test_who_changes_which_settings_of_a_library(start_app: StartApp) -> None:
+    fields = [
+        SettingField(id="open", labels={"en": "Open"}),
+        SettingField(id="account", labels={"en": "Account"}, changed_by="owner"),
+        SettingField(id="directory", labels={"en": "Directory"}, changed_by="administrators"),
+    ]
+    running_app = start_app("access_admin")
+    core = running_app.core
+    store = LibrarySettingsStore(core.database, core.secrets, "test")
+    settings = LibrarySettings("test", store, fields, for_managers=True)
+    core.services.add(LibrarySettings, "test", settings)
+    admin = running_app.login("admin")
+    for name in ("ann", "ben"):
+        create(admin, "users", username=name, password=PASSWORD)
+    ann, ben = running_app.login("ann"), running_app.login("ben")
+    create(admin, "libraries", id="books", name="Books")
+
+    def shown(client: TestClient) -> list[str]:
+        found = [each for each in client.get(f"{URL}/library-settings").json() if each["plugin"] == "test"]
+        return [field["id"] for each in found for field in each["fields"]]
+
+    assert shown(admin) == ["open", "account", "directory"]
+    assert put(admin, "library-settings/books/test", account="x", directory="y") == 204
+    assert put(admin, "libraries/books/people", username="ann", role="owner") == 204
+    assert put(admin, "libraries/books/people", username="ben", role="manager") == 204
+    assert (shown(admin), shown(ann), shown(ben)) == (["open", "directory"], ["open", "account"], ["open"])
+    assert put(admin, "library-settings/books/test", account="z") == 403
+    assert put(ann, "library-settings/books/test", open="1", account="z") == 204
+    assert put(ann, "library-settings/books/test", directory="/") == 403
+    assert put(ben, "library-settings/books/test", open="2") == 204
+    assert put(ben, "library-settings/books/test", open="3", account="w") == 403
+    assert settings.of("books").values() == {"open": "2", "account": "z", "directory": "y"}

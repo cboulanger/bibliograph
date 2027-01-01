@@ -1,13 +1,16 @@
 """The list of libraries and their files. The core knows nothing about the content of a library."""
 
+import itertools
 import logging
 import re
 import sqlite3
 import threading
+import unicodedata
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from bibliograph.access import User
 from bibliograph.database import IDLE_TIMEOUT, Database, DatabaseError, Migration
 from bibliograph.errors import Conflict, InvalidRequest, LibraryUnavailable, NotFound
 from bibliograph.events import Event
@@ -16,6 +19,7 @@ logger = logging.getLogger(__name__)
 
 # IDs are file names
 VALID_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
+_ID_LETTERS = frozenset("abcdefghijklmnopqrstuvwxyz0123456789")
 
 
 LOCAL = "local"
@@ -87,7 +91,9 @@ class Libraries:
             raise NotFound("There is no such library")
         return _library(row)
 
-    def add(self, library_id: str, name: str, kind: str = LOCAL, *, admin_only: bool = False) -> Library:
+    def add(
+        self, library_id: str, name: str, kind: str = LOCAL, *, admin_only: bool = False, owner: str | None = None
+    ) -> Library:
         """Create an empty library.
 
         Args:
@@ -95,32 +101,54 @@ class Libraries:
             name: Name for the users
             kind: Which provider the content belongs to. It cannot be changed
             admin_only: Only administrators can open it
+            owner: ID of the user to whom it belongs, None if it is reached only through projects
         """
         if not VALID_ID.fullmatch(library_id):
             raise InvalidRequest("The ID may contain only lower-case letters, digits, '-' and '_'")
+        if admin_only and owner is not None:
+            raise InvalidRequest("A library for administrators has no owner")
         library = Library(library_id, name.strip() or library_id, kind, admin_only)
         if self._path(library_id).exists():
             raise Conflict(f"There is already a file for a library '{library_id}'")
         with self._database.write() as connection:
             try:
                 connection.execute(
-                    "INSERT INTO libraries (id, name, kind, admin_only) VALUES (?, ?, ?, ?)",
-                    (library.id, library.name, library.kind, library.admin_only),
+                    "INSERT INTO libraries (id, name, kind, admin_only, owner) VALUES (?, ?, ?, ?, ?)",
+                    (library.id, library.name, library.kind, library.admin_only, owner),
                 )
             except sqlite3.IntegrityError as error:
-                raise Conflict("There is already a library with this ID or name") from error
+                raise Conflict("There is already a library with this ID") from error
+            connection.execute("INSERT OR IGNORE INTO used_library_ids VALUES (?)", (library.id,))
         self.open(library_id)
         return library
 
+    def add_for(self, owner: User, name: str, kind: str = LOCAL) -> Library:
+        """Create a library that belongs to a user. Its ID is made from the name, with a number if it was used before.
+
+        Whether the user may do that is checked by `Access.require_creator`. Emit `LibrariesChanged` afterwards.
+        """
+        if not name.strip():
+            raise InvalidRequest("The name is empty")
+        beginning = _id_from(name)
+        with self._database.read() as connection:
+            used = {row["id"] for row in connection.execute("SELECT id FROM used_library_ids")}
+        for number in itertools.count(1):
+            library_id = beginning if number == 1 else f"{beginning}-{number}"
+            if library_id in used:
+                continue
+            try:
+                return self.add(library_id, name, kind, owner=owner.id)
+            except Conflict:
+                # Somebody else was faster, or there is a file without a library
+                continue
+        raise AssertionError
+
     def rename(self, library_id: str, name: str) -> None:
-        """Change the name that the users see."""
+        """Change the name that the users see. Several libraries can have the same name."""
         if not name.strip():
             raise InvalidRequest("The name is empty")
         with self._database.write() as connection:
-            try:
-                changed = connection.execute("UPDATE libraries SET name = ? WHERE id = ?", (name.strip(), library_id))
-            except sqlite3.IntegrityError as error:
-                raise Conflict("There is already a library with this name") from error
+            changed = connection.execute("UPDATE libraries SET name = ? WHERE id = ?", (name.strip(), library_id))
             if not changed.rowcount:
                 raise NotFound("There is no such library")
 
@@ -189,6 +217,14 @@ class Libraries:
 
     def _path(self, library_id: str) -> Path:
         return self._directory / f"{library_id}.db"
+
+
+def _id_from(name: str) -> str:
+    """The beginning of an ID: the letters of a name without accents, with hyphens between the words."""
+    plain = unicodedata.normalize("NFKD", name.replace("ß", "ss")).lower()
+    letters = "".join(letter if letter in _ID_LETTERS else " " for letter in plain if not unicodedata.combining(letter))
+    # Space for a number. Names in other scripts have none of these letters
+    return "-".join(letters.split())[:50].strip("-") or "library"
 
 
 def _library(row: sqlite3.Row) -> Library:

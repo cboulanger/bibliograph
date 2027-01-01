@@ -3,7 +3,7 @@
  * `services`, each service has a field with its ID, and the buttons `save-<ID>` and `remove-<ID>`.
  *
  * @typedef {{id: string, labels: Record<string, string>, scope: string, description: Record<string, string>,
- *   help_url: string, stored: boolean}} Service
+ *   help_url: string, stored: boolean, used_by: string[]}} Service
  */
 @qx.define.Class()
 class Keys extends bibliograph.Window {
@@ -39,7 +39,7 @@ class Keys extends bibliograph.Window {
     this.addListener("appear", () => this.center());
     this.addListener("close", () => this.#fields.forEach(field => field.setValue("")));
     const text = this.tr(
-      "Some functions use services for which you need a key of your own. Your keys are stored encrypted, are never shown again, and are used only for what you do yourself."
+      "Some functions use services for which you need a key of your own. Your keys are stored encrypted and are never shown again."
     );
     this.add(new qx.ui.basic.Label(text).set({ rich: true, wrap: true }));
     this.list = new qx.ui.container.Composite(new qx.ui.layout.VBox(16)).set({ paddingRight: 5 });

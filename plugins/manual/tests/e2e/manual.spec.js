@@ -26,6 +26,8 @@ function title(page) {
 test("contents, links and history", async ({ page }) => {
   // The manual opens where the user has left it, so no other test uses this one
   await login(page, "mia");
+  // The shortcut exists once the plugin runs, which is after the window appears
+  await expect(widget(page, BUTTON)).toBeVisible();
   await page.keyboard.press("F1");
   await expect(title(page)).toContainText("Manual of Bibliograph");
   await expect(part(page, "version")).toContainText("development copy");

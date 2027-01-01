@@ -3,6 +3,7 @@ import threading
 from pathlib import Path
 
 import pytest
+from bibliograph.access import User
 from bibliograph.database import Database, DatabaseError, Migration, sql
 from bibliograph.errors import Conflict, InvalidRequest, LibraryUnavailable, NotFound
 from bibliograph.libraries import Libraries
@@ -102,6 +103,22 @@ def test_libraries(tmp_path: Path) -> None:
     libraries.delete("one")
     assert [library.id for library in libraries.list()] == ["two"]
     assert [path.name for path in (tmp_path / "libraries").glob("one*")] == []
+
+
+def test_ids_from_names(tmp_path: Path) -> None:
+    database = Database(tmp_path / "app.db", lambda: APP_MIGRATIONS)
+    with database.write() as connection:
+        connection.execute("INSERT INTO users (id, username, name) VALUES ('1', 'ann', 'Ann')")
+    ann = User("1", "ann", "Ann", "", is_admin=False)
+    libraries = Libraries(database, tmp_path / "libraries", list)
+    names = ["Reading list", "Reading  list!", "Straße & Öffentlichkeit", "Βιβλία", "Книги", "x" * 100]
+    ids = [libraries.add_for(ann, name).id for name in names]
+    assert ids == ["reading-list", "reading-list-2", "strasse-offentlichkeit", "library", "library-2", "x" * 50]
+    # A link to a deleted library never leads to another one
+    libraries.delete("reading-list")
+    assert libraries.add_for(ann, "Reading list").id == "reading-list-3"
+    with pytest.raises(InvalidRequest):
+        libraries.add_for(ann, " ")
 
 
 def test_damaged_library_does_not_affect_others(tmp_path: Path) -> None:

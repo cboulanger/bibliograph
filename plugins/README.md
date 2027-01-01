@@ -30,6 +30,7 @@ One directory per feature, see [Plugin development](../docs/development/plugin-d
 | [library_archive](library_archive/README.md) | One file with a whole library: to move it to another server, to copy it, or to import it into Zotero. |
 | [reference_extraction](reference_extraction/README.md) | Finds the references in the PDF of an item with services of other plugins, and keeps them. |
 | [text_import](text_import/README.md) | Finds references in bibliographies, footnotes and PDFs with a language model. |
+| [word_citations](word_citations/README.md) | An add-in for Microsoft Word: a hotkey finds items of Zotero libraries and inserts them as citations of Zotero. |
 | [zotero](zotero/README.md) | Libraries in Zotero, either used directly or with a local copy that is synchronized in both directions. |
 
 ## Services on the web

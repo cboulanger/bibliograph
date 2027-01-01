@@ -1,7 +1,7 @@
 /**
  * A project: a header with its name, which shows and hides the content, and the tree of its libraries.
  *
- * Object IDs: `toggle`, `collapse` and `tree`.
+ * Object IDs: `toggle`, `collapse` and `tree`. The owner can put further buttons into `header`.
  */
 @qx.define.Class({
   include: [qx.locale.MTranslation]
@@ -14,11 +14,11 @@ class ProjectPanel extends qx.ui.container.Composite {
   #content = new qx.ui.container.Composite(new qx.ui.layout.VBox());
 
   /** @type {qx.ui.basic.Label} */
-  #hint = new qx.ui.basic.Label(this.tr("This project has no libraries.")).set({ textColor: "text-muted", padding: 8 });
+  #hint = new qx.ui.basic.Label().set({ rich: true, textColor: "text-muted", padding: 8 });
 
   constructor() {
     super(new qx.ui.layout.VBox());
-    const header = new qx.ui.container.Composite(new qx.ui.layout.HBox().set({ alignY: "middle" })).set({ appearance: "toolbar" });
+    const header = this.getQxObject("header");
     header.add(this.getQxObject("toggle"), { flex: 1 });
     header.add(this.getQxObject("collapse"));
     this.#content.add(this.#hint);
@@ -27,6 +27,12 @@ class ProjectPanel extends qx.ui.container.Composite {
     this.add(this.#content);
     this.getQxObject("tree").addListener("reveal", () => this.setOpened(true));
     this.setOpened(true);
+  }
+
+  /** @returns {qx.ui.container.Composite} */
+  @qx.define.Object()
+  header() {
+    return new qx.ui.container.Composite(new qx.ui.layout.HBox().set({ alignY: "middle" })).set({ appearance: "toolbar" });
   }
 
   /** @returns {qx.ui.form.Button} the name of the project */
@@ -55,8 +61,10 @@ class ProjectPanel extends qx.ui.container.Composite {
   /**
    * @param {string} name of the project
    * @param {bibliograph.plugins.folders.Tree.Content} content
+   * @param {string|qx.locale.LocalizedString} hint what to show if there are no libraries
    */
-  showContent(name, content) {
+  showContent(name, content, hint) {
+    this.#hint.setValue(hint);
     this.getQxObject("toggle").setLabel(name);
     const isEmpty = !content.libraries.length;
     this.#hint.setVisibility(isEmpty ? "visible" : "excluded");

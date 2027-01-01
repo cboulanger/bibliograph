@@ -157,6 +157,8 @@ class Plugin extends bibliograph.Plugin {
     const { points } = bibliograph.plugins.folders.api;
     const menu = this.panel.getQxObject("toolbar/menu");
     this.context.fill(points.menu, menu, { container: menu.getMenu() });
+    const create = this.panel.getQxObject("new-library");
+    this.context.fill(bibliograph.api.points.newLibraryMenu, create, { container: create.getMenu() });
     this.context.watch(points.copying, ([first]) => {
       this.#copying = first ?? null;
     });
@@ -215,6 +217,14 @@ class Plugin extends bibliograph.Plugin {
   currentProject({ projects, library }) {
     const containing = projects.filter(project => project.libraries.includes(library));
     return (containing.find(({ id }) => id === this.#project) ?? containing[0])?.id ?? null;
+  }
+
+  /**
+   * @param {{user: {may_create: boolean}|null}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.api.state.user)
+  offerNewLibrary({ user }) {
+    this.panel.getQxObject("new-library").setVisibility(user?.may_create ? "visible" : "excluded");
   }
 
   /**
@@ -309,6 +319,9 @@ class Plugin extends bibliograph.Plugin {
             .map(id => ({
               id,
               name: libraries.get(id).name,
+              // In the other groups, it is clear why the library is there
+              owner: project.id === bibliograph.api.SHARED ? libraries.get(id).owner?.name ?? null : null,
+              isShared: project.id === bibliograph.api.OWN && libraries.get(id).is_shared,
               editable: id === this.#library ? editable : ["edit", "manage"].includes(libraries.get(id).right),
               folders: null,
               counts: null,

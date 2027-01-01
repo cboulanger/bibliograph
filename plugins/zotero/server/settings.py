@@ -1,6 +1,6 @@
-"""What administrators set for each library."""
+"""What is set for each library."""
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -31,6 +31,15 @@ class Mode(StrEnum):
     """Everything is passed on to Zotero"""
 
 
+class KeySource(StrEnum):
+    """Which key a library uses."""
+
+    LIBRARY = "library"
+    """One that was entered for this library, or none"""
+    OWNER = "owner"
+    """The one that its owner has stored in the own API keys"""
+
+
 class FileMode(StrEnum):
     """What happens with the files of attachments in the local copy."""
 
@@ -53,6 +62,25 @@ LIBRARY_FIELDS = [
             "en": "The address of a group on zotero.org, or 'groups/<number>', or 'users/<number>' for the library of a user. The number of a user is on the page where Zotero creates keys.",
             "de": "Die Adresse einer Gruppe auf zotero.org, oder „groups/<Nummer>“, oder „users/<Nummer>“ für die Bibliothek eines Benutzers. Die Nummer eines Benutzers steht auf der Seite, auf der Zotero Schlüssel erstellt.",
         },
+        changed_by="owner",
+    ),
+    SettingField(
+        id="key_source",
+        kind="choice",
+        default=KeySource.LIBRARY.value,
+        labels={"en": "Access to Zotero", "de": "Zugriff auf Zotero"},
+        options=_options(
+            library=(
+                "With a key for this library, or without a key",
+                "Mit einem Schlüssel für diese Bibliothek, oder ohne Schlüssel",
+            ),
+            owner=("With the key of the owner", "Mit dem Schlüssel des Besitzers"),
+        ),
+        help={
+            "en": "The owner stores a key in the menu with the own name, 'API keys'. Everybody who may use this library uses it with this key, and Zotero shows the owner as the author of all changes.",
+            "de": "Der Besitzer speichert einen Schlüssel im Menü mit dem eigenen Namen, „API-Schlüssel“. Alle, die diese Bibliothek nutzen dürfen, nutzen sie mit diesem Schlüssel, und Zotero zeigt den Besitzer als Urheber aller Änderungen.",
+        },
+        changed_by="owner",
     ),
     SettingField(
         id="api_key",
@@ -62,6 +90,8 @@ LIBRARY_FIELDS = [
             "en": "Create it on https://www.zotero.org/settings/keys. Everybody who may use this library uses it with this key, and Zotero shows the owner of the key as the author of all changes. Public libraries can be read without a key.",
             "de": "Erstellen Sie ihn auf https://www.zotero.org/settings/keys. Alle, die diese Bibliothek nutzen dürfen, nutzen sie mit diesem Schlüssel, und Zotero zeigt den Besitzer des Schlüssels als Urheber aller Änderungen. Öffentliche Bibliotheken können ohne Schlüssel gelesen werden.",
         },
+        only_if={"key_source": [KeySource.LIBRARY.value]},
+        changed_by="owner",
     ),
     SettingField(
         id="mode",
@@ -130,6 +160,23 @@ PLUGIN_FIELDS = [
 ]
 
 
+NO_OWNER_KEY = "This library uses the key for Zotero of its owner, who has not stored one. The owner can do this in the menu with the own name, 'API keys'"
+
+
+def address_of(values: LibraryValues) -> LibraryId:
+    """Which library in Zotero it is.
+
+    Raises:
+        LibraryUnavailable: If nobody has filled in the form yet
+    """
+    try:
+        return LibraryId.parse(values.text("address"))
+    except ValueError as error:
+        raise LibraryUnavailable(
+            "The owner of the library or an administrator has to enter first which library in Zotero this is"
+        ) from error
+
+
 @dataclass(frozen=True)
 class LibraryConfig:
     """The settings of a library, checked."""
@@ -137,6 +184,8 @@ class LibraryConfig:
     library_id: str
     address: LibraryId
     api_key: str
+    key_problem: str
+    """Why there is no key although there has to be one, or empty"""
     mode: Mode
     minutes: int
     files: FileMode
@@ -144,22 +193,26 @@ class LibraryConfig:
     values: LibraryValues
 
     @classmethod
-    def read(cls, values: LibraryValues) -> "LibraryConfig":
+    def read(cls, values: LibraryValues, owner_key: Callable[[str], str]) -> "LibraryConfig":
         """Read the settings.
 
+        Args:
+            values: The settings of the library
+            owner_key: Returns the key of the owner of a library, empty if there is none
+
         Raises:
-            LibraryUnavailable: If an administrator has not filled in the form yet
+            LibraryUnavailable: If nobody has filled in the form yet
         """
-        try:
-            address = LibraryId.parse(values.text("address"))
-        except ValueError as error:
-            raise LibraryUnavailable(
-                "An administrator has to enter first which library in Zotero this is: menu Admin, Libraries"
-            ) from error
+        address = address_of(values)
+        api_key, key_problem = values.secret("api_key"), ""
+        if values.text("key_source") == KeySource.OWNER:
+            api_key = owner_key(values.library_id)
+            key_problem = "" if api_key else NO_OWNER_KEY
         return cls(
             library_id=values.library_id,
             address=address,
-            api_key=values.secret("api_key"),
+            api_key=api_key,
+            key_problem=key_problem,
             mode=Mode(values.text("mode")),
             minutes=values.number("minutes"),
             files=FileMode(values.text("files")),

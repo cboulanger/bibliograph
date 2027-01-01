@@ -267,8 +267,8 @@ msgid "General"
 msgstr "Allgemein"
 
 #: bibliograph/plugins/access_admin/Plugin.js
-msgid "Login"
-msgstr "Anmeldung"
+msgid "Login and users"
+msgstr "Anmeldung und Benutzer"
 
 #: bibliograph/plugins/access_admin/Section.js
 msgid "Search"
@@ -471,3 +471,121 @@ msgstr "Einstellungen …"
 #: bibliograph/plugins/access_admin/Plugin.js
 msgid "Settings of “%1”"
 msgstr "Einstellungen von „%1“"
+
+#: bibliograph/plugins/access_admin/ShareWindow.js
+msgid "Login name of another user"
+msgstr "Anmeldename der Person"
+
+#: bibliograph/plugins/access_admin/ShareWindow.js
+msgid "View"
+msgstr "Lesen"
+
+#: bibliograph/plugins/access_admin/ShareWindow.js
+msgid "Manage"
+msgstr "Verwalten"
+
+#: bibliograph/plugins/access_admin/ShareWindow.js
+msgid "Close"
+msgstr "Schließen"
+
+#: bibliograph/plugins/access_admin/ShareWindow.js
+msgid "Share “%1”"
+msgstr "„%1“ teilen"
+
+#: bibliograph/plugins/access_admin/ShareWindow.js
+msgid "Owner"
+msgstr "Eigentümer:in"
+
+#: bibliograph/plugins/access_admin/ShareWindow.js
+msgid "Members of the project “%1”"
+msgstr "Mitglieder des Projekts „%1“"
+
+#: bibliograph/plugins/access_admin/ShareWindow.js
+msgid "As in the project"
+msgstr "Wie im Projekt"
+
+#: bibliograph/plugins/access_admin/ShareWindow.js
+msgid "Members of another project"
+msgid_plural "Members of %1 other projects"
+msgstr[0] "Mitglieder eines weiteren Projekts"
+msgstr[1] "Mitglieder von %1 weiteren Projekten"
+
+#: bibliograph/plugins/access_admin/ShareWindow.js
+msgid "Nobody can open this library yet."
+msgstr "Noch kann niemand diese Bibliothek öffnen."
+
+#: bibliograph/plugins/access_admin/ShareWindow.js
+msgid "%1 (you)"
+msgstr "%1 (Sie)"
+
+#: bibliograph/plugins/access_admin/ShareWindow.js
+msgid "Share no longer with %1"
+msgstr "Nicht mehr mit %1 teilen"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Share …"
+msgstr "Teilen …"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Rename …"
+msgstr "Umbenennen …"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Delete …"
+msgstr "Löschen …"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Hand the library “%1” over to %2? Then only the new owner can delete it or hand it over. The previous owner can still manage it."
+msgstr "Die Bibliothek „%1“ an %2 übergeben? Dann kann sie nur noch von dort gelöscht oder weitergegeben werden. Wem sie bisher gehört, kann sie weiterhin verwalten."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "New name of the library"
+msgstr "Neuer Name der Bibliothek"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "This deletes the library “%1” with everything in it, for everybody, and cannot be undone. Enter the name of the library to confirm."
+msgstr "Dies löscht die Bibliothek „%1“ mit ihrem ganzen Inhalt für alle und lässt sich nicht rückgängig machen. Geben Sie zur Bestätigung den Namen der Bibliothek ein."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "This is not the name of the library. Nothing was deleted."
+msgstr "Dies ist nicht der Name der Bibliothek. Es wurde nichts gelöscht."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Login name of the new owner"
+msgstr "Anmeldename der Person, der die Bibliothek gehören soll"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "None"
+msgstr "Niemand"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "1 user"
+msgid_plural "%1 users"
+msgstr[0] "1 Person"
+msgstr[1] "%1 Personen"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "1 project"
+msgid_plural "%1 projects"
+msgstr[0] "1 Projekt"
+msgstr[1] "%1 Projekte"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Nobody"
+msgstr "Niemand"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Shared with"
+msgstr "Geteilt mit"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Administrators can open a library only if it is shared with them, too."
+msgstr "Auch wer Bibliograph verwaltet, kann eine Bibliothek nur öffnen, wenn sie geteilt wurde."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Library in Bibliograph …"
+msgstr "Bibliothek in Bibliograph …"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "May create libraries"
+msgstr "Darf Bibliotheken anlegen"

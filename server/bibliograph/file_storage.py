@@ -36,7 +36,8 @@ _ADDRESSES = ("https://", "http://")
 def storage_fields(
     only_if: Mapping[str, Sequence[str]] | None = None, webdav: Sequence[SettingField] = ()
 ) -> list[SettingField]:
-    """The fields for `LibrarySettings` with which administrators choose a storage. `StorageSettings` reads them.
+    """The fields for `LibrarySettings` with which administrators choose a storage. `StorageSettings` reads them. Managers never
+    see them.
 
     Args:
         only_if: When the plugin stores files at all, see `SettingField.only_if`
@@ -47,7 +48,7 @@ def storage_fields(
     def only(kind: StorageKind) -> dict[str, list[str]]:
         return {**always, "storage": [kind.value]}
 
-    return [
+    fields = [
         SettingField(
             id="storage",
             kind="choice",
@@ -112,6 +113,8 @@ def storage_fields(
             only_if=only(StorageKind.S3),
         ),
     ]
+    # Otherwise, a user could read and write everywhere on the server
+    return [each.model_copy(update={"changed_by": "administrators"}) for each in fields]
 
 
 @dataclass(frozen=True)

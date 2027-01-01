@@ -3,6 +3,7 @@
 import logging
 import os
 import threading
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
@@ -39,6 +40,9 @@ class SecretService:
     """What the secret is used for"""
     help_url: str = ""
     """Where the user can get one"""
+    used_by: Callable[[User], Sequence[str]] = lambda user: ()
+    """Returns the names of what stops working without the secret of the user, for example libraries. Shown before the user
+    removes it"""
 
 
 class SecretStore:

@@ -11,7 +11,7 @@ import uuid
 from abc import ABC, abstractmethod
 from collections import deque
 from collections.abc import Callable, Collection, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import IntEnum
 
 from bibliograph.database import Database
@@ -35,7 +35,7 @@ class Right(IntEnum):
 
 @dataclass(frozen=True)
 class User:
-    """A user. Administrators manage the installation, but reach libraries only through projects like everyone else."""
+    """A user. Administrators manage the installation, but reach the content of libraries only as everyone else does."""
 
     id: str
     username: str
@@ -61,11 +61,13 @@ class Account:
     is_active: bool
     provider: str | None
     """ID of the plugin that checks the password, None if the password is stored here"""
+    may_create: bool = False
+    """Whether the user may create libraries. Administrators always may"""
 
 
 @dataclass(frozen=True)
 class Member:
-    """A user in a project."""
+    """A user in a project, or one with whom a library is shared."""
 
     user: User
     role: Right
@@ -90,6 +92,10 @@ class Project:
 
 ADMINISTRATION = "administration"
 """ID of the group with the libraries that only administrators can open. It is shown like a project, but is none"""
+OWN = "own"
+"""The same for the libraries that belong to the user"""
+SHARED = "shared"
+"""The same for those that others have shared with the user"""
 
 
 @dataclass(frozen=True)
@@ -119,6 +125,10 @@ class LibraryAccess:
     id: str
     name: str
     right: Right
+    owner: User | None = None
+    """To whom it belongs. None if there is no owner, or if the user can only visit the library"""
+    is_shared: bool = False
+    """Whether it is shared with single users"""
 
 
 @dataclass(frozen=True)
@@ -298,6 +308,7 @@ class Access:
         guest_logins: Callable[[], Sequence[tuple[str, GuestLogin]]] = list,
         user_deleted: Callable[[User], None] = lambda user: None,
         public_access: Callable[[], Sequence[tuple[str, PublicAccess]]] = list,
+        new_users_create: Callable[[], bool] = lambda: False,
     ):
         """
         Args:
@@ -307,6 +318,7 @@ class Access:
             guest_logins: Like `login_providers`, for guests. Only the first one is used
             user_deleted: Called with a user who was deleted
             public_access: Like `guest_logins`, for reading without an account
+            new_users_create: Returns whether users who are added now may create libraries. Guests never may
         """
         self._database = database
         self._login_providers = login_providers
@@ -314,13 +326,15 @@ class Access:
         self._guest_logins = guest_logins
         self._user_deleted = user_deleted
         self._public_access = public_access
+        self._new_users_create = new_users_create
         self._limit = LoginLimit(rules)
         self._guest_lock = threading.Lock()
 
     # Rights
 
     def libraries(self, user: User, *, public: bool = False) -> list[LibraryAccess]:
-        """All libraries the user can reach, with the highest right that a project gives, sorted by name.
+        """All libraries the user can reach, sorted by name, with the highest right that the user has in any way: as the
+        owner, because the library is shared with the user, or through a project.
 
         Every access check goes through this method. Rules that derive access from groups belong here, and in
         `projects_of()`, which tells the client where to show the libraries.
@@ -334,18 +348,34 @@ class Access:
         with self._database.read() as connection:
             rows = connection.execute(
                 """
-                SELECT libraries.id, libraries.name,
-                    MAX(CASE WHEN project_libraries.read_only THEN :view ELSE project_members.role END) AS right
-                FROM project_members
-                JOIN project_libraries USING (project_id)
-                JOIN libraries ON libraries.id = project_libraries.library_id
-                WHERE project_members.user_id = :user
+                WITH given (library_id, role) AS (
+                    SELECT library_id, CASE WHEN read_only THEN :view ELSE role END
+                    FROM project_members JOIN project_libraries USING (project_id) WHERE user_id = :user
+                    UNION ALL
+                    SELECT library_id, role FROM library_people WHERE user_id = :user
+                    UNION ALL
+                    SELECT id, :manage FROM libraries WHERE owner = :user
+                )
+                SELECT libraries.id AS library, libraries.name AS library_name, MAX(role) AS role, users.*,
+                    EXISTS (SELECT 1 FROM library_people WHERE library_id = libraries.id) AS is_shared
+                FROM given
+                JOIN libraries ON libraries.id = given.library_id
+                LEFT JOIN users ON users.id = libraries.owner
+                WHERE NOT admin_only
                 GROUP BY libraries.id
-                ORDER BY libraries.name COLLATE NOCASE
                 """,
-                {"view": Right.VIEW, "user": user.id},
+                {"view": Right.VIEW, "manage": Right.MANAGE, "user": user.id},
             ).fetchall()
-        found = [LibraryAccess(row["id"], row["name"], Right(row["right"])) for row in rows]
+        found = [
+            LibraryAccess(
+                row["library"],
+                row["library_name"],
+                Right(row["role"]),
+                _user(row) if row["id"] else None,
+                bool(row["is_shared"]),
+            )
+            for row in rows
+        ]
         found += self._admin_libraries(user)
         if public:
             own = {library.id for library in found}
@@ -397,9 +427,25 @@ class Access:
     def projects_of(self, user: User) -> list[ProjectAccess]:
         """The projects of a user, sorted by name, also those without libraries. Together they have all `libraries()`.
 
-        Administrators have one more at the end, `ADMINISTRATION`, if there are libraries that only they can open.
+        `OWN` and `SHARED` come first, if there are such libraries. `OWN` is also there without any if the user may create
+        libraries. Administrators have one more at the end,
+        `ADMINISTRATION`, if there are libraries that only they can open.
         """
+        may_create = self.may_create(user)
         with self._database.read() as connection:
+            direct = [
+                (group, [row["id"] for row in connection.execute(statement, (user.id,))])
+                for group, statement in (
+                    (
+                        ProjectAccess(OWN, "My libraries", ()),
+                        "SELECT id FROM libraries WHERE owner = ? AND NOT admin_only ORDER BY name COLLATE NOCASE, id",
+                    ),
+                    (
+                        ProjectAccess(SHARED, "Shared with me", ()),
+                        "SELECT id FROM library_people JOIN libraries ON id = library_id WHERE user_id = ? ORDER BY name COLLATE NOCASE, id",
+                    ),
+                )
+            ]
             rows = connection.execute(
                 """
                 SELECT projects.id, projects.name, libraries.id AS library
@@ -417,7 +463,12 @@ class Access:
             _, libraries = found.setdefault(row["id"], (row["name"], []))
             if row["library"] is not None:
                 libraries.append(row["library"])
-        projects = [ProjectAccess(project, name, libraries) for project, (name, libraries) in found.items()]
+        projects = [
+            replace(group, libraries=libraries)
+            for group, libraries in direct
+            if libraries or (group.id == OWN and may_create)
+        ]
+        projects += [ProjectAccess(project, name, libraries) for project, (name, libraries) in found.items()]
         own = [library.id for library in self._admin_libraries(user)]
         return [*projects, ProjectAccess(ADMINISTRATION, "Administration", own)] if own else projects
 
@@ -435,6 +486,96 @@ class Access:
         if access.right < right:
             raise Forbidden("You do not have the necessary right to this library")
         return access
+
+    # Owners of libraries, and people with whom they share them
+
+    def owner(self, library_id: str) -> User | None:
+        """To whom a library belongs, also if this user is locked out. None if there is no owner."""
+        with self._database.read() as connection:
+            row = connection.execute(
+                "SELECT users.* FROM libraries JOIN users ON users.id = owner WHERE libraries.id = ?", (library_id,)
+            ).fetchone()
+        return _user(row) if row else None
+
+    def set_owner(self, library_id: str, user_id: str | None) -> None:
+        """Hand a library over to another user, or take it from its owner. The previous owner can still manage it."""
+        with self._database.write() as connection:
+            _sharable(connection, library_id)
+            before = connection.execute("SELECT owner FROM libraries WHERE id = ?", (library_id,)).fetchone()["owner"]
+            if before == user_id:
+                return
+            _link(connection, "UPDATE libraries SET owner = ? WHERE id = ?", (user_id, library_id))
+            connection.execute("DELETE FROM library_people WHERE library_id = ? AND user_id = ?", (library_id, user_id))
+            if before is not None:
+                connection.execute("INSERT INTO library_people VALUES (?, ?, ?)", (library_id, before, Right.MANAGE))
+
+    def people(self, library_id: str) -> list[Member]:
+        """With whom a library is shared, sorted by name. This leaves out the owner and those who reach it through projects."""
+        with self._database.read() as connection:
+            rows = connection.execute(
+                "SELECT users.*, role FROM library_people JOIN users ON users.id = user_id "
+                "WHERE library_id = ? ORDER BY name COLLATE NOCASE",
+                (library_id,),
+            ).fetchall()
+        return [Member(_user(row), Right(row["role"])) for row in rows]
+
+    def share(self, library_id: str, user_id: str, right: Right | None) -> None:
+        """Give a user a right to a library, or take it away.
+
+        Args:
+            library_id: The library
+            user_id: The user, who is not the owner
+            right: `VIEW`, `EDIT` or `MANAGE`, None to share it no longer
+        """
+        with self._database.write() as connection:
+            _sharable(connection, library_id)
+            if right is None:
+                connection.execute(
+                    "DELETE FROM library_people WHERE library_id = ? AND user_id = ?", (library_id, user_id)
+                )
+                return
+            if connection.execute(
+                "SELECT 1 FROM libraries WHERE id = ? AND owner = ?", (library_id, user_id)
+            ).fetchone():
+                raise InvalidRequest("The library belongs to this user")
+            _link(
+                connection,
+                "INSERT INTO library_people VALUES (?, ?, ?) "
+                "ON CONFLICT (library_id, user_id) DO UPDATE SET role = excluded.role",
+                (library_id, user_id, right),
+            )
+
+    def may_create(self, user: User) -> bool:
+        """Whether the user may create libraries."""
+        if user.is_visitor or self.is_guest(user):
+            return False
+        with self._database.read() as connection:
+            row = connection.execute("SELECT may_create, is_admin FROM users WHERE id = ?", (user.id,)).fetchone()
+        return row is not None and bool(row["may_create"] or row["is_admin"])
+
+    def require_creator(self, user: User) -> None:
+        """Raise `Forbidden` if the user may not create libraries."""
+        if not self.may_create(user):
+            raise Forbidden("You may not create libraries. An administrator can allow it")
+
+    def projects_with(self, library_id: str) -> list[Project]:
+        """The projects that have a library, sorted by name."""
+        with self._database.read() as connection:
+            rows = connection.execute(
+                "SELECT id, name FROM projects JOIN project_libraries ON project_id = id "
+                "WHERE library_id = ? ORDER BY name COLLATE NOCASE",
+                (library_id,),
+            ).fetchall()
+        return [Project(row["id"], row["name"]) for row in rows]
+
+    def is_guest(self, user: User) -> bool:
+        """Whether the user has come without an account, see `GuestLogin`. Guests share nothing."""
+        providers = [plugin for plugin, _ in self._guest_logins()]
+        if not providers:
+            return False
+        with self._database.read() as connection:
+            row = connection.execute("SELECT provider FROM users WHERE id = ?", (user.id,)).fetchone()
+        return row is not None and row["provider"] in providers
 
     # Login
 
@@ -573,9 +714,9 @@ class Access:
                 return None
             user_id = row["id"] if row else _new_id()
             connection.execute(
-                "INSERT INTO users (id, username, name, email, provider) VALUES (?, ?, ?, ?, ?) "
+                "INSERT INTO users (id, username, name, email, provider, may_create) VALUES (?, ?, ?, ?, ?, ?) "
                 "ON CONFLICT (id) DO UPDATE SET name = excluded.name, email = excluded.email",
-                (user_id, external.username, external.name, external.email, provider),
+                (user_id, external.username, external.name, external.email, provider, self._new_users_create()),
             )
             connection.execute(
                 "DELETE FROM group_members WHERE user_id = ? AND group_id IN (SELECT id FROM groups WHERE provider = ?)",
@@ -603,14 +744,14 @@ class Access:
         """All users, including those who are locked out, sorted by name."""
         with self._database.read() as connection:
             rows = connection.execute("SELECT * FROM users ORDER BY name COLLATE NOCASE").fetchall()
-        return [Account(_user(row), bool(row["is_active"]), row["provider"]) for row in rows]
+        return [Account(_user(row), bool(row["is_active"]), row["provider"], bool(row["may_create"])) for row in rows]
 
-    def update_user(self, user_id: str, name: str, email: str, is_admin: bool) -> None:
-        """Change what is known about a user."""
+    def update_user(self, user_id: str, name: str, email: str, is_admin: bool, may_create: bool | None = None) -> None:
+        """Change what is known about a user, and what the user may do. None leaves the last one as it is."""
         with self._database.write() as connection:
             changed = connection.execute(
-                "UPDATE users SET name = ?, email = ?, is_admin = ? WHERE id = ?",
-                (_name(name), email.strip(), is_admin, user_id),
+                "UPDATE users SET name = ?, email = ?, is_admin = ?, may_create = COALESCE(?, may_create) WHERE id = ?",
+                (_name(name), email.strip(), is_admin, may_create, user_id),
             )
             if not changed.rowcount:
                 raise NotFound("There is no such user")
@@ -631,8 +772,16 @@ class Access:
         with self._database.write() as connection:
             _insert(
                 connection,
-                "INSERT INTO users (id, username, name, email, password_hash, is_admin) VALUES (?, ?, ?, ?, ?, ?)",
-                (user.id, user.username, user.name, user.email, hash_password(password), is_admin),
+                "INSERT INTO users (id, username, name, email, password_hash, is_admin, may_create) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    user.id,
+                    user.username,
+                    user.name,
+                    user.email,
+                    hash_password(password),
+                    is_admin,
+                    self._new_users_create(),
+                ),
                 f"There is already a user '{username}'",
             )
         return user
@@ -871,6 +1020,14 @@ def _user(row: sqlite3.Row) -> User:
     return User(row["id"], row["username"], row["name"], row["email"], bool(row["is_admin"]))
 
 
+def _sharable(connection: sqlite3.Connection, library_id: str) -> None:
+    row = connection.execute("SELECT admin_only FROM libraries WHERE id = ?", (library_id,)).fetchone()
+    if row is None:
+        raise NotFound("There is no such library")
+    if row["admin_only"]:
+        raise InvalidRequest("Only administrators can open this library, so it has no owner and cannot be shared")
+
+
 def _own_group(connection: sqlite3.Connection, group_id: str) -> None:
     row = connection.execute("SELECT provider FROM groups WHERE id = ?", (group_id,)).fetchone()
     if row is None:
@@ -902,7 +1059,7 @@ def _insert(connection: sqlite3.Connection, statement: str, values: Sequence[str
         raise Conflict(conflict) from error
 
 
-def _link(connection: sqlite3.Connection, statement: str, values: Sequence[str | int]) -> None:
+def _link(connection: sqlite3.Connection, statement: str, values: Sequence[str | int | None]) -> None:
     try:
         connection.execute(statement, values)
     except sqlite3.IntegrityError as error:

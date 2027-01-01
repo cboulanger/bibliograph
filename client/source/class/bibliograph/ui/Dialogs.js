@@ -10,6 +10,12 @@ class Dialogs {
 
   #owner;
 
+  /** How often {@link #dismissMessages} was called */
+  #dismissed = 0;
+
+  /** @type {bibliograph.ui.Dialog|null} the message that is open */
+  #message = null;
+
   /** @type {Window} the browser window in which the user did something last */
   #window = window;
 
@@ -39,7 +45,16 @@ class Dialogs {
    * @returns {Promise<void>} ends when the user has closed it
    */
   async alert(message, caption) {
-    await this.#open({ message, caption });
+    const dismissed = this.#dismissed;
+    await this.#open({ message, caption }, { isWanted: () => dismissed === this.#dismissed });
+  }
+
+  /**
+   * Closes a message, and does not show those that wait. Questions stay, because somebody waits for the answer
+   */
+  dismissMessages() {
+    this.#dismissed++;
+    this.#message?.close();
   }
 
   /**
@@ -100,15 +115,22 @@ class Dialogs {
 
   /**
    * @param {ConstructorParameters<typeof bibliograph.ui.Dialog>[0]} options
+   * @param {{isWanted?: () => boolean}} [message] for a message: whether to show it when its turn comes
    * @returns {Promise<string|boolean|null>}
    */
-  #open(options) {
+  #open(options, { isWanted } = {}) {
     const result = this.#last.then(
       () =>
         new Promise(resolve => {
+          if (isWanted?.() === false) {
+            resolve(null);
+            return;
+          }
           const dialog = new bibliograph.ui.Dialog(options);
+          this.#message = isWanted ? dialog : null;
           this.#owner.addOwnedQxObject(dialog, "dialog");
           dialog.addListenerOnce("done", event => {
+            this.#message = null;
             this.#owner.removeOwnedQxObject(dialog);
             resolve(event.getData());
             dialog.close();

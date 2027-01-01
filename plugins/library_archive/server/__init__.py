@@ -276,9 +276,8 @@ class Plugin(BasePlugin):
     def _check(self, upload: str, new: NewLibrary) -> None:
         """Find now what would let the job fail, so that the user can choose something else."""
         self._uploads.find(upload)
-        libraries = self.context.libraries.list()
-        if new.id in {each.id for each in libraries} or new.name.strip() in {each.name for each in libraries}:
-            raise Conflict("There is already a library with this ID or name")
+        if new.id in {each.id for each in self.context.libraries.list()}:
+            raise Conflict("There is already a library with this ID")
         if new.project and new.project not in {each.id for each in self.context.access.projects()}:
             raise InvalidRequest("There is no such project")
 

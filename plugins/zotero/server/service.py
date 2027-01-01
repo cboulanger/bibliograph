@@ -111,8 +111,24 @@ class Connection:
 
     def _open_copy(self, directory: Path, token: str) -> None:
         self.replica = Replica(directory / "libraries" / f"{token}.db", RULES)
+        if self.config.key_problem:
+            # What is there can still be read. If the same key comes back, nothing has to be fetched again
+            self.replica.set_meta(_META_ACCESS, "")
+        else:
+            self._note_settings(self.replica)
+        if self.config.files is not FileMode.NONE:
+            self.storage = self.config.open_storage(directory / "files" / token)
+            self.files = Files(
+                self.replica,
+                self.storage,
+                fetch=Fetch(self.config.files),
+                shared=self.config.shares_files,
+            )
+
+    def _note_settings(self, replica: Replica) -> None:
+        """Compare the settings with those that the copy was made with."""
         key = hashlib.sha256(self.config.api_key.encode()).hexdigest()
-        with self.replica.writing() as writer:
+        with replica.writing() as writer:
             if writer.meta(_META_KEY, key) != key:
                 # Another key can see other things, for example notes
                 writer.set_meta("version", "0")
@@ -125,18 +141,16 @@ class Connection:
             writer.set_meta(_META_KEY, key)
             writer.set_meta(_META_STORAGE, self.config.storage_place)
             writer.set_meta(_META_ADDRESS, self.config.address.path)
-        if self.config.files is not FileMode.NONE:
-            self.storage = self.config.open_storage(directory / "files" / token)
-            self.files = Files(
-                self.replica,
-                self.storage,
-                fetch=Fetch(self.config.files),
-                shared=self.config.shares_files,
-            )
 
     @contextmanager
     def remote(self) -> Iterator[Remote]:
-        """Access to Zotero for one thread. The connection is kept for the next one."""
+        """Access to Zotero for one thread. The connection is kept for the next one.
+
+        Raises:
+            AccessDenied: If the key is missing
+        """
+        if self.config.key_problem:
+            raise AccessDenied(self.config.key_problem)
         with self._lock:
             remote = self._idle.pop() if self._idle else None
         remote = remote or Remote(self.config.address, self.config.api_key or None, endpoint=self.endpoint)

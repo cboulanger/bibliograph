@@ -166,6 +166,10 @@ class SettingField(BaseModel):
     """Show the field only if other fields, which are choices, have one of these values"""
     entries: EntryList | None = None
     """For lists"""
+    changed_by: Literal["managers", "owner", "administrators"] = "managers"
+    """Only for `LibrarySettings` with `for_managers`: who can see and change the field. `owner` is for what concerns the
+    accounts of the owner, so administrators can change it only if the library has no owner. `administrators` is for what
+    concerns the server, such as directories"""
 
     @model_validator(mode="after")
     def _check_list(self) -> Self:

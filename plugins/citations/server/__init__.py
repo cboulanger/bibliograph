@@ -4,11 +4,10 @@ import threading
 from collections.abc import Mapping
 from pathlib import Path
 
-from bibliograph.plugin_api import CurrentUser, InvalidRequest, LibraryStore, Permission, get, on_start, post
+from bibliograph.plugin_api import CurrentUser, InvalidRequest, LibraryStore, Permission, get, on_start, post, to_csl
 from bibliograph.plugin_api import Plugin as BasePlugin
 from pydantic import BaseModel, Field
 
-from .convert import convert
 from .engine import Style
 
 STYLES = Path(__file__).parent / "styles"
@@ -89,7 +88,7 @@ class Plugin(BasePlugin):
         items = [item for item in content.get(list(dict.fromkeys(request.items))) if item.type not in NOT_CITED]
         # The engine changes the case of IDs, and the keys of some libraries differ only in it
         entries = style.format(
-            [convert(item, content.schema, f"i{n}") for n, item in enumerate(items)], request.language
+            [to_csl(item, content.schema, f"i{n}") for n, item in enumerate(items)], request.language
         )
         return [
             FormattedItem(

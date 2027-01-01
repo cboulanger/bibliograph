@@ -86,4 +86,46 @@ APP_MIGRATIONS: tuple[Migration, ...] = (
         """,
     ),
     sql(CORE, 4, "ALTER TABLE libraries ADD COLUMN admin_only INTEGER NOT NULL DEFAULT 0"),
+    # Names may repeat from now on, because users create libraries without knowing those of others. SQLite cannot drop
+    # UNIQUE, and dropping the table empties those that refer to it, so their content waits in copies
+    sql(
+        CORE,
+        5,
+        """
+        CREATE TABLE kept_project_libraries AS SELECT * FROM project_libraries;
+        CREATE TABLE kept_library_settings AS SELECT * FROM library_settings;
+        CREATE TABLE new_libraries (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL DEFAULT 'local',
+            admin_only INTEGER NOT NULL DEFAULT 0,
+            owner TEXT REFERENCES users ON DELETE SET NULL
+        );
+        INSERT INTO new_libraries (id, name, kind, admin_only) SELECT id, name, kind, admin_only FROM libraries;
+        DROP TABLE libraries;
+        ALTER TABLE new_libraries RENAME TO libraries;
+        INSERT INTO project_libraries SELECT * FROM kept_project_libraries;
+        INSERT INTO library_settings SELECT * FROM kept_library_settings;
+        DROP TABLE kept_project_libraries;
+        DROP TABLE kept_library_settings;
+        CREATE INDEX libraries_owner ON libraries (owner);
+        CREATE TABLE library_people (
+            library_id TEXT NOT NULL REFERENCES libraries ON DELETE CASCADE,
+            user_id TEXT NOT NULL REFERENCES users ON DELETE CASCADE,
+            role INTEGER NOT NULL,
+            PRIMARY KEY (library_id, user_id)
+        );
+        CREATE INDEX library_people_user ON library_people (user_id);
+        """,
+    ),
+    # The IDs of deleted libraries stay here, because links and snapshots may still have them
+    sql(
+        CORE,
+        6,
+        """
+        ALTER TABLE users ADD COLUMN may_create INTEGER NOT NULL DEFAULT 0;
+        CREATE TABLE used_library_ids (id TEXT PRIMARY KEY) WITHOUT ROWID;
+        INSERT INTO used_library_ids SELECT id FROM libraries;
+        """,
+    ),
 )

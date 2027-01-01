@@ -54,6 +54,7 @@ class Core:
             lambda: self.services.all(GuestLogin),
             self._user_deleted,
             lambda: self.services.all(PublicAccess),
+            self.own_settings.new_users_create,
         )
         self.libraries = Libraries(
             self.database,
