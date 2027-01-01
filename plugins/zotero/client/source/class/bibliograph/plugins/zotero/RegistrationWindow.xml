@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qx:window xmlns:qx="https://qooxdoo.org/ns/markup" id="window" caption="Registration at Zotero" width="640">
+  <qx:vbox id="form" spacing="14">
+    <qx:label rich="true" wrap="true">Zotero has to know this server before users can sign in with Zotero, or get a key without copying it.</qx:label>
+    <qx:vbox spacing="4">
+      <qx:label font="bold">1. Register a new application at Zotero</qx:label>
+      <qx:hbox>
+        <qx:button id="open-zotero" on.execute="openZotero" icon="@BootstrapIcons/box-arrow-up-right/16">Open zotero.org</qx:button>
+      </qx:hbox>
+      <qx:label rich="true" wrap="true" textColor="text-muted">Sign in with the account in Zotero that should own the registration, for example one of your institution.</qx:label>
+    </qx:vbox>
+    <qx:vbox spacing="4">
+      <qx:label font="bold">2. Copy these values into Zotero’s form</qx:label>
+      <qx:fields>
+        <qx:hbox fieldLabel="Name" spacing="4">
+          <qx:textfield id="app-name" readOnly="true" layout.flex="1"/>
+          <qx:button id="copy-app-name" on.execute="copyName" icon="@BootstrapIcons/copy/16" toolTipText="Copy"/>
+        </qx:hbox>
+        <qx:hbox fieldLabel="Website" spacing="4">
+          <qx:textfield id="address" liveUpdate="true" layout.flex="1"/>
+          <qx:button id="copy-address" on.execute="copyAddress" icon="@BootstrapIcons/copy/16" toolTipText="Copy"/>
+        </qx:hbox>
+        <qx:hbox fieldLabel="Callback URL" spacing="4">
+          <qx:textfield id="callback" readOnly="true" layout.flex="1"/>
+          <qx:button id="copy-callback" on.execute="copyCallback" icon="@BootstrapIcons/copy/16" toolTipText="Copy"/>
+        </qx:hbox>
+      </qx:fields>
+      <qx:label rich="true" wrap="true" textColor="text-muted">“Website” is the address in your browser. Change it here if users reach this server at another one.</qx:label>
+    </qx:vbox>
+    <qx:vbox spacing="4">
+      <qx:label font="bold">3. Enter what Zotero shows after saving</qx:label>
+      <qx:fields>
+        <qx:textfield id="client-key" fieldLabel="Client key"/>
+        <qx:password id="client-secret" fieldLabel="Client secret"/>
+      </qx:fields>
+      <qx:label rich="true" wrap="true" textColor="text-muted">The secret is stored encrypted. Nobody can read it here again.</qx:label>
+    </qx:vbox>
+    <qx:vbox spacing="4">
+      <qx:label font="bold">4. Try it</qx:label>
+      <qx:hbox spacing="8">
+        <qx:button id="try" on.execute="tryOut" icon="@BootstrapIcons/box-arrow-up-right/16">Save, and sign in at Zotero</qx:button>
+        <qx:button id="open-again" on.execute="openAgain" visibility="excluded">Open Zotero again</qx:button>
+        <qx:button id="stop" on.execute="stopWaiting" visibility="excluded">Stop waiting</qx:button>
+      </qx:hbox>
+      <qx:label id="result" rich="true" wrap="true" textColor="text-muted"/>
+    </qx:vbox>
+    <qx:vbox spacing="4">
+      <qx:label font="bold">5. Who may sign in with Zotero?</qx:label>
+      <qx:selectbox id="sign-in">
+        <qx:option value="nobody">Nobody</qx:option>
+        <qx:option value="users">Users who have an account here</qx:option>
+      </qx:selectbox>
+      <qx:label rich="true" wrap="true" textColor="text-muted">Users connect their account with Zotero once. Administrators always need their password.</qx:label>
+    </qx:vbox>
+  </qx:vbox>
+  <qx:label id="problem" rich="true" wrap="true" textColor="invalid" visibility="excluded"/>
+  <qx:buttons>
+    <qx:button id="remove" on.execute="remove" visibility="excluded">Remove registration …</qx:button>
+    <qx:spacer layout.flex="1"/>
+    <qx:button id="close" on.execute="cancel">Close</qx:button>
+    <qx:button id="save" on.execute="submit">Save</qx:button>
+  </qx:buttons>
+</qx:window>

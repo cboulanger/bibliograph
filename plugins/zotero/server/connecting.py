@@ -1,23 +1,39 @@
 """Libraries that users connect with their own keys."""
 
+import hashlib
 import threading
 from collections.abc import Callable
 from typing import Literal
+from urllib.parse import urlsplit
 
 from bibliograph.plugin_api import (
+    Forbidden,
     InvalidRequest,
     LibrariesChanged,
     Library,
     LibrarySettings,
     LibraryUnavailable,
+    NotFound,
     PluginContext,
     SecretService,
     User,
 )
 from pydantic import BaseModel, Field, JsonValue
-from zotero_replica import AccessDenied, KeyLibraries, LibraryId, Remote, ReplicaError, libraries_of_key
+from zotero_replica import (
+    AccessDenied,
+    Identity,
+    KeyLibraries,
+    KeyRequest,
+    LibraryId,
+    Remote,
+    ReplicaError,
+    delete_key,
+    libraries_of_key,
+)
 
+from .approval import Handler, Progress
 from .errors import translated
+from .registration import Registrar
 from .settings import KIND, NO_OWNER_KEY, FileMode, KeySource, LibraryConfig, Mode, address_of
 
 KEY = "key"
@@ -51,6 +67,8 @@ class Account(BaseModel):
 
     state: Literal["no_key", "refused", "unavailable", "ready"]
     """`refused`: Zotero does not know the key any more. `unavailable`: Zotero does not answer"""
+    can_request_key: bool = False
+    """Whether Zotero can send a new key here, because this server is registered there"""
     username: str = ""
     """In Zotero"""
     libraries: list[Choice] = []
@@ -62,6 +80,14 @@ class NewKey(BaseModel):
     """A key for Zotero."""
 
     value: str = Field(min_length=1, max_length=200, repr=False)
+
+
+class WantedRights(BaseModel):
+    """What the user wants the new key to allow. Zotero shows it, and the user can change it there."""
+
+    library: Literal["read", "write"] = "write"
+    groups: Literal["none", "read", "write"] = "write"
+    notes: bool = True
 
 
 class NewLibrary(BaseModel):
@@ -85,13 +111,24 @@ class Created(BaseModel):
 class Connector:
     """Knows the keys of users, and creates libraries that use them."""
 
-    def __init__(self, context: PluginContext, settings: LibrarySettings, endpoint: Callable[[], str]):
+    def __init__(
+        self,
+        context: PluginContext,
+        settings: LibrarySettings,
+        endpoint: Callable[[], str],
+        registrar: Registrar,
+        reconnect: Callable[[User], None],
+    ):
         """
         Args:
             context: The context of the plugin
             settings: The settings of libraries
             endpoint: Returns the address of the web API
+            registrar: Knows whether users can get keys from Zotero
+            reconnect: Called when the key of a user is another one
         """
+        self._registrar = registrar
+        self._reconnect = reconnect
         self._context = context
         self._settings = settings
         self._endpoint = endpoint
@@ -105,7 +142,7 @@ class Connector:
                     "de": "Für die Bibliotheken in Zotero, die Sie verbinden. Andere, mit denen Sie eine solche Bibliothek teilen, nutzen sie auch mit diesem Schlüssel, können den Schlüssel aber nicht sehen.",
                 },
                 help_url="https://www.zotero.org/settings/keys",
-                used_by=self._used_by,
+                used_by=self.libraries_with_key_of,
             )
         )
 
@@ -165,7 +202,8 @@ class Connector:
     def _key_of(self, user: User) -> str:
         return self._context.secrets.find(KEY, user) or ""
 
-    def _used_by(self, user: User) -> list[str]:
+    def libraries_with_key_of(self, user: User) -> list[str]:
+        """Names of the libraries that use the key of a user."""
         return [each.name for each in self.with_owner_key() if self._context.access.owner(each.id) == user]
 
     def _check_key(self, address: LibraryId, key: str) -> None:
@@ -184,15 +222,16 @@ class Connector:
     def account(self, user: User) -> Account:
         """What the key of a user reaches."""
         self._context.access.require_creator(user)
+        can_request_key = self._registrar.is_complete()
         key = self._key_of(user)
         if not key:
-            return Account(state="no_key")
+            return Account(state="no_key", can_request_key=can_request_key)
         try:
             return self._account(user, libraries_of_key(key, endpoint=self._endpoint()))
         except AccessDenied:
-            return Account(state="refused")
+            return Account(state="refused", can_request_key=can_request_key)
         except ReplicaError:
-            return Account(state="unavailable")
+            return Account(state="unavailable", can_request_key=can_request_key)
 
     def change_key(self, user: User, key: str) -> Account:
         """Store a key that Zotero knows, and return what it reaches."""
@@ -200,8 +239,82 @@ class Connector:
         key = _checked(key)
         with translated():
             reached = libraries_of_key(key, endpoint=self._endpoint())
-        self._context.secrets.set(KEY, user, key)
+        self._replace_key(user, key, is_ours=False)
         return self._account(user, reached)
+
+    # Keys that Zotero sends
+
+    def key_request(self, user: User, rights: WantedRights) -> tuple[Handler, KeyRequest]:
+        """What to ask Zotero for, and what to do with the key."""
+        self._context.access.require_creator(user)
+        handler = Handler(
+            finish=lambda identity: self._receive_key(user, identity),
+            accept=lambda identity: self._accept_key(user, identity),
+            discard=lambda identity: self._delete_key(identity.api_key),
+        )
+        host = urlsplit(self._registrar.read().address).netloc
+        request = KeyRequest(
+            name=f"Bibliograph ({host})",
+            library=True,
+            notes=rights.notes,
+            write=rights.library == "write",
+            groups=rights.groups,
+        )
+        return handler, request
+
+    def _receive_key(self, user: User, identity: Identity) -> Progress:
+        """Store a new key, unless libraries would stop working. Then the user has to decide."""
+        self._context.access.require_creator(user)
+        if not identity.api_key:
+            raise InvalidRequest("Zotero has not sent a key")
+        lost = []
+        for library in self.with_owner_key():
+            if self._context.access.owner(library.id) == user:
+                try:
+                    self._check_key(self.address(library.id), identity.api_key)
+                except (Forbidden, InvalidRequest, NotFound):
+                    lost.append(library.name)
+                except LibraryUnavailable:
+                    continue
+        if lost:
+            return _progress("question", identity, lost)
+        return self._accept_key(user, identity)
+
+    def _accept_key(self, user: User, identity: Identity) -> Progress:
+        self._replace_key(user, identity.api_key, is_ours=True)
+        return _progress("done", identity)
+
+    def _replace_key(self, user: User, key: str, *, is_ours: bool) -> None:
+        """Store another key. If the previous one was made for this installation, nobody needs it any more.
+
+        Args:
+            user: The user
+            key: The new key
+            is_ours: Whether Zotero has made it for this installation, and not the user
+        """
+        before = self._key_of(user)
+        was_ours = bool(before) and self._context.settings.get(_mark(user.id)) == _digest(before)
+        self._context.secrets.set(KEY, user, key)
+        if before != key:
+            if is_ours:
+                # If the user replaces the key in "API keys", the mark does not fit any more
+                self._context.settings.set(_mark(user.id), _digest(key))
+            else:
+                self._context.settings.delete(_mark(user.id))
+        self._reconnect(user)
+        if was_ours and before != key:
+            try:
+                self._delete_key(before)
+            except ReplicaError as error:
+                self._context.logger.warning("The previous key could not be deleted at Zotero: %s", error)
+
+    def _delete_key(self, key: str) -> None:
+        if key:
+            delete_key(key, endpoint=self._endpoint())
+
+    def forget_user(self, user_id: str) -> None:
+        """Forget what is known about the key of a user who was deleted."""
+        self._context.settings.delete(_mark(user_id))
 
     def _account(self, user: User, reached: KeyLibraries) -> Account:
         present: dict[str, Present] = {}
@@ -219,6 +332,7 @@ class Connector:
         paths = {each.library.path for each in reached.libraries}
         return Account(
             state="ready",
+            can_request_key=self._registrar.is_complete(),
             username=reached.username,
             libraries=[
                 Choice(
@@ -276,6 +390,19 @@ class Connector:
                 continue
             if is_same:
                 raise InvalidRequest(f"You have connected this library already: '{each.name}'")
+
+
+def _progress(state: Literal["done", "question"], identity: Identity, libraries: list[str] | None = None) -> Progress:
+    return Progress(state=state, username=identity.username, user_id=identity.user_id, libraries=libraries or [])
+
+
+def _mark(user_id: str) -> str:
+    """The setting with the digest of the key, if Zotero has made it for this installation."""
+    return f"own-key.{user_id}"
+
+
+def _digest(key: str) -> str:
+    return hashlib.sha256(key.encode()).hexdigest()
 
 
 def _checked(key: str) -> str:

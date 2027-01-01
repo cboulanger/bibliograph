@@ -3,12 +3,12 @@
  * Connects libraries in Zotero: the user chooses some of those that the own key reaches, or sets one up by hand. The widgets
  * are in `ConnectWindow.xml`. `edit()` returns the IDs of the libraries that were created, or null.
  *
- * Object IDs: `choose` and `by-hand` for the two ways. For the first one `change-key`, `key`, `show-libraries`, `state`,
- * `try-again`, `filter`, `select-all`, `mode`, `files`, `present`, and `libraries` with a row for each library, such as
+ * Object IDs: `choose` and `by-hand` for the two ways. For the first one `change-key`, `library-right`, `groups-right`,
+ * `notes-right`, `get-key`, `have-key`, `open-again`, `stop`, `create-key`, `key`, `show-libraries`, `state`, `try-again`, `filter`, `select-all`, `mode`, `files`, `present`, and `libraries` with a row for each library, such as
  * `groups-7`, see {@link bibliograph.plugins.zotero.LibraryRow}. For the second one `address`, `name`, `key-source` and
  * `other-key`. For both `problem`, `progress`, `results`, `back`, `cancel` and `connect`.
  *
- * @typedef {{state: "no_key"|"refused"|"unavailable"|"ready", username: string,
+ * @typedef {{state: "no_key"|"refused"|"unavailable"|"ready", can_request_key: boolean, username: string,
  *   libraries: bibliograph.plugins.zotero.LibraryRow.Choice[], present: Array<{name: string, shared_by: string}>}} Account
  * @typedef {{address: string, name: string, key_source: "owner"|"library", api_key?: string, mode?: string, files?: string}} NewLibrary
  */
@@ -17,6 +17,9 @@ class ConnectWindow extends qxl.markup.Dialog {
   static markup = bibliograph.plugins.zotero.markup.ConnectWindow;
 
   static KEYS_PAGE = "https://www.zotero.org/settings/keys";
+
+  /** The form for a new key, which these parameters fill in */
+  static KEY_FORM = "https://www.zotero.org/settings/keys/new?name=Bibliograph&library_access=1&notes_access=1&write_access=1&all_groups=write";
 
   #options;
 
@@ -31,10 +34,18 @@ class ConnectWindow extends qxl.markup.Dialog {
 
   #isBusy = false;
 
+  /** @type {"request"|"waiting"|"enter"|null} how the user gets a key at the moment */
+  #keyStep = null;
+
+  /** @type {bibliograph.plugins.zotero.Visit|null} while the user is at Zotero */
+  #visit = null;
+
   /**
    * @param {object} options
    * @param {() => Promise<Account>} options.loadAccount
    * @param {(key: string) => Promise<Account>} options.changeKey
+   * @param {(rights: {library: string, groups: string, notes: boolean}) => bibliograph.plugins.zotero.Visit} options.visitZotero opens Zotero, which then creates a key
+   * @param {(visit: bibliograph.plugins.zotero.Visit, answer: bibliograph.plugins.zotero.Visit.Progress) => Promise<boolean>} options.useKey returns whether the new key is stored, possibly after a question
    * @param {(library: NewLibrary) => Promise<string>} options.connect returns the ID
    */
   constructor(options) {
@@ -47,7 +58,7 @@ class ConnectWindow extends qxl.markup.Dialog {
     group.addListener("changeSelection", () => this.#showWay());
     const link = `<a href="${ConnectWindow.KEYS_PAGE}" target="_blank" rel="noopener noreferrer" style="color: inherit">zotero.org/settings/keys</a>`;
     this.getQxObject("keyHelp").setValue(
-      this.tr("Create it on %1. It is stored encrypted in “API keys”, in the menu with your name. Nobody else sees it.", link)
+      this.tr("Your keys are on %1. The key is stored encrypted in “API keys”, in the menu with your name. Nobody else sees it.", link)
     );
     for (const id of ["key", "other-key"]) {
       // The browser must not fill in the password for Bibliograph
@@ -72,8 +83,10 @@ class ConnectWindow extends qxl.markup.Dialog {
     if (this.#isBusy) {
       return;
     }
-    if (this.#isChoosing() && this.getQxObject("keyPart").isVisible()) {
-      await this.saveKey();
+    if (this.#isChoosing() && this.#keyStep) {
+      if (this.#keyStep === "enter") {
+        await this.saveKey();
+      }
       return;
     }
     if (this.getQxObject("connect").isEnabled() && this.getQxObject("ways").isVisible()) {
@@ -83,6 +96,8 @@ class ConnectWindow extends qxl.markup.Dialog {
 
   /** Closes the window. Libraries that were created stay */
   cancel() {
+    this.#visit?.stop();
+    this.#visit = null;
     this.close(this.#created.length ? this.#created : null);
   }
 
@@ -103,11 +118,79 @@ class ConnectWindow extends qxl.markup.Dialog {
     }
   }
 
-  /** Lets the user enter another key */
+  /** Lets the user get another key */
   askForKey() {
-    this.getQxObject("keyPart").show();
+    this.#showKeyStep(this.#account?.can_request_key ? "request" : "enter");
+    if (this.#keyStep === "enter") {
+      this.getQxObject("key").focus();
+    }
+  }
+
+  /** Lets the user enter a key that exists already */
+  enterKey() {
+    this.#showKeyStep("enter");
     this.getQxObject("key").focus();
-    this.#showButtons();
+  }
+
+  /** Opens the page on which the user creates a key to copy */
+  openKeyForm() {
+    window.open(ConnectWindow.KEY_FORM, "_blank", "noopener");
+    this.getQxObject("key").focus();
+  }
+
+  /**
+   * Opens Zotero, waits until the new key is here, and shows its libraries
+   *
+   * @returns {Promise<void>}
+   */
+  async getKey() {
+    if (this.#visit || this.#isBusy) {
+      return;
+    }
+    const visit = this.#options.visitZotero({
+      library: this.#valueOf("library-right"),
+      groups: this.#valueOf("groups-right"),
+      notes: this.getQxObject("notes-right").getValue()
+    });
+    this.#visit = visit;
+    this.#showKeyStep("waiting");
+    let answer = null;
+    if (await this.#run(() => visit.start())) {
+      answer = await visit.getAnswer();
+    }
+    if (this.isDisposed() || this.#visit !== visit) {
+      return; // The user does not want to wait
+    }
+    let isStored = false;
+    const isAnswered = answer && (await this.#run(async () => {
+      if (answer.state === "failed") {
+        throw new Error(answer.message);
+      }
+      isStored = await this.#options.useKey(visit, answer);
+    }));
+    if (this.isDisposed()) {
+      return;
+    }
+    this.#visit = null;
+    visit.dispose();
+    if (isAnswered && isStored) {
+      await this.load();
+    } else {
+      this.#showKeyStep("request");
+    }
+  }
+
+  /** Opens the page of Zotero again */
+  openAgain() {
+    this.#visit?.openAgain();
+  }
+
+  /** Does not wait for Zotero any more */
+  stopWaiting() {
+    const visit = this.#visit;
+    this.#visit = null;
+    visit?.stop();
+    this.#showKeyStep("request");
   }
 
   /**
@@ -298,7 +381,7 @@ class ConnectWindow extends qxl.markup.Dialog {
     this.getQxObject("username").setValue(username ? this.tr("Your key (%1)", username) : this.tr("Your key"));
     show("filter", libraries.length);
     show("select-all", libraries.length);
-    show("keyPart", state === "no_key");
+    this.#showKeyStep(state === "no_key" ? (account.can_request_key ? "request" : "enter") : null);
     show("stateLine", String(text));
     this.getQxObject("state").setValue(text);
     show("try-again", state === "unavailable");
@@ -312,6 +395,26 @@ class ConnectWindow extends qxl.markup.Dialog {
       this.trn("You have one more library of this key already: %1.", "You have %2 more libraries of this key already: %1.", names.length, names.join(", "), names.length)
     );
     this.#showKeys(state, username);
+    this.#showButtons();
+  }
+
+  /**
+   * Shows how the user gets a key
+   *
+   * @param {"request"|"waiting"|"enter"|null} step
+   */
+  #showKeyStep(step) {
+    this.#keyStep = step;
+    const parts = { requestPart: "request", waitPart: "waiting", keyPart: "enter" };
+    for (const [id, each] of Object.entries(parts)) {
+      this.getQxObject(id).setVisibility(each === step ? "visible" : "excluded");
+    }
+    this.getQxObject("steps").setVisibility(this.#account?.can_request_key ? "excluded" : "visible");
+    this.getQxObject("waiting").setValue(
+      this.#visit?.isBlocked() ?
+        this.tr("Your browser has not opened a window. Click on “Open Zotero again”.") :
+        this.tr("Zotero is open in another window. Sign in there if it asks you, check the rights, and save the key. The list of your libraries then appears here.")
+    );
     this.#showButtons();
   }
 

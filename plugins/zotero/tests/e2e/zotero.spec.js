@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { expect, test } from "@playwright/test";
-import { choose, EDITOR, LIST, login, openLibrary, PASSWORD, row, widget } from "../../../../tests/e2e/helpers.js";
+import { choose, EDITOR, enterCredentials, LIST, login, logout, openLibrary, PASSWORD, row, widget } from "../../../../tests/e2e/helpers.js";
 
 const KEY = "key-for-e2e-tests";
 const TITLE = `${EDITOR}/main/field-title`;
@@ -38,7 +38,7 @@ test.beforeAll(async ({ playwright, baseURL }) => {
   ]);
   admin = await playwright.request.newContext({ baseURL });
   await admin.post("/api/v1/session", { data: { username: "admin", password: PASSWORD } });
-  await expectSuccess(admin.put("/api/v1/plugins/access_admin/plugin-settings/zotero", { data: { endpoint } }));
+  await expectSuccess(admin.put("/api/v1/plugins/access_admin/plugin-settings/zotero", { data: { endpoint, website: endpoint } }));
 });
 
 test.afterAll(async () => {
@@ -329,4 +329,99 @@ test("a user connects libraries with the own key", async ({ page }) => {
   await widget(page, `${keys}/close`).click();
   await expect(widget(page, STATUS)).toHaveText("Zotero: there is a problem");
   await expect(row(page, "Living Law")).toBeVisible();
+});
+
+/**
+ * What a user does in the second window
+ *
+ * @param {import("@playwright/test").Page} popup
+ * @returns {Promise<void>}
+ */
+async function saveAtZotero(popup) {
+  const closed = popup.waitForEvent("close");
+  await popup.locator("#save").click();
+  await closed;
+}
+
+test("an administrator registers the server, and a user gets a key without copying it", async ({ page, browser }) => {
+  await login(page, "admin");
+  await choose(page, ADMIN, "zotero");
+  const window = `${ADMIN}/zotero/window`;
+  await expect(widget(page, `${window}/callback`)).toHaveValue(/^http:\/\/127\.0\.0\.1:\d+\/zotero\/callback$/);
+  await widget(page, `${window}/client-key`).fill("client-key");
+  await widget(page, `${window}/client-secret`).fill("wrong");
+  await widget(page, `${window}/try`).click();
+  await expect(widget(page, `${window}/problem`)).toContainText("does not accept the secret");
+  await widget(page, `${window}/client-secret`).fill("client-secret");
+  let popup = page.waitForEvent("popup");
+  await widget(page, `${window}/try`).click();
+  await saveAtZotero(await popup);
+  await expect(widget(page, `${window}/result`)).toContainText("It works. Zotero has answered with the user ann, number 1.");
+  await expect(widget(page, `${window}/client-secret`)).toHaveAttribute("placeholder", "Stored");
+  await widget(page, `${window}/close`).click();
+
+  const users = "/api/v1/plugins/access_admin/users";
+  const { id } = await (await expectSuccess(admin.post(users, { data: { username: "yan", password: PASSWORD, name: "Yan" } }))).json();
+  await expectSuccess(admin.put(`${users}/${id}`, { data: { name: "Yan", is_admin: false, is_active: true, may_create: true } }));
+  const yan = await (await browser.newContext()).newPage();
+  await login(yan, "yan");
+  await choose(yan, NEW, "zotero");
+  await expect(widget(yan, `${CONNECT}/get-key`)).toBeVisible();
+
+  // The user changes their mind, and comes back
+  popup = yan.waitForEvent("popup");
+  await widget(yan, `${CONNECT}/get-key`).click();
+  await (await popup).locator("#save").waitFor();
+  await expect(widget(yan, `${CONNECT}/waiting`)).toContainText("Zotero is open in another window");
+  await widget(yan, `${CONNECT}/stop`).click();
+  await expect(widget(yan, `${CONNECT}/get-key`)).toBeVisible();
+  popup = yan.waitForEvent("popup");
+  await widget(yan, `${CONNECT}/get-key`).click();
+  await saveAtZotero(await popup);
+  await expect(widget(yan, `${CONNECT}/libraries/groups-7`)).toContainText("Private group");
+  await expect(widget(yan, `${CONNECT}/username`)).toHaveText("Your key (ann)");
+  await widget(yan, `${CONNECT}/change-key`).click();
+  await widget(yan, `${CONNECT}/have-key`).click();
+  await expect(widget(yan, `${CONNECT}/key`)).toBeVisible();
+  await yan.context().close();
+
+  // Zan signs in with Zotero, and connects the account once
+  await expectSuccess(admin.post(users, { data: { username: "zan", password: PASSWORD, name: "Zan" } }));
+  const zan = await (await browser.newContext()).newPage();
+  const way = "application/login/ways/zotero";
+  await zan.goto("/#login");
+  await widget(zan, way).click();
+  await zan.locator("#save").click();
+  await expect(widget(zan, "application/login/arrival")).toContainText("Zotero says that you are ann");
+  await widget(zan, "application/login/back").click();
+  await expect(widget(zan, way)).toBeVisible();
+  await widget(zan, way).click();
+  await zan.locator("#save").click();
+  await expect(widget(zan, "application/login/submit")).toHaveText("Log in and connect");
+  await enterCredentials(zan, "zan", "wrong");
+  await expect(widget(zan, "application/login/message")).toBeVisible();
+  await enterCredentials(zan, "zan", PASSWORD);
+  await expect(widget(zan, "application/window")).toBeVisible();
+  await logout(zan);
+  await widget(zan, way).click();
+  await zan.locator("#save").click();
+  await expect(widget(zan, "application/toolbar/user")).toContainText("Zan");
+
+  // The own menu disconnects it again, and connects it without a password
+  await choose(zan, "application/toolbar/user", "zotero");
+  const account = "application/toolbar/user/zotero/window";
+  await expect(widget(zan, `${account}/connected`)).toContainText("your account ann at Zotero");
+  await widget(zan, `${account}/disconnect`).click();
+  await widget(zan, "application/dialog/ok").click();
+  popup = zan.waitForEvent("popup");
+  await widget(zan, `${account}/connect`).click();
+  await saveAtZotero(await popup);
+  await expect(widget(zan, `${account}/disconnect`)).toBeVisible();
+  await zan.context().close();
+
+  // Without the registration, users copy their keys
+  await choose(page, ADMIN, "zotero");
+  await widget(page, `${window}/remove`).click();
+  await widget(page, "application/dialog/ok").click();
+  await expect(widget(page, `${window}/client-key`)).toHaveValue("");
 });

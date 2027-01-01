@@ -14,6 +14,7 @@ from .errors import (
 )
 from .files import Fetch, Files, OpenedFile, attachment, opened_file
 from .model import FILE_LINK_MODES, Data, Json, Kind, LibraryId, differences, has_file, new_key, now, patch
+from .oauth import REGISTRATION_PAGE, WEBSITE, App, Identity, KeyRequest, OAuth, Token, delete_key
 from .remote import (
     ENDPOINT,
     KeyAccess,
@@ -32,7 +33,10 @@ from .sync import Phase, Progress, Synchronizer
 __all__ = [
     "ENDPOINT",
     "FILE_LINK_MODES",
+    "REGISTRATION_PAGE",
+    "WEBSITE",
     "AccessDenied",
+    "App",
     "Cancelled",
     "Changes",
     "Conflict",
@@ -42,15 +46,18 @@ __all__ = [
     "FileRecord",
     "FileState",
     "Files",
+    "Identity",
     "Json",
     "KeyAccess",
     "KeyLibraries",
+    "KeyRequest",
     "Kind",
     "LibraryChanged",
     "LibraryId",
     "Limit",
     "LocalStorage",
     "NotFound",
+    "OAuth",
     "ObjectChanged",
     "OpenedFile",
     "Page",
@@ -68,11 +75,13 @@ __all__ = [
     "Storage",
     "Stored",
     "Synchronizer",
+    "Token",
     "Unavailable",
     "WebDavStorage",
     "Writer",
     "Written",
     "attachment",
+    "delete_key",
     "differences",
     "has_file",
     "is_key",

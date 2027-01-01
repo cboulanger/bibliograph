@@ -93,3 +93,23 @@ msgstr "Meine Bibliotheken"
 #: bibliograph/CorePlugin.js
 msgid "Shared with me"
 msgstr "Mit mir geteilt"
+
+#: bibliograph/ui/Login.js
+msgid "or"
+msgstr "oder"
+
+#: bibliograph/ui/Login.js
+msgid "Sign in with %1"
+msgstr "Mit %1 anmelden"
+
+#: bibliograph/ui/Login.js
+msgid "Back"
+msgstr "Zurück"
+
+#: bibliograph/ui/Login.js
+msgid "Log in and connect"
+msgstr "Anmelden und verbinden"
+
+#: bibliograph/ui/Login.js
+msgid "%1 says that you are <b>%2</b>. This account is not connected with one here yet.<br><br><b>I have an account here</b><br>Log in once with your password. From then on, %1 is enough."
+msgstr "%1 sagt, dass Sie <b>%2</b> sind. Dieses Konto ist noch nicht mit einem Konto hier verbunden.<br><br><b>Ich habe hier ein Konto</b><br>Melden Sie sich einmal mit Ihrem Passwort an. Ab dann genügt %1."

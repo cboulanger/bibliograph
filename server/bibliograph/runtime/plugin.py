@@ -59,6 +59,10 @@ class PluginSecrets:
         """Store or replace the secret of a user, for example after trying it."""
         self._store.set(f"{self._plugin_id}.{service_id}", user, value)
 
+    def delete(self, service_id: str, user: User) -> None:
+        """Delete the secret of a user. Nothing happens if there is none."""
+        self._store.delete(f"{self._plugin_id}.{service_id}", user)
+
     def find(self, service_id: str, user: User | None) -> str | None:
         """The secret for a service that also works without one, or None if it is not stored."""
         try:

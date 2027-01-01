@@ -36,26 +36,37 @@ class CorePlugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{username: string, password: string}|{guest: true}|undefined} credentials
+   * @param {{username: string, password: string, connect?: boolean}|{guest: true}|{external: string}|undefined} credentials
    * @param {{set: Function}} helpers
    * @returns {Promise<void>}
    */
   @bibliograph.annotation.handles(bibliograph.api.actions.login)
   async login(credentials, { set }) {
+    if (credentials?.external) {
+      // The other site leads back to the same place in the application
+      const body = { back: window.location.hash };
+      const { address } = await this.context.request("begin_external_login", { provider: credentials.external, body });
+      window.location.assign(address);
+      return;
+    }
     // Without credentials: continue the session of the cookie, if there is one
     const [operation, parameters] = !credentials ? ["session"] :
       credentials.guest ? ["login_guest"] : ["login", { body: credentials }];
     const session = await this.context.request(operation, parameters);
+    if (session.arrival?.problem) {
+      await this.context.request("forget_external_login"); // It is shown once
+    }
     const { state } = bibliograph.api;
     // Whoever has just worked with an account wants to go on with it
     const hasEnded = !session.user && Boolean(this.context.get(state.user));
-    const loginWanted = !session.user && (hasEnded || this.context.get(state.loginWanted));
+    const loginWanted = !session.user && (hasEnded || Boolean(session.arrival) || this.context.get(state.loginWanted));
     // Nothing is open behind the login page, so that members start with a library of their own
     set({ ...this.#read(session), ...(loginWanted ? { libraries: [], projects: [] } : {}), loginWanted });
   }
 
   /**
    * @param {{user: Record<string, unknown>|null, login_message: string, guest_notice: Record<string, string>|null,
+   *   login_ways: Array<{id: string, name: string}>, arrival: {site: string, username: string, problem: string}|null,
    *   libraries: Array<{id: string, name: string, right: string}>, projects: Array<{id: string, name: string, libraries: string[]}>,
    *   public: {title: string, libraries: Array<{id: string, name: string, right: string}>}|null}} session
    * @returns {Record<string, unknown>} the state that belongs to it
@@ -76,7 +87,9 @@ class CorePlugin extends bibliograph.Plugin {
       libraries: [...session.libraries, ...open],
       projects,
       loginMessage: session.login_message,
-      guestNotice: session.guest_notice
+      guestNotice: session.guest_notice,
+      loginWays: session.login_ways,
+      arrival: session.arrival
     };
   }
 
@@ -90,6 +103,18 @@ class CorePlugin extends bibliograph.Plugin {
     set({ user: null, publicAccess: null, libraries: [], projects: [] });
     // An administrator may have changed what is there without an account
     set(this.#read(await this.context.request("session")));
+  }
+
+  /**
+   * Shows the normal login page again, after the user has come back from another site
+   *
+   * @param {{set: Function}} helpers
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.handles(bibliograph.api.actions.forgetArrival)
+  async forgetArrival({ set }) {
+    await this.context.request("forget_external_login");
+    set({ arrival: null });
   }
 
   /**
@@ -220,6 +245,14 @@ class CorePlugin extends bibliograph.Plugin {
   @bibliograph.annotation.observe(bibliograph.api.state.guestNotice)
   showGuestLogin({ guestNotice }) {
     this.#application.getQxObject("login").showGuestLogin(guestNotice);
+  }
+
+  /**
+   * @param {{loginWays: Array<{id: string, name: string}>, arrival: {site: string, username: string, problem: string}|null}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.api.state.loginWays, bibliograph.api.state.arrival)
+  showLoginWays({ loginWays, arrival }) {
+    this.#application.getQxObject("login").showWays(loginWays, arrival);
   }
 
   /**
