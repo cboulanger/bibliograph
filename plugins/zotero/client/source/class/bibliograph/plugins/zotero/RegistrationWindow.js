@@ -1,3 +1,4 @@
+/* global qxl */
 /**
  * Leads an administrator through the registration of this server at Zotero. The widgets are in `RegistrationWindow.xml`.
  *
@@ -169,7 +170,7 @@ class RegistrationWindow extends qxl.markup.Dialog {
     this.#registration = registration;
     const { address, client_key: key, has_secret: hasSecret } = registration;
     // The page is at the root of the application, which can be below a path
-    const present = new URL(".", window.location.href).href.replace(/\/$/, "");
+    const present = new window.URL(".", window.location.href).href.replace(/\/$/, "");
     this.getQxObject("address").setValue(address || present);
     this.getQxObject("client-key").setValue(key);
     this.getQxObject("client-secret").set({ value: "", placeholder: hasSecret ? this.tr("Stored") : "" });
