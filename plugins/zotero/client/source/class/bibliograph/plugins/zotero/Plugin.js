@@ -13,6 +13,9 @@ class Plugin extends bibliograph.Plugin {
   /** @type {bibliograph.plugins.zotero.ConnectWindow|null} */
   #connecting = null;
 
+  /** @type {bibliograph.plugins.zotero.AccountWindow|null} */
+  #account = null;
+
   /** @type {bibliograph.plugins.zotero.RegistrationWindow|null} */
   #registering = null;
 
@@ -71,6 +74,36 @@ class Plugin extends bibliograph.Plugin {
     });
     this.registrationButton = new qx.ui.menu.Button(null, null, command);
     return [{ id: "zotero", section: "access", widget: this.registrationButton, order: 10 }];
+  }
+
+  /**
+   * @returns {Array<{id: string, widget: qx.ui.menu.Button, section: string, order: number}>}
+   */
+  @bibliograph.annotation.contributes(bibliograph.api.points.userMenu)
+  userButtons() {
+    const command = this.context.command({
+      label: this.tr("Zotero account …"),
+      icon: "@BootstrapIcons/person/16",
+      execute: () => this.openAccount()
+    });
+    this.accountButton = new qx.ui.menu.Button(null, null, command).set({ visibility: "excluded" });
+    return [{ id: "zotero", section: "account", widget: this.accountButton, order: 20 }];
+  }
+
+  /**
+   * Shows the entry in the menu of the user only if there is something to do
+   *
+   * @returns {Promise<void>}
+   */
+  @bibliograph.annotation.phase(bibliograph.api.phases.ready)
+  async showAccountButton() {
+    if (this.context.isVisitor) {
+      return;
+    }
+    const { sign_in: signIn, connected, may_create: mayCreate, has_key: hasKey } = await this.context.request("own_account");
+    if (signIn === "possible" || connected || mayCreate || hasKey) {
+      this.accountButton.show();
+    }
   }
 
   // State
@@ -185,9 +218,10 @@ class Plugin extends bibliograph.Plugin {
   /**
    * Lets the user connect libraries, and opens the first one
    *
+   * @param {boolean} [isForKey] whether the user wants to get a key first
    * @returns {Promise<void>}
    */
-  async connectLibraries() {
+  async connectLibraries(isForKey = false) {
     if (this.#connecting) {
       return;
     }
@@ -203,12 +237,55 @@ class Plugin extends bibliograph.Plugin {
     const stop = () => view.cancel();
     this.context.signal.addEventListener("abort", stop);
     const closed = view.edit();
-    view.load();
+    view.load().then(() => isForKey && !view.isDisposed() && view.askForKey());
     const created = await closed;
     this.context.signal.removeEventListener("abort", stop);
     this.#connecting = null;
     if (created && !this.context.signal.aborted) {
       await this.context.call(bibliograph.api.actions.openNewLibrary, created[0]);
+    }
+  }
+
+  /**
+   * Shows what the user has to do with Zotero, until the user closes the window
+   *
+   * @returns {Promise<void>}
+   */
+  async openAccount() {
+    const load = () => this.context.request("own_account");
+    if (this.#account) {
+      return;
+    }
+    const account = await load();
+    if (this.#account || this.context.signal.aborted) {
+      return;
+    }
+    const view = new bibliograph.plugins.zotero.AccountWindow({
+      account,
+      load,
+      connect: () => this.#visitZotero(() => this.context.request("connect_account")),
+      disconnect: async () => {
+        const question = this.tr("Disconnect the account? Then you need your password to log in to Bibliograph. Your key and your libraries stay.");
+        if (await this.context.dialogs.confirm(question)) {
+          await this.context.request("disconnect_account");
+        }
+      },
+      removeKey: async () => {
+        const question = this.tr("Remove the key? Libraries that use it cannot be synchronized any more. The key itself stays valid, until you delete it at Zotero.");
+        if (await this.context.dialogs.confirm(question)) {
+          await this.context.request("core.delete_secret", { service: "zotero.key" });
+        }
+      }
+    });
+    this.#account = view;
+    this.accountButton.addOwnedQxObject(view, "window");
+    const stop = () => view.cancel();
+    this.context.signal.addEventListener("abort", stop);
+    const result = await view.edit();
+    this.context.signal.removeEventListener("abort", stop);
+    this.#account = null;
+    if (result === "key") {
+      await this.connectLibraries(true);
     }
   }
 

@@ -347,8 +347,8 @@ msgid "Registration at Zotero"
 msgstr "Registrierung bei Zotero"
 
 #: bibliograph/plugins/zotero/RegistrationWindow.xml
-msgid "Zotero has to know this server before users can get a key without copying it."
-msgstr "Zotero muss diesen Server kennen, bevor Benutzer einen Schlüssel bekommen können, ohne ihn zu kopieren."
+msgid "Zotero has to know this server before users can sign in with Zotero, or get a key without copying it."
+msgstr "Zotero muss diesen Server kennen, bevor Benutzer sich mit Zotero anmelden oder einen Schlüssel bekommen können, ohne ihn zu kopieren."
 
 #: bibliograph/plugins/zotero/RegistrationWindow.xml
 msgid "1. Register a new application at Zotero"
@@ -513,3 +513,87 @@ msgstr "Die Registrierung entfernen? Dann müssen Benutzer ihre Schlüssel selbs
 #: bibliograph/plugins/zotero/Plugin.js
 msgid "The new key belongs to the account “%1” at Zotero, and gives no access to these libraries. With it, they cannot be synchronized any more. Use it anyway?"
 msgstr "Der neue Schlüssel gehört zum Konto „%1“ bei Zotero und gibt keinen Zugriff auf diese Bibliotheken. Mit ihm können sie nicht mehr synchronisiert werden. Trotzdem verwenden?"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "5. Who may sign in with Zotero?"
+msgstr "5. Wer darf sich mit Zotero anmelden?"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "Nobody"
+msgstr "Niemand"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "Users who have an account here"
+msgstr "Benutzer, die hier ein Konto haben"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "Users connect their account with Zotero once. Administrators always need their password."
+msgstr "Benutzer verbinden ihr Konto einmal mit Zotero. Administratoren brauchen immer ihr Passwort."
+
+#: bibliograph/plugins/zotero/AccountWindow.xml
+msgid "Zotero account"
+msgstr "Zotero-Konto"
+
+#: bibliograph/plugins/zotero/AccountWindow.xml
+msgid "Signing in to Bibliograph"
+msgstr "Anmelden bei Bibliograph"
+
+#: bibliograph/plugins/zotero/AccountWindow.xml
+msgid "Connect with Zotero"
+msgstr "Mit Zotero verbinden"
+
+#: bibliograph/plugins/zotero/AccountWindow.xml
+msgid "Disconnect account …"
+msgstr "Konto trennen …"
+
+#: bibliograph/plugins/zotero/AccountWindow.xml
+msgid "Key for your libraries"
+msgstr "Schlüssel für Ihre Bibliotheken"
+
+#: bibliograph/plugins/zotero/AccountWindow.xml
+msgid "Get a key …"
+msgstr "Schlüssel holen …"
+
+#: bibliograph/plugins/zotero/AccountWindow.xml
+msgid "Remove key …"
+msgstr "Schlüssel entfernen …"
+
+#: bibliograph/plugins/zotero/AccountWindow.js
+msgid "Connect your account at Zotero, and you can sign in to Bibliograph without a password. Bibliograph stores your number and user name there, and gets no access to your libraries by this."
+msgstr "Verbinden Sie Ihr Konto bei Zotero, dann können Sie sich ohne Passwort bei Bibliograph anmelden. Bibliograph speichert Ihre Nummer und Ihren Benutzernamen dort und bekommt dadurch keinen Zugriff auf Ihre Bibliotheken."
+
+#: bibliograph/plugins/zotero/AccountWindow.js
+msgid "You can sign in with your account <b>%1</b> at Zotero, connected on %2."
+msgstr "Sie können sich mit Ihrem Konto <b>%1</b> bei Zotero anmelden, verbunden am %2."
+
+#: bibliograph/plugins/zotero/AccountWindow.js
+msgid "At the moment, this is not possible here."
+msgstr "Im Moment ist das hier nicht möglich."
+
+#: bibliograph/plugins/zotero/AccountWindow.js
+msgid "Get a new key …"
+msgstr "Neuen Schlüssel holen …"
+
+#: bibliograph/plugins/zotero/AccountWindow.js
+msgid "A key is stored. These libraries use it: %1."
+msgstr "Ein Schlüssel ist gespeichert. Diese Bibliotheken nutzen ihn: %1."
+
+#: bibliograph/plugins/zotero/AccountWindow.js
+msgid "A key is stored. No library uses it."
+msgstr "Ein Schlüssel ist gespeichert. Keine Bibliothek nutzt ihn."
+
+#: bibliograph/plugins/zotero/AccountWindow.js
+msgid "No key is stored. You need one to connect your libraries in Zotero."
+msgstr "Kein Schlüssel ist gespeichert. Sie brauchen einen, um Ihre Bibliotheken in Zotero zu verbinden."
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "Zotero account …"
+msgstr "Zotero-Konto …"
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "Disconnect the account? Then you need your password to log in to Bibliograph. Your key and your libraries stay."
+msgstr "Das Konto trennen? Dann brauchen Sie Ihr Passwort, um sich bei Bibliograph anzumelden. Ihr Schlüssel und Ihre Bibliotheken bleiben."
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "Remove the key? Libraries that use it cannot be synchronized any more. The key itself stays valid, until you delete it at Zotero."
+msgstr "Den Schlüssel entfernen? Bibliotheken, die ihn nutzen, können nicht mehr synchronisiert werden. Der Schlüssel selbst bleibt gültig, bis Sie ihn bei Zotero löschen."

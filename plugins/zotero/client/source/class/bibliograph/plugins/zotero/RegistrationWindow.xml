@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <qx:window xmlns:qx="https://qooxdoo.org/ns/markup" id="window" caption="Registration at Zotero" width="640">
   <qx:vbox id="form" spacing="14">
-    <qx:label rich="true" wrap="true">Zotero has to know this server before users can get a key without copying it.</qx:label>
+    <qx:label rich="true" wrap="true">Zotero has to know this server before users can sign in with Zotero, or get a key without copying it.</qx:label>
     <qx:vbox spacing="4">
       <qx:label font="bold">1. Register a new application at Zotero</qx:label>
       <qx:hbox>
@@ -43,6 +43,14 @@
         <qx:button id="stop" on.execute="stopWaiting" visibility="excluded">Stop waiting</qx:button>
       </qx:hbox>
       <qx:label id="result" rich="true" wrap="true" textColor="text-muted"/>
+    </qx:vbox>
+    <qx:vbox spacing="4">
+      <qx:label font="bold">5. Who may sign in with Zotero?</qx:label>
+      <qx:selectbox id="sign-in">
+        <qx:option value="nobody">Nobody</qx:option>
+        <qx:option value="users">Users who have an account here</qx:option>
+      </qx:selectbox>
+      <qx:label rich="true" wrap="true" textColor="text-muted">Users connect their account with Zotero once. Administrators always need their password.</qx:label>
     </qx:vbox>
   </qx:vbox>
   <qx:label id="problem" rich="true" wrap="true" textColor="invalid" visibility="excluded"/>

@@ -8,6 +8,10 @@ If you may create libraries, click on "+" beside "My libraries" in the sidebar, 
 
 You can share such a library like every other. The others then use it with your key, which they do not see.
 
+## Signing in with Zotero
+
+If the login page has the button "Sign in with Zotero", you can use your account there instead of a password. The first time, you enter your password of Bibliograph once, to connect the two accounts. See [Signing in with Zotero](../../plugins/zotero/README.md#signing-in-with-zotero).
+
 ## What is different
 
 - **Changes** arrive in Zotero and come from there. The state is shown below the table. "Synchronization with Zotero", in the menu "Library", starts it by hand.

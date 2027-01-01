@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qx:window xmlns:qx="https://qooxdoo.org/ns/markup" id="window" caption="Zotero account" width="520">
+  <qx:vbox id="signInPart" spacing="6">
+    <qx:label font="bold">Signing in to Bibliograph</qx:label>
+    <qx:label id="connected" rich="true" wrap="true"/>
+    <qx:hbox spacing="8">
+      <qx:button id="connect" on.execute="connectAccount" icon="@BootstrapIcons/box-arrow-up-right/16">Connect with Zotero</qx:button>
+      <qx:button id="open-again" on.execute="openAgain" visibility="excluded">Open Zotero again</qx:button>
+      <qx:button id="stop" on.execute="stopWaiting" visibility="excluded">Stop waiting</qx:button>
+      <qx:button id="disconnect" on.execute="disconnectAccount">Disconnect account …</qx:button>
+    </qx:hbox>
+  </qx:vbox>
+  <qx:vbox id="keyPart" spacing="6">
+    <qx:label font="bold">Key for your libraries</qx:label>
+    <qx:label id="key" rich="true" wrap="true"/>
+    <qx:hbox spacing="8">
+      <qx:button id="get-key" on.execute="getKey">Get a key …</qx:button>
+      <qx:button id="remove-key" on.execute="removeKey">Remove key …</qx:button>
+    </qx:hbox>
+  </qx:vbox>
+  <qx:label id="problem" rich="true" wrap="true" textColor="invalid" visibility="excluded"/>
+  <qx:buttons>
+    <qx:button id="close" on.execute="cancel">Close</qx:button>
+  </qx:buttons>
+</qx:window>

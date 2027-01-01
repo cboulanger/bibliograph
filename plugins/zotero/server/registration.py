@@ -1,6 +1,7 @@
 """The registration of this installation as an application at Zotero, which users need to get keys without copying them."""
 
 from collections.abc import Callable
+from enum import StrEnum
 from urllib.parse import urlsplit
 
 from bibliograph.plugin_api import InvalidRequest, PluginContext, SecretScope, SecretService, User
@@ -14,6 +15,14 @@ CALLBACK = "/zotero/callback"
 _SETTING = "registration"
 
 
+class WhoMaySignIn(StrEnum):
+    """Who can use the account at Zotero to sign in to Bibliograph."""
+
+    NOBODY = "nobody"
+    USERS = "users"
+    """Everybody who has an account here"""
+
+
 class Registration(BaseModel):
     """What Zotero and this installation know about each other, without the secret."""
 
@@ -21,6 +30,7 @@ class Registration(BaseModel):
     """Of this installation, as users enter it, without a slash at the end"""
     client_key: str = ""
     has_secret: bool = False
+    sign_in: WhoMaySignIn = WhoMaySignIn.USERS
     page: str = REGISTRATION_PAGE
     """Where the application is registered at Zotero"""
 
@@ -32,6 +42,7 @@ class NewRegistration(BaseModel):
     client_key: str = Field(max_length=200)
     client_secret: str = Field(default="", max_length=200, repr=False)
     """Empty: the present one stays"""
+    sign_in: WhoMaySignIn = WhoMaySignIn.USERS
 
 
 class Registrar:
@@ -75,7 +86,9 @@ class Registrar:
             raise InvalidRequest("Please enter the client secret that Zotero shows")
         if secret:
             self._context.secrets.set(SECRET, user, secret)
-        self._context.settings.set(_SETTING, {"address": address, "client_key": client_key})
+        self._context.settings.set(
+            _SETTING, {"address": address, "client_key": client_key, "sign_in": new.sign_in.value}
+        )
         return self.read()
 
     def remove(self, user: User) -> None:

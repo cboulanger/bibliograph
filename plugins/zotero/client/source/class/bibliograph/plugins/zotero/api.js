@@ -4,7 +4,8 @@
  * **Object IDs** that others may use: `application/workspace/references/list/toolbar/status/zotero` (a short text) and
  * `application/toolbar/library/zotero` with `window`, see {@link bibliograph.plugins.zotero.SyncWindow}. The entry `zotero` in
  * the menu for new libraries has `window` too, see {@link bibliograph.plugins.zotero.ConnectWindow}, and so has
- * `application/toolbar/admin/zotero`, see {@link bibliograph.plugins.zotero.RegistrationWindow}.
+ * `application/toolbar/admin/zotero`, see {@link bibliograph.plugins.zotero.RegistrationWindow}, and
+ * `application/toolbar/user/zotero`, see {@link bibliograph.plugins.zotero.AccountWindow}.
  */
 @qx.define.Class({ type: "static" })
 class api {
