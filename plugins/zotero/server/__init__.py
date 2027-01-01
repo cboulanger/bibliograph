@@ -2,6 +2,7 @@
 
 from collections import defaultdict
 from collections.abc import Mapping
+from typing import Annotated
 
 from bibliograph.plugin_api import (
     CurrentUser,
@@ -26,24 +27,38 @@ from bibliograph.plugin_api import (
     SecretChanged,
     User,
     UserDeleted,
+    delete,
     get,
     note_text,
     on,
     on_start,
     post,
     provides,
+    put,
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
+from fastapi import Query, Request, Response
 from pydantic import BaseModel, JsonValue
-from zotero_replica import Data, Kind, LibraryId, Limit, Side
+from zotero_replica import Data, Identity, Kind, LibraryId, Limit, Side
 
-from .connecting import KEY, Account, Connector, Created, NewKey, NewLibrary
+from .approval import Approvals, Handler, Progress, Started
+from .connecting import KEY, Account, Connector, Created, NewKey, NewLibrary, WantedRights
 from .convert import to_content, zotero_schema
 from .direct import DirectLibrary, DirectState
 from .errors import translated
+from .registration import CALLBACK, NewRegistration, Registrar, Registration
 from .relations import Translator
 from .service import Service, Status, is_synchronized_elsewhere, storage_of
-from .settings import ENDPOINT_FIELD, KIND, LIBRARY_FIELDS, PLUGIN_FIELDS, Mode, address_of, check_values
+from .settings import (
+    ENDPOINT_FIELD,
+    KIND,
+    LIBRARY_FIELDS,
+    PLUGIN_FIELDS,
+    WEBSITE_FIELD,
+    Mode,
+    address_of,
+    check_values,
+)
 from .synced import SyncedLibrary
 
 
@@ -189,7 +204,16 @@ class Plugin(BasePlugin):
             changed=lambda library_id: self._service.reconnect(library_id),
             check=self._try_library,
         )
-        self._connector = Connector(context, self._library_settings, lambda: self._plugin_settings.text(ENDPOINT_FIELD))
+        self._registrar = Registrar(context, lambda: self._plugin_settings.text(WEBSITE_FIELD))
+        self._approvals = Approvals(context, self._registrar)
+        context.on_stop(self._approvals.stop)
+        self._connector = Connector(
+            context,
+            self._library_settings,
+            lambda: self._plugin_settings.text(ENDPOINT_FIELD),
+            self._registrar,
+            lambda user: self._reconnect_libraries_of(user.id),
+        )
         self._service = Service(
             context,
             self._connector.config,
@@ -233,6 +257,7 @@ class Plugin(BasePlugin):
     @on(UserDeleted)
     def stop_using_key(self, event: UserDeleted) -> None:
         """Without an owner, there is no key."""
+        self._connector.forget_user(event.user)
         self._reconnect_libraries_of(None)
 
     def _reconnect_libraries_of(self, user_id: str | None) -> None:
@@ -251,9 +276,58 @@ class Plugin(BasePlugin):
     @post("/key")
     def change_key(self, key: NewKey, user: CurrentUser) -> Account:
         """Store another key of the user, unless Zotero does not know it."""
-        account = self._connector.change_key(user, key.value)
-        self._reconnect_libraries_of(user.id)
-        return account
+        return self._connector.change_key(user, key.value)
+
+    @post("/key-requests")
+    def request_key(self, rights: WantedRights, user: CurrentUser, request: Request, response: Response) -> Started:
+        """Prepare the creation of a key at Zotero, which then arrives here by itself."""
+        handler, key = self._connector.key_request(user, rights)
+        return self._approvals.begin(request, response, user, handler, key)
+
+    @get("/requests/{request_id}")
+    def request_progress(self, request_id: str, user: CurrentUser) -> Progress:
+        """Whether the user has approved a request at Zotero."""
+        return self._approvals.progress(request_id, user)
+
+    @post("/requests/{request_id}/accept")
+    def accept_request(self, request_id: str, user: CurrentUser) -> Progress:
+        """Use the new key, although libraries stop working with it."""
+        return self._approvals.accept(request_id, user)
+
+    @delete("/requests/{request_id}", status_code=204)
+    def cancel_request(self, request_id: str, user: CurrentUser) -> None:
+        """Do not wait for Zotero any more."""
+        self._approvals.cancel(request_id, user)
+
+    @get(CALLBACK, Permission.PUBLIC, at_root=True, response_class=Response)
+    def receive_answer(
+        self,
+        request: Request,
+        oauth_token: Annotated[str, Query(max_length=500)] = "",
+        oauth_verifier: Annotated[str, Query(max_length=500)] = "",
+    ) -> Response:
+        """Zotero sends users here. A cookie proves that the request was started in the same browser."""
+        return self._approvals.receive(request, oauth_token, oauth_verifier)
+
+    @get("/registration", Permission.ADMIN)
+    def registration(self) -> Registration:
+        """How this server is registered at Zotero, without the secret."""
+        return self._registrar.read()
+
+    @put("/registration", Permission.ADMIN)
+    def register(self, new: NewRegistration, user: CurrentUser) -> Registration:
+        """Store what Zotero shows after the registration."""
+        return self._registrar.store(user, new)
+
+    @delete("/registration", Permission.ADMIN, status_code=204)
+    def unregister(self, user: CurrentUser) -> None:
+        """Forget the registration. Keys that users have got stay valid."""
+        self._registrar.remove(user)
+
+    @post("/registration/trial", Permission.ADMIN)
+    def try_registration(self, user: CurrentUser, request: Request, response: Response) -> Started:
+        """Ask Zotero who the administrator is. This creates no key and changes nothing here."""
+        return self._approvals.begin(request, response, user, Handler(finish=_identified), None)
 
     @post("/own-libraries")
     def connect_library(self, new: NewLibrary, user: CurrentUser) -> Created:
@@ -324,8 +398,9 @@ class Plugin(BasePlugin):
 
     @staticmethod
     def _check_endpoint(values: Mapping[str, JsonValue]) -> None:
-        if not str(values[ENDPOINT_FIELD]).strip().startswith(("https://", "http://")):
-            raise InvalidRequest("The address starts with https://")
+        for name in (ENDPOINT_FIELD, WEBSITE_FIELD):
+            if not str(values[name]).strip().startswith(("https://", "http://")):
+                raise InvalidRequest("The address starts with https://")
 
     def _check_library(self, present: LibraryValues, changes: Mapping[str, JsonValue]) -> None:
         """Refuse what would lose data, or mix two libraries."""
@@ -387,6 +462,10 @@ _PLACES = frozenset(
     {"files", "storage", "path", "webdav_url", "webdav_shared", "s3_endpoint", "s3_bucket", "s3_prefix"}
 )
 """Settings that say where files are"""
+
+
+def _identified(identity: Identity) -> Progress:
+    return Progress(state="done", username=identity.username, user_id=identity.user_id)
 
 
 def _shown(data: Data, name: str) -> str:

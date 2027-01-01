@@ -3,7 +3,8 @@
  *
  * **Object IDs** that others may use: `application/workspace/references/list/toolbar/status/zotero` (a short text) and
  * `application/toolbar/library/zotero` with `window`, see {@link bibliograph.plugins.zotero.SyncWindow}. The entry `zotero` in
- * the menu for new libraries has `window` too, see {@link bibliograph.plugins.zotero.ConnectWindow}.
+ * the menu for new libraries has `window` too, see {@link bibliograph.plugins.zotero.ConnectWindow}, and so has
+ * `application/toolbar/admin/zotero`, see {@link bibliograph.plugins.zotero.RegistrationWindow}.
  */
 @qx.define.Class({ type: "static" })
 class api {
@@ -24,6 +25,12 @@ class api {
    */
   static actions = bibliograph.declare.actions("zotero", { synchronize: {}, report: {} });
 
-  /** `status`: `{library, status}`, the status of a library has changed */
-  static events = bibliograph.declare.events("zotero", { status: { server: "zotero.status" } });
+  /**
+   * - `status`: `{library, status}`, the status of a library has changed
+   * - `answered`: `{id}`, Zotero has answered a request of the user, for example for a key
+   */
+  static events = bibliograph.declare.events("zotero", {
+    status: { server: "zotero.status" },
+    answered: { server: "zotero.answered" }
+  });
 }
