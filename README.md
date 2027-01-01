@@ -5,7 +5,7 @@
 
 Bibliograph is an open source web application in which groups collect, edit, cite and publish bibliographic data together. Several users can work on the same libraries, take over items from library catalogues, databases, files and Zotero, link names with authority files, and record how publications are related.
 
-**What it offers, with pictures: [cboulanger.github.io/bibliograph](https://cboulanger.github.io/bibliograph/).** The [manual](docs/user-manual/index.md) explains how to use it, and is part of the application too.
+**What it offers, with pictures: [www.bibliograph.org](https://www.bibliograph.org/).** The [manual](docs/user-manual/index.md) explains how to use it, and is part of the application too.
 
 ![The main window: projects, libraries and folders on the left, the list of items on the right, and the editor for the selected item below it](docs/user-manual/images/window.png)
 
