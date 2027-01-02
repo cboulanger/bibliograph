@@ -18,14 +18,14 @@ class AccountWindow extends qxl.markup.Dialog {
   /** @type {ZoteroAccount} */
   #account;
 
-  /** @type {bibliograph.plugins.zotero.Visit|null} while the user is at Zotero */
+  /** @type {bibliograph.Visit|null} while the user is at Zotero */
   #visit = null;
 
   /**
    * @param {object} options
    * @param {ZoteroAccount} options.account
    * @param {() => Promise<ZoteroAccount>} options.load
-   * @param {() => bibliograph.plugins.zotero.Visit} options.connect opens Zotero
+   * @param {() => bibliograph.Visit} options.connect opens Zotero
    * @param {(account: ZoteroAccount) => Promise<void>} options.disconnect may ask the user first
    * @param {() => Promise<void>} options.removeKey the same
    */

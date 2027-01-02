@@ -19,7 +19,7 @@ class Plugin extends bibliograph.Plugin {
   /** @type {bibliograph.plugins.zotero.RegistrationWindow|null} */
   #registering = null;
 
-  /** @type {Set<bibliograph.plugins.zotero.Visit>} those that have no answer yet */
+  /** @type {Set<bibliograph.Visit>} those that have no answer yet */
   #visits = new Set();
 
   /** Number of conflicts that the window shows */
@@ -335,11 +335,11 @@ class Plugin extends bibliograph.Plugin {
   /**
    * Opens Zotero in another window
    *
-   * @param {() => Promise<bibliograph.plugins.zotero.Visit.Started>} begin
-   * @returns {bibliograph.plugins.zotero.Visit}
+   * @param {() => Promise<bibliograph.Visit.Started>} begin
+   * @returns {bibliograph.Visit}
    */
   #visitZotero(begin) {
-    const visit = new bibliograph.plugins.zotero.Visit({
+    const visit = new bibliograph.Visit({
       begin,
       load: id => this.context.request("request_progress", { request_id: id }),
       cancel: id => this.context.request("cancel_request", { request_id: id })
@@ -352,8 +352,8 @@ class Plugin extends bibliograph.Plugin {
   /**
    * Asks before libraries stop working with a new key
    *
-   * @param {bibliograph.plugins.zotero.Visit} visit
-   * @param {bibliograph.plugins.zotero.Visit.Progress} answer
+   * @param {bibliograph.Visit} visit
+   * @param {bibliograph.Visit.Progress} answer
    * @returns {Promise<boolean>} whether the key is stored
    */
   async #useKey(visit, { state, username, libraries }) {

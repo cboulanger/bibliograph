@@ -50,6 +50,7 @@ ROUTES = {
 to other systems, and reads libraries only through `LibraryStore`"""
 WITHOUT_ACCESS = {
     "get /zotero/callback",
+    "get /orcid/callback",
     "get /api/v1/health",
     "get /api/v1/id/{library_id}/{key}",
     "get /id/{library_id}/{key}",
