@@ -1,0 +1,27 @@
+{
+  "https://pub.orcid.org/v3.0/expanded-search/": {
+    "expanded-result": [
+      {
+        "orcid-id": "0000-0002-1825-0097",
+        "given-names": "Josiah",
+        "family-names": "Carberry",
+        "credit-name": null,
+        "institution-name": [
+          "Brown University"
+        ]
+      }
+    ],
+    "num-found": 1
+  },
+  "https://pub.orcid.org/v3.0/0000-0002-1825-0097/person": {
+    "name": {
+      "given-names": {
+        "value": "Josiah"
+      },
+      "family-name": {
+        "value": "Carberry"
+      },
+      "credit-name": null
+    }
+  }
+}
