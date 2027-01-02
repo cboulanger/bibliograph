@@ -22,12 +22,11 @@ Nothing is stored before you click "Save". If you can only view a library, you c
 
 | Service | Names of |
 | --- | --- |
-| [ORCID](https://orcid.org) | Persons in research |
 | [ROR](https://ror.org) | Research organizations, also many archives |
 | [GeoNames](https://www.geonames.org) | Places |
 | Journals of [Crossref](https://www.crossref.org) | Journals, by ISSN |
 
-Other plugins add services: [GND](../gnd/README.md) and [Wikidata](../wikidata/README.md).
+Other plugins add services: [ORCID](../orcid/README.md) for persons in research, [GND](../gnd/README.md) and [Wikidata](../wikidata/README.md).
 
 ## Settings
 

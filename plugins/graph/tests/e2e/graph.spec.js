@@ -117,6 +117,27 @@ test("ask the graph with a ready-made query", async ({ page }) => {
   await expect(widget(page, `${EDITOR}/title`)).toContainText(SECOND.fields.title);
 });
 
+test("only managers can include private data", async ({ page, browser, baseURL }) => {
+  await login(page, "ann");
+  await openLibrary(page, "books");
+  await addItems(page, "books", [FIRST, SECOND]);
+  await openQueries(page);
+  const box = widget(page, `${QUERIES}/private`);
+  await expect(widget(page, `${QUERIES}/libraries`)).toContainText("Books");
+  await expect(box).toBeHidden();
+
+  const context = await browser.newContext({ baseURL });
+  const other = await context.newPage();
+  await login(other, "mia");
+  await openLibrary(other, "books");
+  await openQueries(other);
+  await widget(other, `${QUERIES}/private`).click();
+  await widget(other, `${QUERIES}/text`).fill("ASK { ?item dcterms:title 'Written as Turtle' }");
+  await widget(other, `${QUERIES}/run`).click();
+  await expect(widget(other, `${QUERIES}/message`)).toHaveText("1 result. They can contain private data, also in a file.");
+  await context.close();
+});
+
 test("the list of libraries follows the open library", async ({ page }) => {
   await login(page, "ann");
   await openLibrary(page, "books");

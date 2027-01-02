@@ -5,13 +5,21 @@ import threading
 import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from enum import Enum
 
 from fastapi import Request, Response
 from fastapi.responses import RedirectResponse
 
 from bibliograph.access import Access, Identity, User
-from bibliograph.errors import BibliographError, InvalidRequest, NotFound, TooManyAttempts
+from bibliograph.errors import (
+    BibliographError,
+    Forbidden,
+    InvalidRequest,
+    NotFound,
+    TooManyAttempts,
+    WaitingForApproval,
+)
 from bibliograph.limits import RateLimit
 
 COOKIE = "bibliograph_identity"
@@ -22,9 +30,20 @@ WAITING = 500
 """How many can do so at the same time. The oldest ones are forgotten"""
 STARTS_PER_HOUR = 200
 """From one network address, which a whole institution may share"""
+NEW_USERS_PER_HOUR = 20
+"""The same for new accounts, for example in a course"""
 
 LoginAnswer = Callable[[Identity | str], Response]
 """Receives who the user is, or why this is not known, and returns what the browser gets. Call it once"""
+
+
+class NewUsers(Enum):
+    """Whether somebody who has no account here can create one."""
+
+    REFUSED = "refused"
+    AFTER_APPROVAL = "after_approval"
+    """An administrator has to let the user in"""
+    AT_ONCE = "at_once"
 
 
 class ExternalLogin(ABC):
@@ -42,6 +61,10 @@ class ExternalLogin(ABC):
     @abstractmethod
     def is_open(self) -> bool:
         """Whether users can log in this way at the moment."""
+
+    def new_users(self) -> NewUsers:
+        """Whether others can create an account after they have logged in there. The core creates it, as a normal one."""
+        return NewUsers.REFUSED
 
     @abstractmethod
     def begin(self, request: Request, response: Response, answer: LoginAnswer) -> str:
@@ -68,6 +91,8 @@ class Arrival:
     """Who it is, if the account is not connected yet"""
     problem: str = ""
     """Why the login has failed"""
+    is_waiting: bool = False
+    """An administrator has to approve the account first"""
     until: float = field(default_factory=lambda: time.monotonic() + LIFETIME)
 
 
@@ -93,6 +118,7 @@ class ExternalLogins:
         self._set_session_cookie = set_session_cookie
         self._secure_cookies = secure_cookies
         self._starts = RateLimit(3600.0)
+        self._registrations = RateLimit(3600.0)
         self._lock = threading.Lock()
         self._arrivals: dict[str, Arrival] = {}
 
@@ -138,6 +164,38 @@ class ExternalLogins:
             raise InvalidRequest("It took too long. Please begin again")
         self._access.connect(user, arrival.provider, arrival.identity)
 
+    def new_users(self, provider: str) -> NewUsers:
+        """Whether those who come back from the other site can create an account."""
+        login = next((login for plugin, login in self._logins() if plugin == provider and login.is_open()), None)
+        return login.new_users() if login else NewUsers.REFUSED
+
+    def register(self, request: Request, client: str, username: str, name: str, email: str) -> tuple[User, str | None]:
+        """Create an account for who has come back.
+
+        Returns:
+            The user and the token of the new session, or None instead of it if an administrator has to approve the user
+        """
+        arrival = self.arrival(request)
+        if arrival is None or arrival.identity is None:
+            raise InvalidRequest("It took too long. Please begin again")
+        rule = self.new_users(arrival.provider)
+        if rule is NewUsers.REFUSED:
+            raise Forbidden("An administrator has to create your account")
+        if not self._registrations.count(client, NEW_USERS_PER_HOUR):
+            raise TooManyAttempts("Too many new users from your network, please try again later")
+        user, session = self._access.register_external(
+            arrival.provider,
+            arrival.identity,
+            username,
+            name,
+            email,
+            needs_approval=rule is NewUsers.AFTER_APPROVAL,
+        )
+        if session is None:
+            with self._lock:
+                self._arrivals[request.cookies[COOKIE]] = replace(arrival, identity=None, is_waiting=True)
+        return user, session
+
     def forget(self, request: Request, response: Response) -> None:
         """The user is logged in, or does not want to connect anything."""
         token = request.cookies.get(COOKIE)
@@ -157,6 +215,8 @@ class ExternalLogins:
             return self._keep(response, Arrival(provider, None, "Nobody can log in this way any more"))
         try:
             session = self._access.login_external(provider, found)
+        except WaitingForApproval:
+            return self._keep(response, Arrival(provider, None, is_waiting=True))
         except BibliographError as error:
             return self._keep(response, Arrival(provider, None, error.message))
         if session is None:

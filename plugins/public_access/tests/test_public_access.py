@@ -50,6 +50,7 @@ ROUTES = {
 to other systems, and reads libraries only through `LibraryStore`"""
 WITHOUT_ACCESS = {
     "get /zotero/callback",
+    "get /orcid/callback",
     "get /api/v1/health",
     "get /api/v1/id/{library_id}/{key}",
     "get /id/{library_id}/{key}",
@@ -57,6 +58,7 @@ WITHOUT_ACCESS = {
     "post /api/v1/session",
     "delete /api/v1/session",
     "post /api/v1/session/guest",
+    "post /api/v1/session/account",
     "post /api/v1/session/external/{provider}",
     "delete /api/v1/session/external",
     "get /word/{name}",

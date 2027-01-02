@@ -128,9 +128,9 @@ class Plugin(BasePlugin):
         places = _places(folders, context.job_id, params, source)
         for number, keys in enumerate(batched(places, BATCH_SIZE, strict=False)):
             context.report_threadsafe(done=number * BATCH_SIZE, total=len(places))
-            items = source.get(keys)
+            items = self.context.private_predicates().hide(source.get(keys))
             children = [key for item in items for key in source.find_keys(ItemQuery(parent=item.key))]
-            everything = [*items, *source.get(children)]
+            everything = [*items, *self.context.private_predicates().hide(source.get(children))]
             changes = _changes(
                 everything, context.job_id, params, places, source, target, problems, can_add_files=can_add_files
             )

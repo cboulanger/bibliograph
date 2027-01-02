@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qx:vbox xmlns:qx="https://qooxdoo.org/ns/markup" spacing="12" padding="10" visibility="excluded">
+  <qx:label id="text" rich="true" wrap="true"/>
+  <qx:hbox id="entry" spacing="6">
+    <qx:image id="icon" source="bibliograph/plugins/orcid/orcid.svg" scale="true" width="16" height="16" alignY="middle"/>
+    <qx:label id="address" rich="true" selectable="true" alignY="middle"/>
+  </qx:hbox>
+  <qx:hbox spacing="8">
+    <qx:button id="connect" on.execute="connectAccount" icon="bibliograph/plugins/orcid/orcid.svg">Connect with ORCID</qx:button>
+    <qx:button id="open-again" on.execute="openAgain" visibility="excluded">Open ORCID again</qx:button>
+    <qx:button id="stop" on.execute="stopWaiting" visibility="excluded">Stop waiting</qx:button>
+    <qx:button id="disconnect" on.execute="disconnectAccount">Disconnect …</qx:button>
+  </qx:hbox>
+  <qx:label id="problem" rich="true" wrap="true" textColor="invalid" visibility="excluded"/>
+</qx:vbox>

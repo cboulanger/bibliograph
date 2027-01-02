@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from bibliograph.access import Access, User
 from bibliograph.core import SESSION_COOKIE, Core, client_of, current_user
 from bibliograph.errors import BibliographError, NotFound
-from bibliograph.events import ClientEvent, SecretChanged
+from bibliograph.events import ClientEvent, SecretChanged, UserRegistered
 from bibliograph.readme import readme_html
 from bibliograph.runtime.annotations import Permission
 from bibliograph.runtime.manager import Entry, Status
@@ -63,6 +63,18 @@ class ArrivalInfo(BaseModel):
     """The name there"""
     problem: str
     """Why the login has failed. Empty: the account there is not connected with one here yet"""
+    new_users: Literal["refused", "after_approval", "at_once"]
+    """Whether the user can create an account"""
+    is_waiting: bool
+    """The user has created an account, which an administrator has to approve first"""
+
+
+class NewAccount(BaseModel):
+    """What somebody who comes from another site enters to create an account."""
+
+    username: str = Field(max_length=200)
+    name: str = Field(default="", max_length=200)
+    email: str = Field(default="", max_length=200)
 
 
 class UserInfo(BaseModel):
@@ -270,7 +282,13 @@ def core_router(core: Core) -> APIRouter:
             return None
         username = arrival.identity.name or arrival.identity.subject if arrival.identity else ""
         site = core.external_logins.name_of(arrival.provider)
-        return ArrivalInfo(site=site, username=username, problem=arrival.problem)
+        return ArrivalInfo(
+            site=site,
+            username=username,
+            problem=arrival.problem,
+            new_users=core.external_logins.new_users(arrival.provider).value,
+            is_waiting=arrival.is_waiting,
+        )
 
     def session_of(user: User | None, request: Request | None = None) -> Session:
         login_message = core.own_settings.login_message()
@@ -342,6 +360,18 @@ def core_router(core: Core) -> APIRouter:
     def login_guest(request: Request, response: Response) -> Session:
         """Log in as a new user without an account, if a plugin allows it."""
         user, token = core.access.login_guest(client_of(request))
+        core.set_session_cookie(response, token)
+        return session_of(user)
+
+    @router.post("/session/account")
+    def create_account(new: NewAccount, request: Request, response: Response) -> Session:
+        """Create an account for who has just come back from another site. `user` is null if the user has to wait."""
+        logins = core.external_logins
+        user, token = logins.register(request, client_of(request), new.username, new.name, new.email)
+        core.events.emit(UserRegistered(user=user.id))
+        if token is None:
+            return session_of(None, request)
+        logins.forget(request, response)
         core.set_session_cookie(response, token)
         return session_of(user)
 

@@ -45,8 +45,9 @@ class api {
    * - `loginMessage`: what administrators want to tell everybody on the login page, as plain text
    * - `guestNotice`: what visitors without an account should know, by language, or null if they cannot come in
    * - `loginWays`: other sites at which users can log in, as `{id, name}`, only before login
-   * - `arrival`: `{site, username, problem}` if the user has come back from another site without a session, otherwise null. The
-   *   account there is not connected with one here yet, or `problem` tells why the login has failed
+   * - `arrival`: `{site, username, problem, new_users, is_waiting}` if the user has come back from another site without a session, otherwise null. The
+   *   account there is not connected with one here yet, or `problem` tells why the login has failed.
+   *   `new_users` is "refused", "after_approval" or "at_once". `is_waiting`: an administrator has to approve the new account
    * - `library`: ID of the open library, or null
    * - `right`: what the user may do with the open library: "visit", "view", "edit", "manage" or null. "visit" is
    *   for public libraries of others: only plugins in `publicAccess` get answers of the server about them
@@ -122,7 +123,7 @@ class api {
    * Actions of the core.
    *
    * - `login({username, password})`, with `connect: true` to connect the account with the one in `arrival`, or `login({external: id})`
-   *   to log in at another site, one of `loginWays`, or `login({guest: true})` for a new user without an account; without an argument, it reads the current session again
+   *   to log in at another site, one of `loginWays`, `login({account: {username, name, email}})` for a new one for `arrival`, or `login({guest: true})` for a new user without an account; without an argument, it reads the current session again
    * - `logout()`
    * - `forgetArrival()`: the user does not want to connect the account in `arrival`
    * - `openLogin(message)`: shows the login page to a visitor, with a text that tells why, if there is one

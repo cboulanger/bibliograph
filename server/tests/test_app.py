@@ -94,11 +94,15 @@ def test_every_route_has_a_permission(start_app: StartApp) -> None:
     public.discard("get /id/{library_id}/{key}")
     # The pages of the add-in for Word, from the plugin `word_citations`, are fixed files without any data
     public.discard("get /word/{name}")
-    # Zotero sends users here, without the cookie of their session. Another cookie says who has started the request
-    public.discard("get /zotero/callback")
+    # Zotero and ORCID send users here, without the cookie of their session. Another cookie says who has started the request
+    public -= {"get /zotero/callback", "get /orcid/callback"}
     session = {f"{method} /api/v1/session" for method in ("get", "post", "delete")}
     # It refuses everybody as long as no plugin lets guests in
     session.add("post /api/v1/session/guest")
-    # These two concern only who has no session yet, like the login itself
-    session |= {"post /api/v1/session/external/{provider}", "delete /api/v1/session/external"}
+    # These concern only who has no session yet, like the login itself
+    session |= {
+        "post /api/v1/session/external/{provider}",
+        "delete /api/v1/session/external",
+        "post /api/v1/session/account",
+    }
     assert public == {"get /api/v1/health", *session}

@@ -101,3 +101,9 @@ msgstr "Aus dem Archiv wird eine neue Bibliothek. Vorhandene Bibliotheken änder
 #: bibliograph/plugins/library_archive/ProgressWindow.xml
 msgid "This can take several minutes, and you can go on working. If you close this window, the work continues."
 msgstr "Das kann einige Minuten dauern, und Sie können weiterarbeiten. Wenn Sie dieses Fenster schließen, geht die Arbeit weiter."
+
+#: bibliograph/plugins/library_archive/Plugin.js
+msgid "%1 private relation was left out."
+msgid_plural "%1 private relations were left out."
+msgstr[0] "%1 vertrauliche Beziehung wurde ausgelassen."
+msgstr[1] "%1 vertrauliche Beziehungen wurden ausgelassen."

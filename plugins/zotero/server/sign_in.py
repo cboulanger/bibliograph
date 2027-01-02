@@ -8,11 +8,13 @@ from bibliograph.plugin_api import (
     Identity,
     InvalidRequest,
     LoginAnswer,
+    NewUsers,
     PluginContext,
     User,
+    VisitResponder,
 )
 from fastapi import Request, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .approval import Approvals, Handler, Progress
 from .connecting import KEY, Connector
@@ -34,11 +36,20 @@ class ZoteroAccount(BaseModel):
     sign_in: Literal["possible", "closed", "refused"]
     """`closed`: an administrator has not allowed it. `refused`: not for this user"""
     connected: Connected | None
+    has_password: bool
+    """Without a password, the user needs one before the account can be disconnected"""
     may_create: bool
     """Whether the user can use a key, because the user may create libraries"""
     has_key: bool
     key_libraries: list[str]
     """Names of the libraries that use the key"""
+
+
+class Disconnection(BaseModel):
+    """What is necessary to disconnect the account."""
+
+    password: str = Field(default="", max_length=1000, repr=False)
+    """A new password, for users who have none"""
 
 
 class SignIn(ExternalLogin):
@@ -56,13 +67,20 @@ class SignIn(ExternalLogin):
         """Whether the server is registered, and an administrator allows it."""
         return self._registrar.is_complete() and self._registrar.read().sign_in is not WhoMaySignIn.NOBODY
 
+    def new_users(self) -> NewUsers:
+        """What an administrator has chosen in the registration."""
+        return {
+            WhoMaySignIn.AFTER_APPROVAL: NewUsers.AFTER_APPROVAL,
+            WhoMaySignIn.EVERYBODY: NewUsers.AT_ONCE,
+        }.get(self._registrar.read().sign_in, NewUsers.REFUSED)
+
     def begin(self, request: Request, response: Response, answer: LoginAnswer) -> str:
         """Ask Zotero who the user is. This creates no key."""
 
         def respond(found: zotero_replica.Identity | str) -> Response:
             return answer(found if isinstance(found, str) else _identity(found))
 
-        return self._approvals.begin(request, response, None, Handler(respond=respond), None).address
+        return self._approvals.request(request, response, None, VisitResponder(respond), None).address
 
     def account(self, user: User) -> ZoteroAccount:
         """What the window of the user shows."""
@@ -73,6 +91,7 @@ class SignIn(ExternalLogin):
             connected=Connected(username=found.identity.name, user_id=found.identity.subject, since=found.since)
             if found
             else None,
+            has_password=access.has_password(user) is True,
             may_create=access.may_create(user),
             has_key=self._context.secrets.find(KEY, user) is not None,
             key_libraries=self._connector.libraries_with_key_of(user),
@@ -87,7 +106,7 @@ class SignIn(ExternalLogin):
             self._context.access.connect(user, self._context.plugin_id, _identity(found))
             return Progress(state="done", username=found.username, user_id=found.user_id)
 
-        return Handler(finish=finish)
+        return Handler(finish)
 
 
 def _identity(found: zotero_replica.Identity) -> Identity:

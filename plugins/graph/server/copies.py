@@ -1,13 +1,14 @@
 """Keeps the graphs up to date, which are a copy of the libraries, and lets queries run on them.
 
 Each library has two graphs: one with what is said about its items, and one about the entries that the items mention. If a
-query covers several libraries, the graphs of entries are merged first, so that nothing is found twice.
+query covers several libraries, the graphs of entries are merged first, so that nothing is found twice. Private statements
+are in two more graphs of the same kind, which a query gets only if the user may see them.
 """
 
 import threading
 from collections import deque
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Callable, Collection, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from itertools import batched
 
 from bibliograph.plugin_api import (
@@ -17,14 +18,15 @@ from bibliograph.plugin_api import (
     ItemQuery,
     LibraryContent,
     LibraryStore,
+    PrivatePredicates,
     ServiceUnavailable,
 )
 from pyoxigraph import NamedNode
 
 from .addresses import Addresses, node
-from .describe import Use, describe_for_queries
+from .describe import Described, describe_for_queries
 from .entries import Entries, Representatives, describe_entries
-from .facts import Fact, quads, split
+from .facts import Fact, quads
 from .process import SECONDS, Answer, GraphProcess, read_answer
 
 BATCH = 500
@@ -38,11 +40,13 @@ IDLE = 900
 class _KnownItem:
     """What has to be remembered of an item that is in the graph."""
 
-    uses: list[Use]
+    public: Described
+    """Without its `facts`, like `private`"""
+    private: Described
     chosen: dict[str, str]
     """The addresses that stood for its entries when it was described"""
-    others: list[Fact]
-    """What it says about entries"""
+    is_private: bool
+    """Whether the graph with private statements mentions it"""
 
 
 @dataclass
@@ -51,6 +55,10 @@ class _Copy:
 
     graph: str
     entries: str
+    private: str
+    private_entries: str
+    predicates: frozenset[str]
+    """Those that were private when the graphs were built"""
     version: int = 0
     items: dict[str, _KnownItem] = field(default_factory=dict)
     chosen: Representatives = field(default_factory=Representatives)
@@ -67,9 +75,11 @@ class Copies:
         store: Callable[[], LibraryStore],
         authorities: Callable[[], Sequence[Authorities]],
         addresses: Callable[[str], Addresses],
+        private: Callable[[], PrivatePredicates],
     ):
         self._store = store
         self._addresses = addresses
+        self._private = private
         self._entries = Entries(authorities)
         self._copies: dict[str, _Copy] = {}
         self._process: GraphProcess | None = None
@@ -95,7 +105,15 @@ class Copies:
 
     # Queries
 
-    def query(self, libraries: Sequence[str], text: str, prefixes: Mapping[str, str], *, labels: bool) -> Answer:
+    def query(
+        self,
+        libraries: Sequence[str],
+        text: str,
+        prefixes: Mapping[str, str],
+        *,
+        labels: bool,
+        private: Collection[str] = (),
+    ) -> Answer:
         """Answer a query. The caller has checked the rights to the libraries.
 
         Args:
@@ -103,6 +121,7 @@ class Copies:
             text: SPARQL
             prefixes: Those that a query need not declare
             labels: Whether the answer contains names
+            private: Those of the libraries whose private statements the query finds too
 
         Raises:
             InvalidRequest: If the query is wrong or needs too much
@@ -113,26 +132,35 @@ class Copies:
         try:
             with self._lock:
                 try:
-                    output = self._start(libraries, text, prefixes, labels=labels)
+                    output = self._start(libraries, text, prefixes, labels=labels, private=private)
                 except OSError:
                     # The process has ended, for example because the system had no memory left
                     self._drop()
-                    output = self._start(libraries, text, prefixes, labels=labels)
+                    output = self._start(libraries, text, prefixes, labels=labels, private=private)
             return read_answer(output)
         except OSError as error:
             raise ServiceUnavailable("The graph cannot be built, perhaps because there is not enough memory") from error
         finally:
             self._slots.release()
 
-    def _start(self, libraries: Sequence[str], text: str, prefixes: Mapping[str, str], *, labels: bool) -> int:
+    def _start(
+        self,
+        libraries: Sequence[str],
+        text: str,
+        prefixes: Mapping[str, str],
+        *,
+        labels: bool,
+        private: Collection[str],
+    ) -> int:
         self._process = process = self._process or GraphProcess()
         self._read_news(process)
         self._drop_later()
         copies = [self._update(process, library) for library in libraries]
+        more = [copy for library, copy in zip(libraries, copies, strict=True) if library in private]
         return process.start_query(
             text,
-            graphs=[copy.graph for copy in copies],
-            entries=[copy.entries for copy in copies],
+            graphs=[*(copy.graph for copy in copies), *(copy.private for copy in more)],
+            entries=[*(copy.entries for copy in copies), *(copy.private_entries for copy in more)],
             base=copies[0].graph,
             prefixes=prefixes,
             labels=labels,
@@ -155,22 +183,32 @@ class Copies:
         addresses = self._addresses(library)
         graph = node(addresses.of("")).value
         copy = self._copies.get(library)
-        if copy and copy.graph != graph:
+        predicates = self._private()
+        if copy and (copy.graph, copy.predicates) != (graph, predicates.all):
             self._remove(process, library)
             copy = None
-        copy = copy or _Copy(graph, f"urn:bibliograph:entries:{library}")
+        copy = copy or _Copy(
+            graph,
+            f"urn:bibliograph:entries:{library}",
+            f"urn:bibliograph:private:{library}",
+            f"urn:bibliograph:private-entries:{library}",
+            predicates.all,
+        )
         try:
             self._copies[library] = copy
-            self._fetch(process, library, copy, addresses)
+            self._fetch(process, library, copy, addresses, predicates)
         except BaseException:
             # What was sent is not complete
             self._copies.pop(library, None)
             copy.is_new = True
             process.replace(copy.graph, [], None)
+            process.replace(copy.private, [], None)
             raise
         return copy
 
-    def _fetch(self, process: GraphProcess, library: str, copy: _Copy, addresses: Addresses) -> None:
+    def _fetch(
+        self, process: GraphProcess, library: str, copy: _Copy, addresses: Addresses, private: PrivatePredicates
+    ) -> None:
         content = self._store().open(library, None)
         changes = content.changes(copy.version)
         keys = content.find_keys(ItemQuery()) if copy.is_new else [*changes.items, *changes.deleted_items]
@@ -178,14 +216,16 @@ class Copies:
         waiting = dict.fromkeys(keys)
         while waiting:
             for batch in batched(list(waiting), BATCH, strict=False):
-                for parent in self._describe(process, library, copy, addresses, content, batch):
+                for parent in self._describe(process, library, copy, addresses, private, content, batch):
                     waiting.setdefault(parent)
                 for key in batch:
                     del waiting[key]
             if waiting:
                 continue
             # Somebody can have removed a link, and items from before do not know those that were added later
-            copy.chosen = Representatives(use.pids for item in copy.items.values() for use in item.uses)
+            copy.chosen = Representatives(
+                use.pids for item in copy.items.values() for part in (item.public, item.private) for use in part.uses
+            )
             waiting = dict.fromkeys(
                 key
                 for key, item in copy.items.items()
@@ -203,6 +243,7 @@ class Copies:
         library: str,
         copy: _Copy,
         addresses: Addresses,
+        private: PrivatePredicates,
         content: LibraryContent,
         keys: Sequence[str],
     ) -> list[str]:
@@ -212,38 +253,53 @@ class Copies:
             for pids in (*each.pids.values(), *(creator.pids for creator in each.creators)):
                 copy.chosen.join(pids)
         facts: list[Fact] = []
+        private_facts: list[Fact] = []
         present: list[str] = []
+        private_present: list[str] = []
         for key in keys:
             before = copy.items.pop(key, None)
+            address = node(addresses.of(key)).value
             if before:
-                present.append(node(addresses.of(key)).value)
+                present.append(address)
+                if before.is_private:
+                    private_present += [address, *(f"_:{name}" for name in before.private.names)]
             item = found.get(key)
             if item and _is_reference(item):
-                described = describe_for_queries(item, content.schema, addresses, library, copy.chosen)
-                own, others = split(described.facts, node(addresses.of(key)))
-                chosen = {pid: copy.chosen(pid) for use in described.uses for pid in use.pids}
-                copy.items[key] = _KnownItem(described.uses, chosen, others)
-                facts += own
+                public, hidden = describe_for_queries(item, content.schema, addresses, library, copy.chosen, private)
+                chosen = {pid: copy.chosen(pid) for use in (*public.uses, *hidden.uses) for pid in use.pids}
+                copy.items[key] = _KnownItem(
+                    replace(public, facts=[]), replace(hidden, facts=[]), chosen, bool(hidden.facts)
+                )
+                facts += public.facts
+                private_facts += hidden.facts
             if before != copy.items.get(key):
                 copy.has_new_names = True
         process.replace(copy.graph, quads(facts, NamedNode(copy.graph)), present)
+        if private_facts or private_present:
+            process.replace(copy.private, quads(private_facts, NamedNode(copy.private)), private_present)
         return [item.parent for item in found.values() if item.parent and item.parent not in found]
 
     def _describe_entries(self, process: GraphProcess, copy: _Copy) -> None:
-        uses = [use for item in copy.items.values() for use in item.uses]
+        facts = self._facts_about_entries(copy, [item.public for item in copy.items.values()])
+        private = self._facts_about_entries(copy, [item.private for item in copy.items.values()])
+        process.replace(copy.entries, quads(facts, NamedNode(copy.entries)))
+        new = [fact for fact in private if fact not in facts]
+        process.replace(copy.private_entries, quads(new, NamedNode(copy.private_entries)))
+        copy.has_new_names = False
+
+    def _facts_about_entries(self, copy: _Copy, parts: Sequence[Described]) -> dict[Fact, None]:
+        uses = [use for part in parts for use in part.uses]
         known = self._entries.look_up({pid for use in uses for pid in use.pids})
         facts = dict.fromkeys(describe_entries(uses, copy.own, known, copy.chosen))
-        facts.update(dict.fromkeys(fact for item in copy.items.values() for fact in item.others))
-        process.replace(copy.entries, quads(facts, NamedNode(copy.entries)))
-        copy.has_new_names = False
+        return facts | dict.fromkeys(fact for part in parts for fact in part.others)
 
     # Ending
 
     def _remove(self, process: GraphProcess, library: str) -> None:
         copy = self._copies.pop(library, None)
         if copy:
-            process.replace(copy.graph, [])
-            process.replace(copy.entries, [])
+            for graph in (copy.graph, copy.entries, copy.private, copy.private_entries):
+                process.replace(graph, [])
 
     def _drop_later(self) -> None:
         if self._timer:

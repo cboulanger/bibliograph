@@ -70,7 +70,7 @@ class GraphProcess:
         Args:
             graph: Its address
             quads: The new content
-            items: Replace only what belongs to these items
+            items: Replace only what belongs to these items, or to nodes without an address, which begin with `_:`
         """
         data = serialize(quads, format=RdfFormat.N_QUADS) or b""
         order = {"do": "replace", "graph": graph, "items": None if items is None else list(items), "size": len(data)}

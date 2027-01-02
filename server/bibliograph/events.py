@@ -64,6 +64,13 @@ class UserDeleted(Event):
     """The ID"""
 
 
+class UserRegistered(Event):
+    """Somebody has created an account without an administrator."""
+
+    user: str
+    """The ID"""
+
+
 class SecretChanged(Event):
     """A user has stored, replaced or removed a password or key."""
 

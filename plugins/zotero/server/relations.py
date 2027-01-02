@@ -15,6 +15,7 @@ from html.parser import HTMLParser
 from bibliograph.plugin_api import (
     InvalidRequest,
     ObjectKind,
+    PrivatePredicates,
     Statement,
     arrange_statements,
     parse_line,
@@ -348,7 +349,8 @@ class Translator:
             if not each.id or each.id not in ids:
                 statements.append(each)
                 ids.add(each.id)
-        return Relations(arrange_statements(statements, []), is_known)
+        # What only Bibliograph itself may say does not come from there
+        return Relations(arrange_statements(PrivatePredicates().public(statements), []), is_known)
 
     def plan(
         self,

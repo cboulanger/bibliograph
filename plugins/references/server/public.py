@@ -19,11 +19,13 @@ from bibliograph.plugin_api import (
     LibraryContent,
     NoneOf,
     NotFound,
+    PrivatePredicates,
     Released,
     Schema,
     Search,
     Types,
     WriteResult,
+    mentions,
 )
 
 from .content import Content
@@ -43,12 +45,19 @@ class PublicContent(LibraryContent):
     Nothing here tells whether something was left out or does not exist.
     """
 
-    def __init__(self, open_content: Callable[[Parse], LibraryContent], parse: Parse, released: Released):
+    def __init__(
+        self,
+        open_content: Callable[[Parse], LibraryContent],
+        parse: Parse,
+        released: Released,
+        private: PrivatePredicates,
+    ):
         """
         Args:
             open_content: Opens the whole content, which translates searches with the given function
             parse: The usual function for this
             released: What the library shows besides its items
+            private: What it never shows
 
         Raises:
             NotFound: If the library has no copy here. Then visitors would send requests to the other system
@@ -70,6 +79,7 @@ class PublicContent(LibraryContent):
         self._content = content
         self._hidden = frozenset(hidden)
         self._released = released
+        self._private = private
 
     @property
     def schema(self) -> Schema:
@@ -100,13 +110,15 @@ class PublicContent(LibraryContent):
         return self._visible(self._content.children(keys))
 
     def referring(self, objects: Sequence[str]) -> list[Item]:
-        return self._visible(self._content.referring(objects))
+        found = self._visible(self._content.referring(objects))
+        return [item for item in found if any(mentions(each, objects) for each in item.statements)]
 
     def _visible(self, items: Sequence[Item]) -> list[Item]:
         items = [item for item in items if not item.trashed and item.type not in self._hidden]
         parents = list(dict.fromkeys(item.parent for item in items if item.parent))
         visible = {item.key for item in self.get(parents)} if parents else set()
-        return [self._without_note(item) for item in items if item.parent is None or item.parent in visible]
+        items = [self._without_note(item) for item in items if item.parent is None or item.parent in visible]
+        return self._private.hide(items)
 
     def _without_note(self, item: Item) -> Item:
         if self._released.notes or NOTE not in item.fields:

@@ -589,3 +589,35 @@ msgstr "Bibliothek in Bibliograph …"
 #: bibliograph/plugins/access_admin/Plugin.js
 msgid "May create libraries"
 msgstr "Darf Bibliotheken anlegen"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Set password"
+msgstr "Passwort setzen"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "The password was set. From now on, you can also log in with it."
+msgstr "Das Passwort wurde gesetzt. Ab jetzt können Sie sich auch damit anmelden."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Waiting: %1"
+msgstr "Wartet: %1"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Users and projects (%1 waiting)"
+msgstr "Benutzer und Projekte (%1 warten)"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "This user has created an account, and waits for your approval."
+msgstr "Dieser Benutzer hat ein Konto angelegt und wartet auf Ihre Freigabe."
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Approve"
+msgstr "Freigeben"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Refuse"
+msgstr "Ablehnen"
+
+#: bibliograph/plugins/access_admin/Plugin.js
+msgid "Refuse %1? The user stays in the list, but cannot log in."
+msgstr "%1 ablehnen? Der Benutzer bleibt in der Liste, kann sich aber nicht anmelden."

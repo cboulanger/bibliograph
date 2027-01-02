@@ -527,8 +527,8 @@ msgid "Users who have an account here"
 msgstr "Benutzer, die hier ein Konto haben"
 
 #: bibliograph/plugins/zotero/RegistrationWindow.xml
-msgid "Users connect their account with Zotero once. Administrators always need their password."
-msgstr "Benutzer verbinden ihr Konto einmal mit Zotero. Administratoren brauchen immer ihr Passwort."
+msgid "Users connect their account with Zotero once. Administrators always need their password. Anybody can open an account at Zotero. New users see no libraries until somebody shares one with them or adds them to a project."
+msgstr "Benutzer verbinden ihr Konto einmal mit Zotero. Administratoren brauchen immer ihr Passwort. Jeder kann ein Konto bei Zotero anlegen. Neue Benutzer sehen keine Bibliotheken, bis jemand eine mit ihnen teilt oder sie zu einem Projekt hinzufügt."
 
 #: bibliograph/plugins/zotero/AccountWindow.xml
 msgid "Zotero account"
@@ -597,3 +597,15 @@ msgstr "Das Konto trennen? Dann brauchen Sie Ihr Passwort, um sich bei Bibliogra
 #: bibliograph/plugins/zotero/Plugin.js
 msgid "Remove the key? Libraries that use it cannot be synchronized any more. The key itself stays valid, until you delete it at Zotero."
 msgstr "Den Schlüssel entfernen? Bibliotheken, die ihn nutzen, können nicht mehr synchronisiert werden. Der Schlüssel selbst bleibt gültig, bis Sie ihn bei Zotero löschen."
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "Also new users, after an administrator has approved them"
+msgstr "Auch neue Benutzer, nach Freigabe durch einen Administrator"
+
+#: bibliograph/plugins/zotero/RegistrationWindow.xml
+msgid "Also new users, at once"
+msgstr "Auch neue Benutzer, sofort"
+
+#: bibliograph/plugins/zotero/Plugin.js
+msgid "You have no password yet, and need one to log in after disconnecting the account. Enter a new password with at least 8 characters."
+msgstr "Sie haben noch kein Passwort und brauchen eines, um sich nach dem Trennen des Kontos anzumelden. Geben Sie ein neues Passwort mit mindestens 8 Zeichen ein."

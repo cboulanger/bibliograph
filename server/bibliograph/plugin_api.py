@@ -91,8 +91,8 @@ from bibliograph.errors import (
     ServiceUnavailable,
     TooManyAttempts,
 )
-from bibliograph.events import ClientEvent, Event, LibraryEvent, SecretChanged, UserDeleted
-from bibliograph.external_login import ExternalLogin, LoginAnswer
+from bibliograph.events import ClientEvent, Event, LibraryEvent, SecretChanged, UserDeleted, UserRegistered
+from bibliograph.external_login import ExternalLogin, LoginAnswer, NewUsers
 from bibliograph.extraction_api import (
     ExtractedReference,
     ExtractedReferences,
@@ -225,6 +225,14 @@ from bibliograph.plugin_settings import (
     TrialResult,
     entries_of,
 )
+from bibliograph.private_predicates import (
+    CREATED_BY,
+    MODIFIED_BY,
+    NAMESPACE,
+    RESERVED,
+    PrivatePredicates,
+    mentions,
+)
 from bibliograph.publication_index import NO_PUBLICATIONS, PublicationIndexes, publication_of
 from bibliograph.record_api import RecordDatabase, RecordFinder, RecordKeeper, RecordSuggestion
 from bibliograph.runtime.annotations import (
@@ -244,6 +252,15 @@ from bibliograph.runtime.annotations import (
 from bibliograph.runtime.manifest import PLUGIN_API_VERSION, README, Category
 from bibliograph.runtime.plugin import Plugin, PluginContext, VisitorPlugin
 from bibliograph.secret_store import SecretScope, SecretService
+from bibliograph.site_visits import (
+    SiteVisits,
+    VisitHandler,
+    VisitProgress,
+    VisitResponder,
+    VisitStarted,
+    check_origin,
+    own_address,
+)
 from bibliograph.statements import (
     ReadStatements,
     arrange_statements,
@@ -264,12 +281,15 @@ __all__ = [
     "BORN",
     "CITES",
     "COUNTRY",
+    "CREATED_BY",
     "CREATORS_PART",
     "DIED",
     "DIFFERENT_FROM",
     "KEY_LETTERS",
     "LOCAL",
     "LOCATION",
+    "MODIFIED_BY",
+    "NAMESPACE",
     "NO_PUBLICATIONS",
     "OCCUPATION",
     "PLUGIN_API_VERSION",
@@ -277,6 +297,7 @@ __all__ = [
     "REGION",
     "REPLACES",
     "REPOSITORY",
+    "RESERVED",
     "SAME_AS",
     "SAME_RECORD",
     "TYPE_PART",
@@ -390,6 +411,7 @@ __all__ = [
     "Migration",
     "ModelsChanged",
     "NamesChanged",
+    "NewUsers",
     "NoTextLayer",
     "NoneOf",
     "NotFound",
@@ -401,6 +423,7 @@ __all__ = [
     "Plugin",
     "PluginContext",
     "PluginSettings",
+    "PrivatePredicates",
     "Project",
     "ProjectLibrary",
     "PublicAccess",
@@ -439,6 +462,7 @@ __all__ = [
     "SettingOption",
     "ShortText",
     "ShownCreator",
+    "SiteVisits",
     "SnapshotsChanged",
     "SortKey",
     "Statement",
@@ -457,6 +481,11 @@ __all__ = [
     "User",
     "UserDeleted",
     "UserLibraries",
+    "UserRegistered",
+    "VisitHandler",
+    "VisitProgress",
+    "VisitResponder",
+    "VisitStarted",
     "VisitorPlugin",
     "Vocabularies",
     "Vocabulary",
@@ -471,6 +500,7 @@ __all__ = [
     "add_citation",
     "arrange_statements",
     "change_items",
+    "check_origin",
     "cites",
     "copy_names",
     "date_fact",
@@ -489,6 +519,7 @@ __all__ = [
     "job",
     "label_of",
     "labels_of",
+    "mentions",
     "merged_content",
     "migration",
     "new_key",
@@ -500,6 +531,7 @@ __all__ = [
     "on_start",
     "one_line",
     "orcid_pid",
+    "own_address",
     "parse_line",
     "parts_of",
     "patch",

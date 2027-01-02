@@ -46,6 +46,15 @@ class Forbidden(BibliographError):
     code = "forbidden"
 
 
+class WaitingForApproval(Forbidden):
+    """The user has created an account that no administrator has approved yet."""
+
+    code = "waiting_for_approval"
+
+    def __init__(self) -> None:
+        super().__init__("An administrator has to approve your account first")
+
+
 class NotFound(BibliographError):
     """There is no such object, or the user may not know that it exists."""
 

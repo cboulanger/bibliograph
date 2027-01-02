@@ -21,7 +21,7 @@ The printed name stays, and is used for citations. If no service knows the name,
 
 | Name of | Try |
 | --- | --- |
-| Living researchers | ORCID |
+| Living researchers | [ORCID](../../plugins/orcid/README.md) |
 | Persons in history, authors of books | [GND](../../plugins/gnd/README.md), [Wikidata](../../plugins/wikidata/README.md) |
 | Universities and institutes | ROR |
 | Archives | ROR, GND, [Wikidata](../../plugins/wikidata/README.md) |

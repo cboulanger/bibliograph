@@ -19,7 +19,7 @@ class Plugin extends bibliograph.Plugin {
   /** @type {bibliograph.plugins.zotero.RegistrationWindow|null} */
   #registering = null;
 
-  /** @type {Set<bibliograph.plugins.zotero.Visit>} those that have no answer yet */
+  /** @type {Set<bibliograph.Visit>} those that have no answer yet */
   #visits = new Set();
 
   /** Number of conflicts that the window shows */
@@ -264,10 +264,18 @@ class Plugin extends bibliograph.Plugin {
       account,
       load,
       connect: () => this.#visitZotero(() => this.context.request("connect_account")),
-      disconnect: async () => {
+      disconnect: async ({ has_password: hasPassword }) => {
+        if (!hasPassword) {
+          const request = this.tr("You have no password yet, and need one to log in after disconnecting the account. Enter a new password with at least 8 characters.");
+          const password = await this.context.dialogs.prompt(request, { password: true });
+          if (password) {
+            await this.context.request("disconnect_account", { body: { password } });
+          }
+          return;
+        }
         const question = this.tr("Disconnect the account? Then you need your password to log in to Bibliograph. Your key and your libraries stay.");
         if (await this.context.dialogs.confirm(question)) {
-          await this.context.request("disconnect_account");
+          await this.context.request("disconnect_account", { body: {} });
         }
       },
       removeKey: async () => {
@@ -327,11 +335,11 @@ class Plugin extends bibliograph.Plugin {
   /**
    * Opens Zotero in another window
    *
-   * @param {() => Promise<bibliograph.plugins.zotero.Visit.Started>} begin
-   * @returns {bibliograph.plugins.zotero.Visit}
+   * @param {() => Promise<bibliograph.Visit.Started>} begin
+   * @returns {bibliograph.Visit}
    */
   #visitZotero(begin) {
-    const visit = new bibliograph.plugins.zotero.Visit({
+    const visit = new bibliograph.Visit({
       begin,
       load: id => this.context.request("request_progress", { request_id: id }),
       cancel: id => this.context.request("cancel_request", { request_id: id })
@@ -344,8 +352,8 @@ class Plugin extends bibliograph.Plugin {
   /**
    * Asks before libraries stop working with a new key
    *
-   * @param {bibliograph.plugins.zotero.Visit} visit
-   * @param {bibliograph.plugins.zotero.Visit.Progress} answer
+   * @param {bibliograph.Visit} visit
+   * @param {bibliograph.Visit.Progress} answer
    * @returns {Promise<boolean>} whether the key is stored
    */
   async #useKey(visit, { state, username, libraries }) {

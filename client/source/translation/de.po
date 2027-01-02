@@ -113,3 +113,35 @@ msgstr "Anmelden und verbinden"
 #: bibliograph/ui/Login.js
 msgid "%1 says that you are <b>%2</b>. This account is not connected with one here yet.<br><br><b>I have an account here</b><br>Log in once with your password. From then on, %1 is enough."
 msgstr "%1 sagt, dass Sie <b>%2</b> sind. Dieses Konto ist noch nicht mit einem Konto hier verbunden.<br><br><b>Ich habe hier ein Konto</b><br>Melden Sie sich einmal mit Ihrem Passwort an. Ab dann genügt %1."
+
+#: bibliograph/ui/NewAccount.js
+msgid "Name"
+msgstr "Name"
+
+#: bibliograph/ui/NewAccount.js
+msgid "Email (optional)"
+msgstr "E-Mail (freiwillig)"
+
+#: bibliograph/ui/NewAccount.js
+msgid "Bibliograph stores your number and user name in %1 with your account. It gets no access to your libraries in %1 by this."
+msgstr "Bibliograph speichert Ihre Nummer und Ihren Benutzernamen bei %1 mit Ihrem Konto. Es bekommt dadurch keinen Zugriff auf Ihre Bibliotheken bei %1."
+
+#: bibliograph/ui/NewAccount.js
+msgid "Create an account"
+msgstr "Konto anlegen"
+
+#: bibliograph/ui/Login.js
+msgid "I am new here"
+msgstr "Ich bin neu hier"
+
+#: bibliograph/ui/Login.js
+msgid "If you have no account here, an administrator has to create one for you."
+msgstr "Wenn Sie hier kein Konto haben, muss ein Administrator eines für Sie anlegen."
+
+#: bibliograph/ui/Login.js
+msgid "Your account was created. You can sign in as soon as an administrator has approved it."
+msgstr "Ihr Konto wurde angelegt. Sie können sich anmelden, sobald ein Administrator es freigegeben hat."
+
+#: bibliograph/ui/Login.js
+msgid "To the login page"
+msgstr "Zur Anmeldeseite"

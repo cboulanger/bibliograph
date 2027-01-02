@@ -67,7 +67,13 @@ def test_connect_once_and_sign_in(app: RunningApp, zotero: FakeZotero, visitor: 
     # The user has the same name in Bibliograph, which means nothing
     session = sign_in(visitor, "#library=books&item=1")
     assert session["user"] is None
-    assert session["arrival"] == {"site": "Zotero", "username": "ann", "problem": ""}
+    assert session["arrival"] == {
+        "site": "Zotero",
+        "username": "ann",
+        "problem": "",
+        "new_users": "refused",
+        "is_waiting": False,
+    }
     assert success(TestClient(app.app).get(SESSION))["arrival"] is None
 
     assert enter_password(visitor, password="wrong").status_code == 401
@@ -84,7 +90,7 @@ def test_connect_once_and_sign_in(app: RunningApp, zotero: FakeZotero, visitor: 
     assert success(other.get(f"{ZOTERO}/own-account"))["connected"]["username"] == "new-name"
 
     # After disconnecting, the password is necessary again
-    success(other.delete(f"{ZOTERO}/own-account"))
+    success(other.post(f"{ZOTERO}/own-account/disconnect", json={}))
     assert sign_in(TestClient(app.app))["user"] is None
     app.login("ann")
 
@@ -156,3 +162,91 @@ def test_zotero_does_not_answer(zotero: FakeZotero, visitor: TestClient) -> None
     zotero.failures = [500]
     assert visitor.get(f"{target.path}?{target.query}", follow_redirects=False).status_code == 303
     assert "cannot be reached" in success(visitor.get(SESSION))["arrival"]["problem"]
+
+
+def allow_new_users(app: RunningApp, sign_in: str) -> TestClient:
+    admin = app.login("admin")
+    success(admin.put(f"{ZOTERO}/registration", json={**REGISTRATION, "sign_in": sign_in}))
+    return admin
+
+
+def create_account(client: TestClient, **values: str) -> Any:
+    return client.post(f"{SESSION}/account", json={"username": "newton", "name": "Isaac Newton", **values})
+
+
+def test_new_users_at_once(app: RunningApp, zotero: FakeZotero, visitor: TestClient) -> None:
+    sign_in(visitor)
+    assert create_account(visitor).status_code == 403
+    allow_new_users(app, "everybody")
+    assert success(visitor.get(SESSION))["arrival"]["new_users"] == "at_once"
+    assert create_account(visitor, username="ANN").status_code == 409
+    assert create_account(visitor, username=" ").status_code == 400
+    assert create_account(visitor, username="a\u202eb").status_code == 400
+    session = success(create_account(visitor, email="newton@example.org"))
+    assert session["user"]["name"] == "Isaac Newton" and not session["user"]["is_admin"]
+    assert session["libraries"] == [] and not session["user"]["may_create"]
+    assert create_account(visitor, username="other").status_code == 400
+
+    # A normal account, which Zotero does not change any more
+    zotero.username = "other"
+    other = TestClient(app.app)
+    assert sign_in(other)["user"]["username"] == "newton"
+    password = "/api/v1/plugins/access_admin/own-password"
+    assert success(other.get(password)) == {"state": "missing"}
+    assert success(other.get(f"{ZOTERO}/own-account"))["has_password"] is False
+    assert other.post(f"{ZOTERO}/own-account/disconnect", json={}).status_code == 400
+    assert other.post(f"{ZOTERO}/own-account/disconnect", json={"password": "short"}).status_code == 400
+    assert app.app and TestClient(app.app).post(SESSION, json={"username": "newton", "password": ""}).status_code == 401
+    success(other.post(f"{ZOTERO}/own-account/disconnect", json={"password": PASSWORD}))
+    assert success(other.get(SESSION))["user"]["username"] == "newton"
+    assert success(other.get(password)) == {"state": "stored"}
+    assert other.post(f"{ZOTERO}/own-account/disconnect", json={"password": "another password"}).status_code == 400
+    app.login("newton")
+
+
+def test_new_users_after_approval(app: RunningApp, zotero: FakeZotero, visitor: TestClient) -> None:
+    admin = allow_new_users(app, "after_approval")
+    access_admin = "/api/v1/plugins/access_admin"
+    sign_in(visitor)
+    session = success(create_account(visitor))
+    assert session["user"] is None and session["arrival"]["is_waiting"]
+    assert success(visitor.get(SESSION))["arrival"]["is_waiting"]
+    # Nothing else can be done with what Zotero has said
+    assert create_account(visitor, username="other").status_code == 400
+    assert enter_password(visitor).status_code == 400
+    assert sign_in(TestClient(app.app))["arrival"]["is_waiting"]
+
+    def newton() -> Any:
+        users = success(admin.get(f"{access_admin}/overview"))["users"]
+        return next(user for user in users if user["username"] == "newton")
+
+    found = newton()
+    assert found["is_waiting"] and not found["is_active"] and found["provider"] is None
+    approval = f"{access_admin}/users/{found['id']}/approval"
+    assert app.login("ann").put(approval, json={"is_approved": True}).status_code == 403
+    success(admin.put(approval, json={"is_approved": True}))
+    assert admin.put(approval, json={"is_approved": False}).status_code == 400
+    assert not newton()["is_waiting"]
+    assert sign_in(TestClient(app.app))["user"]["username"] == "newton"
+
+    zotero.user_id = 2
+    other = TestClient(app.app)
+    sign_in(other)
+    success(create_account(other, username="leibniz"))
+    leibniz = next(each for each in app.core.access.accounts() if each.is_waiting).user.id
+    success(admin.put(f"{access_admin}/users/{leibniz}/approval", json={"is_approved": False}))
+    session = sign_in(TestClient(app.app))
+    assert "locked" in session["arrival"]["problem"] and not session["arrival"]["is_waiting"]
+
+
+def test_limits_for_new_users(app: RunningApp, zotero: FakeZotero, monkeypatch: pytest.MonkeyPatch) -> None:
+    allow_new_users(app, "after_approval")
+    monkeypatch.setattr("bibliograph.external_login.NEW_USERS_PER_HOUR", 2)
+    monkeypatch.setattr("bibliograph.access.MAX_WAITING", 1)
+    for number, status in ((1, 200), (2, 429), (3, 429)):
+        zotero.user_id = number
+        client = TestClient(app.app)
+        sign_in(client)
+        response = create_account(client, username=f"user{number}")
+        assert response.status_code == status
+    assert "network" in response.json()["message"]

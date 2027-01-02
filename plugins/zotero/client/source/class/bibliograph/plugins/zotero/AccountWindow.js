@@ -6,7 +6,7 @@
  * Object IDs: `connected`, `connect`, `open-again`, `stop` and `disconnect` for signing in, `key`, `get-key` and `remove-key`
  * for the key, `problem` and `close`.
  *
- * @typedef {{sign_in: "possible"|"closed"|"refused", connected: {username: string, user_id: string, since: number}|null,
+ * @typedef {{sign_in: "possible"|"closed"|"refused", connected: {username: string, user_id: string, since: number}|null, has_password: boolean,
  *   may_create: boolean, has_key: boolean, key_libraries: string[]}} ZoteroAccount
  */
 @qx.define.Class()
@@ -15,15 +15,18 @@ class AccountWindow extends qxl.markup.Dialog {
 
   #options;
 
-  /** @type {bibliograph.plugins.zotero.Visit|null} while the user is at Zotero */
+  /** @type {ZoteroAccount} */
+  #account;
+
+  /** @type {bibliograph.Visit|null} while the user is at Zotero */
   #visit = null;
 
   /**
    * @param {object} options
    * @param {ZoteroAccount} options.account
    * @param {() => Promise<ZoteroAccount>} options.load
-   * @param {() => bibliograph.plugins.zotero.Visit} options.connect opens Zotero
-   * @param {() => Promise<void>} options.disconnect may ask the user first
+   * @param {() => bibliograph.Visit} options.connect opens Zotero
+   * @param {(account: ZoteroAccount) => Promise<void>} options.disconnect may ask the user first
    * @param {() => Promise<void>} options.removeKey the same
    */
   constructor(options) {
@@ -95,7 +98,7 @@ class AccountWindow extends qxl.markup.Dialog {
    * @returns {Promise<void>}
    */
   async disconnectAccount() {
-    await this.#run(() => this.#options.disconnect());
+    await this.#run(() => this.#options.disconnect(this.#account));
   }
 
   /**
@@ -131,6 +134,7 @@ class AccountWindow extends qxl.markup.Dialog {
    * @param {ZoteroAccount} account
    */
   #show(account) {
+    this.#account = account;
     const { sign_in: signIn, connected, may_create: mayCreate, has_key: hasKey, key_libraries: libraries } = account;
     const { escape } = qx.bom.String;
     const show = (id, isVisible) => this.getQxObject(id).setVisibility(isVisible ? "visible" : "excluded");

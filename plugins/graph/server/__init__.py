@@ -8,6 +8,7 @@ from bibliograph.plugin_api import (
     CurrentUser,
     FileFormat,
     FileFormats,
+    Forbidden,
     InvalidRequest,
     Item,
     ItemAddresses,
@@ -18,6 +19,7 @@ from bibliograph.plugin_api import (
     NotFound,
     Permission,
     PluginSettings,
+    Right,
     Schema,
     SettingField,
     SettingOption,
@@ -212,6 +214,7 @@ class Plugin(BasePlugin, FileFormats, Vocabularies):
             lambda: self.context.service(LibraryStore),
             lambda: self.context.services(Authorities),
             lambda library: Addresses(library, self._base(), self._prefix_of),
+            self.context.private_predicates,
         )
         self.context.on_stop(self._copies.close)
 
@@ -234,12 +237,13 @@ class Plugin(BasePlugin, FileFormats, Vocabularies):
     def query(self, query: GraphQuery, user: CurrentUser) -> Results:
         """Ask the graph of one or several libraries something, in SPARQL."""
         known = self._known_addresses(user)
-        answer = self._ask(query.libraries, query.text, user, labels=True)
+        answer = self._ask(query, user, labels=True)
         return results(answer, self._prefixes(), lambda iri: item_at(iri, "", known))
 
     @get("/sparql", response_class=Response)
     async def get_sparql(self, request: Request, user: CurrentUser) -> Response:
-        """The same for programs, with the SPARQL protocol. The parameter `library` names the libraries."""
+        """The same for programs, with the SPARQL protocol. The parameter `library` names the libraries, and
+        managers can add `private=true` to find private statements too."""
         return await self._answer_program(request, user)
 
     @post("/sparql", response_class=Response)
@@ -255,24 +259,28 @@ class Plugin(BasePlugin, FileFormats, Vocabularies):
                 raise InvalidRequest("The query is too long")
         parameters = {name: request.query_params.getlist(name) for name in request.query_params}
         media_type = request.headers.get("content-type", "").partition(";")[0].strip().lower()
-        text, libraries = read_request(parameters, media_type if request.method == "POST" else "", bytes(body))
-        answer = await run_in_threadpool(self._ask, libraries, text, user, labels=False)
+        query = read_request(parameters, media_type if request.method == "POST" else "", bytes(body))
+        answer = await run_in_threadpool(self._ask, query, user, labels=False)
         content, used = write_answer(answer, request.headers.get("accept", ""), self._prefixes())
         # Nothing in the formats can tell that something is missing
         return Response(content, media_type=used, headers={"X-Results-Cut": "true"} if answer.cut else None)
 
-    def _ask(self, libraries: Sequence[str], text: str, user: User, *, labels: bool) -> Answer:
-        allowed = {access.id for access in self.context.access.libraries(user)}
-        wanted = list(dict.fromkeys(libraries))
-        if not allowed.issuperset(wanted):
+    def _ask(self, query: GraphQuery, user: User, *, labels: bool) -> Answer:
+        allowed = {access.id: access.right for access in self.context.access.libraries(user)}
+        wanted = list(dict.fromkeys(query.libraries))
+        if not allowed.keys() >= set(wanted):
             raise NotFound("There is no such library")
-        return self._copies.query(wanted, text, self._prefixes(), labels=labels)
+        managed = [each for each in wanted if user.is_admin or allowed[each] >= Right.MANAGE]
+        if query.private and not managed:
+            raise Forbidden("Only managers of a library and administrators can query its private data")
+        private = managed if query.private else []
+        return self._copies.query(wanted, query.text, self._prefixes(), labels=labels, private=private)
 
     # Writing
 
     def _facts(self, items: Sequence[Item], schema: Schema, library: str) -> list[Fact]:
         addresses = Addresses(library, self._base(), self._prefix_of)
-        return list(describe(items, schema, addresses))
+        return list(describe(self.context.private_predicates().hide(items), schema, addresses))
 
     def _turtle(self, items: Sequence[Item], schema: Schema, library: str) -> str:
         facts = self._facts(items, schema, library)

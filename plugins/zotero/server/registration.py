@@ -2,9 +2,8 @@
 
 from collections.abc import Callable
 from enum import StrEnum
-from urllib.parse import urlsplit
 
-from bibliograph.plugin_api import InvalidRequest, PluginContext, SecretScope, SecretService, User
+from bibliograph.plugin_api import InvalidRequest, PluginContext, SecretScope, SecretService, User, own_address
 from pydantic import BaseModel, Field
 from zotero_replica import REGISTRATION_PAGE, App, OAuth
 
@@ -21,6 +20,10 @@ class WhoMaySignIn(StrEnum):
     NOBODY = "nobody"
     USERS = "users"
     """Everybody who has an account here"""
+    AFTER_APPROVAL = "after_approval"
+    """Also new users, whom an administrator has to approve"""
+    EVERYBODY = "everybody"
+    """Also new users, at once"""
 
 
 class Registration(BaseModel):
@@ -76,7 +79,7 @@ class Registrar:
 
     def store(self, user: User, new: NewRegistration) -> Registration:
         """Change the registration."""
-        address, client_key, secret = _address(new.address), new.client_key.strip(), new.client_secret.strip()
+        address, client_key, secret = own_address(new.address), new.client_key.strip(), new.client_secret.strip()
         for text in (client_key, secret):
             if not (text.isascii() and text.isprintable()):
                 raise InvalidRequest("This is not a client key or client secret of Zotero")
@@ -111,20 +114,3 @@ class Registrar:
 
     def _secret(self) -> str | None:
         return self._context.secrets.find(SECRET, None)
-
-
-def _address(text: str) -> str:
-    """The address of this installation in its usual form, refused if Zotero could not send anybody there safely."""
-    text = text.strip().rstrip("/")
-    try:
-        parts = urlsplit(text)
-        host, _ = parts.hostname, parts.port
-    except ValueError as error:
-        raise InvalidRequest("This is not an address on the web") from error
-    is_plain = text.isascii() and text.isprintable() and " " not in text and '"' not in text and ";" not in text
-    if not host or not is_plain or parts.query or parts.fragment or parts.username is not None:
-        raise InvalidRequest("This is not an address on the web")
-    is_here = host in ("localhost", "127.0.0.1", "::1")
-    if parts.scheme != "https" and not (parts.scheme == "http" and is_here):
-        raise InvalidRequest("The address has to start with https://, except on your own computer")
-    return text

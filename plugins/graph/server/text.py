@@ -6,7 +6,7 @@ one in another library. The text is therefore independent of the base address.
 
 from collections.abc import Iterable, Mapping, Sequence
 
-from bibliograph.plugin_api import InvalidRequest, Item, ObjectKind, Qualifier, Statement
+from bibliograph.plugin_api import RESERVED, InvalidRequest, Item, ObjectKind, Qualifier, Statement
 from pydantic import ValidationError
 from pyoxigraph import BlankNode, Literal, NamedNode, RdfFormat, Triple, parse
 
@@ -151,6 +151,8 @@ class _Reader:
         if predicate.startswith(LOCAL):
             name = predicate.rpartition("/")[2]
             raise InvalidRequest(f"The predicate '{name}' needs a prefix or a full address, such as cito:cites")
+        if predicate in RESERVED:
+            raise InvalidRequest(f"Only Bibliograph itself notes this: {_shown(triple)}")
         value = triple.object
         stated: dict[str, str] = {"predicate": predicate}
         if isinstance(value, NamedNode):
