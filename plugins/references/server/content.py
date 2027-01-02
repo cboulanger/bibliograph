@@ -12,6 +12,7 @@ from bibliograph.plugin_api import (
     Authorities,
     Changes,
     Conflict,
+    Contribution,
     Creator,
     Database,
     Entity,
@@ -91,6 +92,7 @@ class Content(LibraryContent):
         files: Callable[[], LibraryFiles],
         among: Callable[[str, LibraryContent], Collection[str]],
         private: Callable[[], PrivatePredicates],
+        person: str = "",
     ):
         """
         Args:
@@ -105,6 +107,7 @@ class Content(LibraryContent):
             files: Returns the files of a library of our own
             among: Returns the keys of the items in an `ItemSet`
             private: Tells which statements the other system must not receive
+            person: ID of the user who is noted for new and changed items. Empty: nobody
         """
         self._library_id = library_id
         self._database = database
@@ -117,6 +120,7 @@ class Content(LibraryContent):
         self._files = files
         self._among = among
         self._private = private
+        self._person = person
 
     # Reading
 
@@ -155,6 +159,10 @@ class Content(LibraryContent):
             wanted = copy.referring(objects)
             found = copy.items(wanted)
         return [found[key].current for key in wanted]
+
+    def contributions(self, keys: Sequence[str]) -> dict[str, list[Contribution]]:
+        with self._reading() as copy:
+            return copy.contributions(keys)
 
     def folders(self) -> list[Folder]:
         with self._reading() as copy:
@@ -404,6 +412,7 @@ class Content(LibraryContent):
             return self._add_own_file(source, name, media_type, parent, key or new_key())
         key = self._remote.add_file(source, name, media_type, parent, key)
         self.refresh()
+        self._note_file(key, is_new=True)
         return key
 
     def _add_own_file(self, source: Path, name: str, media_type: str, parent: str | None, key: str) -> str:
@@ -421,6 +430,7 @@ class Content(LibraryContent):
             now = _now()
             copy.put_item(key, content, version, 0, now, now)
             copy.put_file(key, file)
+            self._note(copy, key, now, is_new=True)
         self._announce(version, [key], [])
         return key
 
@@ -432,6 +442,7 @@ class Content(LibraryContent):
         with self._lock:
             self._remote.replace_file(key, source, seen)
         self.refresh()
+        self._note_file(key, is_new=False)
 
     def _replace_own_file(self, key: str, source: Path, seen: str) -> None:
         with self._lock:
@@ -448,9 +459,24 @@ class Content(LibraryContent):
                 stored = copy.items([key])[key]
                 version = copy.next_version()
                 item = stored.current
-                copy.put_item(key, _content(item), version, stored.remote_version, item.created, _now())
+                now = _now()
+                copy.put_item(key, _content(item), version, stored.remote_version, item.created, now)
                 copy.put_file(key, file)
+                self._note(copy, key, now, is_new=False)
         self._announce(version, [key], [])
+
+    def _note_file(self, key: str, *, is_new: bool) -> None:
+        """Note who has changed the file of an attachment in the other system."""
+        if not self._person:
+            return
+        with self._lock, self._writing() as copy:
+            if key in copy.items([key]):
+                self._note(copy, key, _now(), is_new=is_new)
+
+    def _note(self, copy: Copy, key: str, time: str, *, is_new: bool) -> None:
+        """Note that the user has created or changed an item."""
+        if self._person:
+            copy.put_contribution(key, Contribution(self._person, "created" if is_new else "modified", time))
 
     # The whole content
 
@@ -461,6 +487,7 @@ class Content(LibraryContent):
                 raise Conflict("The library is not empty")
             version = copy.next_version()
             known = self._fill_folders(copy, folders, version)
+            now = _now()
             # Before the items, so that these are put into the search index with the names
             for entity in entities:
                 copy.put_entity(entity)
@@ -472,6 +499,7 @@ class Content(LibraryContent):
                     raise InvalidRequest(f"The key '{key}' of an item is missing or occurs twice")
                 keys.add(key)
                 self._fill_item(copy, item, known, parents, version, add_file)
+                self._note(copy, key, now, is_new=True)
                 if item.content.parent is None:
                     parents.add(key)
             self._add_names(copy, copy.pids([]))
@@ -650,6 +678,8 @@ class Content(LibraryContent):
             for write in accepted:
                 answer = answers.get(write.key)
                 touched += store(copy, write, version, answer.version if answer else write.remote_version)
+                if isinstance(write.new, Item):
+                    self._note(copy, write.key, write.new.modified, is_new=write.old is None)
             if is_item:
                 self._add_names(copy, copy.pids_of(touched))
         if failed or any(answer.changed_others for answer in answers.values()):

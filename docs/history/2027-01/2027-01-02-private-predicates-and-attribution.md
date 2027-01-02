@@ -26,4 +26,16 @@ The list has three sources: the core (`bg:createdBy`, `bg:modifiedBy`, which onl
 - **The right to private triples counts for each library.** If a query covers several, only those that the user manages contribute them. Administrators need access to a library, as for everything else, but not the right to manage it.
 - **They have to be asked for,** with a tick or `private=true`, so that a general query such as "all triples of this item" does not contain them by accident. The results can be saved, because whoever may see them can copy them anyway.
 
-Limits: the setting applies only while `relations` is switched on. A relation that is taken from the list again reaches Zotero only with the next change of the relations of its item.
+Limits: the setting of `relations` applies only while `relations` is switched on. A relation that is taken from the list again reaches Zotero only with the next change of the relations of its item.
+
+## Who has created and changed items
+
+- **Rows, not statements:** a table of `references` in the file of each library has the creator and the latest change of each user. Statements would appear in the editor, in exports and in Zotero, and each change would be a change of the relations. The graph makes triples of the rows.
+- **The store records,** because all changes pass through it. What nobody has started, such as a synchronization, is not recorded, and neither is a save that changes nothing. Files count for the attachment, not for its item.
+- **Copies and imports** are created by whoever copies or imports, at that time. The archive does not contain who has created the items.
+- **The user's ID is stored, and the address is found when somebody queries.** So a user who renames the account at Zotero, or connects one later, keeps the whole history. If addresses change, only the items of these users are described again.
+- **Address without a profile:** `<base address>/#user:<ID>`, or `urn:x-bibliograph:user:<ID>` as long as there is no base address.
+- **The name at Zotero** comes from the account with which the user signs in, or else from the owner of the stored key. Keys from before this change are known after the user has opened "New library", "Zotero" once. Zotero does not document how the address of a profile comes from the name; `profile_address` does the same as `slugify` in the code of its server.
+- **Users are `foaf:OnlineAccount`,** not persons, because the same person can be the author of an item. Plugins can connect both with `PeopleFacts`, which was made for the ORCID iD.
+- **In the editor** at the end of "About". Viewers have no such page, so they see it below the fields.
+- **The setting has three values,** because "switch off" and "delete" are different wishes. Nothing in a version of a library shows that the records are gone, so the event `ContributionsDeleted` tells the graph.

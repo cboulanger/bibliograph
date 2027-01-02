@@ -532,6 +532,21 @@ class LibraryChanged(LibraryEvent, name="library.changed"):
     """Names of entities have changed"""
 
 
+class ContributionsDeleted(Event):
+    """An administrator has deleted in all libraries who has created and changed items. Emitted by the store."""
+
+
+@dataclass(frozen=True)
+class Contribution:
+    """Somebody has created or changed an item. This never leaves Bibliograph, see `private_predicates`."""
+
+    person: str
+    """ID of a user, or of somebody whom only another system knows, see `PeopleDirectory`"""
+    action: Literal["created", "modified"]
+    time: str
+    """In UTC, in ISO format. For changes the latest one of this person. Empty if it is not known"""
+
+
 @dataclass(frozen=True)
 class ItemFile:
     """The file of an attachment. It exists only as long as the context that has returned it."""
@@ -650,6 +665,13 @@ class LibraryContent(Files, ABC):
         """
         return []
 
+    def contributions(self, keys: Sequence[str]) -> dict[str, list[Contribution]]:
+        """Who has created and changed items, by their keys: first the creator, then the others, the latest first.
+
+        Only for members of the library. A library that does not know it returns nothing.
+        """
+        return {}
+
     @abstractmethod
     def save(self, changes: Sequence[ItemChange]) -> list[WriteResult[Item]]:
         """Create and change items, any number at once."""
@@ -754,7 +776,12 @@ class LibraryStore(ABC):
 
     @abstractmethod
     def fill(
-        self, library_id: str, folders: Sequence[Folder], items: Iterable[OriginalItem], entities: Iterable[Entity] = ()
+        self,
+        library_id: str,
+        folders: Sequence[Folder],
+        items: Iterable[OriginalItem],
+        entities: Iterable[Entity] = (),
+        user: User | None = None,
     ) -> None:
         """Write the whole content of a new library, with given keys and dates. Either everything is stored or nothing.
 
@@ -763,6 +790,7 @@ class LibraryStore(ABC):
             folders: In any order. Their versions do not matter
             items: Notes and attachments come after the item that they belong to
             entities: Names that the library itself has given
+            user: Who counts as the creator of the items. None: nobody
 
         Raises:
             InvalidRequest: If something does not make sense, with a message that names the item

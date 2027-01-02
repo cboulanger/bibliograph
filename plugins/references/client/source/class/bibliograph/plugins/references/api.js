@@ -35,6 +35,7 @@ class api {
    * - `page`: ID of the page of the editor that the user has chosen last. The editor shows another one while the library does not
    *   have this one
    * - `children`: `{item, list}`, the notes and attachments of the selected item, or null while they are loaded
+   * - `people`: `{item, list}`, who has created and changed the selected item, or null while this is loaded and for visitors
    * - `revision`: changes when lists of items have to be loaded again
    */
   static state = bibliograph.declare.state("references", {
@@ -46,6 +47,7 @@ class api {
     item: { check: "Object", nullable: true },
     page: { check: "String", init: "main" },
     children: { check: "Object", nullable: true },
+    people: { check: "Object", nullable: true },
     revision: { check: "Integer", init: 0 },
     itemRevision: { check: "Integer", init: 0 },
     refreshes: { check: "Integer", init: 0 },

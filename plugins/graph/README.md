@@ -56,6 +56,20 @@ A query sees the present state of the libraries, can only read, and is stopped a
 
 Some relations are [private](../relations/README.md), and queries do not find them. Managers of a library and administrators can tick "Include private data" beside the libraries. Of several libraries, only those that you manage contribute private data. Administrators get them from all libraries that they can open. The results, and a file with them, can then contain private data.
 
+### Who has created and changed items
+
+Private data contain who has created each item, and who has changed it, each user with the time of the latest change:
+
+```sparql
+SELECT ?title ?name ?time {
+  ?item dcterms:title ?title ; bg:modifiedBy ?user {| dcterms:date ?time |} .
+  ?user foaf:name ?name
+}
+ORDER BY DESC(?time)
+```
+
+`bg:createdBy` leads to the one who has created the item. A user is a `foaf:OnlineAccount`. The address is the profile at Zotero if the user signs in with Zotero or has stored a key there, and otherwise the base address with `#user:` and the ID of the user. If the user gets another address, queries find only the new one, also for earlier changes.
+
 ### For programs
 
 `/api/v1/plugins/graph/sparql` follows the [SPARQL protocol](https://www.w3.org/TR/sparql11-protocol/) for GET and POST. The parameter `library` names a library, and can be there several times. The request needs the session of a user, who receives only what this user may see. Results are JSON or CSV, triples are Turtle, N-Triples or JSON-LD. With `private=true`, managers and administrators receive private data too, all others an error. The header `X-Results-Cut` tells that there are more than 10,000 results.

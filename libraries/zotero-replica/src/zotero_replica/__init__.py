@@ -14,7 +14,18 @@ from .errors import (
 )
 from .files import Fetch, Files, OpenedFile, attachment, opened_file
 from .model import FILE_LINK_MODES, Data, Json, Kind, LibraryId, differences, has_file, new_key, now, patch
-from .oauth import REGISTRATION_PAGE, WEBSITE, App, Identity, KeyRequest, OAuth, Token, delete_key
+from .oauth import (
+    REGISTRATION_PAGE,
+    WEBSITE,
+    App,
+    Identity,
+    KeyRequest,
+    OAuth,
+    Token,
+    delete_key,
+    owner_of_key,
+    profile_address,
+)
 from .remote import (
     ENDPOINT,
     KeyAccess,
@@ -90,6 +101,8 @@ __all__ = [
     "new_key",
     "now",
     "opened_file",
+    "owner_of_key",
     "patch",
+    "profile_address",
     "safe_name",
 ]

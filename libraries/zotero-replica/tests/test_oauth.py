@@ -5,7 +5,17 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx2
 import pytest
-from zotero_replica import AccessDenied, App, KeyRequest, OAuth, Token, delete_key, libraries_of_key
+from zotero_replica import (
+    AccessDenied,
+    App,
+    KeyRequest,
+    OAuth,
+    Token,
+    delete_key,
+    libraries_of_key,
+    owner_of_key,
+    profile_address,
+)
 from zotero_replica.oauth import signature
 from zotero_replica.testing import FakeZotero
 
@@ -51,6 +61,8 @@ def test_create_and_delete_a_key(zotero: FakeZotero) -> None:
     identity = oauth.finish(token, verifier)
     assert (identity.user_id, identity.username) == (1, "ann")
     assert identity.api_key not in repr(identity) and token.secret not in repr(token)
+    owner = owner_of_key(identity.api_key, endpoint=zotero.endpoint)
+    assert (owner.user_id, profile_address(owner.username)) == (1, "https://www.zotero.org/ann")
     reached = libraries_of_key(identity.api_key, endpoint=zotero.endpoint)
     assert [(each.library.path, each.can_write) for each in reached.libraries] == [
         ("users/1", False),

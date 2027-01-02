@@ -291,7 +291,8 @@ class Plugin(BasePlugin):
         return result.model_dump(mode="json")
 
     def _import(self, context: JobContext, params: ImportJob) -> ImportedLibrary:
-        self._require_admin(self.context.access.find_user(params.username))
+        user = self.context.access.find_user(params.username)
+        self._require_admin(user)
         path = self._uploads.find(params.upload)
         self.context.libraries.add(params.id, params.name)
         self._remember(params.id, is_unfinished=True)
@@ -302,6 +303,7 @@ class Plugin(BasePlugin):
                     params.id,
                     archive,
                     lambda done, total: context.report_threadsafe(done=done, total=total),
+                    user,
                 )
             if params.project:
                 self.context.access.set_library(params.project, params.id)

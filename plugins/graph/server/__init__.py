@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 
 from bibliograph.plugin_api import (
     Authorities,
+    ContributionsDeleted,
     CurrentUser,
     FileFormat,
     FileFormats,
@@ -44,6 +45,7 @@ from .copies import Copies
 from .describe import PREFIXES, describe
 from .facts import Fact, triples, without_qualifiers
 from .ontologies import read_vocabularies
+from .people import Directory
 from .process import Answer
 from .queries import MAX_QUERY, GraphQuery, Results, read_request, results, write_answer
 from .text import read_relations, write_relations
@@ -215,6 +217,7 @@ class Plugin(BasePlugin, FileFormats, Vocabularies):
             lambda: self.context.services(Authorities),
             lambda library: Addresses(library, self._base(), self._prefix_of),
             self.context.private_predicates,
+            lambda: Directory(self.context, self._settings.text("base").rstrip("/")),
         )
         self.context.on_stop(self._copies.close)
 
@@ -227,6 +230,11 @@ class Plugin(BasePlugin, FileFormats, Vocabularies):
     def forget_restored(self, event: LibraryRestored) -> None:
         """Changes since the last query do not lead to the older content."""
         self._copies.forget(event.library)
+
+    @on(ContributionsDeleted)
+    def forget_contributions(self, event: ContributionsDeleted) -> None:
+        """Nobody has changed the items, so their versions are the same."""
+        self._copies.forget_all()
 
     @on(LibraryDeleted)
     def forget_deleted(self, event: LibraryDeleted) -> None:

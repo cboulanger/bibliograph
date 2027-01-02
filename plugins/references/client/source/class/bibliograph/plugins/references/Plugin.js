@@ -266,7 +266,41 @@ class Plugin extends bibliograph.Plugin {
     return { item: item.key, list: await this.context.request("list_children", { library, key: item.key }, { signal }) };
   }
 
+  /**
+   * @param {{item: bibliograph.plugins.references.Draft.Item|null, right: string|null}} state
+   * @param {{signal: AbortSignal}} helpers
+   * @returns {Promise<{item: string, list: bibliograph.plugins.references.PeopleLine.Contributor[]}>|null}
+   */
+  @bibliograph.annotation.loaded(bibliograph.plugins.references.api.state.people, [
+    bibliograph.plugins.references.api.state.item,
+    bibliograph.api.state.right
+  ])
+  async loadPeople({ item, right }, { signal }) {
+    if (!item || !right || right === "visit") {
+      return null;
+    }
+    const library = this.context.get(bibliograph.api.state.library);
+    try {
+      return { item: item.key, list: await this.context.request("list_people", { library, key: item.key }, { signal }) };
+    } catch (error) {
+      if (error.code === "not_found") {
+        return null; // Somebody has just deleted the item
+      }
+      throw error;
+    }
+  }
+
   // Showing the state
+
+  /**
+   * @param {{people: {item: string, list: bibliograph.plugins.references.PeopleLine.Contributor[]}|null}} state
+   */
+  @bibliograph.annotation.observe(bibliograph.plugins.references.api.state.people)
+  showPeople({ people }) {
+    if (people && people.item === this.#draft?.item.key) {
+      this.editor.showPeople(people.list);
+    }
+  }
 
   /**
    * @param {{libraries: Array<{id: string, name: string}>, library: string|null}} state

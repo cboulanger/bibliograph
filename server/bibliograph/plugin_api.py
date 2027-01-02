@@ -132,6 +132,8 @@ from bibliograph.library_api import (
     AuthoritySourceChanged,
     AuthoritySources,
     Changes,
+    Contribution,
+    ContributionsDeleted,
     Creator,
     Entity,
     EntityKind,
@@ -211,6 +213,7 @@ from bibliograph.linked_items import (
     one_line,
     short_list,
 )
+from bibliograph.people import KnownPerson, PeopleDirectory, PeopleFacts
 from bibliograph.plugin_settings import (
     EntryField,
     EntryFunctions,
@@ -321,6 +324,8 @@ __all__ = [
     "ComparedValue",
     "Conflict",
     "ConnectedAccount",
+    "Contribution",
+    "ContributionsDeleted",
     "Creator",
     "CslItem",
     "CslValue",
@@ -378,6 +383,7 @@ __all__ = [
     "JobContext",
     "KeptReference",
     "KeptReferences",
+    "KnownPerson",
     "Labels",
     "LanguageModel",
     "LibrariesChanged",
@@ -408,6 +414,8 @@ __all__ = [
     "NotFound",
     "ObjectKind",
     "OriginalItem",
+    "PeopleDirectory",
+    "PeopleFacts",
     "Permission",
     "Pid",
     "Place",

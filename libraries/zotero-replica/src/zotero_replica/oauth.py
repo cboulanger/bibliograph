@@ -7,6 +7,7 @@ only a few lines, and only one of the methods of OAuth.
 import base64
 import hashlib
 import hmac
+import re
 import secrets
 import time
 from collections.abc import Mapping
@@ -17,7 +18,8 @@ from urllib.parse import parse_qsl, quote, urlencode
 import httpx2
 
 from .errors import AccessDenied, ReplicaError, Unavailable
-from .remote import ENDPOINT, TIMEOUT
+from .model import LibraryId
+from .remote import ENDPOINT, TIMEOUT, Remote
 
 WEBSITE = "https://www.zotero.org"
 REGISTRATION_PAGE = f"{WEBSITE}/oauth/apps"
@@ -202,3 +204,28 @@ def _text(answer: Mapping[str, str], name: str) -> str:
     if not answer.get(name):
         raise Unavailable("Zotero has sent an answer that cannot be understood")
     return answer[name]
+
+
+def owner_of_key(api_key: str, *, endpoint: str = ENDPOINT, client: httpx2.Client | None = None) -> Identity:
+    """To whom a key belongs.
+
+    Args:
+        api_key: The key
+        endpoint: See `Remote`
+        client: See `Remote`
+
+    Raises:
+        AccessDenied: If the key does not exist
+    """
+    remote = Remote(LibraryId("user", 0), api_key, endpoint=endpoint, client=client)
+    try:
+        user_id, username = remote.owner()
+    finally:
+        remote.close()
+    return Identity(user_id, username)
+
+
+def profile_address(username: str) -> str:
+    """Address of the page about a user at zotero.org, or an empty text if the name does not lead to one."""
+    slug = re.sub(r"[^a-z0-9 ._-]", "", username.strip().lower()).replace(" ", "_")
+    return f"{WEBSITE}/{slug}" if slug else ""

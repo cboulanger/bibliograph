@@ -243,7 +243,9 @@ class _Handler(BaseHTTPRequestHandler):
                 return self._json(zotero.new_keys[key])
             rights: Data = {"library": True, "files": True, "notes": True, "write": zotero.can_write}
             groups: Data = zotero.group_rights if zotero.group_rights is not None else {"all": dict(rights)}
-            return self._json({"userID": 1, "username": "ann", "access": {"user": rights, "groups": groups}})
+            return self._json(
+                {"userID": zotero.user_id, "username": zotero.username, "access": {"user": rights, "groups": groups}}
+            )
         if path[0] == "users" and path[2:] == ["groups"]:
             if not key:
                 raise _Problem(403)

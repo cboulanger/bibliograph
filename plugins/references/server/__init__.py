@@ -16,6 +16,8 @@ from bibliograph.plugin_api import (
     AddressPart,
     AddressParts,
     Authorities,
+    Contribution,
+    ContributionsDeleted,
     CurrentUser,
     Entity,
     EntityKind,
@@ -42,6 +44,7 @@ from bibliograph.plugin_api import (
     OriginalItem,
     Permission,
     PluginContext,
+    PluginSettings,
     PublicationIndexes,
     QueryLanguage,
     RemoteLibrary,
@@ -70,8 +73,9 @@ from .content import Content
 from .copy import Copy
 from .files import FileStores
 from .indexes import Indexes
+from .people import PEOPLE, PEOPLE_FIELD, Contributor, People, contributors
 from .public import PublicContent
-from .tables import add_files, add_links, add_names, add_search, add_statements, create
+from .tables import add_files, add_links, add_names, add_people, add_search, add_statements, create
 
 MAX_CHANGES = 1000
 """Per request. More are the work of a job"""
@@ -132,6 +136,9 @@ class Store(LibraryStore):
         self._context = context
         self._schema = built_in_schema()
         self.files = FileStores(context)
+        self.settings = PluginSettings(
+            context.plugin_id, context.settings, [PEOPLE_FIELD], changed=self.delete_contributions_if_wanted
+        )
         self._locks: defaultdict[str, threading.RLock] = defaultdict(threading.RLock)
 
     @property
@@ -181,13 +188,37 @@ class Store(LibraryStore):
             partial(self.files.of, library_id),
             partial(self._among, library_id, user),
             self._context.private_predicates,
+            self._person(user),
         )
 
+    def _person(self, user: User | None) -> str:
+        """Who is noted for changes of this user."""
+        return user.id if user and self.settings.text(PEOPLE) == People.RECORD else ""
+
+    def delete_contributions_if_wanted(self, only: str | None = None) -> None:
+        """Delete who has created and changed items, if an administrator has chosen this.
+
+        Args:
+            only: ID of a library. None: all
+        """
+        if self.settings.text(PEOPLE) != People.DELETE:
+            return
+        for library in self._context.libraries.list():
+            if only in (None, library.id):
+                with self._locks[library.id], self._context.libraries.open(library.id).write() as connection:
+                    Copy(connection, self._schema).forget_people()
+        self._context.emit(ContributionsDeleted())
+
     def fill(
-        self, library_id: str, folders: Sequence[Folder], items: Iterable[OriginalItem], entities: Iterable[Entity] = ()
+        self,
+        library_id: str,
+        folders: Sequence[Folder],
+        items: Iterable[OriginalItem],
+        entities: Iterable[Entity] = (),
+        user: User | None = None,
     ) -> None:
         """Write the whole content of a new library."""
-        content = self.open(library_id, None)
+        content = self._open(library_id, user, self._parse)
         if self._context.libraries.get(library_id).kind != LOCAL or not isinstance(content, Content):
             raise InvalidRequest("The content of this library belongs to another system")
         content.fill(folders, items, entities)
@@ -281,6 +312,11 @@ class Plugin(BasePlugin):
         """Files of attachments."""
         add_files(connection)
 
+    @migration(File.LIBRARY, 7)
+    def add_people(self, connection: sqlite3.Connection) -> None:
+        """Who has created and changed items."""
+        add_people(connection)
+
     @on(NamesChanged)
     def renew_names(self, event: NamesChanged) -> None:
         """Show other names in all libraries."""
@@ -314,6 +350,7 @@ class Plugin(BasePlugin):
             version = Copy(connection, built_in_schema()).version()
         self.context.emit(LibraryChanged(library=event.library, version=version, many=True, folders=True, names=True))
         self._store.renew_names([], event.library)
+        self._store.delete_contributions_if_wanted(event.library)
 
     @provides(LibraryStore)
     def store(self) -> LibraryStore:
@@ -326,6 +363,11 @@ class Plugin(BasePlugin):
         """For plugins that recognize publications."""
         self._indexes = Indexes()
         return self._indexes
+
+    @provides(PluginSettings)
+    def settings(self) -> PluginSettings:
+        """Whether it is recorded who creates and changes items."""
+        return self._store.settings
 
     @provides(LibrarySettings)
     def library_settings(self) -> LibrarySettings:
@@ -388,6 +430,12 @@ class Plugin(BasePlugin):
     def list_children(self, library: str, key: str, user: CurrentUser) -> list[Item]:
         """The notes and attachments of an item, the oldest first."""
         return self._store.open(library, user).children([key])
+
+    @get("/libraries/{library}/items/{key}/people", Permission.VIEW)
+    def list_people(self, library: str, key: str, user: CurrentUser) -> list[Contributor]:
+        """Who has created and changed an item, for members of the library. First the creator, then the latest changes."""
+        found: list[Contribution] = self._store.open(library, user).contributions([key]).get(key, [])
+        return contributors(found, self.context.describe_people({each.person for each in found}))
 
     @post("/libraries/{library}/items", Permission.EDIT)
     def save_items(self, library: str, changes: list[ItemChange], user: CurrentUser) -> list[WriteResult[Item]]:

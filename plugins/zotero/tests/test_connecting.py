@@ -5,7 +5,8 @@ from collections.abc import Callable, Iterator
 from typing import Any
 
 import pytest
-from bibliograph.access import Right
+from bibliograph.access import Identity, Right
+from bibliograph.people import KnownPerson, PeopleDirectory
 from bibliograph.testing import PASSWORD, RunningApp
 from fastapi.testclient import TestClient
 from zotero_replica.testing import FakeZotero
@@ -233,3 +234,23 @@ def test_a_key_of_somebody_else_opens_no_other_library(app: RunningApp, ann: Tes
     settings = f"{ADMIN}/library-settings/{library}/zotero"
     assert ben.put(settings, json={"address": "users/1"}).status_code == 400
     success(ben.put(settings, json={"address": "users/1", "api_key": KEY}))
+
+
+def test_profiles(app: RunningApp, zotero: FakeZotero, ann: TestClient) -> None:
+    """The knowledge graph names users by their profile at Zotero."""
+    user = app.core.access.find_user("ann").id
+    [directory] = [service for _, service in app.core.services.all(PeopleDirectory)]
+    assert directory.describe([user]) == {}
+    zotero.username = "Ann O’Neill"
+    success(ann.post(f"{ZOTERO}/key", json={"value": KEY}))
+    assert directory.describe([user, "other"]) == {
+        user: KnownPerson("Ann O’Neill", "https://www.zotero.org/ann_oneill", user)
+    }
+    # In the window with all keys
+    success(ann.delete(SECRET))
+    wait_until(lambda: directory.describe([user]) == {})
+    success(ann.put(SECRET, json={"value": KEY}))
+    wait_until(lambda: user in directory.describe([user]))
+    # The account with which the user signs in comes first
+    app.core.access.connect(app.core.access.find_user("ann"), "zotero", Identity("1", "Ann Two"))
+    assert directory.describe([user])[user].address == "https://www.zotero.org/ann_two"
