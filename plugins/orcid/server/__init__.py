@@ -1,6 +1,6 @@
 """Adds ORCID to the authority files with which names can be linked, and lets users connect their account with their iD."""
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Annotated
 
 from bibliograph.plugin_api import (
@@ -8,9 +8,11 @@ from bibliograph.plugin_api import (
     AuthoritySources,
     CurrentUser,
     NamesChanged,
+    PeopleFacts,
     Permission,
     PluginSettings,
     SecretChanged,
+    Statement,
     VisitProgress,
     VisitStarted,
     delete,
@@ -27,7 +29,7 @@ from .accounts import CALLBACK, SECRET, Accounts, OrcidAccount
 from .lookup import Orcid
 
 
-class Plugin(BasePlugin, AuthoritySources):
+class Plugin(BasePlugin, AuthoritySources, PeopleFacts):
     """The server side of the plugin."""
 
     @provides(PluginSettings)
@@ -45,6 +47,15 @@ class Plugin(BasePlugin, AuthoritySources):
     def authority_sources(self) -> Sequence[AuthoritySource]:
         """The only one."""
         return (self._orcid,)
+
+    @provides(PeopleFacts)
+    def people(self) -> PeopleFacts:
+        """The knowledge graph asks which authors are users."""
+        return self
+
+    def facts(self, addresses: Mapping[str, str]) -> Iterable[Statement]:
+        """Link the iDs of users, which are also those of authors, with the users."""
+        return self._accounts.facts(addresses)
 
     @on_start
     def start(self) -> None:

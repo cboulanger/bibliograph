@@ -1,7 +1,7 @@
 """Users connect their account with their ORCID iD, which ORCID confirms. Nobody can log in with it."""
 
 import secrets
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from urllib.parse import urlencode
 
 from bibliograph.plugin_api import (
@@ -11,6 +11,7 @@ from bibliograph.plugin_api import (
     Forbidden,
     Identity,
     InvalidRequest,
+    ObjectKind,
     PluginContext,
     PluginSettings,
     SecretScope,
@@ -18,6 +19,7 @@ from bibliograph.plugin_api import (
     SettingField,
     SettingOption,
     SiteVisits,
+    Statement,
     User,
     VisitHandler,
     VisitProgress,
@@ -35,6 +37,8 @@ CALLBACK = "/orcid/callback"
 """Where ORCID sends users afterwards, below the address of this installation"""
 SECRET = "client_secret"
 """ID of the service in the secret store"""
+ACCOUNT = "http://xmlns.com/foaf/0.1/account"
+"""Leads from a person to an account of this person"""
 ADDRESS, CLIENT_ID, SITE = "address", "client_id", "site"
 SITES = {"orcid": "https://orcid.org", "sandbox": "https://sandbox.orcid.org"}
 
@@ -151,6 +155,16 @@ class Accounts:
             if found
             else None,
         )
+
+    def facts(self, addresses: Mapping[str, str]) -> Iterable[Statement]:
+        """That a person in ORCID has an account here, for the private part of the knowledge graph.
+
+        Args:
+            addresses: The addresses of users, by their IDs
+        """
+        for user, found in self._context.access.connected_accounts(self._context.plugin_id).items():
+            if user in addresses:
+                yield Statement(subject=found.subject, predicate=ACCOUNT, kind=ObjectKind.IRI, object=addresses[user])
 
     def begin(self, request: Request, response: Response, user: User) -> VisitStarted:
         """Prepare a visit to ORCID, which then says who the user is."""

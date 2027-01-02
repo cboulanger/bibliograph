@@ -12,11 +12,25 @@ Connect your account with your own ORCID iD, and Bibliograph knows which author 
 2. Click on "Connect with ORCID". ORCID opens in a second window. Sign in there, and allow Bibliograph to read your iD.
 3. The tab now shows your iD, and your name if it is public in ORCID.
 
-- Bibliograph stores only your iD, this name and the date. It gets no access to your account at ORCID, and nobody else sees the connection in Bibliograph. Administrators of the server can find it in the database.
+- Bibliograph stores only your iD, this name and the date. It gets no access to your account at ORCID.
+- Only administrators, and managers of libraries whose items you have created or changed, can find the connection, with queries in the [knowledge graph](../graph/README.md). It is never exported.
 - You still log in to Bibliograph as before.
 - An iD belongs to one account in Bibliograph. To use it for another one, disconnect it first.
 - "Disconnect" deletes the connection here. To take back your permission at ORCID too, remove Bibliograph from the trusted organizations in your account there.
 - Guests cannot connect an iD.
+
+## Authors who are users
+
+In the [knowledge graph](../graph/README.md), `foaf:account` leads from the ORCID iD of a person to the account here. It belongs to the private data. This query finds the items that somebody has entered who is also an author:
+
+```sparql
+SELECT ?title ?name {
+  ?item dcterms:title ?title ; dcterms:creator ?person ; bg:createdBy ?user .
+  ?person foaf:account ?user ; foaf:name ?name .
+}
+```
+
+It finds authors whose names are linked with ORCID, and users who have connected their account.
 
 ## Registering the server at ORCID
 

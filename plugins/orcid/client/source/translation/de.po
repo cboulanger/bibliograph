@@ -23,9 +23,9 @@ msgid "Sign in at ORCID, and Bibliograph knows which author you are. It stores y
 msgstr "Melden Sie sich bei ORCID an, und Bibliograph weiß, welche Autorin oder welcher Autor Sie sind. Es speichert Ihre ORCID iD und Ihren Namen dort und erhält keinen Zugriff auf Ihr Konto. Bei Bibliograph melden Sie sich weiterhin wie bisher an."
 
 #: bibliograph/plugins/orcid/AccountForm.js
-msgid "Your account is connected with this ORCID iD of <b>%1</b>, since %2. Nobody else sees this in Bibliograph."
-msgstr "Ihr Konto ist seit %2 mit dieser ORCID iD von <b>%1</b> verbunden. Niemand sonst sieht das in Bibliograph."
+msgid "Your account is connected with this ORCID iD of <b>%1</b>, since %2. Only administrators, and managers of libraries whose items you have created or changed, can find this with queries."
+msgstr "Ihr Konto ist seit %2 mit dieser ORCID iD von <b>%1</b> verbunden. Nur wer Bibliograph oder eine Bibliothek verwaltet, in der Sie Einträge angelegt oder geändert haben, kann das mit Abfragen herausfinden."
 
 #: bibliograph/plugins/orcid/AccountForm.js
-msgid "Your account is connected with this ORCID iD, since %1. Nobody else sees this in Bibliograph."
-msgstr "Ihr Konto ist seit %1 mit dieser ORCID iD verbunden. Niemand sonst sieht das in Bibliograph."
+msgid "Your account is connected with this ORCID iD, since %1. Only administrators, and managers of libraries whose items you have created or changed, can find this with queries."
+msgstr "Ihr Konto ist seit %1 mit dieser ORCID iD verbunden. Nur wer Bibliograph oder eine Bibliothek verwaltet, in der Sie Einträge angelegt oder geändert haben, kann das mit Abfragen herausfinden."

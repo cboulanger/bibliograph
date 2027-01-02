@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx2
 import pytest
+from bibliograph.access import Right
 from bibliograph.testing import PASSWORD, RunningApp
 from fastapi.testclient import TestClient
 
@@ -202,3 +203,33 @@ def test_guests_and_deleted_users(
     success(guest.post("/api/v1/session/guest"))
     assert not success(guest.get(ACCOUNT))["can_connect"]
     assert guest.post(VISITS).status_code == 403
+
+
+def test_authors_who_are_users(app: RunningApp, orcid: Orcid, admin: TestClient) -> None:
+    """The knowledge graph links the iD of an author with the user."""
+    for plugin in ("graph", "relations", "authorities"):
+        assert admin.put(f"/api/v1/plugins/{plugin}", json={"enabled": True}).status_code == 204
+    settings = SETTINGS.replace("/orcid", "/graph")
+    assert admin.put(settings, json={"base": "https://library.example.org/"}).status_code < 300
+    mia = app.add_user("mia", "books", Right.MANAGE)
+    author = {
+        "role": "author",
+        "family": "Carberry",
+        "given": "Josiah",
+        "pids": [f"https://orcid.org/{JOSIAH['orcid']}"],
+    }
+    item = {"key": "A", "type": "book", "version": 0, "fields": {"title": "Psychoceramics"}, "creators": [author]}
+    [saved] = success(mia.post("/api/v1/plugins/references/libraries/books/items", json=[item]))
+    assert saved["status"] == "saved", saved
+
+    def found(private: bool = True) -> list[str]:
+        text = "SELECT ?title { ?a dcterms:title ?title ; dcterms:creator ?b ; bg:createdBy ?c . ?b foaf:account ?c }"
+        body = {"text": text, "libraries": ["books"], "private": private}
+        return [row[0]["text"] for row in success(mia.post("/api/v1/plugins/graph/queries", json=body))["rows"]]
+
+    assert found() == []
+    assert connect(mia, code="right")["state"] == "done"
+    assert found() == ["Psychoceramics"]
+    assert found(private=False) == []
+    assert mia.delete(ACCOUNT).status_code == 204
+    assert found() == []

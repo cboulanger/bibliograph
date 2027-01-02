@@ -133,8 +133,8 @@ class AccountForm extends qxl.markup.Form {
       const date = new Date(connected.since * 1000).toLocaleDateString(language, { dateStyle: "long" });
       text =
         connected.name ?
-          this.tr("Your account is connected with this ORCID iD of <b>%1</b>, since %2. Nobody else sees this in Bibliograph.", escape(connected.name), date) :
-          this.tr("Your account is connected with this ORCID iD, since %1. Nobody else sees this in Bibliograph.", date);
+          this.tr("Your account is connected with this ORCID iD of <b>%1</b>, since %2. Only administrators, and managers of libraries whose items you have created or changed, can find this with queries.", escape(connected.name), date) :
+          this.tr("Your account is connected with this ORCID iD, since %1. Only administrators, and managers of libraries whose items you have created or changed, can find this with queries.", date);
       const address = escape(connected.address);
       this.getQxObject("address").setValue(`<a href="${address}" target="_blank" rel="noopener">${address}</a>`);
     }
