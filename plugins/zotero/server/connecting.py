@@ -257,7 +257,7 @@ class Connector:
         handler = Handler(
             finish=lambda identity: self._receive_key(user, identity),
             accept=lambda identity: self._accept_key(user, identity),
-            discard=lambda identity: self._delete_key(identity.api_key),
+            discard=self._discard_key,
         )
         host = urlsplit(self._registrar.read().address).netloc
         request = KeyRequest(
@@ -315,6 +315,10 @@ class Connector:
                 self._delete_key(before)
             except ReplicaError as error:
                 self._context.logger.warning("The previous key could not be deleted at Zotero: %s", error)
+
+    def _discard_key(self, identity: Identity) -> None:
+        with translated():
+            self._delete_key(identity.api_key)
 
     def _delete_key(self, key: str) -> None:
         if key:

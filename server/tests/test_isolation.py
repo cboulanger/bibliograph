@@ -35,6 +35,7 @@ CLIENT_API = {
     "SplitButton",
     "AddressPart",
     "StateValue",
+    "Visit",
     "Context",
     "plugins",
 }

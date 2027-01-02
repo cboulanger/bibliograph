@@ -255,6 +255,15 @@ from bibliograph.runtime.annotations import (
 from bibliograph.runtime.manifest import PLUGIN_API_VERSION, README, Category
 from bibliograph.runtime.plugin import Plugin, PluginContext, VisitorPlugin
 from bibliograph.secret_store import SecretScope, SecretService
+from bibliograph.site_visits import (
+    SiteVisits,
+    VisitHandler,
+    VisitProgress,
+    VisitResponder,
+    VisitStarted,
+    check_origin,
+    own_address,
+)
 from bibliograph.statements import (
     ReadStatements,
     arrange_statements,
@@ -461,6 +470,7 @@ __all__ = [
     "SettingOption",
     "ShortText",
     "ShownCreator",
+    "SiteVisits",
     "SnapshotsChanged",
     "SortKey",
     "Statement",
@@ -480,6 +490,10 @@ __all__ = [
     "UserDeleted",
     "UserLibraries",
     "UserRegistered",
+    "VisitHandler",
+    "VisitProgress",
+    "VisitResponder",
+    "VisitStarted",
     "VisitorPlugin",
     "Vocabularies",
     "Vocabulary",
@@ -494,6 +508,7 @@ __all__ = [
     "add_citation",
     "arrange_statements",
     "change_items",
+    "check_origin",
     "cites",
     "copy_names",
     "date_fact",
@@ -524,6 +539,7 @@ __all__ = [
     "on_start",
     "one_line",
     "orcid_pid",
+    "own_address",
     "parse_line",
     "parts_of",
     "patch",

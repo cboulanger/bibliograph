@@ -11,6 +11,7 @@ from bibliograph.plugin_api import (
     NewUsers,
     PluginContext,
     User,
+    VisitResponder,
 )
 from fastapi import Request, Response
 from pydantic import BaseModel, Field
@@ -79,7 +80,7 @@ class SignIn(ExternalLogin):
         def respond(found: zotero_replica.Identity | str) -> Response:
             return answer(found if isinstance(found, str) else _identity(found))
 
-        return self._approvals.begin(request, response, None, Handler(respond=respond), None).address
+        return self._approvals.request(request, response, None, VisitResponder(respond), None).address
 
     def account(self, user: User) -> ZoteroAccount:
         """What the window of the user shows."""
@@ -105,7 +106,7 @@ class SignIn(ExternalLogin):
             self._context.access.connect(user, self._context.plugin_id, _identity(found))
             return Progress(state="done", username=found.username, user_id=found.user_id)
 
-        return Handler(finish=finish)
+        return Handler(finish)
 
 
 def _identity(found: zotero_replica.Identity) -> Identity:

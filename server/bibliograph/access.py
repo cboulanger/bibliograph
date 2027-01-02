@@ -167,7 +167,7 @@ class Identity:
 
 @dataclass(frozen=True)
 class ConnectedAccount:
-    """An account at another web site with which a user can log in."""
+    """An account at another web site that belongs to a user."""
 
     identity: Identity
     since: float
@@ -720,13 +720,21 @@ class Access:
             return False
         return True
 
-    def connect(self, user: User, provider: str, identity: Identity) -> None:
-        """Let a user log in with an account at another site from now on.
+    def connect(self, user: User, provider: str, identity: Identity, *, for_login: bool = True) -> None:
+        """Connect a user with an account at another site.
 
         Call this only if the user is logged in, or has just entered the password.
+
+        Args:
+            user: The user
+            provider: ID of the plugin that has confirmed the identity
+            identity: Who it is there
+            for_login: Whether the user can log in with this account from now on, see `ExternalLogin`. Not everybody may do
+                so. Otherwise, Bibliograph only knows that the account belongs to the user
         """
         with self._database.write() as connection:
-            _check_external(connection.execute("SELECT * FROM users WHERE id = ?", (user.id,)).fetchone())
+            if for_login:
+                _check_external(connection.execute("SELECT * FROM users WHERE id = ?", (user.id,)).fetchone())
             row = connection.execute(
                 "SELECT user_id FROM connected_accounts WHERE provider = ? AND subject = ?",
                 (provider, identity.subject),
@@ -743,7 +751,7 @@ class Access:
             )
 
     def connected_account(self, user: User, provider: str) -> ConnectedAccount | None:
-        """The account with which a user can log in."""
+        """The account of a user at another site."""
         with self._database.read() as connection:
             row = connection.execute(
                 "SELECT * FROM connected_accounts WHERE provider = ? AND user_id = ?", (provider, user.id)
@@ -751,16 +759,22 @@ class Access:
         return ConnectedAccount(Identity(row["subject"], row["name"]), row["since"]) if row else None
 
     def connected_accounts(self, provider: str) -> dict[str, Identity]:
-        """The accounts at another site with which users can log in, by the IDs of the users."""
+        """The accounts of all users at another site, by the IDs of the users."""
         with self._database.read() as connection:
             rows = connection.execute("SELECT * FROM connected_accounts WHERE provider = ?", (provider,)).fetchall()
         return {row["user_id"]: Identity(row["subject"], row["name"]) for row in rows}
 
-    def disconnect(self, user: User, provider: str) -> None:
-        """Do not let a user log in with the other account any more. Nothing happens if there is none."""
+    def disconnect(self, user: User, provider: str, *, for_login: bool = True) -> None:
+        """Forget the other account of a user. Nothing happens if there is none.
+
+        Args:
+            user: The user
+            provider: ID of the plugin for the other site
+            for_login: Whether the user can log in with this account, and so needs a password without it
+        """
         with self._database.write() as connection:
             row = connection.execute("SELECT password_hash FROM users WHERE id = ?", (user.id,)).fetchone()
-            if row is None or row["password_hash"] is None:
+            if for_login and (row is None or row["password_hash"] is None):
                 raise InvalidRequest("Please set a password first. Without one, you could not log in any more")
             connection.execute("DELETE FROM connected_accounts WHERE provider = ? AND user_id = ?", (provider, user.id))
 
