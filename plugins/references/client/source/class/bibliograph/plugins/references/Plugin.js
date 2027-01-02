@@ -273,7 +273,9 @@ class Plugin extends bibliograph.Plugin {
    */
   @bibliograph.annotation.loaded(bibliograph.plugins.references.api.state.people, [
     bibliograph.plugins.references.api.state.item,
-    bibliograph.api.state.right
+    bibliograph.api.state.right,
+    // The item itself is not loaded again after changes of the user
+    bibliograph.plugins.references.api.state.revision
   ])
   async loadPeople({ item, right }, { signal }) {
     if (!item || !right || right === "visit") {
