@@ -13,7 +13,7 @@ Connect your account with your own ORCID iD, and Bibliograph knows which author 
 3. The tab now shows your iD, and your name if it is public in ORCID.
 
 - Bibliograph stores only your iD, this name and the date. It gets no access to your account at ORCID.
-- Only administrators, and managers of libraries whose items you have created or changed, can find the connection, with queries in the [knowledge graph](../graph/README.md#who-has-created-and-changed-items). It is never exported.
+- Only administrators, and managers of libraries whose items you have created or changed, can find the connection, with queries in the [knowledge graph](../graph/README.md). It is never exported.
 - You still log in to Bibliograph as before.
 - An iD belongs to one account in Bibliograph. To use it for another one, disconnect it first.
 - "Disconnect" deletes the connection here. To take back your permission at ORCID too, remove Bibliograph from the trusted organizations in your account there.
@@ -21,7 +21,7 @@ Connect your account with your own ORCID iD, and Bibliograph knows which author 
 
 ## Authors who are users
 
-In the [knowledge graph](../graph/README.md#private-data), `foaf:account` leads from the ORCID iD of a person to the account here. It belongs to the private data. This query finds the items that somebody has entered who is also an author:
+In the [knowledge graph](../graph/README.md), `foaf:account` leads from the ORCID iD of a person to the account here. It belongs to the private data. This query finds the items that somebody has entered who is also an author:
 
 ```sparql
 SELECT ?title ?name {
