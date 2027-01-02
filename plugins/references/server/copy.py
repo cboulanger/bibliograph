@@ -20,6 +20,7 @@ from bibliograph.plugin_api import (
     ItemQuery,
     ItemRow,
     Qualifier,
+    RemotePerson,
     Schema,
     Search,
     ShownCreator,
@@ -328,7 +329,9 @@ class Copy:
             f"SELECT * FROM references_people WHERE item IN {_LIST} ORDER BY item, action, time DESC, person",
             (json.dumps(list(keys)),),
         ):
-            found.setdefault(row["item"], []).append(Contribution(row["person"], row["action"], row["time"]))
+            found.setdefault(row["item"], []).append(
+                Contribution(row["person"], row["action"], row["time"], row["name"], row["address"])
+            )
         return found
 
     def put_contribution(self, key: str, contribution: Contribution) -> None:
@@ -336,6 +339,28 @@ class Copy:
         self._connection.execute(
             "INSERT OR REPLACE INTO references_people (item, action, person, time) VALUES (?, ?, ?, ?)",
             (key, contribution.action, contribution.person, contribution.time),
+        )
+
+    def add_contribution(self, key: str, contribution: Contribution) -> None:
+        """Note what another system says, unless it is known already who has created the item, or a later change."""
+        conflict = "WHERE false" if contribution.action == "created" else "WHERE excluded.time > time"
+        self._connection.execute(
+            f"INSERT INTO references_people (item, action, person, time, name, address) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET time = excluded.time {conflict}",
+            (
+                key,
+                contribution.action,
+                contribution.person,
+                contribution.time,
+                contribution.name,
+                contribution.address,
+            ),
+        )
+
+    def rename_people(self, people: Iterable[RemotePerson]) -> None:
+        """Use the present names and addresses of people in another system for all items."""
+        self._connection.executemany(
+            "UPDATE references_people SET name = :name, address = :address WHERE person = :id AND (name <> :name OR address <> :address)",
+            [person.model_dump() for person in people],
         )
 
     def forget_people(self) -> None:

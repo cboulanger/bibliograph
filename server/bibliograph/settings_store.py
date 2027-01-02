@@ -36,5 +36,14 @@ class SettingsStore:
         with self._database.write() as connection:
             connection.execute("DELETE FROM settings WHERE key = ?", (self._key(key),))
 
+    def find(self, prefix: str) -> dict[str, JsonValue]:
+        """All settings that begin with a prefix, by the rest of their keys."""
+        start = self._key(prefix)
+        with self._database.read() as connection:
+            rows = connection.execute(
+                "SELECT key, value FROM settings WHERE substr(key, 1, ?) = ?", (len(start), start)
+            ).fetchall()
+        return {row["key"].removeprefix(start): json.loads(row["value"]) for row in rows}
+
     def _key(self, key: str) -> str:
         return f"{self._owner}.{key}"

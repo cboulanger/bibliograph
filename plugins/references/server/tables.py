@@ -134,6 +134,12 @@ PEOPLE_STATEMENTS = (
     "CREATE UNIQUE INDEX references_people_creator ON references_people (item) WHERE action = 'created'",
 )
 
+# For people whom only another system knows
+NAMED_PEOPLE_STATEMENTS = (
+    "ALTER TABLE references_people ADD COLUMN name TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE references_people ADD COLUMN address TEXT NOT NULL DEFAULT ''",
+)
+
 RELATIONS_STATEMENTS = (
     """CREATE TABLE references_statements (
         item TEXT NOT NULL REFERENCES references_items ON DELETE CASCADE,
@@ -198,6 +204,12 @@ def add_files(connection: sqlite3.Connection) -> None:
 def add_people(connection: sqlite3.Connection) -> None:
     """Let items know who has created and changed them."""
     for statement in PEOPLE_STATEMENTS:
+        connection.execute(statement)
+
+
+def add_named_people(connection: sqlite3.Connection) -> None:
+    """Let people of other systems have a name."""
+    for statement in NAMED_PEOPLE_STATEMENTS:
         connection.execute(statement)
 
 

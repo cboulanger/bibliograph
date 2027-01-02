@@ -1,7 +1,7 @@
 """Base class of plugins, and the context through which they reach the application."""
 
 import logging
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -165,8 +165,8 @@ class PluginContext:
         """Which statements must not leave Bibliograph. Ask each time, because administrators can change this."""
         return private_predicates(self.services(Vocabularies))
 
-    def describe_people(self, people: Collection[str]) -> dict[str, KnownPerson]:
-        """What is known about the people in contributions, for all of them."""
+    def describe_people(self, people: Mapping[str, KnownPerson]) -> dict[str, KnownPerson]:
+        """What is known at present about the people in contributions, for all of them, see `recorded_people`."""
         return describe_people(people, self.access, self.services(PeopleDirectory))
 
     async def submit_job(self, name: str, params: BaseModel | None, user: User) -> Job:

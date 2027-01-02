@@ -18,10 +18,12 @@ from bibliograph.plugin_api import (
     Entity,
     Item,
     ItemQuery,
+    KnownPerson,
     LibraryContent,
     LibraryStore,
     PrivatePredicates,
     ServiceUnavailable,
+    recorded_people,
 )
 from pyoxigraph import NamedNode
 
@@ -69,6 +71,8 @@ class _Copy:
     chosen: Representatives = field(default_factory=Representatives)
     own: dict[str, Entity] = field(default_factory=dict)
     people: KnownPeople = field(default_factory=lambda: KnownPeople({}))
+    recorded: dict[str, KnownPerson] = field(default_factory=dict)
+    """The same people as the library knows them"""
     is_new: bool = True
     has_new_names: bool = True
 
@@ -231,14 +235,17 @@ class Copies:
         copy.has_new_names |= copy.is_new
         waiting = dict.fromkeys(keys)
         directory = self._directory()
-        people = dict(directory.look_up(copy.people.people.keys()).people)
+        people = dict(directory.look_up({person: copy.recorded[person] for person in copy.people.people}).people)
         moved = {person for person, each in people.items() if each.address != copy.people.people[person].address}
         if moved:
             waiting |= dict.fromkeys(key for key, item in copy.items.items() if item.people & moved)
         while waiting:
             for batch in batched(list(waiting), BATCH, strict=False):
-                contributions = content.contributions(batch)
-                new = {each.person for found in contributions.values() for each in found} - people.keys()
+                # Without a copy of the library, each batch would ask the other system again
+                contributions = content.contributions(batch) if content.can_read_all() else {}
+                found = recorded_people(each for some in contributions.values() for each in some)
+                new = {person: known for person, known in found.items() if person not in people}
+                copy.recorded |= new
                 people |= directory.look_up(new).people
                 described = self._describe(
                     process, library, copy, addresses, private, content, batch, contributions, people
@@ -260,7 +267,7 @@ class Copies:
             )
         copy.version, copy.is_new = changes.version, False
         known_people = directory.look_up(
-            frozenset(person for item in copy.items.values() for person in item.people) if people else ()
+            {person: copy.recorded[person] for item in copy.items.values() for person in item.people} if people else {}
         )
         if known_people != copy.people:
             copy.people, copy.has_new_names = known_people, True

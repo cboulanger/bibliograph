@@ -9,7 +9,7 @@ from itertools import batched
 from .errors import Cancelled, LibraryChanged, Unavailable
 from .files import Files
 from .model import Data, Kind, patch
-from .remote import BATCH_SIZE, Remote
+from .remote import BATCH_SIZE, Remote, authorship_of, data_of
 from .replica import Replica, Stored
 
 MAX_RESTARTS = 5
@@ -126,18 +126,23 @@ class Synchronizer:
         versions.add(version)
         with self._replica.writing() as writer:
             known = {kind: writer.versions(kind) for kind in Kind}
+            unknown = writer.without_authorship()
         wanted = {
             kind: [key for key, version in listed[kind].items() if known[kind].get(key) != version] for kind in Kind
         }
+        # From a time when the replica did not ask for the authors
+        wanted[Kind.ITEM] = list(dict.fromkeys(wanted[Kind.ITEM] + unknown))
         total, done = sum(len(keys) for keys in wanted.values()), 0
         for kind, keys in wanted.items():
             for batch in batched(keys, BATCH_SIZE, strict=False):
                 self._stop()
                 self._report(Progress(Phase.DOWNLOAD, done, total))
-                objects, version = self._remote.objects(kind, batch)
-                versions.add(version)
+                page = self._remote.query_objects(kind, batch)
+                versions.add(page.version)
                 with self._replica.writing() as writer:
-                    writer.apply(kind, objects)
+                    for entry in page.objects:
+                        authorship = authorship_of(entry) if kind is Kind.ITEM else None
+                        writer.apply(kind, [data_of(entry)], authorship)
                 done += len(batch)
 
         deleted: dict[Kind, list[str]]

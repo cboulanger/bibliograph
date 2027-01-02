@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from bibliograph.access import Right
+from bibliograph.access import Identity, Right
 from bibliograph.plugin_api import ItemAddresses, LibraryStore
 from bibliograph.testing import RunningApp
 from fastapi.testclient import TestClient
@@ -100,7 +100,11 @@ def zotero() -> Iterator[FakeZotero]:
 @pytest.fixture
 def app(start_app: StartApp, zotero: FakeZotero) -> RunningApp:
     """An application with an empty library of the kind `zotero`, which has no settings yet."""
-    app = start_app("access_admin", "clipboard", "duplicates", "folders", "search", "zotero", "trash")
+    return make_app(start_app, zotero, "clipboard", "duplicates", "folders", "search", "trash")
+
+
+def make_app(start_app: StartApp, zotero: FakeZotero, *plugins: str) -> RunningApp:
+    app = start_app("access_admin", "zotero", *plugins)
     admin = app.login("admin")
     response = admin.put(f"{ADMIN}/plugin-settings/zotero", json={"endpoint": zotero.endpoint})
     assert response.status_code == 204, response.text
@@ -154,6 +158,77 @@ def book(title: str, **more: Any) -> Json:
 
 
 # Both modes
+
+
+def people(setup: Setup, key: str) -> list[tuple[str, str | None, str | None]]:
+    found = setup.ann.get(f"{ITEMS}/items/{key}/people").json()
+    return sorted((each["name"], each["created"], each["modified"]) for each in found)
+
+
+def test_people_of_a_group(setup: Setup) -> None:
+    library, old = setup.library, {"dateAdded": "2020-01-01T00:00:00Z", "dateModified": "2020-01-01T00:00:00Z"}
+    key = library.put("items", book("One", **old))
+    library.author = (2, "ben")
+    library.change(key, {"title": "Two"})
+    setup.sync()
+    created = people(setup, key)[0][1]
+    assert created and created.startswith("2020-01-01T00:00:00")
+    assert people(setup, key) == [("ann", created, None), ("ben", None, "")]
+
+
+def test_people_who_are_users(copy: Setup) -> None:
+    """Somebody who works in Zotero and here is the same person, and Zotero's word about uploads does not count."""
+    access = copy.app.core.access
+    ben = access.add_user("ben", "a long password", name="Ben Two")
+    access.connect(ben, "zotero", Identity("2", "ben"))
+    item = copy.save(type="book", fields={"title": "One"})["current"]
+    copy.sync()
+    assert people(copy, item["key"]) == [("ann", item["created"], None)]
+    library = copy.library
+    library.author = (2, "ben")
+    library.change(item["key"], {"title": "Two", "dateModified": "2030-01-01T00:00:00Z"})
+    copy.sync()
+    assert people(copy, item["key"]) == [
+        ("Ben Two", None, "2030-01-01T00:00:00+00:00"),
+        ("ann", item["created"], None),
+    ]
+    # Somebody has a new name at Zotero, which also counts for items from before
+    library.author = (3, "eve")
+    other = library.put("items", book("Three"))
+    copy.sync()
+    library.author = (3, "eva")
+    library.put("items", book("Four"))
+    copy.sync()
+    assert [name for name, _, _ in people(copy, other)] == ["eva"]
+
+
+@pytest.mark.parametrize("mode", ["copy", "direct"])
+def test_people_in_the_knowledge_graph(start_app: StartApp, zotero: FakeZotero, mode: str) -> None:
+    """They have the address of their profile. Without a copy, Zotero would be asked for every item, so they are missing."""
+    app = make_app(start_app, zotero, "graph", "relations")
+    zotero.library.put("items", book("One"))
+    setup = make_setup(app, zotero, [], mode)
+    wait_until(lambda: setup.titles() == ["One"])
+    text = "SELECT ?who { ?item <https://bibliograph.org/ns/createdBy> ?who }"
+    body = {"text": text, "libraries": ["books"], "private": True}
+    found = app.add_user("mia", "books", Right.MANAGE).post("/api/v1/plugins/graph/queries", json=body)
+    assert found.status_code == 200, found.text
+    people = [row[0]["text"] for row in found.json()["rows"]]
+    assert people == (["https://www.zotero.org/ann"] if mode == "copy" else [])
+
+
+def test_people_are_not_recorded(copy: Setup) -> None:
+    copy.admin.put(f"{ADMIN}/plugin-settings/references", json={"people": "keep"})
+    key = copy.library.put("items", book("One"))
+    copy.sync()
+    assert people(copy, key) == []
+
+
+def test_people_are_not_shown(setup: Setup) -> None:
+    setup.admin.put(f"{ADMIN}/plugin-settings/references", json={"people": "delete"})
+    key = setup.library.put("items", book("One"))
+    setup.sync()
+    assert people(setup, key) == []
 
 
 def test_read(setup: Setup) -> None:

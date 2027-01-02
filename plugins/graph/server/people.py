@@ -1,6 +1,6 @@
 """The people who have created and changed items, as private triples. Nobody has entered them, and nothing exports them."""
 
-from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 
 from bibliograph.plugin_api import (
@@ -52,8 +52,8 @@ class Directory:
         self._context = context
         self._base = base
 
-    def look_up(self, people: Collection[str]) -> KnownPeople:
-        """What is known about people at present."""
+    def look_up(self, people: Mapping[str, KnownPerson]) -> KnownPeople:
+        """What is known about people at present, see `recorded_people`."""
         if not people:
             return KnownPeople({})
         known = self._context.describe_people(people)

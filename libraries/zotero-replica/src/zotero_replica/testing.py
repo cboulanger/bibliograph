@@ -48,6 +48,10 @@ class FakeLibrary:
     """By the keys of the attachments"""
     archives: set[str] = field(default_factory=set)
     """Attachments whose file is a ZIP archive with a web page"""
+    author: tuple[int, str] = (1, "ann")
+    """Number and name of the user who uses the methods"""
+    authorships: dict[str, tuple[tuple[int, str], tuple[int, str]]] = field(default_factory=dict)
+    """Who has created and last changed the items, by their keys"""
 
     def put(self, kind: str, data: Data) -> str:
         """Create or replace an object like another client, and return its key."""
@@ -59,8 +63,14 @@ class FakeLibrary:
         if kind == "items" and "parentItem" not in data:
             defaults["collections"] = []
         self.objects[kind][key] = {**defaults, **data, "key": key, "version": self.version}
+        self.note_author(kind, key, self.author)
         self.deleted.pop((kind, key), None)
         return key
+
+    def note_author(self, kind: str, key: str, author: tuple[int, str]) -> None:
+        """Somebody has created or changed an object."""
+        if kind == "items":
+            self.authorships[key] = (self.authorships.get(key, (author, author))[0], author)
 
     def change(self, key: str, changes: Data, kind: str = "items") -> None:
         """Change some properties like another client."""
@@ -75,6 +85,7 @@ class FakeLibrary:
         if self.objects[kind].pop(key, None) is None:
             return
         self.deleted[kind, key] = self.version
+        self.authorships.pop(key, None)
         above = "parentCollection" if kind == "collections" else "parentItem"
         for child in [child for child, data in self.objects[kind].items() if data.get(above) == key]:
             self._delete(kind, child)
@@ -380,10 +391,15 @@ class _Handler(BaseHTTPRequestHandler):
         elif kind == "items":
             children = [each for each in library.objects["items"].values() if each.get("parentItem") == data["key"]]
             meta["numChildren"] = sum(not each.get("deleted") for each in children)
+            if library.path.startswith("groups/"):
+                creator, editor = library.authorships[str(data["key"])]
+                meta["createdByUser"] = _user(creator)
+                if editor != creator:
+                    meta["lastModifiedByUser"] = _user(editor)
         return {
             "key": data["key"],
             "version": data["version"],
-            "library": {},
+            "library": _user((1, "ann"), "user") if library.path.startswith("users/") else {"type": "group"},
             "links": {},
             "meta": meta,
             "data": dict(data),
@@ -471,6 +487,7 @@ class _Handler(BaseHTTPRequestHandler):
                 continue
             after["version"] = library.version
             library.objects[kind][key] = after
+            library.note_author(kind, key, (self.zotero.user_id, self.zotero.username))
             library.deleted.pop((kind, key), None)
             saved[str(place)] = self._entry(library, kind, after)
         success: Data = {place: _data_key(entry) for place, entry in saved.items()}
@@ -578,3 +595,12 @@ def _entries(value: Json) -> list[Json]:
 
 def _number(value: Json) -> int:
     return value if isinstance(value, int) else 0
+
+
+def _user(author: tuple[int, str], kind: str = "") -> Data:
+    """A user as the web API describes them."""
+    number, name = author
+    links: Data = {
+        "alternate": {"href": f"https://www.zotero.org/{name.lower().replace(' ', '_')}", "type": "text/html"}
+    }
+    return {"id": number, "name": name, "links": links, **({"type": kind} if kind else {"username": name})}
