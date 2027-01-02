@@ -22,7 +22,7 @@ from fastapi.testclient import TestClient
 
 from conftest import StartApp
 
-# The answers of the services are in `web.json`
+# The answers of the services are in `web.json`. The examples of persons come from the plugin `orcid`
 PLUGIN = "/api/v1/plugins/authorities"
 SETTINGS = "/api/v1/plugins/access_admin/plugin-settings"
 REFERENCES = "/api/v1/plugins/references/libraries"
@@ -154,8 +154,6 @@ def test_describe_linked_entries(app: RunningApp, ann: TestClient) -> None:
 
 
 def test_search(ann: TestClient) -> None:
-    [person] = find(ann, "orcid", "person", "Carberry")
-    assert person == {"pid": ORCID, "kind": "person", "name": "Carberry, Josiah", "note": "Brown University"}
     [university] = find(ann, "ror", "organization", "brown")
     assert university == {
         "pid": "https://ror.org/05gq02987",
@@ -168,8 +166,7 @@ def test_search(ann: TestClient) -> None:
     assert journal["note"] == "0378-5955 2434-561X, Findings Press"
     assert (journal["pid"], journal["name"]) == ("urn:issn:0378-5955", "Journal of Findings")
     # An identifier finds its entry
-    assert find(ann, "orcid", "person", "0000-0002-1825-0097")[0]["name"] == "Carberry, Josiah"
-    assert find(ann, "orcid", "person", "0000-0002-1694-233X") == []
+    assert find(ann, "journals", "journal", "0378-5955")[0]["name"] == "Journal of Findings"
 
 
 class Island(AuthoritySource):
@@ -257,21 +254,6 @@ def test_entries_are_fetched_again_when_a_file_has_changed(app: RunningApp, ann:
 def test_places_need_a_key(app: RunningApp, ann: TestClient) -> None:
     parameters = {"source": "geonames", "kind": "place", "text": "Bonn"}
     assert "GeoNames" not in [source["label"] for source in ann.get(f"{PLUGIN}/sources").json()]
-    assert ann.get(f"{PLUGIN}/libraries/local/found", params=parameters).status_code == 400
-
-
-def test_searches_cannot_be_changed_by_the_text(app: RunningApp, ann: TestClient) -> None:
-    requests: list[httpx2.Request] = []
-
-    def answer(request: httpx2.Request) -> httpx2.Response:
-        requests.append(request)
-        return httpx2.Response(200, json={})
-
-    app.core.web.answer_with(answer)
-    find(ann, "orcid", "person", 'a:* Or (b) "c')
-    asked = [request for request in requests if "expanded" in request.url.path][-1]
-    assert asked.url.params["q"] == " AND ".join(f"given-and-family-names:{word}" for word in ("a", "or", "b", "c"))
-    parameters = {"source": "orcid", "kind": "person", "text": "*"}
     assert ann.get(f"{PLUGIN}/libraries/local/found", params=parameters).status_code == 400
 
 

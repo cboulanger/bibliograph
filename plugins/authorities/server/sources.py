@@ -4,7 +4,6 @@ import html
 from collections.abc import Callable, Sequence
 
 from bibliograph.plugin_api import (
-    AFFILIATION,
     COUNTRY,
     LOCATION,
     REGION,
@@ -19,13 +18,11 @@ from bibliograph.plugin_api import (
     geonames_pid,
     issn_pid,
     node_fact,
-    orcid_pid,
     ror_pid,
     text_fact,
 )
 from pydantic import Field
 
-ORCID = "https://orcid.org/"
 ROR = "https://ror.org/"
 GEONAMES = "https://sws.geonames.org/"
 ISSN = "urn:issn:"
@@ -45,86 +42,6 @@ class Source(AuthoritySource):
 def note_of(*parts: str) -> str:
     """What helps to recognize an entry, in one line. Empty parts are left out."""
     return ", ".join(part for part in parts if part)[:MAX_NOTE]
-
-
-# ORCID
-
-
-class _Value(Answer):
-    value: str = ""
-
-
-class _FoundPerson(Answer):
-    orcid: str = Field(alias="orcid-id")
-    given: str = Field(default="", alias="given-names")
-    family: str = Field(default="", alias="family-names")
-    credit: str = Field(default="", alias="credit-name")
-    institutions: list[str] = Field(default=[], alias="institution-name")
-
-
-class _FoundPersons(Answer):
-    result: list[_FoundPerson] = Field(default=[], alias="expanded-result")
-
-
-class _PersonName(Answer):
-    given: _Value = Field(default=_Value(), alias="given-names")
-    family: _Value = Field(default=_Value(), alias="family-name")
-    credit: _Value = Field(default=_Value(), alias="credit-name")
-
-
-class _Person(Answer):
-    name: _PersonName | None = None
-
-
-class Orcid(Source):
-    """Researchers, who register themselves."""
-
-    id = "orcid"
-    label = "ORCID"
-    kinds = frozenset({EntityKind.PERSON})
-    prefix = ORCID
-    suggested_place = 10
-
-    def pid(self, text: str) -> str | None:
-        return orcid_pid(text)
-
-    def search(self, words: Sequence[str], kind: EntityKind, limit: int) -> list[AuthorityRecord]:
-        return self._search(" AND ".join(f"given-and-family-names:{word}" for word in words), limit)
-
-    def _search(self, query: str, limit: int) -> list[AuthorityRecord]:
-        found = self._web.get(_FoundPersons, "/expanded-search/", {"q": query, "rows": limit}, _JSON).result
-        records = []
-        for person in found:
-            pid = orcid_pid(person.orcid)
-            name = _inverted(person.family, person.given) or person.credit
-            if pid and name:
-                records.append(self._record(pid, name, person.institutions))
-        return records
-
-    def fetch(self, pid: str) -> AuthorityRecord:
-        # Only the search has the institutions, but it does not know new entries yet
-        found = self._search(f"orcid:{pid.removeprefix(ORCID)}", 1)
-        if found and found[0].pid == pid:
-            return found[0]
-        name = self._web.get(_Person, f"/{pid.removeprefix(ORCID)}/person", headers=_JSON).name
-        text = _inverted(name.family.value, name.given.value) or name.credit.value if name else ""
-        if not text:
-            raise NotFound("The person does not show a name")
-        return self._record(pid, text, [])
-
-    @staticmethod
-    def _record(pid: str, name: str, institutions: list[str]) -> AuthorityRecord:
-        return AuthorityRecord(
-            pid=pid,
-            kind=EntityKind.PERSON,
-            name=name,
-            note=note_of(*institutions[:2]),
-            facts=[fact for each in institutions[:MAX_FACTS] for fact in text_fact(AFFILIATION, each)],
-        )
-
-
-def _inverted(family: str, given: str) -> str:
-    return ", ".join(part.strip() for part in (family, given) if part.strip())
 
 
 # ROR

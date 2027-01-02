@@ -44,7 +44,7 @@ from pydantic import BaseModel, ValidationError
 
 from .fetcher import Fetcher
 from .records import Records
-from .sources import GeoNames, Journals, Orcid, Ror, Source
+from .sources import GeoNames, Journals, Ror, Source
 
 FOUND = 20
 USERNAME = "geonames"
@@ -58,8 +58,8 @@ FILES = SettingField(
     labels={"en": "Authority files", "de": "Normdateien"},
     kind="list",
     help={
-        "en": "The order in which users can choose an authority file when they link a name. The first one that has names of this kind, such as persons or places, is asked at once. GeoNames is offered only if a user name for it is stored. Other plugins, such as GND and Wikidata, add files.",
-        "de": "Die Reihenfolge, in der Benutzer eine Normdatei wählen können, wenn sie einen Namen verknüpfen. Die erste, die Namen dieser Art hat, etwa von Personen oder Orten, wird sofort gefragt. GeoNames wird nur angeboten, wenn ein Benutzername dafür gespeichert ist. Weitere Dateien stammen aus anderen Plugins, etwa GND und Wikidata.",
+        "en": "The order in which users can choose an authority file when they link a name. The first one that has names of this kind, such as persons or places, is asked at once. GeoNames is offered only if a user name for it is stored. Other plugins, such as ORCID, GND and Wikidata, add files.",
+        "de": "Die Reihenfolge, in der Benutzer eine Normdatei wählen können, wenn sie einen Namen verknüpfen. Die erste, die Namen dieser Art hat, etwa von Personen oder Orten, wird sofort gefragt. GeoNames wird nur angeboten, wenn ein Benutzername dafür gespeichert ist. Weitere Dateien stammen aus anderen Plugins, etwa ORCID, GND und Wikidata.",
     },
     entries=EntryList(
         fields=[EntryField(id="name", labels={"en": "Name"}, required=True)], can_sort=True, can_switch=False
@@ -150,7 +150,6 @@ class Plugin(BasePlugin, Authorities):
         self._records = Records(self.context.directory / "authorities.db")
         web = self.context.web
         self._own_sources: tuple[Source, ...] = (
-            Orcid(web("ORCID", "https://pub.orcid.org/v3.0")),
             Ror(web("ROR", "https://api.ror.org/v2")),
             GeoNames(web("GeoNames", "https://secure.geonames.org"), lambda: self.context.secrets.find(USERNAME, None)),
             Journals(web("Crossref", "https://api.crossref.org")),
