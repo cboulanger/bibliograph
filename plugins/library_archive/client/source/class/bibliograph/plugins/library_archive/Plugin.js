@@ -73,6 +73,9 @@ class Plugin extends bibliograph.Plugin {
     if (result.missing_plugins.length) {
       lines.push(this.tr("The archive does not contain what these plugins have stored in the library: %1", result.missing_plugins.join(", ")));
     }
+    if (result.private) {
+      lines.push(this.trn("%1 private relation was left out.", "%1 private relations were left out.", result.private, result.private));
+    }
     if (result.missing_files.length) {
       const more = result.more_missing_files ? this.tr("… and %1 more", result.more_missing_files) : "";
       lines.push(this.tr("These files do not exist any more, so they are missing in the archive:"), ...result.missing_files, more);

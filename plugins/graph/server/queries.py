@@ -26,6 +26,8 @@ class GraphQuery(BaseModel):
 
     libraries: list[str] = Field(min_length=1, max_length=1000)
     text: str = Field(max_length=MAX_QUERY)
+    private: bool = False
+    """Whether to find private statements too, in those of the libraries that the user manages"""
 
 
 class Cell(BaseModel):
@@ -142,8 +144,8 @@ class Boolean(BaseModel):
     boolean: bool
 
 
-def read_request(query: Mapping[str, list[str]], media_type: str, body: bytes) -> tuple[str, list[str]]:
-    """The text of a query and the libraries, from a request in one of the forms of the SPARQL protocol.
+def read_request(query: Mapping[str, list[str]], media_type: str, body: bytes) -> GraphQuery:
+    """A query from a request in one of the forms of the SPARQL protocol.
 
     Args:
         query: The parameters in the address
@@ -171,4 +173,7 @@ def read_request(query: Mapping[str, list[str]], media_type: str, body: bytes) -
         raise InvalidRequest("The parameter 'query' has to be there once")
     if not parameters.get("library"):
         raise InvalidRequest("The parameter 'library' names a library to search. It can be there several times")
-    return queries[0], parameters["library"]
+    private = parameters.get("private", ["false"])
+    if private not in (["true"], ["false"]):
+        raise InvalidRequest("The parameter 'private' is 'true' or 'false'")
+    return GraphQuery.model_construct(text=queries[0], libraries=parameters["library"], private=private == ["true"])

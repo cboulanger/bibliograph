@@ -115,3 +115,15 @@ msgstr "Vor 1900 geborene Autoren"
 #: bibliograph/plugins/graph/Examples.js
 msgid "Professions of the authors"
 msgstr "Berufe der Autoren"
+
+#: bibliograph/plugins/graph/QueryWindow.js
+msgid "Include private data"
+msgstr "Mit vertraulichen Daten"
+
+#: bibliograph/plugins/graph/QueryWindow.js
+msgid "Relations that do not leave Bibliograph, from the libraries that you manage"
+msgstr "Beziehungen, die Bibliograph nicht verlassen, aus den Bibliotheken, die Sie verwalten"
+
+#: bibliograph/plugins/graph/QueryWindow.js
+msgid "They can contain private data, also in a file."
+msgstr "Sie können vertrauliche Daten enthalten, auch in einer Datei."

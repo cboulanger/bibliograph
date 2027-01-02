@@ -32,6 +32,8 @@ class ExportReport:
     """Names of files that the library knows, but that do not exist"""
     missing_plugins: list[str] = field(default_factory=list)
     """Names of plugins that keep something in the library that is not in the archive"""
+    private: int = 0
+    """Number of relations that are not in the archive, or not with all details, because they are private"""
 
 
 def export_library(
@@ -54,7 +56,11 @@ def export_library(
             writer.add_folder(Folder(folder.key, folder.name, folder.parent))
         for entity in content.entities():
             writer.add_name(Name(entity.pid, entity.kind, entity.name, entity.note))
+        private = context.private_predicates()
         for item in _in_order(content, progress):
+            shown = private.public(item.statements)
+            report.private += sum(each not in shown for each in item.statements)
+            item.statements = shown
             item.folders = [key for key in item.folders if key in folders]
             _add_item(writer, content, item, report)
         _add_parts(context, library.id, writer, report)

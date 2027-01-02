@@ -9,12 +9,14 @@ suitable term are left out.
 
 import re
 from collections.abc import Callable, Iterable, Iterator, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 
 from bibliograph.plugin_api import (
+    NAMESPACE,
     Item,
     ObjectKind,
+    PrivatePredicates,
     Qualifier,
     Schema,
     ShownCreator,
@@ -28,7 +30,7 @@ from bibliograph.plugin_api import (
 from pyoxigraph import BlankNode, Literal, NamedNode
 
 from .addresses import Addresses, node
-from .facts import Fact, Node, Term
+from .facts import Fact, Node, Term, split
 
 BIBO = "http://purl.org/ontology/bibo/"
 DC = "http://purl.org/dc/elements/1.1/"
@@ -41,6 +43,7 @@ XSD = "http://www.w3.org/2001/XMLSchema#"
 
 PREFIXES = {
     "bf": "http://id.loc.gov/ontologies/bibframe/",
+    "bg": NAMESPACE,
     "bibo": BIBO,
     "cito": "http://purl.org/spar/cito/",
     "dc": DC,
@@ -169,15 +172,25 @@ class Use:
 
 @dataclass
 class Described:
-    """An item in the form for queries."""
+    """An item in the form for queries, or the private part of one."""
 
     facts: list[Fact] = field(default_factory=list)
+    """What is said about the item and the nodes without an address that belong to it"""
+    others: list[Fact] = field(default_factory=list)
+    """What the item says about something else, such as a person"""
     uses: list[Use] = field(default_factory=list)
+    names: list[str] = field(default_factory=list)
+    """Nodes without an address about which `facts` says something, although the item itself does not lead to them there"""
 
 
 def describe_for_queries(
-    item: Item, schema: Schema, addresses: Addresses, library: str, chosen: Callable[[str], str]
-) -> Described:
+    item: Item,
+    schema: Schema,
+    addresses: Addresses,
+    library: str,
+    chosen: Callable[[str], str],
+    private: PrivatePredicates,
+) -> tuple[Described, Described]:
     """Everything that is known about an item, with nodes that it shares with other items.
 
     Args:
@@ -186,29 +199,54 @@ def describe_for_queries(
         addresses: The addresses of items
         library: ID of the library. Nodes without an address are different in each library
         chosen: The address that stands for an entry, if there are several
+        private: What only some users may query
+
+    Returns:
+        What all may query, and the private part
     """
     normal = _ForQueries(item, schema, addresses, library, chosen)
-    described = Described(normal.facts(), normal.uses)
+    itself = node(addresses.of(item.key))
+    facts, others = split(normal.facts(), itself)
+    public, hidden = Described(facts, others, normal.uses), Described()
 
-    def shared(term: Term, stated: Qualifier | None) -> Term:
+    def shared(term: Term, stated: Qualifier | None, target: Described) -> Term:
         if not isinstance(term, NamedNode) or (stated and stated.kind is not ObjectKind.IRI):
             return term
         iri = stated.object if stated else term.value
-        described.uses.append(Use((iri,)))
+        target.uses.append(Use((iri,)))
         return node(chosen(iri))
 
     for number, stated in enumerate(item.statements):
         [fact] = relations(item.model_copy(update={"statements": [stated]}), addresses)
-        subject = shared(node(stated.subject), None) if stated.subject else fact.subject
+        target = hidden if stated.predicate in private else public
+        subject = shared(node(stated.subject), None, target) if stated.subject else fact.subject
         assert not isinstance(fact.object, tuple) and not isinstance(subject, Literal)
-        qualifiers = tuple(
-            (predicate, shared(value, qualifier))
-            for (predicate, value), qualifier in zip(fact.qualifiers, stated.qualifiers, strict=True)
-        )
+        qualifiers: list[tuple[NamedNode, Term]] = []
+        private_qualifiers: list[tuple[NamedNode, Term]] = []
+        for (predicate, value), qualifier in zip(fact.qualifiers, stated.qualifiers, strict=True):
+            is_private = target is public and qualifier.predicate in private
+            values = private_qualifiers if is_private else qualifiers
+            values.append((predicate, shared(value, qualifier, hidden if is_private else target)))
         # The ID of the statement is not used, because copies of an item can have the same one
-        name = BlankNode(f"r{library}.{item.key}.{number}") if qualifiers else None
-        described.facts.append(Fact(subject, fact.predicate, shared(fact.object, stated), name, qualifiers))
-    return described
+        name = BlankNode(f"r{library}.{item.key}.{number}")
+        said = Fact(
+            subject,
+            fact.predicate,
+            shared(fact.object, stated, target),
+            name if qualifiers else None,
+            tuple(qualifiers),
+        )
+        (target.facts if subject == itself else target.others).append(said)
+        if private_qualifiers:
+            about = [Fact(name, predicate, value) for predicate, value in private_qualifiers]
+            if not qualifiers:
+                about = [replace(said, id=name, qualifiers=tuple(private_qualifiers), is_elsewhere=True)]
+            if subject == itself:
+                hidden.facts += about
+                hidden.names.append(name.value)
+            else:
+                hidden.others += about
+    return public, hidden
 
 
 def relations(item: Item, addresses: Addresses) -> Iterator[Fact]:

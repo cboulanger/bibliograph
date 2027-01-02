@@ -26,6 +26,7 @@ from bibliograph.plugin_api import (
     LibraryChanged,
     LibraryContent,
     ObjectKind,
+    PrivatePredicates,
     Schema,
     Search,
     ShownCreator,
@@ -70,6 +71,7 @@ _SORT = {
 _TOO_DIFFICULT = "Zotero itself can only search for words in titles and names, for a year and for types. For everything else, an administrator can give this library a local copy"
 _CHANGED = "Somebody else has changed this in the meantime"
 _DELETED = "This does not exist any more"
+_PRIVATE = "Relations or details of this kind are private. This library is only in Zotero, where others could read them. An administrator can give it a local copy"
 _NO_IDENTIFIERS = "Names in this library cannot have identifiers, because Zotero does not know them"
 
 
@@ -95,6 +97,7 @@ class DirectLibrary(LibraryContent):
         parse: Callable[[str, Schema], Search | None],
         emit: Callable[[LibraryChanged], None],
         report: Callable[[str], None],
+        private: Callable[[], PrivatePredicates],
     ):
         """
         Args:
@@ -106,6 +109,7 @@ class DirectLibrary(LibraryContent):
             parse: Translates what users enter to search for something
             emit: Announces changes
             report: Tells the clients that the rights to a library have changed
+            private: Tells which statements Zotero must not receive
         """
         self._library_id = library_id
         self._connection = connection
@@ -115,6 +119,7 @@ class DirectLibrary(LibraryContent):
         self._parse = parse
         self._emit = emit
         self._report = report
+        self._private = private
 
     @property
     def schema(self) -> Schema:
@@ -208,6 +213,10 @@ class DirectLibrary(LibraryContent):
                 statements = arrange_statements(change.statements, before)
                 if problem := problem_of_statements(statements, self._library_id, key):
                     raise InvalidRequest(problem)
+                # Those from before they were private stay, because they would be lost
+                new = [each for each in statements if each not in before]
+                if self._private().public(new) != new:
+                    raise InvalidRequest(_PRIVATE)
                 plan = self._translator.plan(
                     data, own, statements, titles, [each for each in before if each not in statements]
                 )

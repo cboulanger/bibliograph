@@ -186,7 +186,7 @@ class Plugin(BasePlugin):
         return ExportedFile(
             name=f"{library}{used.extensions[0]}",
             media_type=used.media_type,
-            text=used.write(items, content.schema, notes, library),
+            text=used.write(self.context.private_predicates().hide(items), content.schema, notes, library),
             total=len(items),
         )
 

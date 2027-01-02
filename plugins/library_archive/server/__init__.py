@@ -84,6 +84,8 @@ class ExportedLibrary(BaseModel):
     more_missing_files: int
     missing_plugins: list[str]
     """Names of plugins whose data are not in the archive"""
+    private: int
+    """Number of relations that were left out, at least in part, because they are private"""
 
 
 class Started(BaseModel):
@@ -221,6 +223,7 @@ class Plugin(BasePlugin):
             missing_files=report.missing_files[:LISTED],
             more_missing_files=max(0, len(report.missing_files) - LISTED),
             missing_plugins=report.missing_plugins,
+            private=report.private,
         )
 
     # Import

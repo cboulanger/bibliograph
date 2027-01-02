@@ -47,7 +47,7 @@ SIZE = 8
 Json = dict[str, Any]
 
 
-def remove_item(store: Store, item: NamedNode, graph: NamedNode) -> None:
+def remove_item(store: Store, item: NamedNode | BlankNode, graph: NamedNode) -> None:
     """Delete what is said about an item, and about the nodes without an address that belong to it."""
     waiting: list[NamedNode | BlankNode] = [item]
     seen = set(waiting)
@@ -69,7 +69,7 @@ def update(store: Store, order: Json, data: bytes) -> None:
         store.remove_graph(graph)
     else:
         for item in order["items"]:
-            remove_item(store, NamedNode(item), graph)
+            remove_item(store, BlankNode(item[2:]) if item.startswith("_:") else NamedNode(item), graph)
     found = parse(data, RdfFormat.N_QUADS)
     if order["items"]:
         store.extend(found)

@@ -50,11 +50,12 @@ class Plugin extends bibliograph.Plugin {
   }
 
   /**
-   * @param {{libraries: Array<{id: string, name: string}>, library: string|null}} state
+   * @param {{libraries: Array<{id: string, name: string, right: string}>, library: string|null, user: {is_admin: boolean}|null}} state
    */
-  @bibliograph.annotation.observe(bibliograph.api.state.libraries, bibliograph.api.state.library)
-  showLibraries({ libraries, library }) {
-    this.queries.showLibraries(libraries, library);
+  @bibliograph.annotation.observe(bibliograph.api.state.libraries, bibliograph.api.state.library, bibliograph.api.state.user)
+  showLibraries({ libraries, library, user }) {
+    const managed = libraries.filter(({ right }) => right === "manage" || (user?.is_admin && right !== "visit"));
+    this.queries.showLibraries(libraries, library, managed.map(({ id }) => id));
   }
 
   /** Opens the item in the address of the page, now and when the address changes */
@@ -145,8 +146,10 @@ class Plugin extends bibliograph.Plugin {
         throw new Error(this.tr("Choose a library."));
       }
       this.queries.showWaiting(libraries);
-      const results = await this.context.request("query", { body: { libraries, text } }, { signal: this.context.signal });
-      this.queries.showResults(results);
+      const isPrivate = this.queries.isPrivate();
+      const body = { libraries, text, private: isPrivate };
+      const results = await this.context.request("query", { body }, { signal: this.context.signal });
+      this.queries.showResults(results, isPrivate);
       return results;
     } catch (error) {
       if (!this.context.signal.aborted) {

@@ -52,9 +52,13 @@ The queries are in the language [SPARQL](https://www.w3.org/TR/sparql11-query/),
 
 A query sees the present state of the libraries, can only read, and is stopped after 10 seconds. It returns 10,000 results at most. The first query to a large library takes longer, about 4 seconds for 10,000 items, because the graph is built then. It needs the base address, see above.
 
+### Private data
+
+Some relations are [private](../relations/README.md), and queries do not find them. Managers of a library and administrators can tick "Include private data" beside the libraries. Of several libraries, only those that you manage contribute private data. Administrators get them from all libraries that they can open. The results, and a file with them, can then contain private data.
+
 ### For programs
 
-`/api/v1/plugins/graph/sparql` follows the [SPARQL protocol](https://www.w3.org/TR/sparql11-protocol/) for GET and POST. The parameter `library` names a library, and can be there several times. The request needs the session of a user, who receives only what this user may see. Results are JSON or CSV, triples are Turtle, N-Triples or JSON-LD. The header `X-Results-Cut` tells that there are more than 10,000 results.
+`/api/v1/plugins/graph/sparql` follows the [SPARQL protocol](https://www.w3.org/TR/sparql11-protocol/) for GET and POST. The parameter `library` names a library, and can be there several times. The request needs the session of a user, who receives only what this user may see. Results are JSON or CSV, triples are Turtle, N-Triples or JSON-LD. With `private=true`, managers and administrators receive private data too, all others an error. The header `X-Results-Cut` tells that there are more than 10,000 results.
 
 ## Editing relations as text
 

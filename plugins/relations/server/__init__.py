@@ -4,13 +4,14 @@ The statements themselves are part of the items, see `Statement` in the plugin A
 """
 
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Annotated
 
 from bibliograph.plugin_api import (
     Authorities,
     CurrentUser,
     Incoming,
+    InvalidRequest,
     ItemQuery,
     LibraryContent,
     LibraryStore,
@@ -18,6 +19,8 @@ from bibliograph.plugin_api import (
     NotFound,
     ObjectKind,
     Permission,
+    PluginSettings,
+    SettingField,
     SortKey,
     Statement,
     Target,
@@ -29,11 +32,23 @@ from bibliograph.plugin_api import (
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
 from fastapi import Query
-from pydantic import BaseModel
+from pydantic import BaseModel, JsonValue
 
 from .vocabularies import DIFFERENT_FROM, RELATED, SAME_AS, VOCABULARIES
 
 FOUND = 20
+
+FIELDS = [
+    SettingField(
+        id="private",
+        labels={"en": "Private kinds of relations", "de": "Vertrauliche Arten von Beziehungen"},
+        kind="long",
+        help={
+            "en": "One in each line, as a full address or as a short form such as cito:disputes. Such relations and details stay in Bibliograph: exports, archives, copies in other libraries, notes in Zotero and public libraries do not contain them. Files that were exported before keep them, and notes in Zotero until the item changes.",
+            "de": "Eine pro Zeile, als vollständige Adresse oder als Kurzform wie cito:disputes. Solche Beziehungen und Angaben bleiben in Bibliograph: Exporte, Archive, Kopien in anderen Bibliotheken, Notizen in Zotero und öffentliche Bibliotheken enthalten sie nicht. In früher exportierten Dateien bleiben sie stehen, und in Notizen in Zotero bis zur nächsten Änderung des Eintrags.",
+        },
+    )
+]
 
 
 class Links(BaseModel):
@@ -60,16 +75,37 @@ class Plugin(BasePlugin, Vocabularies):
         """Those that every installation offers."""
         return VOCABULARIES
 
+    @provides(PluginSettings)
+    def settings(self) -> PluginSettings:
+        """What is private."""
+        self._settings = PluginSettings(
+            self.context.plugin_id,
+            self.context.settings,
+            FIELDS,
+            validate=self._check_settings,
+        )
+        return self._settings
+
+    def private_predicates(self) -> Collection[str]:
+        """Those that administrators have named."""
+        return read_private(self._settings.text("private"))
+
+    @staticmethod
+    def _check_settings(values: Mapping[str, JsonValue]) -> None:
+        read_private(str(values["private"]))
+
     @get("/vocabularies", Permission.VISIT)
     def list_vocabularies(self) -> list[Vocabulary]:
         """The predicates that are offered."""
         services = [plugin for plugin in self.context.services(Vocabularies) if plugin is not self]
         others = [each for plugin in services for each in plugin.vocabularies()]
+        private = self.context.private_predicates()
         offered: set[str] = set()
         result = []
         for vocabulary in [*VOCABULARIES, *others]:
             terms = [term for term in vocabulary.terms if term.iri not in offered]
             offered.update(term.iri for term in terms)
+            terms = [term.model_copy(update={"is_private": term.iri in private}) for term in terms]
             result.append(vocabulary.model_copy(update={"terms": terms}))
         return result
 
@@ -147,6 +183,27 @@ class Plugin(BasePlugin, Vocabularies):
             for iri, entity in authorities.names(iris).items()
         }
         return names | {entity.pid: entity.name for entity in content.entities() if entity.pid in iris}
+
+
+def read_private(text: str) -> set[str]:
+    """The addresses of predicates in a text with one in each line.
+
+    Only the prefixes of our own vocabularies are known. Those of others could disappear, and the relations would leave
+    Bibliograph without notice.
+
+    Raises:
+        InvalidRequest: If a line is something else
+    """
+    namespaces = {each.prefix: each.namespace for each in VOCABULARIES}
+    found = set()
+    for line in filter(None, (line.strip().removeprefix("<").removesuffix(">") for line in text.splitlines())):
+        prefix, _, name = line.partition(":")
+        address = namespaces[prefix] + name if prefix in namespaces else line
+        is_full = address.startswith(("http://", "https://", "urn:"))
+        if not name or not is_full or any(each.isspace() or each in '<>"{}|\\^`' for each in address):
+            raise InvalidRequest(f"'{line}' is not a full address such as http://purl.org/spar/cito/disputes")
+        found.add(address)
+    return found
 
 
 def is_mutual(statement: Statement) -> bool:

@@ -1096,6 +1096,8 @@ class Term(BaseModel):
     """Whether the predicate says something about a statement, such as a page or a source, and not about an item"""
     is_date: bool = False
     """Whether the object is a date. The client checks it then"""
+    is_private: bool = False
+    """Whether statements with this predicate never leave Bibliograph, see `Vocabularies.private_predicates`"""
 
 
 class Vocabulary(BaseModel):
@@ -1116,6 +1118,13 @@ class Vocabularies(ABC):
     @abstractmethod
     def vocabularies(self) -> Sequence[Vocabulary]:
         """All vocabularies. Called for each request."""
+
+    def private_predicates(self) -> Collection[str]:
+        """The addresses of predicates whose statements stay inside: no export, no copy and no other system contains them.
+
+        They need not be in a vocabulary of the plugin. Without an implementation, these are its private terms.
+        """
+        return {term.iri for each in self.vocabularies() for term in each.terms if term.is_private}
 
 
 class ItemAddresses(ABC):
