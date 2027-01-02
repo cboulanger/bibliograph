@@ -1,6 +1,6 @@
 /**
  * The window with queries. Object IDs: `examples`, with an entry for each ready-made query, `libraries`, with an entry for each
- * library, `pages` with the page `sparql` and those of other plugins, `text`, `run`, `save`, `message`, `table` and `turtle`. One of the last two shows the results.
+ * library, `private`, whether private data are wanted, `pages` with the page `sparql` and those of other plugins, `text`, `run`, `save`, `message`, `table` and `turtle`. One of the last two shows the results.
  *
  * Events:
  *
@@ -37,6 +37,9 @@ class QueryWindow extends bibliograph.Window {
   /** @type {string|null} the library that was open before */
   #openLibrary = null;
 
+  /** @type {Set<string>} IDs of the libraries whose private data the user may query */
+  #managed = new Set();
+
   constructor() {
     super(qx.locale.Manager.tr("Query the graph"));
     this.set({
@@ -48,7 +51,7 @@ class QueryWindow extends bibliograph.Window {
     });
     this.addListenerOnce("appear", () => this.center());
     const head = new qx.ui.container.Composite(new qx.ui.layout.HBox(5));
-    ["examples", "libraries"].forEach(id => head.add(this.getQxObject(id)));
+    ["examples", "libraries", "private"].forEach(id => head.add(this.getQxObject(id)));
     this.add(head);
     this.page = new qx.ui.tabview.Page("SPARQL").set({ layout: new qx.ui.layout.VBox(8) });
     this.page.add(this.getQxObject("text"), { flex: 1 });
@@ -94,6 +97,16 @@ class QueryWindow extends bibliograph.Window {
   @qx.define.Object()
   libraries() {
     return new qx.ui.form.MenuButton("", "@BootstrapIcons/book/16", new qx.ui.menu.Menu());
+  }
+
+  /** @returns {qx.ui.form.CheckBox} only for those who manage one of the chosen libraries */
+  @qx.define.Object("private")
+  privateBox() {
+    return new qx.ui.form.CheckBox(this.tr("Include private data")).set({
+      visibility: "excluded",
+      paddingLeft: 5,
+      toolTipText: this.tr("Relations that do not leave Bibliograph, from the libraries that you manage")
+    });
   }
 
   /** @returns {qx.ui.form.TextArea} */
@@ -175,6 +188,12 @@ class QueryWindow extends bibliograph.Window {
     return [...this.#chosen];
   }
 
+  /** @returns {boolean} whether the user wants private data, and may have them */
+  isPrivate() {
+    const box = this.getQxObject("private");
+    return box.getVisibility() === "visible" && box.getValue();
+  }
+
   /** Brings the page with the query to the front */
   showQuery() {
     this.getQxObject("pages").setSelection([this.page]);
@@ -205,8 +224,10 @@ class QueryWindow extends bibliograph.Window {
    *
    * @param {Array<{id: string, name: string}>} libraries
    * @param {string|null} open
+   * @param {string[]} managed IDs of those whose private data the user may query
    */
-  showLibraries(libraries, open) {
+  showLibraries(libraries, open, managed) {
+    this.#managed = new Set(managed);
     const isUntouched = !this.#chosen.size || (this.#chosen.size === 1 && this.#chosen.has(this.#openLibrary));
     this.#openLibrary = open;
     const known = new Set(libraries.map(({ id }) => id));
@@ -250,8 +271,9 @@ class QueryWindow extends bibliograph.Window {
 
   /**
    * @param {Results} results
+   * @param {boolean} isPrivate whether they can contain private data
    */
-  showResults(results) {
+  showResults(results, isPrivate) {
     this.#results = results;
     this.getQxObject("run").setEnabled(true);
     this.getQxObject("save").setEnabled(true);
@@ -266,11 +288,12 @@ class QueryWindow extends bibliograph.Window {
       const table = this.#createTable(columns, rows);
       this.lower.add(table, { flex: 1 });
       this.addOwnedQxObject(table, "table");
-      const count = this.trn("%1 result", "%1 results", rows.length, rows.length);
-      this.#say(cut ? this.tr("These are the first %1 results. There are more.", rows.length) : count);
-    } else {
-      this.#say(cut ? this.tr("These are not all triples. There are more.") : "");
     }
+    const count = turtle === null ? this.trn("%1 result", "%1 results", rows.length, rows.length) : "";
+    const first = this.tr("These are the first %1 results. There are more.", rows.length);
+    const more = turtle === null ? first : this.tr("These are not all triples. There are more.");
+    const warning = isPrivate ? this.tr("They can contain private data, also in a file.") : "";
+    this.#say([cut ? more : count, warning].map(String).filter(Boolean).join(isPrivate && !cut && count ? ". " : " "));
   }
 
   /**
@@ -316,6 +339,8 @@ class QueryWindow extends bibliograph.Window {
     this.getQxObject("libraries").setLabel(
       names.length > 2 ? this.tr("%1 libraries", names.length) : names.join(", ") || this.tr("Choose a library")
     );
+    const mayAsk = !this.#chosen.isDisjointFrom(this.#managed);
+    this.getQxObject("private").setVisibility(mayAsk ? "visible" : "excluded");
   }
 
   /**

@@ -129,6 +129,7 @@ class Provider(LibraryProvider):
                 self._parse,
                 self._context.emit,
                 self._service.report,
+                self._context.private_predicates,
             )
         return SyncedLibrary(library.id, self._service, connection, self.schema, translator, in_background=user is None)
 

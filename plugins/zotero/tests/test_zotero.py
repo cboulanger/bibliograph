@@ -676,6 +676,63 @@ def test_other_statements_are_in_a_note(setup: Setup) -> None:
     assert setup.ann.get(f"{ITEMS}/items", params={"trashed": True}).json()["total"] == 0
 
 
+def make_private(setup: Setup, *predicates: str) -> None:
+    url = "/api/v1/plugins/access_admin/plugin-settings/relations"
+    values = {"private": "\n".join(predicates)}
+    assert setup.app.login("admin").put(url, json=values).status_code < 300
+
+
+def test_private_statements_stay_here(copy: Setup) -> None:
+    rating, remark = "https://example.org/rating", "https://example.org/remark"
+    make_private(copy, rating, remark)
+    one, two_ = two(copy)
+    private = {"predicate": rating, "kind": "text", "object": "hidden"}
+    detail = {"predicate": remark, "kind": "text", "object": "hidden"}
+    state(copy, one, private)
+    assert notes(copy, one) == []
+    state(copy, one, private, to_item(two_, qualifiers=[PAGE, detail]), to_iri("https://example.org/a"))
+    [note] = notes(copy, one)
+    assert CITES in note["note"] and "hidden" not in note["note"] and "example.org/r" not in note["note"]
+
+    # What others change in Zotero does not remove them
+    copy.library.put("items", {**copy.library.objects["items"][one], "title": "Changed in Zotero"})
+    copy.sync()
+    item = copy.item(one)
+    assert item["fields"]["title"] == "Changed in Zotero"
+    assert str(item["statements"]).count("hidden") == 2 and len(item["statements"]) == 3
+
+
+def test_statements_that_become_private(copy: Setup) -> None:
+    one, two_ = two(copy)
+    state(copy, one, to_item(two_), to_iri("https://example.org/a", PAGES))
+    make_private(copy, CITES)
+    assert CITES in notes(copy, one)[0]["note"]
+    assert copy.save(key=one, version=copy.item(one)["version"], fields={"title": "Changed"})["status"] == "saved"
+    copy.sync()
+    [note] = notes(copy, one)
+    assert CITES not in note["note"] and PAGES in note["note"]
+    assert len(stated(copy, one)) == 2
+    state(copy, one, to_iri("https://example.org/a", PAGES))
+    assert len(stated(copy, one)) == 1
+
+
+def test_private_statements_need_a_copy(direct: Setup) -> None:
+    make_private(direct, CITES)
+    one, two_ = two(direct)
+    result = direct.save(key=one, version=direct.item(one)["version"], statements=[to_item(two_)])
+    assert result["status"] in ("refused", "invalid") and "private" in result["message"]
+
+
+def test_nobody_forges_who_created_an_item(setup: Setup) -> None:
+    one, two_ = two(setup)
+    state(setup, one, to_item(two_))
+    [note] = notes(setup, one)
+    line = f"&lt;{OWN}{one}&gt; &lt;https://bibliograph.org/ns/createdBy&gt; &lt;https://example.org/x&gt; ."
+    setup.library.put("items", {**note, "note": note["note"].replace("</pre>", f"\n{line}</pre>")})
+    setup.sync()
+    assert stated(setup, one) == [(CITES, two_)]
+
+
 def test_changes_in_zotero(setup: Setup) -> None:
     one, two_ = two(setup)
     state(setup, one, to_item(two_), to_iri("urn:x:1"))

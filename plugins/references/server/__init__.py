@@ -152,7 +152,9 @@ class Store(LibraryStore):
         if released is None:
             return self._open(library_id, user, self._parse)
         # Not on behalf of the user, so that nothing is fetched from another system for a visitor
-        return PublicContent(partial(self._open, library_id, None), self._parse, released)
+        return PublicContent(
+            partial(self._open, library_id, None), self._parse, released, self._context.private_predicates()
+        )
 
     def _open(
         self, library_id: str, user: User | None, parse: Callable[[str, Schema], Search | None]
@@ -178,6 +180,7 @@ class Store(LibraryStore):
             self._authorities(),
             partial(self.files.of, library_id),
             partial(self._among, library_id, user),
+            self._context.private_predicates,
         )
 
     def fill(
@@ -212,6 +215,7 @@ class Store(LibraryStore):
                 self._authorities(),
                 partial(self.files.of, library.id),
                 partial(self._among, library.id, None),
+                self._context.private_predicates,
             )
             content.renew_names(pids)
 

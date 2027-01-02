@@ -225,6 +225,14 @@ from bibliograph.plugin_settings import (
     TrialResult,
     entries_of,
 )
+from bibliograph.private_predicates import (
+    CREATED_BY,
+    MODIFIED_BY,
+    NAMESPACE,
+    RESERVED,
+    PrivatePredicates,
+    mentions,
+)
 from bibliograph.publication_index import NO_PUBLICATIONS, PublicationIndexes, publication_of
 from bibliograph.record_api import RecordDatabase, RecordFinder, RecordKeeper, RecordSuggestion
 from bibliograph.runtime.annotations import (
@@ -264,12 +272,15 @@ __all__ = [
     "BORN",
     "CITES",
     "COUNTRY",
+    "CREATED_BY",
     "CREATORS_PART",
     "DIED",
     "DIFFERENT_FROM",
     "KEY_LETTERS",
     "LOCAL",
     "LOCATION",
+    "MODIFIED_BY",
+    "NAMESPACE",
     "NO_PUBLICATIONS",
     "OCCUPATION",
     "PLUGIN_API_VERSION",
@@ -277,6 +288,7 @@ __all__ = [
     "REGION",
     "REPLACES",
     "REPOSITORY",
+    "RESERVED",
     "SAME_AS",
     "SAME_RECORD",
     "TYPE_PART",
@@ -402,6 +414,7 @@ __all__ = [
     "Plugin",
     "PluginContext",
     "PluginSettings",
+    "PrivatePredicates",
     "Project",
     "ProjectLibrary",
     "PublicAccess",
@@ -491,6 +504,7 @@ __all__ = [
     "job",
     "label_of",
     "labels_of",
+    "mentions",
     "merged_content",
     "migration",
     "new_key",

@@ -30,6 +30,7 @@ from bibliograph.plugin_api import (
     LibraryContent,
     NotFound,
     OriginalItem,
+    PrivatePredicates,
     RemoteChanges,
     RemoteFolder,
     RemoteItem,
@@ -89,6 +90,7 @@ class Content(LibraryContent):
         authorities: Authorities | None,
         files: Callable[[], LibraryFiles],
         among: Callable[[str, LibraryContent], Collection[str]],
+        private: Callable[[], PrivatePredicates],
     ):
         """
         Args:
@@ -102,6 +104,7 @@ class Content(LibraryContent):
             authorities: Knows names from authority files
             files: Returns the files of a library of our own
             among: Returns the keys of the items in an `ItemSet`
+            private: Tells which statements the other system must not receive
         """
         self._library_id = library_id
         self._database = database
@@ -113,6 +116,7 @@ class Content(LibraryContent):
         self._authorities = authorities
         self._files = files
         self._among = among
+        self._private = private
 
     # Reading
 
@@ -293,26 +297,39 @@ class Content(LibraryContent):
         return None
 
     def _send_items(self, remote: RemoteLibrary, writes: Sequence[_Write[Item]]) -> dict[str, RemoteResult]:
+        private = self._private()
+
         def outside(item: Item) -> ItemContent:
             content = _content(item)
             content.pids = {}
-            if not remote.keeps_statements:
-                content.statements = []
+            content.statements = private.public(content.statements) if remote.keeps_statements else []
             for creator in content.creators:
                 creator.pids = []
             return content
+
+        def may_know_more(write: _Write[Item]) -> bool:
+            """Whether the other system can have private statements, from a time when they were not private."""
+            old = write.old.current.statements if write.old else []
+            return remote.keeps_statements and private.public(old) != old
+
+        def is_news(write: _Write[Item]) -> bool:
+            # The other system does not know identifiers, and often no statements, so it need not hear about them
+            if not write.old or not write.new or outside(write.old.current) != outside(write.new):
+                return True
+            return may_know_more(write) and bool(_removed(write))
 
         changed = [
             RemoteItem(
                 key=write.key,
                 version=write.remote_version,
                 content=outside(write.new),
-                has_statements=not write.old or write.old.current.statements != write.new.statements,
+                has_statements=not write.old
+                or write.old.current.statements != write.new.statements
+                or may_know_more(write),
                 removed_statements=_removed(write),
             )
             for write in writes
-            # The other system does not know identifiers, and often no statements, so it need not hear about them
-            if write.new and not (write.old and outside(write.old.current) == outside(write.new))
+            if write.new and is_news(write)
         ]
         deleted = {write.key: write.remote_version for write in writes if write.new is None}
         results = _by_key([item.key for item in changed], remote.write_items(changed) if changed else [])
@@ -598,10 +615,13 @@ class Content(LibraryContent):
                 Folder(key=folder.key, version=version, name=folder.name, parent=folder.parent), folder.version
             )
         known_folders = _read_folders(copy, []).keys() - set(gone_folders)
+        private = self._private()
         for item in items:
             old = old_items.get(item.key)
             knows = bool(self._remote and self._remote.keeps_statements and item.has_statements)
             content = _with_own_parts(item.content, old.current, statements=not knows) if old else item.content
+            if old and knows:
+                content.statements = private.restore(content.statements, old.current.statements)
             content = content.model_copy(update={"folders": sorted(known_folders & set(content.folders))})
             created = item.created or (old.current.created if old else _now())
             copy.put_item(item.key, content, version, item.version, created, item.modified or _now())

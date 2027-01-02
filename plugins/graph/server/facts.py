@@ -22,6 +22,8 @@ class Fact:
     id: Node | None = None
     """What the qualifiers are said about"""
     qualifiers: tuple[tuple[NamedNode, Term], ...] = ()
+    is_elsewhere: bool = False
+    """Whether another graph has the triple, so that only its name and the qualifiers belong here"""
 
 
 def rdf(name: str) -> NamedNode:
@@ -62,7 +64,8 @@ def quads(facts: Iterable[Fact], graph: NamedNode) -> Iterator[Quad]:
     """The facts in a graph, with qualifiers in the way of RDF 1.2. Lists are not supported."""
     for fact in facts:
         assert not isinstance(fact.object, tuple)
-        yield Quad(fact.subject, fact.predicate, fact.object, graph)
+        if not fact.is_elsewhere:
+            yield Quad(fact.subject, fact.predicate, fact.object, graph)
         if fact.id:
             yield Quad(fact.id, rdf("reifies"), Triple(fact.subject, fact.predicate, fact.object), graph)
             for predicate, value in fact.qualifiers:

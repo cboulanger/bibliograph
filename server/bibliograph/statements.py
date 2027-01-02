@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from pyoxigraph import Literal, NamedNode, RdfFormat, Triple, parse
 
 from bibliograph.library_api import ObjectKind, Qualifier, Statement
+from bibliograph.private_predicates import RESERVED
 
 REIFIES = NamedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies")
 _STRING = "http://www.w3.org/2001/XMLSchema#string"
@@ -69,6 +70,8 @@ def problem_of_statements(statements: Sequence[Statement], library: str, key: st
     itself = (key, f"{library}/{key}")
     if any(not each.subject and each.kind is ObjectKind.ITEM and each.object in itself for each in statements):
         return "An item cannot be related to itself"
+    if any(entry.predicate in RESERVED for each in statements for entry in (each, *each.qualifiers)):
+        return "Only Bibliograph itself notes who has created or changed an item"
     return None
 
 

@@ -15,7 +15,9 @@ from bibliograph.documentation import Documentation
 from bibliograph.errors import SecretRequired
 from bibliograph.events import Event
 from bibliograph.libraries import Libraries
+from bibliograph.library_api import Vocabularies
 from bibliograph.library_settings import LibrarySettingsStore
+from bibliograph.private_predicates import PrivatePredicates, private_predicates
 from bibliograph.runtime.manifest import Visitors
 from bibliograph.secret_store import SecretService, SecretStore
 from bibliograph.settings_store import SettingsStore
@@ -157,6 +159,10 @@ class PluginContext:
     def service[T](self, interface: type[T]) -> T:
         """The implementation of an interface. If there are several, the settings of the core have to name one."""
         return self._core.services.one(interface)
+
+    def private_predicates(self) -> PrivatePredicates:
+        """Which statements must not leave Bibliograph. Ask each time, because administrators can change this."""
+        return private_predicates(self.services(Vocabularies))
 
     async def submit_job(self, name: str, params: BaseModel | None, user: User) -> Job:
         """Start a job of this plugin. Check the rights of the user before."""
