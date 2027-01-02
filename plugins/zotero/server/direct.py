@@ -10,6 +10,7 @@ from pathlib import Path
 from bibliograph.plugin_api import (
     AllOf,
     Changes,
+    Contribution,
     Entity,
     EntityKind,
     Folder,
@@ -41,13 +42,27 @@ from bibliograph.plugin_api import (
     problem_of_statements,
 )
 from bibliograph.plugin_api import NotFound as NoSuchObject
-from zotero_replica import AccessDenied, Data, Json, Kind, Remote, has_file, now, opened_file, patch, safe_name
+from zotero_replica import (
+    AccessDenied,
+    Data,
+    Json,
+    Kind,
+    Remote,
+    authorship_of,
+    data_of,
+    has_file,
+    now,
+    opened_file,
+    patch,
+    safe_name,
+)
 from zotero_replica import LibraryChanged as VersionChanged
 from zotero_replica import NotFound as NotInZotero
 from zotero_replica import attachment as new_attachment
 
 from .convert import from_content, is_shown, shown_folders, title_of, to_content
 from .errors import translated
+from .people import person_of
 from .relations import MARK, Plan, Translator, is_relations_note
 from .service import Connection
 
@@ -166,6 +181,22 @@ class DirectLibrary(LibraryContent):
             found = self._fetch(remote, Kind.ITEM, keys)
             notes = self._notes(remote, list(found))
         return [self._item(found[key], notes.get(key, ())) for key in keys if key in found and is_shown(found[key])]
+
+    def contributions(self, keys: Sequence[str]) -> dict[str, list[Contribution]]:
+        """Only what Zotero itself knows. It does not say when the last editor has changed the item."""
+        result: dict[str, list[Contribution]] = {}
+        with self._remote() as remote:
+            for batch in batched(keys, BATCH_SIZE, strict=False):
+                for entry in remote.query_objects(Kind.ITEM, batch).objects:
+                    data, known = data_of(entry), authorship_of(entry)
+                    creator, editor = person_of(known.creator), person_of(known.editor)
+                    found = result.setdefault(str(data["key"]), [])
+                    if creator:
+                        time = str(data.get("dateAdded", ""))
+                        found.append(Contribution(creator.id, "created", time, creator.name, creator.address))
+                    if editor:
+                        found.append(Contribution(editor.id, "modified", "", editor.name, editor.address))
+        return result
 
     def children(self, keys: Sequence[str]) -> list[Item]:
         found: list[Data] = []

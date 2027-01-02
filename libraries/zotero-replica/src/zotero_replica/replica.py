@@ -15,9 +15,9 @@ from pathlib import Path
 from zotero_storage import is_key
 
 from .errors import NotFound, ObjectChanged
-from .model import Combine, Data, Json, Kind, differences, merge, new_key, now, parent_of
+from .model import Author, Authorship, Combine, Data, Json, Kind, differences, merge, new_key, now, parent_of
 
-_SCHEMA_VERSION = 1
+_SCHEMA_VERSION = 2
 
 # `sequence` numbers the changes of this file, whoever made them. `version` is the one that Zotero has given
 _SCHEMA = """
@@ -65,6 +65,17 @@ CREATE TABLE files (
     tried REAL NOT NULL         -- time of the last attempt
 ) WITHOUT ROWID;
 """
+
+_AUTHORS = """
+CREATE TABLE authors (number INTEGER PRIMARY KEY, name TEXT NOT NULL, address TEXT NOT NULL);
+CREATE TABLE authorships (      -- of items. Those without a row have to be fetched again
+    key TEXT PRIMARY KEY,
+    creator INTEGER,            -- NULL: not known
+    editor INTEGER,
+    edited TEXT NOT NULL
+) WITHOUT ROWID;
+"""
+"""Added with version 2"""
 
 
 @dataclass(frozen=True)
@@ -177,8 +188,9 @@ class Replica:
             version = connection.execute("PRAGMA user_version").fetchone()[0]
             if version > _SCHEMA_VERSION:
                 raise ValueError("The replica was written by a newer version of this library")
-            if version == 0:
-                connection.executescript(f"BEGIN; {_SCHEMA} PRAGMA user_version = {_SCHEMA_VERSION}; COMMIT;")
+            if version < _SCHEMA_VERSION:
+                new = f"{'' if version else _SCHEMA} {_AUTHORS}"
+                connection.executescript(f"BEGIN; {new} PRAGMA user_version = {_SCHEMA_VERSION}; COMMIT;")
 
     # Reading
 
@@ -227,6 +239,24 @@ class Replica:
             for row in connection.execute("SELECT kind, key FROM deleted WHERE sequence > ? ORDER BY key", (since,)):
                 deleted[Kind(row["kind"])].append(row["key"])
             return Changes(writer.sequence(), changed, deleted)
+
+    def authorships(self, keys: Iterable[str]) -> dict[str, Authorship]:
+        """Who has created and changed items in Zotero, by their keys.
+
+        What was changed here is not in it, because Zotero does not know for whom the key was used.
+        """
+        with self._connection() as connection:
+            authors = {
+                row["number"]: Author(row["number"], row["name"], row["address"])
+                for row in connection.execute("SELECT * FROM authors")
+            }
+            rows = connection.execute(
+                "SELECT * FROM authorships WHERE key IN (SELECT value FROM json_each(?))", (json.dumps(list(keys)),)
+            ).fetchall()
+        return {
+            row["key"]: Authorship(authors.get(row["creator"]), authors.get(row["editor"]), row["edited"])
+            for row in rows
+        }
 
     def conflicts(self) -> list[Conflict]:
         """What somebody has to decide."""
@@ -477,14 +507,25 @@ class Writer:
 
     # Changes that come from Zotero
 
-    def apply(self, kind: Kind, objects: Iterable[Mapping[str, Json]]) -> None:
-        """Take over objects from Zotero, with their `version`. Local changes are combined with them."""
+    def apply(self, kind: Kind, objects: Iterable[Mapping[str, Json]], authorship: Authorship | None = None) -> None:
+        """Take over objects from Zotero, with their `version`. Local changes are combined with them.
+
+        Args:
+            kind: Kind of the objects
+            objects: What Zotero has
+            authorship: Who has created and changed these items
+        """
         for remote in objects:
             key, version = remote.get("key"), remote.get("version")
             if not isinstance(key, str) or not is_key(key) or not isinstance(version, int):
                 continue
             data = {name: value for name, value in remote.items() if name != "version"}
             old = self.get(kind, key)
+            if authorship:
+                self._note_authorship(key, old, version, data, authorship)
+                if old and old.version == version:
+                    self._touch(kind, "key = ?", key)
+                    continue
             if old is None:
                 # Something that was deleted here and changed there comes back
                 self._forget_deletion(kind, key)
@@ -497,6 +538,34 @@ class Writer:
             before = old.data.get("deleted") if old else None
             if kind is Kind.COLLECTION and bool(before) != bool(data.get("deleted")):
                 self._touch_members(self._tree(kind, [key]))
+
+    def _note_authorship(self, key: str, old: Stored | None, version: int, data: Data, found: Authorship) -> None:
+        editor, edited = found.editor, ""
+        if old and old.version != version:
+            # Somebody has just changed it. `dateModified` stays the same if for example only the folders have changed
+            editor = found.editor or found.creator
+            time = data.get("dateModified")
+            edited = str(time) if time != (old.base or old.data).get("dateModified") else now()
+        before = self._connection.execute("SELECT creator FROM authorships WHERE key = ?", (key,)).fetchone()
+        # If nobody is known, the item was uploaded from here, and Zotero names the owner of the key
+        creator = None if before and before["creator"] is None else found.creator
+        for author in (creator, editor):
+            if author:
+                self._connection.execute(
+                    "INSERT OR REPLACE INTO authors VALUES (?, ?, ?)", (author.number, author.name, author.address)
+                )
+        self._connection.execute(
+            "INSERT OR REPLACE INTO authorships VALUES (?, ?, ?, ?)",
+            (key, creator and creator.number, editor and editor.number, edited),
+        )
+
+    def without_authorship(self) -> list[str]:
+        """The keys of the items in Zotero for which nobody has asked who has created them."""
+        rows = self._connection.execute(
+            "SELECT key FROM objects WHERE kind = ? AND version AND key NOT IN (SELECT key FROM authorships)",
+            (Kind.ITEM,),
+        )
+        return [row["key"] for row in rows]
 
     def _combine(self, old: Stored, version: int, remote: Data) -> None:
         merged = merge(old.base or {}, old.data, remote, self._rules.combine)
@@ -548,6 +617,9 @@ class Writer:
                 "UPDATE deleted SET version = ?, pending = 1 WHERE kind = ? AND key = ?", (version, kind, key)
             )
             return
+        if kind is Kind.ITEM:
+            # Zotero names the owner of the key, whoever has changed the item here
+            self._connection.execute("INSERT OR IGNORE INTO authorships VALUES (?, NULL, NULL, '')", (key,))
         # After a change of the type, Zotero may still have fields that are empty here
         left = old.base is not None and old.base.get("itemType") != data.get("itemType")
         is_same = old.data == sent and not (left and set(differences(sent, data)) - sent.keys())
@@ -676,6 +748,8 @@ class Writer:
             self._connection.executemany(
                 f"DELETE FROM {table} WHERE kind = ? AND key = ?", [(kind, key) for key in gone]
             )
+        if kind is Kind.ITEM:
+            self._connection.executemany("DELETE FROM authorships WHERE key = ?", [(key,) for key in gone])
         if kind is Kind.COLLECTION:
             self._leave(gone)
         return gone

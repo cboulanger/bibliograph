@@ -62,6 +62,7 @@ from bibliograph.plugin_api import (
     post,
     provides,
     put,
+    recorded_people,
 )
 from bibliograph.plugin_api import Plugin as BasePlugin
 from fastapi import Query, Request
@@ -75,7 +76,7 @@ from .files import FileStores
 from .indexes import Indexes
 from .people import PEOPLE, PEOPLE_FIELD, Contributor, People, contributors
 from .public import PublicContent
-from .tables import add_files, add_links, add_names, add_people, add_search, add_statements, create
+from .tables import add_files, add_links, add_named_people, add_names, add_people, add_search, add_statements, create
 
 MAX_CHANGES = 1000
 """Per request. More are the work of a job"""
@@ -189,11 +190,15 @@ class Store(LibraryStore):
             partial(self._among, library_id, user),
             self._context.private_predicates,
             self._person(user),
+            self._records(),
         )
 
     def _person(self, user: User | None) -> str:
         """Who is noted for changes of this user."""
-        return user.id if user and self.settings.text(PEOPLE) == People.RECORD else ""
+        return user.id if user and self._records() else ""
+
+    def _records(self) -> bool:
+        return self.settings.text(PEOPLE) == People.RECORD
 
     def delete_contributions_if_wanted(self, only: str | None = None) -> None:
         """Delete who has created and changed items, if an administrator has chosen this.
@@ -317,6 +322,11 @@ class Plugin(BasePlugin):
         """Who has created and changed items."""
         add_people(connection)
 
+    @migration(File.LIBRARY, 8)
+    def add_named_people(self, connection: sqlite3.Connection) -> None:
+        """People whom only another system knows."""
+        add_named_people(connection)
+
     @on(NamesChanged)
     def renew_names(self, event: NamesChanged) -> None:
         """Show other names in all libraries."""
@@ -434,8 +444,10 @@ class Plugin(BasePlugin):
     @get("/libraries/{library}/items/{key}/people", Permission.VIEW)
     def list_people(self, library: str, key: str, user: CurrentUser) -> list[Contributor]:
         """Who has created and changed an item, for members of the library. First the creator, then the latest changes."""
+        if self._store.settings.text(PEOPLE) == People.DELETE:
+            return []  # Another system can still know it
         found: list[Contribution] = self._store.open(library, user).contributions([key]).get(key, [])
-        return contributors(found, self.context.describe_people({each.person for each in found}))
+        return contributors(found, self.context.describe_people(recorded_people(found)))
 
     @post("/libraries/{library}/items", Permission.EDIT)
     def save_items(self, library: str, changes: list[ItemChange], user: CurrentUser) -> list[WriteResult[Item]]:

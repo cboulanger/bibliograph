@@ -175,6 +175,7 @@ from bibliograph.library_api import (
     RemoteFolder,
     RemoteItem,
     RemoteLibrary,
+    RemotePerson,
     RemoteResult,
     RestoreStep,
     Schema,
@@ -213,7 +214,7 @@ from bibliograph.linked_items import (
     one_line,
     short_list,
 )
-from bibliograph.people import KnownPerson, PeopleDirectory, PeopleFacts
+from bibliograph.people import KnownPerson, PeopleDirectory, PeopleFacts, recorded_people
 from bibliograph.plugin_settings import (
     EntryField,
     EntryFunctions,
@@ -455,6 +456,7 @@ __all__ = [
     "RemoteFolder",
     "RemoteItem",
     "RemoteLibrary",
+    "RemotePerson",
     "RemoteResult",
     "RestoreStep",
     "Right",
@@ -549,6 +551,7 @@ __all__ = [
     "publication_of",
     "put",
     "read_ntriples",
+    "recorded_people",
     "related",
     "relation",
     "restore_items",

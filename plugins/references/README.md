@@ -30,7 +30,7 @@ Bibliograph records this from the moment on when it has this function, so nothin
 - Managers and administrators can query it in the [knowledge graph](../graph/README.md).
 - If a user is deleted, "a former user" stands instead of the name.
 - Administrators choose in the menu "Admin", "Plugins", "References" whether it is recorded. They can also delete what was recorded, in all libraries at once. [Snapshots](../backup/README.md) from before still contain it. If such a snapshot comes back while "delete" is chosen, it is deleted there too.
-- A Zotero library without a local copy in Bibliograph has no such records.
+- In libraries of [Zotero groups](../zotero/README.md), the people who work with Zotero itself are there too.
 
 ## Good to know
 

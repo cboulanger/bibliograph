@@ -68,7 +68,7 @@ SELECT ?title ?name ?time {
 ORDER BY DESC(?time)
 ```
 
-`bg:createdBy` leads to the one who has created the item. A user is a `foaf:OnlineAccount`. The address is the profile at Zotero if the user signs in with Zotero or has stored a key there, and otherwise the base address with `#user:` and the ID of the user. If the user gets another address, queries find only the new one, also for earlier changes.
+`bg:createdBy` leads to the one who has created the item. A user is a `foaf:OnlineAccount`. The address is the profile at Zotero if the user signs in with Zotero or has stored a key there, and otherwise the base address with `#user:` and the ID of the user. If the user gets another address, queries find only the new one, also for earlier changes. People who work only in Zotero have the address of their profile there. Libraries of Zotero without a local copy contribute nobody.
 
 ### For programs
 

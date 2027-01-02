@@ -545,6 +545,10 @@ class Contribution:
     action: Literal["created", "modified"]
     time: str
     """In UTC, in ISO format. For changes the latest one of this person. Empty if it is not known"""
+    name: str = ""
+    """In the other system. Empty for users"""
+    address: str = ""
+    """Of a page about this person in the other system. Empty for users, or if there is none"""
 
 
 @dataclass(frozen=True)
@@ -1166,6 +1170,16 @@ class ItemAddresses(ABC):
         """
 
 
+class RemotePerson(BaseModel):
+    """Somebody who has worked in another system."""
+
+    id: str
+    """`<plugin>:<ID>`, which never changes"""
+    name: str = ""
+    address: str = ""
+    """Address of a page about this person. Empty if there is none"""
+
+
 class RemoteItem(BaseModel):
     """An item in another system. Identifiers of names stay in Bibliograph, statements depend on `keeps_statements`."""
 
@@ -1178,6 +1192,12 @@ class RemoteItem(BaseModel):
     """In a change: what the item had before, and shall not have any more. What else is missing in `content.statements` was not known here"""
     created: str = ""
     modified: str = ""
+    created_by: RemotePerson | None = None
+    """In an answer: who has created the item in the other system. None: not known"""
+    modified_by: RemotePerson | None = None
+    """In an answer: who has changed it last, unless the change came from Bibliograph. None: not known"""
+    modified_by_at: str = ""
+    """When this person has changed it. Empty: not known"""
 
 
 class RemoteFolder(BaseModel):

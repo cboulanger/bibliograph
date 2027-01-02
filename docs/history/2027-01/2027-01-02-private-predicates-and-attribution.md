@@ -39,3 +39,16 @@ Limits: the setting of `relations` applies only while `relations` is switched on
 - **Users are `foaf:OnlineAccount`,** not persons, because the same person can be the author of an item. Plugins can connect both with `PeopleFacts`, which was made for the ORCID iD.
 - **In the editor** at the end of "About". Viewers have no such page, so they see it below the fields.
 - **The setting has three values,** because "switch off" and "delete" are different wishes. Nothing in a version of a library shows that the records are gone, so the event `ContributionsDeleted` tells the graph.
+
+## People from Zotero groups
+
+The web API names the creator and the last editor of an item, in groups only, and the editor only if it is somebody else. It does not tell when the last editor has changed the item, and `dateModified` is not always this time.
+
+- **The replica keeps them** beside the objects (`authorships`, `authors`), not in the data of the items, which would be uploaded. Replicas from before fetch all items once more; nothing else changes in them.
+- **The time of a change** is `dateModified` if it has changed since the last synchronization, and otherwise the time of the synchronization. The first time, it is not known, so there is none.
+- **What Bibliograph knows comes first.** The store notes a creator from Zotero only if it has none, and the replica names nobody for items that were uploaded from here: Zotero would say that the owner of the key has created them.
+- **People have the ID `zotero:<number>`,** as names can change. Their name and address are stored with the records, since nothing else knows them, and are replaced when Zotero sends new ones. They are deleted with the records.
+- **A user with an account at Zotero is one person** with the one who works there. The account for signing in counts more than the owner of the key. If several users have a key of the same account and none signs in with it, nobody can tell who it was, so it stays a person of its own.
+- **Without a local copy,** the editor asks Zotero, unless administrators have chosen to delete the records. The graph leaves these people out, because it would have to ask for every item.
+
+Limits: of several editors between two synchronizations, only the last one is known. When Bibliograph uploads the content of a file, Zotero changes the attachment itself, and names the owner of the key. Only `FakeZotero` was used for tests; the format of the answers comes from the documentation and from public groups.

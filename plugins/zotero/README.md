@@ -110,6 +110,17 @@ The [relations](../relations/README.md) of an item are stored in Zotero, so that
 - Notes and attachments can only be related to other items of the library, because they cannot have notes.
 - Without a copy, "Linked from" stays empty.
 
+## Who has created and changed items
+
+Zotero knows who has created and last changed an item in a group. Bibliograph shows these people in the editor, together with those who have [worked in Bibliograph](../references/README.md). In the library of a user, this user has created everything that does not come from Bibliograph.
+
+- Zotero names only the last editor. If several people change an item between two synchronizations, only the last one is added. What the first synchronization finds has no time of the change, because Zotero does not tell it.
+- If somebody works both here and in Zotero, Bibliograph knows that it is the same person if the user signs in with Zotero or has stored a key there.
+- After the update to the version with this function, the next synchronization reads all items once more.
+- If an administrator has switched the recording off, people from Zotero are not recorded either.
+- Zotero sees only the owner of the key, whoever has changed something in Bibliograph. Bibliograph knows who it was. Only if you change an attached file, Zotero may add the owner of the key.
+- Without a copy, the editor shows what Zotero knows at the moment, and the knowledge graph contains nobody.
+
 ## Files
 
 Text files can be changed in Bibliograph, see [Text files](../text_editor/README.md).

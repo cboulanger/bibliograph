@@ -22,7 +22,7 @@ from pyzotero import errors as zotero_errors
 from pyzotero import zotero
 
 from .errors import AccessDenied, LibraryChanged, NotFound, Refused, Unavailable
-from .model import Data, Json, Kind, LibraryId
+from .model import Author, Authorship, Data, Json, Kind, LibraryId
 
 ENDPOINT = "https://api.zotero.org"
 BATCH_SIZE = 50
@@ -221,8 +221,12 @@ class Remote:
 
     def objects(self, kind: Kind, keys: Sequence[str]) -> tuple[list[Data], int]:
         """Up to 50 objects as they are now, each with its `version`, and the version of the library."""
-        page = self.query(kind, {_KEYS[kind]: ",".join(keys), "limit": BATCH_SIZE, **_trash(kind)})
-        return [_data(each) for each in page.objects], page.version
+        page = self.query_objects(kind, keys)
+        return [data_of(each) for each in page.objects], page.version
+
+    def query_objects(self, kind: Kind, keys: Sequence[str]) -> Page:
+        """The same as whole objects of the web API."""
+        return self.query(kind, {_KEYS[kind]: ",".join(keys), "limit": BATCH_SIZE, **_trash(kind)})
 
     def query(self, kind: Kind, parameters: Mapping[str, str | int], path: str = "") -> Page:
         """Ask for objects with the parameters of the web API.
@@ -282,7 +286,7 @@ class Remote:
         answer = self._try(lambda: create([dict(each) for each in objects], last_modified=version), repeat=False)
         return Written(
             version=self._version(),
-            saved={int(place): _data(each) for place, each in _object(answer.get("successful")).items()},
+            saved={int(place): data_of(each) for place, each in _object(answer.get("successful")).items()},
             unchanged=frozenset(int(place) for place in _object(answer.get("unchanged"))),
             failed={
                 int(place): (int(str(_object(each).get("code", 0))), str(_object(each).get("message", "")))
@@ -496,7 +500,33 @@ def _trash(kind: Kind) -> dict[str, int]:
     return {"includeTrashed": 1} if kind is Kind.ITEM else {}
 
 
-def _data(entry: Json) -> Data:
+def authorship_of(entry: Data) -> Authorship:
+    """Who has created and changed an item.
+
+    Zotero tells it only in groups, and names the last editor only if it is not the creator. The library of a user is
+    changed only by this user.
+
+    Args:
+        entry: The whole object of the web API, see `Page`
+    """
+    meta, library = _object(entry.get("meta")), _object(entry.get("library"))
+    if library.get("type") == "user":
+        return Authorship(_author(library))
+    return Authorship(_author(_object(meta.get("createdByUser"))), _author(_object(meta.get("lastModifiedByUser"))))
+
+
+def _author(user: Data) -> Author | None:
+    number = user.get("id")
+    if not isinstance(number, int):
+        return None
+    address = str(_object(_object(user.get("links")).get("alternate")).get("href", ""))
+    # Those who have entered no name have an empty one
+    name = str(user.get("name") or user.get("username") or "")
+    return Author(number, name, address if address.startswith("https://") else "")
+
+
+def data_of(entry: Json) -> Data:
+    """The part `data` of a whole object of the web API, with the version."""
     found = _object(entry)
     return {**_object(found.get("data")), "version": found.get("version")}
 
