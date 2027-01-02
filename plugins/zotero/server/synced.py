@@ -18,10 +18,11 @@ from bibliograph.plugin_api import (
     Statement,
     Status,
 )
-from zotero_replica import Data, Files, Kind, ObjectChanged, Replica, Stored, Writer
+from zotero_replica import Authorship, Data, Files, Kind, ObjectChanged, Replica, Stored, Writer
 
 from .convert import from_content, is_shown, shown_folders, title_of, to_content
 from .errors import translated
+from .people import person_of
 from .relations import MARK, Plan, Translator, is_relations_note
 from .service import Connection, Service
 
@@ -78,15 +79,18 @@ class SyncedLibrary(RemoteLibrary):
         notes = self._replica.children_of([item.key for item in items], MARK)
         # Somebody can have added the tag to a note that was shown before
         parts = [item.key for item in changes.changed[Kind.ITEM] if is_relations_note(item.data)]
+        authorships = self._replica.authorships([item.key for item in items])
         return RemoteChanges(
             version=changes.sequence,
-            items=[self._item(item, notes.get(item.key, ())) for item in items],
+            items=[
+                self._item(item, notes.get(item.key, ()), authorships.get(item.key, Authorship())) for item in items
+            ],
             folders=[_folder(each) for each in visible.values()],
             deleted_items=[*changes.deleted[Kind.ITEM], *parts],
             deleted_folders=[*changes.deleted[Kind.COLLECTION], *hidden],
         )
 
-    def _item(self, item: Stored, notes: Sequence[Stored]) -> RemoteItem:
+    def _item(self, item: Stored, notes: Sequence[Stored], authorship: Authorship) -> RemoteItem:
         content = to_content(item.data, self._schema)
         relations = self._translator.read(item.data, _relations_notes(notes))
         content.statements = relations.statements
@@ -97,6 +101,9 @@ class SyncedLibrary(RemoteLibrary):
             has_statements=relations.is_known,
             created=str(item.data.get("dateAdded", "")),
             modified=str(item.data.get("dateModified", "")),
+            created_by=person_of(authorship.creator),
+            modified_by=person_of(authorship.editor),
+            modified_by_at=authorship.edited,
         )
 
     def _folders(self) -> tuple[dict[str, Stored], list[str]]:

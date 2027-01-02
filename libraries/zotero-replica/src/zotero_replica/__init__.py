@@ -13,7 +13,20 @@ from .errors import (
     Unavailable,
 )
 from .files import Fetch, Files, OpenedFile, attachment, opened_file
-from .model import FILE_LINK_MODES, Data, Json, Kind, LibraryId, differences, has_file, new_key, now, patch
+from .model import (
+    FILE_LINK_MODES,
+    Author,
+    Authorship,
+    Data,
+    Json,
+    Kind,
+    LibraryId,
+    differences,
+    has_file,
+    new_key,
+    now,
+    patch,
+)
 from .oauth import (
     REGISTRATION_PAGE,
     WEBSITE,
@@ -35,6 +48,8 @@ from .remote import (
     ReachedLibrary,
     Remote,
     Written,
+    authorship_of,
+    data_of,
     libraries_of_key,
     md5_of,
 )
@@ -48,6 +63,8 @@ __all__ = [
     "WEBSITE",
     "AccessDenied",
     "App",
+    "Author",
+    "Authorship",
     "Cancelled",
     "Changes",
     "Conflict",
@@ -92,6 +109,8 @@ __all__ = [
     "Writer",
     "Written",
     "attachment",
+    "authorship_of",
+    "data_of",
     "delete_key",
     "differences",
     "has_file",

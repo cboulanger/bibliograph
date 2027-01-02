@@ -26,6 +26,9 @@ Synchronizer(replica, remote, files).run()
 
 - `Replica` is a SQLite file with the JSON objects of the web API, so nothing is lost that Zotero knows. An application asks
   `changes(since)` for what is new.
+- `Replica.authorships(keys)` tells who has created and last changed items, as far as Zotero knows it: in groups everybody by
+  name, otherwise the owner. What was uploaded from here is not in it, because Zotero only knows the owner of the key. A
+  replica from before this was added fetches all items once more.
 - `Remote` is a library in Zotero. An application that needs no copy can use it alone.
 - `Synchronizer` can be stopped at any time and continues with the next run.
 - `Files` keeps the files of attachments in a `Storage`. It downloads all of them, or each when it is opened. `add()` creates

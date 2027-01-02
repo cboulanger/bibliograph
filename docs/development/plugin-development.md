@@ -198,7 +198,8 @@ End-to-end tests reach no service either. The file `tests/web.json` of a plugin 
 
 - If your plugin knows an address on the web for a user, such as a profile, provide `PeopleDirectory`. The knowledge graph uses it as the address of the user.
 - If it knows more about users, such as an identifier, provide `PeopleFacts`. It receives the addresses of users in the graph, and returns statements with a `subject`, without qualifiers. Only managers and administrators can query them. An address of an authority file leads to the same node as in items.
-- Both are called for each query, so keep what you need, and do not ask the web.
+- If your plugin connects another system that knows who has worked there, set `created_by`, `modified_by` and `modified_by_at` of `RemoteItem`. A person is `<plugin>:<ID>`, with an ID that never changes. If `PeopleDirectory.describe()` returns a `user` for this person, both are shown as one. Leave out what your system says about uploads from Bibliograph, because the store knows better who it was.
+- `PeopleDirectory` and `PeopleFacts` are called for each query, so keep what you need, and do not ask the web.
 
 **Services with items to import:** provide `ItemSources`. The plugin `sources` then offers your services in its search and adds the results to a library. Return items with the general names of Zotero's fields, such as `publicationTitle`: `sources` replaces them by those of the type with the function `adapt`, and keeps the rest in `extra`. Add identifiers of persons and journals only if the service supplies them, never by comparing names. The functions `doi_of`, `isbn_of`, `issn_pid`, `orcid_pid` and `gnd_pid` recognize identifiers and write them in the one way that Bibliograph uses. `crossref` is an example.
 

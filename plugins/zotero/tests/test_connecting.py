@@ -246,6 +246,9 @@ def test_profiles(app: RunningApp, zotero: FakeZotero, ann: TestClient) -> None:
     assert directory.describe([user, "other"]) == {
         user: KnownPerson("Ann O’Neill", "https://www.zotero.org/ann_oneill", user)
     }
+    # The same person, as groups name them
+    assert directory.describe(["zotero:1", "zotero:2"]).keys() == {"zotero:1"}
+    assert directory.describe(["zotero:1"])["zotero:1"].user == user
     # In the window with all keys
     success(ann.delete(SECRET))
     wait_until(lambda: directory.describe([user]) == {})

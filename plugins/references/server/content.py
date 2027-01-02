@@ -93,6 +93,7 @@ class Content(LibraryContent):
         among: Callable[[str, LibraryContent], Collection[str]],
         private: Callable[[], PrivatePredicates],
         person: str = "",
+        records: bool = False,
     ):
         """
         Args:
@@ -108,6 +109,7 @@ class Content(LibraryContent):
             among: Returns the keys of the items in an `ItemSet`
             private: Tells which statements the other system must not receive
             person: ID of the user who is noted for new and changed items. Empty: nobody
+            records: Whether to note who has worked in the other system
         """
         self._library_id = library_id
         self._database = database
@@ -121,6 +123,7 @@ class Content(LibraryContent):
         self._among = among
         self._private = private
         self._person = person
+        self._records = records
 
     # Reading
 
@@ -653,6 +656,11 @@ class Content(LibraryContent):
             content = content.model_copy(update={"folders": sorted(known_folders & set(content.folders))})
             created = item.created or (old.current.created if old else _now())
             copy.put_item(item.key, content, version, item.version, created, item.modified or _now())
+            if self._records:
+                _note_remote(copy, item, created)
+        if self._records:
+            people = [person for item in items for person in (item.created_by, item.modified_by) if person]
+            copy.rename_people({person.id: person for person in people}.values())
         deleted_items = [gone for key in gone_items for gone in copy.delete_item(key, version)]
         deleted_folders = [gone for key in gone_folders for gone in copy.delete_folder(key, version)]
         return [item.key for item in items] + deleted_items, [folder.key for folder in folders] + deleted_folders
@@ -791,6 +799,16 @@ def _store_item(copy: Copy, write: _Write[Item], version: int, remote_version: i
     return [write.key]
 
 
+def _note_remote(copy: Copy, item: RemoteItem, created: str) -> None:
+    """Note who has created and changed an item in the other system."""
+    if item.created_by:
+        by = item.created_by
+        copy.add_contribution(item.key, Contribution(by.id, "created", _iso(created), by.name, by.address))
+    if item.modified_by:
+        by, time = item.modified_by, _iso(item.modified_by_at)
+        copy.add_contribution(item.key, Contribution(by.id, "modified", time, by.name, by.address))
+
+
 def _removed(write: _Write[Item]) -> list[Statement]:
     """The statements that an item loses."""
     if write.old is None or write.new is None:
@@ -860,6 +878,14 @@ def _utc(text: str) -> str:
     """A time in the form of `_now`."""
     time = datetime.fromisoformat(text)
     return (time if time.tzinfo else time.replace(tzinfo=UTC)).astimezone(UTC).isoformat(timespec="seconds")
+
+
+def _iso(text: str) -> str:
+    """A time of another system in the form of `_now`, or an empty text if it is none."""
+    try:
+        return _utc(text)
+    except (ValueError, OverflowError):
+        return ""
 
 
 def _now() -> str:

@@ -35,6 +35,28 @@ class Kind(StrEnum):
 
 
 @dataclass(frozen=True)
+class Author:
+    """A user of Zotero who has worked in a library."""
+
+    number: int
+    """Never changes, other than the name"""
+    name: str
+    address: str
+    """Of the page about the user at zotero.org, or empty"""
+
+
+@dataclass(frozen=True)
+class Authorship:
+    """Who has created an item and who has changed it last, as Zotero knows it. Others who have changed it are not known."""
+
+    creator: Author | None = None
+    editor: Author | None = None
+    """None: nobody but the creator, or it is not known"""
+    edited: str = ""
+    """Time of the last change, in the form of `dateModified`. Empty if it is not known"""
+
+
+@dataclass(frozen=True)
 class LibraryId:
     """The library of a user or of a group."""
 

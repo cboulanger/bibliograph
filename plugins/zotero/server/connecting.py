@@ -236,7 +236,7 @@ class Connector:
             return Account(state="refused", can_request_key=can_request_key)
         except ReplicaError:
             return Account(state="unavailable", can_request_key=can_request_key)
-        self._profiles.note_owner(user.id, reached.username)
+        self._profiles.note_owner(user.id, Identity(reached.user_id, reached.username))
         return self._account(user, reached)
 
     def change_key(self, user: User, key: str) -> Account:
@@ -246,7 +246,7 @@ class Connector:
         with translated():
             reached = libraries_of_key(key, endpoint=self._endpoint())
         self._replace_key(user, key, is_ours=False)
-        self._profiles.note_owner(user.id, reached.username)
+        self._profiles.note_owner(user.id, Identity(reached.user_id, reached.username))
         return self._account(user, reached)
 
     # Keys that Zotero sends
@@ -289,7 +289,7 @@ class Connector:
 
     def _accept_key(self, user: User, identity: Identity) -> Progress:
         self._replace_key(user, identity.api_key, is_ours=True)
-        self._profiles.note_owner(user.id, identity.username)
+        self._profiles.note_owner(user.id, Identity(identity.user_id, identity.username))
         return _progress("done", identity)
 
     def _replace_key(self, user: User, key: str, *, is_ours: bool) -> None:
@@ -327,7 +327,7 @@ class Connector:
     def forget_user(self, user_id: str) -> None:
         """Forget what is known about the key of a user who was deleted."""
         self._context.settings.delete(_mark(user_id))
-        self._profiles.note_owner(user_id, "")
+        self._profiles.note_owner(user_id, None)
 
     def learn_owner(self, user_id: str) -> None:
         """The user has changed the key in "API keys"."""

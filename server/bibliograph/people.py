@@ -8,7 +8,7 @@ from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 
 from bibliograph.access import Access
-from bibliograph.library_api import Statement
+from bibliograph.library_api import Contribution, Statement
 
 
 @dataclass(frozen=True)
@@ -50,25 +50,29 @@ class PeopleFacts(ABC):
         """
 
 
+def recorded_people(contributions: Iterable[Contribution]) -> dict[str, KnownPerson]:
+    """Those who are in contributions, with what was recorded about them."""
+    return {each.person: KnownPerson(each.name, each.address) for each in contributions}
+
+
 def describe_people(
-    people: Collection[str], access: Access, directories: Iterable[PeopleDirectory]
+    people: Mapping[str, KnownPerson], access: Access, directories: Iterable[PeopleDirectory]
 ) -> dict[str, KnownPerson]:
     """Put together what is known about people. Users have the name that they have in Bibliograph.
 
     Args:
-        people: Those to describe. All are in the result
+        people: Those to describe, with what was recorded, see `recorded_people`. All are in the result
         access: Knows the users
         directories: Those of all plugins
     """
-    wanted = set(people)
     found: dict[str, KnownPerson] = {}
     for directory in directories:
-        found = {**directory.describe(wanted), **found} if wanted else found
-    ids = {person: found[person].user or person if person in found else person for person in wanted}
+        found = {**directory.describe(people.keys()), **found} if people else found
+    ids = {person: found[person].user or person if person in found else person for person in people}
     users = access.find_users(ids.values())
     result = {}
     for person, user_id in ids.items():
-        known, user = found.get(person, KnownPerson()), users.get(user_id)
+        known, user = found.get(person, people[person]), users.get(user_id)
         result[person] = replace(
             known, user=user.id if user else "", name=(user.name or user.username) if user else known.name
         )
