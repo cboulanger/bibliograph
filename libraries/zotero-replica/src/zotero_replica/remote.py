@@ -80,6 +80,7 @@ class KeyLibraries:
     """To whom a key belongs, and what can be read with it."""
 
     username: str
+    user_id: int
     libraries: list[ReachedLibrary]
     """The library of the user first, then groups by name"""
 
@@ -188,6 +189,15 @@ class Remote:
             can_read_notes=own.get("notes", True) is not False,
             limit=limit,
         )
+
+    def owner(self) -> tuple[int, str]:
+        """The number and the name of the user to whom the key belongs.
+
+        Raises:
+            AccessDenied: If the key does not exist
+        """
+        key = self._get_json("keys/current")
+        return int(str(key.get("userID"))), str(key.get("username", ""))
 
     def _is_public(self) -> bool:
         try:
@@ -432,7 +442,9 @@ def libraries_of_key(api_key: str, *, endpoint: str = ENDPOINT, client: httpx2.C
     finally:
         remote.close()
     reached = [_reached(_object(group), rights, user_id) for group in groups]
-    return KeyLibraries(username, found + sorted(filter(None, reached), key=lambda each: each.name.casefold()))
+    return KeyLibraries(
+        username, int(str(user_id)), found + sorted(filter(None, reached), key=lambda each: each.name.casefold())
+    )
 
 
 def _reached(entry: Data, rights: Data, user_id: Json) -> ReachedLibrary | None:

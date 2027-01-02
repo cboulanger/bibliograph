@@ -267,6 +267,11 @@ def _object(stated: Qualifier, addresses: Addresses) -> Term:
         return node(addresses.of(stated.object))
     if stated.kind is ObjectKind.IRI:
         return node(stated.object)
+    return literal(stated)
+
+
+def literal(stated: Qualifier) -> Literal:
+    """The text of a statement."""
     if stated.language:
         return Literal(stated.object, language=stated.language)
     return Literal(stated.object, datatype=node(stated.datatype)) if stated.datatype else Literal(stated.object)

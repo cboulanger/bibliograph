@@ -9,6 +9,7 @@ from itertools import batched
 
 from bibliograph.plugin_api import (
     Changes,
+    Contribution,
     Creator,
     Entity,
     EntityKind,
@@ -319,6 +320,27 @@ class Copy:
             "INSERT OR REPLACE INTO references_files (item, name, media_type, md5, mtime) VALUES (?, ?, ?, ?, ?)",
             (key, file.name, file.media_type, file.md5, file.mtime),
         )
+
+    def contributions(self, keys: Sequence[str]) -> dict[str, list[Contribution]]:
+        """Who has created and changed items, see `LibraryContent.contributions`."""
+        found: dict[str, list[Contribution]] = {}
+        for row in self._connection.execute(
+            f"SELECT * FROM references_people WHERE item IN {_LIST} ORDER BY item, action, time DESC, person",
+            (json.dumps(list(keys)),),
+        ):
+            found.setdefault(row["item"], []).append(Contribution(row["person"], row["action"], row["time"]))
+        return found
+
+    def put_contribution(self, key: str, contribution: Contribution) -> None:
+        """Note who has created or changed an item. This replaces the creator, or an earlier change of the same person."""
+        self._connection.execute(
+            "INSERT OR REPLACE INTO references_people (item, action, person, time) VALUES (?, ?, ?, ?)",
+            (key, contribution.action, contribution.person, contribution.time),
+        )
+
+    def forget_people(self) -> None:
+        """Delete who has created and changed items."""
+        self._connection.execute("DELETE FROM references_people")
 
     def children(self, keys: Sequence[str]) -> list[str]:
         """The keys of the notes and attachments of items, the oldest first."""

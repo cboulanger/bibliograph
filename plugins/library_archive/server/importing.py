@@ -15,6 +15,7 @@ from bibliograph.plugin_api import (
     OriginalItem,
     PluginContext,
     Schema,
+    User,
     adapt,
 )
 from library_archive import ArchiveReader, File, Item
@@ -36,7 +37,7 @@ class ImportReport:
 
 
 def import_library(
-    context: PluginContext, library: str, archive: ArchiveReader, progress: Callable[[int, int], None]
+    context: PluginContext, library: str, archive: ArchiveReader, progress: Callable[[int, int], None], user: User
 ) -> ImportReport:
     """Write the content of an archive into a new library.
 
@@ -45,6 +46,7 @@ def import_library(
         library: ID of the library, which is empty. If this fails, the caller has to delete it
         archive: The archive
         progress: Called with the number of items that are done, and of all. It can raise an error to stop the work
+        user: Who counts as the creator of the items, because the archive does not tell who has created them
 
     Raises:
         InvalidRequest: If something in the archive does not make sense
@@ -57,7 +59,7 @@ def import_library(
         entities = [Entity.model_validate(vars(name)) for name in archive.names()]
     except ValidationError as error:
         raise InvalidRequest(f"The archive contains a wrong name: {_message(error)}") from error
-    store.fill(library, folders, _items(archive, store.schema, report, progress), entities)
+    store.fill(library, folders, _items(archive, store.schema, report, progress), entities, user)
     parts = dict(context.providers(ArchivePart))
     for name in archive.manifest.parts:
         if name in parts:

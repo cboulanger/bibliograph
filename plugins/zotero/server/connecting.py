@@ -33,6 +33,7 @@ from zotero_replica import (
 
 from .approval import Handler, Progress
 from .errors import translated
+from .people import Profiles
 from .registration import Registrar
 from .settings import KIND, NO_OWNER_KEY, FileMode, KeySource, LibraryConfig, Mode, address_of
 
@@ -118,6 +119,7 @@ class Connector:
         endpoint: Callable[[], str],
         registrar: Registrar,
         reconnect: Callable[[User], None],
+        profiles: Profiles,
     ):
         """
         Args:
@@ -126,7 +128,9 @@ class Connector:
             endpoint: Returns the address of the web API
             registrar: Knows whether users can get keys from Zotero
             reconnect: Called when the key of a user is another one
+            profiles: Remembers who the users are at Zotero
         """
+        self._profiles = profiles
         self._registrar = registrar
         self._reconnect = reconnect
         self._context = context
@@ -227,11 +231,13 @@ class Connector:
         if not key:
             return Account(state="no_key", can_request_key=can_request_key)
         try:
-            return self._account(user, libraries_of_key(key, endpoint=self._endpoint()))
+            reached = libraries_of_key(key, endpoint=self._endpoint())
         except AccessDenied:
             return Account(state="refused", can_request_key=can_request_key)
         except ReplicaError:
             return Account(state="unavailable", can_request_key=can_request_key)
+        self._profiles.note_owner(user.id, reached.username)
+        return self._account(user, reached)
 
     def change_key(self, user: User, key: str) -> Account:
         """Store a key that Zotero knows, and return what it reaches."""
@@ -240,6 +246,7 @@ class Connector:
         with translated():
             reached = libraries_of_key(key, endpoint=self._endpoint())
         self._replace_key(user, key, is_ours=False)
+        self._profiles.note_owner(user.id, reached.username)
         return self._account(user, reached)
 
     # Keys that Zotero sends
@@ -282,6 +289,7 @@ class Connector:
 
     def _accept_key(self, user: User, identity: Identity) -> Progress:
         self._replace_key(user, identity.api_key, is_ours=True)
+        self._profiles.note_owner(user.id, identity.username)
         return _progress("done", identity)
 
     def _replace_key(self, user: User, key: str, *, is_ours: bool) -> None:
@@ -319,6 +327,13 @@ class Connector:
     def forget_user(self, user_id: str) -> None:
         """Forget what is known about the key of a user who was deleted."""
         self._context.settings.delete(_mark(user_id))
+        self._profiles.note_owner(user_id, "")
+
+    def learn_owner(self, user_id: str) -> None:
+        """The user has changed the key in "API keys"."""
+        user = self._context.access.find_users([user_id]).get(user_id)
+        if user:
+            self._profiles.learn_owner(user_id, self._key_of(user), self._endpoint())
 
     def _account(self, user: User, reached: KeyLibraries) -> Account:
         present: dict[str, Present] = {}

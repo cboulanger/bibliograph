@@ -381,3 +381,35 @@ msgstr "Signatur"
 #: bibliograph/plugins/references/LibraryInfo.xml
 msgid "Owner"
 msgstr "Eigentümer:in"
+
+#: bibliograph/plugins/references/PeopleLine.js
+msgid "All editors"
+msgstr "Alle Bearbeiter:innen"
+
+#: bibliograph/plugins/references/PeopleLine.js
+msgid "Created by %1 on %2"
+msgstr "Angelegt von %1 am %2"
+
+#: bibliograph/plugins/references/PeopleLine.js
+msgid "Created by %1"
+msgstr "Angelegt von %1"
+
+#: bibliograph/plugins/references/PeopleLine.js
+msgid "Last changed by %1 on %2"
+msgstr "Zuletzt geändert von %1 am %2"
+
+#: bibliograph/plugins/references/PeopleLine.js
+msgid "Last changed by %1"
+msgstr "Zuletzt geändert von %1"
+
+#: bibliograph/plugins/references/PeopleLine.js
+msgid "%1 on %2"
+msgstr "%1 am %2"
+
+#: bibliograph/plugins/references/PeopleLine.js
+msgid "a former user"
+msgstr "einem gelöschten Konto"
+
+#: bibliograph/plugins/references/PeopleLine.js
+msgid "A former user"
+msgstr "Gelöschtes Konto"

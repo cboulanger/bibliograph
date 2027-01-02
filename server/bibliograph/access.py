@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import hmac
+import json
 import secrets
 import sqlite3
 import threading
@@ -10,7 +11,7 @@ import time
 import uuid
 from abc import ABC, abstractmethod
 from collections import deque
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from enum import IntEnum
 
@@ -757,6 +758,12 @@ class Access:
             ).fetchone()
         return ConnectedAccount(Identity(row["subject"], row["name"]), row["since"]) if row else None
 
+    def connected_accounts(self, provider: str) -> dict[str, Identity]:
+        """The accounts of all users at another site, by the IDs of the users."""
+        with self._database.read() as connection:
+            rows = connection.execute("SELECT * FROM connected_accounts WHERE provider = ?", (provider,)).fetchall()
+        return {row["user_id"]: Identity(row["subject"], row["name"]) for row in rows}
+
     def disconnect(self, user: User, provider: str, *, for_login: bool = True) -> None:
         """Forget the other account of a user. Nothing happens if there is none.
 
@@ -937,6 +944,14 @@ class Access:
         if row is None:
             raise NotFound(f"There is no user '{username}'")
         return _user(row)
+
+    def find_users(self, ids: Iterable[str]) -> dict[str, User]:
+        """Users by their IDs, including those who are locked out. Unknown ones are left out."""
+        with self._database.read() as connection:
+            rows = connection.execute(
+                "SELECT * FROM users WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(sorted(set(ids))),)
+            ).fetchall()
+        return {row["id"]: _user(row) for row in rows}
 
     def add_user(self, username: str, password: str, name: str = "", email: str = "", is_admin: bool = False) -> User:
         """Create a user with a password of their own."""

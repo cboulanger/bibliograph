@@ -122,6 +122,18 @@ FILES_STATEMENTS = (
     ) WITHOUT ROWID""",
 )
 
+PEOPLE_STATEMENTS = (
+    # Who has created an item, and the latest change of everybody who has changed it
+    """CREATE TABLE references_people (
+        item TEXT NOT NULL REFERENCES references_items ON DELETE CASCADE,
+        action TEXT NOT NULL,  -- 'created' or 'modified'
+        person TEXT NOT NULL,  -- as in `Contribution`
+        time TEXT NOT NULL,    -- empty: not known
+        PRIMARY KEY (item, action, person)
+    ) WITHOUT ROWID""",
+    "CREATE UNIQUE INDEX references_people_creator ON references_people (item) WHERE action = 'created'",
+)
+
 RELATIONS_STATEMENTS = (
     """CREATE TABLE references_statements (
         item TEXT NOT NULL REFERENCES references_items ON DELETE CASCADE,
@@ -180,6 +192,12 @@ def add_links(connection: sqlite3.Connection) -> None:
 def add_files(connection: sqlite3.Connection) -> None:
     """Let attachments have files."""
     for statement in FILES_STATEMENTS:
+        connection.execute(statement)
+
+
+def add_people(connection: sqlite3.Connection) -> None:
+    """Let items know who has created and changed them."""
+    for statement in PEOPLE_STATEMENTS:
         connection.execute(statement)
 
 

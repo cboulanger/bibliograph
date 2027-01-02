@@ -12,6 +12,8 @@
  *   Without the right to change the item, `main` has only `reader`, see {@link bibliograph.plugins.references.ItemReader}, and
  *   there is no page `about`
  * - `about`: the page with long texts, also `field-<name>`, and `tags`, see {@link bibliograph.plugins.references.TagsField}
+ * - `people`: who has created and changed the item, at the end of `about`, or of `main` without the right to change it, see
+ *   {@link bibliograph.plugins.references.PeopleLine}
  * - `notes`, `attachments`: pages with a list, see {@link bibliograph.plugins.references.ChildrenPage}
  * - `toolbar`: below the form, with `main`, `about`, `notes` and `attachments`, which show the pages
  * - the pages of other plugins have the ID of the contribution, and so have their buttons below `toolbar`
@@ -53,6 +55,12 @@ class Editor extends qx.ui.container.Composite {
 
   /** @type {bibliograph.plugins.references.ItemReader} replaces the form if the user cannot change the item */
   #reader;
+
+  /** @type {qx.ui.container.Composite} what is on the page `main` */
+  #content;
+
+  /** @type {qx.ui.container.Composite} what is on the page `about` */
+  #details;
 
   /** @type {qx.ui.container.Composite} the long texts of the page `about` */
   #texts;
@@ -149,10 +157,10 @@ class Editor extends qx.ui.container.Composite {
     this.#form = new qx.ui.container.Composite(layout).set({ padding: 10 });
     this.#reader = new bibliograph.plugins.references.ItemReader();
     this.#reader.exclude();
-    const content = new qx.ui.container.Composite(new qx.ui.layout.VBox());
-    content.add(this.#form);
-    content.add(this.#reader);
-    const main = new qx.ui.container.Scroll(content);
+    this.#content = new qx.ui.container.Composite(new qx.ui.layout.VBox());
+    this.#content.add(this.#form);
+    this.#content.add(this.#reader);
+    const main = new qx.ui.container.Scroll(this.#content);
     main.addOwnedQxObject(this.#reader, "reader");
     return main;
   }
@@ -168,7 +176,24 @@ class Editor extends qx.ui.container.Composite {
       column.setWidth(100 * flex);
       columns.add(column, { flex });
     });
-    return new qx.ui.container.Scroll(columns);
+    this.#details = new qx.ui.container.Composite(new qx.ui.layout.VBox());
+    this.#details.add(columns, { flex: 1 });
+    return new qx.ui.container.Scroll(this.#details);
+  }
+
+  /** @returns {bibliograph.plugins.references.PeopleLine} */
+  @qx.define.Object()
+  people() {
+    return new bibliograph.plugins.references.PeopleLine();
+  }
+
+  /**
+   * Shows who has created and changed the item
+   *
+   * @param {bibliograph.plugins.references.PeopleLine.Contributor[]} people
+   */
+  showPeople(people) {
+    this.getQxObject("people").showPeople(people);
   }
 
   /** @returns {qx.ui.toolbar.ToolBar} */
@@ -576,6 +601,10 @@ class Editor extends qx.ui.container.Composite {
     }
     this.#filling = false;
     this.#showLinks(item);
+    const place = editable ? this.#details : this.#content;
+    if (this.getQxObject("people").getLayoutParent() !== place) {
+      place.add(this.getQxObject("people"));
+    }
     this.#offer("about", editable);
     this.#offer("notes", Boolean(schema.types.note));
     this.#offer("attachments", Boolean(schema.types.attachment));
@@ -589,6 +618,7 @@ class Editor extends qx.ui.container.Composite {
     }
     if (other) {
       // They are loaded separately
+      this.showPeople([]);
       this.#clearChildren();
       this.#allPages().forEach(page => page.scrollToY?.(0));
     }

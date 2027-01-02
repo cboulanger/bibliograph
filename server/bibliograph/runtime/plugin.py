@@ -1,7 +1,7 @@
 """Base class of plugins, and the context through which they reach the application."""
 
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -17,6 +17,7 @@ from bibliograph.events import Event
 from bibliograph.libraries import Libraries
 from bibliograph.library_api import Vocabularies
 from bibliograph.library_settings import LibrarySettingsStore
+from bibliograph.people import KnownPerson, PeopleDirectory, describe_people
 from bibliograph.private_predicates import PrivatePredicates, private_predicates
 from bibliograph.runtime.manifest import Visitors
 from bibliograph.secret_store import SecretService, SecretStore
@@ -163,6 +164,10 @@ class PluginContext:
     def private_predicates(self) -> PrivatePredicates:
         """Which statements must not leave Bibliograph. Ask each time, because administrators can change this."""
         return private_predicates(self.services(Vocabularies))
+
+    def describe_people(self, people: Collection[str]) -> dict[str, KnownPerson]:
+        """What is known about the people in contributions, for all of them."""
+        return describe_people(people, self.access, self.services(PeopleDirectory))
 
     async def submit_job(self, name: str, params: BaseModel | None, user: User) -> Job:
         """Start a job of this plugin. Check the rights of the user before."""

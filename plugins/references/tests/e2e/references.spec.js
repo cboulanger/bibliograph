@@ -206,6 +206,24 @@ test("the type can be changed, and text stays if it cannot be saved", async ({ p
   await expect(widget(page, `${EDITOR}/message`)).toBeHidden();
 });
 
+test("who has created and changed an item", async ({ page, browser }) => {
+  await open(page, "ann", "books");
+  await addBook(page, "Edited by two");
+  await widget(page, `${EDITOR}/toolbar/about`).click();
+  const text = widget(page, `${EDITOR}/people/text`);
+  await expect(text).toContainText(/^Created by Ann.* on .* · Last changed by Ann/);
+  await expect(widget(page, `${EDITOR}/people/all`)).toBeHidden();
+
+  const other = await (await browser.newContext()).newPage();
+  await open(other, "mia", "books");
+  await select(other, "Edited by two");
+  await enter(other, DATE, "1999");
+  await expect(text).toContainText(/Last changed by Mia/);
+  await widget(page, `${EDITOR}/people/all`).click();
+  await expect(widget(page, `${EDITOR}/people/list`)).toContainText(/^Mia.*Ann/);
+  await other.context().close();
+});
+
 test("viewers cannot change anything", async ({ page }) => {
   await open(page, "ann", "books");
   await addBook(page, "Read only");
@@ -218,6 +236,7 @@ test("viewers cannot change anything", async ({ page }) => {
   await expect(widget(page, `${EDITOR}/main/reader/title`)).toHaveText("Read only");
   await expect(widget(page, TITLE)).toHaveCount(0);
   await expect(widget(page, `${EDITOR}/toolbar/about`)).toBeHidden();
+  await expect(widget(page, `${EDITOR}/people/text`)).toContainText("Created by Ann");
   const enabled = await page.evaluate(
     ids => ids.map(id => window.qx.core.Id.getQxObject(id).getEnabled()),
     [`${LIST}/toolbar/add`, `${LIST}/toolbar/delete`, "application/sidebar/folders/toolbar/add"]

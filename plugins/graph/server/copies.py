@@ -2,7 +2,8 @@
 
 Each library has two graphs: one with what is said about its items, and one about the entries that the items mention. If a
 query covers several libraries, the graphs of entries are merged first, so that nothing is found twice. Private statements
-are in two more graphs of the same kind, which a query gets only if the user may see them.
+are in two more graphs of the same kind, which a query gets only if the user may see them. Who has created and changed items
+is there too.
 """
 
 import threading
@@ -13,6 +14,7 @@ from itertools import batched
 
 from bibliograph.plugin_api import (
     Authorities,
+    Contribution,
     Entity,
     Item,
     ItemQuery,
@@ -27,6 +29,7 @@ from .addresses import Addresses, node
 from .describe import Described, describe_for_queries
 from .entries import Entries, Representatives, describe_entries
 from .facts import Fact, quads
+from .people import Directory, KnownPeople, Person, describe_accounts, describe_contributions
 from .process import SECONDS, Answer, GraphProcess, read_answer
 
 BATCH = 500
@@ -45,6 +48,8 @@ class _KnownItem:
     private: Described
     chosen: dict[str, str]
     """The addresses that stood for its entries when it was described"""
+    people: frozenset[str]
+    """Who has created and changed it"""
     is_private: bool
     """Whether the graph with private statements mentions it"""
 
@@ -63,6 +68,7 @@ class _Copy:
     items: dict[str, _KnownItem] = field(default_factory=dict)
     chosen: Representatives = field(default_factory=Representatives)
     own: dict[str, Entity] = field(default_factory=dict)
+    people: KnownPeople = field(default_factory=lambda: KnownPeople({}))
     is_new: bool = True
     has_new_names: bool = True
 
@@ -76,10 +82,12 @@ class Copies:
         authorities: Callable[[], Sequence[Authorities]],
         addresses: Callable[[str], Addresses],
         private: Callable[[], PrivatePredicates],
+        directory: Callable[[], Directory],
     ):
         self._store = store
         self._addresses = addresses
         self._private = private
+        self._directory = directory
         self._entries = Entries(authorities)
         self._copies: dict[str, _Copy] = {}
         self._process: GraphProcess | None = None
@@ -97,6 +105,10 @@ class Copies:
     def forget(self, library: str) -> None:
         """The library was deleted, or has another history now."""
         self._news.append(("library", (library,)))
+
+    def forget_all(self) -> None:
+        """Something has changed in all libraries that their versions do not show."""
+        self._news.append(("everything", ()))
 
     def close(self) -> None:
         """Drop all graphs. The next query builds them again."""
@@ -174,6 +186,10 @@ class Copies:
             if kind == "library":
                 self._remove(process, ids[0])
                 continue
+            if kind == "everything":
+                for library in list(self._copies):
+                    self._remove(process, library)
+                continue
             self._entries.forget(ids)
             for copy in self._copies.values():
                 copy.has_new_names = True
@@ -214,9 +230,20 @@ class Copies:
         keys = content.find_keys(ItemQuery()) if copy.is_new else [*changes.items, *changes.deleted_items]
         copy.has_new_names |= copy.is_new
         waiting = dict.fromkeys(keys)
+        directory = self._directory()
+        people = dict(directory.look_up(copy.people.people.keys()).people)
+        moved = {person for person, each in people.items() if each.address != copy.people.people[person].address}
+        if moved:
+            waiting |= dict.fromkeys(key for key, item in copy.items.items() if item.people & moved)
         while waiting:
             for batch in batched(list(waiting), BATCH, strict=False):
-                for parent in self._describe(process, library, copy, addresses, private, content, batch):
+                contributions = content.contributions(batch)
+                new = {each.person for found in contributions.values() for each in found} - people.keys()
+                people |= directory.look_up(new).people
+                described = self._describe(
+                    process, library, copy, addresses, private, content, batch, contributions, people
+                )
+                for parent in described:
                     waiting.setdefault(parent)
                 for key in batch:
                     del waiting[key]
@@ -232,6 +259,11 @@ class Copies:
                 if any(copy.chosen(pid) != before for pid, before in item.chosen.items())
             )
         copy.version, copy.is_new = changes.version, False
+        known_people = directory.look_up(
+            frozenset(person for item in copy.items.values() for person in item.people) if people else ()
+        )
+        if known_people != copy.people:
+            copy.people, copy.has_new_names = known_people, True
         own = {entity.pid: entity for entity in content.entities()}
         if copy.has_new_names or own != copy.own:
             copy.own = own
@@ -246,6 +278,8 @@ class Copies:
         private: PrivatePredicates,
         content: LibraryContent,
         keys: Sequence[str],
+        contributions: Mapping[str, Sequence[Contribution]],
+        people: Mapping[str, Person],
     ) -> list[str]:
         """Replace items in the graph, and return those that notes among them belong to: relations can be in a note."""
         found = {item.key: item for item in content.get(keys)}
@@ -266,9 +300,15 @@ class Copies:
             item = found.get(key)
             if item and _is_reference(item):
                 public, hidden = describe_for_queries(item, content.schema, addresses, library, copy.chosen, private)
+                done = contributions.get(key, ())
+                hidden.facts += describe_contributions(node(address), done, people, f"p{library}.{key}")
                 chosen = {pid: copy.chosen(pid) for use in (*public.uses, *hidden.uses) for pid in use.pids}
                 copy.items[key] = _KnownItem(
-                    replace(public, facts=[]), replace(hidden, facts=[]), chosen, bool(hidden.facts)
+                    replace(public, facts=[]),
+                    replace(hidden, facts=[]),
+                    chosen,
+                    frozenset(each.person for each in done),
+                    bool(hidden.facts),
                 )
                 facts += public.facts
                 private_facts += hidden.facts
@@ -282,6 +322,7 @@ class Copies:
     def _describe_entries(self, process: GraphProcess, copy: _Copy) -> None:
         facts = self._facts_about_entries(copy, [item.public for item in copy.items.values()])
         private = self._facts_about_entries(copy, [item.private for item in copy.items.values()])
+        private |= dict.fromkeys(describe_accounts(copy.people, copy.chosen))
         process.replace(copy.entries, quads(facts, NamedNode(copy.entries)))
         new = [fact for fact in private if fact not in facts]
         process.replace(copy.private_entries, quads(new, NamedNode(copy.private_entries)))

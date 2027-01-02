@@ -18,6 +18,7 @@ from bibliograph.plugin_api import (
     LibraryUnavailable,
     LibraryValues,
     NotFound,
+    PeopleDirectory,
     Permission,
     PluginContext,
     PluginSettings,
@@ -48,6 +49,7 @@ from .connecting import KEY, Account, Connector, Created, NewKey, NewLibrary, Wa
 from .convert import to_content, zotero_schema
 from .direct import DirectLibrary, DirectState
 from .errors import translated
+from .people import Profiles
 from .registration import CALLBACK, NewRegistration, Registrar, Registration
 from .relations import Translator
 from .service import Service, Status, is_synchronized_elsewhere, storage_of
@@ -211,12 +213,14 @@ class Plugin(BasePlugin):
         self._registrar = Registrar(context, lambda: self._plugin_settings.text(WEBSITE_FIELD))
         self._approvals = Approvals(context, self._registrar)
         context.on_stop(self._approvals.stop)
+        self._profiles = Profiles(context)
         self._connector = Connector(
             context,
             self._library_settings,
             lambda: self._plugin_settings.text(ENDPOINT_FIELD),
             self._registrar,
             lambda user: self._reconnect_libraries_of(user.id),
+            self._profiles,
         )
         self._sign_in = SignIn(context, self._registrar, self._approvals, self._connector)
         self._service = Service(
@@ -242,6 +246,11 @@ class Plugin(BasePlugin):
         """Which library in Zotero it is, and how it is used."""
         return self._library_settings
 
+    @provides(PeopleDirectory)
+    def people(self) -> PeopleDirectory:
+        """Users have the address of their profile at Zotero in a knowledge graph."""
+        return self._profiles
+
     @provides(ItemAddresses)
     def item_addresses(self) -> ItemAddresses:
         """Items of Zotero keep their address in a knowledge graph."""
@@ -263,6 +272,7 @@ class Plugin(BasePlugin):
         """The key of a user applies to all libraries that use it."""
         if event.service == f"{self.context.plugin_id}.{KEY}":
             self._reconnect_libraries_of(event.user)
+            self._connector.learn_owner(event.user)
 
     @on(UserDeleted)
     def stop_using_key(self, event: UserDeleted) -> None:
