@@ -28,6 +28,7 @@ from bibliograph.plugin_api import (
     SecretChanged,
     User,
     UserDeleted,
+    VisitStarted,
     delete,
     get,
     note_text,
@@ -42,7 +43,7 @@ from fastapi import Query, Request, Response
 from pydantic import BaseModel, JsonValue
 from zotero_replica import Data, Kind, LibraryId, Limit, Side
 
-from .approval import Approvals, Handler, Progress, Started
+from .approval import Approvals, Progress, whoever
 from .connecting import KEY, Account, Connector, Created, NewKey, NewLibrary, WantedRights
 from .convert import to_content, zotero_schema
 from .direct import DirectLibrary, DirectState
@@ -287,10 +288,12 @@ class Plugin(BasePlugin):
         return self._connector.change_key(user, key.value)
 
     @post("/key-requests")
-    def request_key(self, rights: WantedRights, user: CurrentUser, request: Request, response: Response) -> Started:
+    def request_key(
+        self, rights: WantedRights, user: CurrentUser, request: Request, response: Response
+    ) -> VisitStarted:
         """Prepare the creation of a key at Zotero, which then arrives here by itself."""
         handler, key = self._connector.key_request(user, rights)
-        return self._approvals.begin(request, response, user, handler, key)
+        return self._approvals.request(request, response, user, handler, key)
 
     @get("/own-account")
     def own_account(self, user: CurrentUser) -> ZoteroAccount:
@@ -298,9 +301,9 @@ class Plugin(BasePlugin):
         return self._sign_in.account(user)
 
     @post("/own-account/request")
-    def connect_account(self, user: CurrentUser, request: Request, response: Response) -> Started:
+    def connect_account(self, user: CurrentUser, request: Request, response: Response) -> VisitStarted:
         """Ask Zotero who the user is, to let the user sign in with Zotero from then on."""
-        return self._approvals.begin(request, response, user, self._sign_in.connection_handler(user), None)
+        return self._approvals.request(request, response, user, self._sign_in.connection_handler(user), None)
 
     @post("/own-account/disconnect", status_code=204)
     def disconnect_account(self, disconnection: Disconnection, user: CurrentUser) -> None:
@@ -332,7 +335,7 @@ class Plugin(BasePlugin):
         oauth_verifier: Annotated[str, Query(max_length=500)] = "",
     ) -> Response:
         """Zotero sends users here. A cookie proves that the request was started in the same browser."""
-        return self._approvals.receive(request, oauth_token, oauth_verifier)
+        return self._approvals.receive(request, oauth_token, oauth_verifier, address=self._registrar.read().address)
 
     @get("/registration", Permission.ADMIN)
     def registration(self) -> Registration:
@@ -350,9 +353,9 @@ class Plugin(BasePlugin):
         self._registrar.remove(user)
 
     @post("/registration/trial", Permission.ADMIN)
-    def try_registration(self, user: CurrentUser, request: Request, response: Response) -> Started:
+    def try_registration(self, user: CurrentUser, request: Request, response: Response) -> VisitStarted:
         """Ask Zotero who the administrator is. This creates no key and changes nothing here."""
-        return self._approvals.begin(request, response, user, Handler(), None)
+        return self._approvals.request(request, response, user, whoever(), None)
 
     @post("/own-libraries")
     def connect_library(self, new: NewLibrary, user: CurrentUser) -> Created:

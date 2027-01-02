@@ -3,8 +3,8 @@ name = "ORCID"
 version = "1.0.0"
 api = 1
 category = "services"
-description = "Links names with entries in ORCID, the register of persons in research."
+description = "Links names with entries in ORCID, the register of persons in research, and lets users connect their account with their ORCID iD."
 repository = "https://github.com/cboulanger/bibliograph/tree/main/plugins/orcid"
 
 [dependencies]
-required = ["authorities"]
+required = ["authorities", "preferences"]

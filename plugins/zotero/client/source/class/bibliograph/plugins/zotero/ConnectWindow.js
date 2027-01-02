@@ -37,15 +37,15 @@ class ConnectWindow extends qxl.markup.Dialog {
   /** @type {"request"|"waiting"|"enter"|null} how the user gets a key at the moment */
   #keyStep = null;
 
-  /** @type {bibliograph.plugins.zotero.Visit|null} while the user is at Zotero */
+  /** @type {bibliograph.Visit|null} while the user is at Zotero */
   #visit = null;
 
   /**
    * @param {object} options
    * @param {() => Promise<Account>} options.loadAccount
    * @param {(key: string) => Promise<Account>} options.changeKey
-   * @param {(rights: {library: string, groups: string, notes: boolean}) => bibliograph.plugins.zotero.Visit} options.visitZotero opens Zotero, which then creates a key
-   * @param {(visit: bibliograph.plugins.zotero.Visit, answer: bibliograph.plugins.zotero.Visit.Progress) => Promise<boolean>} options.useKey returns whether the new key is stored, possibly after a question
+   * @param {(rights: {library: string, groups: string, notes: boolean}) => bibliograph.Visit} options.visitZotero opens Zotero, which then creates a key
+   * @param {(visit: bibliograph.Visit, answer: bibliograph.Visit.Progress) => Promise<boolean>} options.useKey returns whether the new key is stored, possibly after a question
    * @param {(library: NewLibrary) => Promise<string>} options.connect returns the ID
    */
   constructor(options) {

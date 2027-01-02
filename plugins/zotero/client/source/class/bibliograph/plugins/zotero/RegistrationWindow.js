@@ -16,14 +16,14 @@ class RegistrationWindow extends qxl.markup.Dialog {
   /** @type {Registration} */
   #registration;
 
-  /** @type {bibliograph.plugins.zotero.Visit|null} while the user is at Zotero */
+  /** @type {bibliograph.Visit|null} while the user is at Zotero */
   #visit = null;
 
   /**
    * @param {object} options
    * @param {Registration} options.registration
    * @param {(values: {address: string, client_key: string, client_secret: string, sign_in: string}) => Promise<Registration>} options.save
-   * @param {() => bibliograph.plugins.zotero.Visit} options.tryOut opens Zotero
+   * @param {() => bibliograph.Visit} options.tryOut opens Zotero
    * @param {() => Promise<Registration|null>} options.remove returns null if the user does not want this
    */
   constructor(options) {

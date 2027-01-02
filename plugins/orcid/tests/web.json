@@ -23,5 +23,12 @@
       },
       "credit-name": null
     }
+  },
+  "https://orcid.org/oauth/token": {
+    "access_token": "token",
+    "token_type": "bearer",
+    "scope": "/authenticate",
+    "orcid": "0000-0002-1825-0097",
+    "name": "Josiah Carberry"
   }
 }

@@ -31,7 +31,7 @@ class api {
    *   name), `label`, `kind` ("boolean", "choice" or "text"), `init` (the default) and for choices `choices`, as
    *   `{id, label}`
    * - `sections`: further tabs of the window, with the entries `id`, `label`, `widget` and `order`. They follow the tab
-   *   "General"
+   *   "General". A tab is hidden while its widget has the visibility "excluded"
    * - `layout`: split panes and tables whose sizes and columns are remembered for each user. A contribution has the entries
    *   `id` (the ID of the plugin, a dot and a name), `widget` (`qx.ui.splitpane.Pane` or `qx.ui.table.Table`), and for a
    *   table `widths`, the original widths of its columns, as numbers or texts such as "2*". A table needs the column model

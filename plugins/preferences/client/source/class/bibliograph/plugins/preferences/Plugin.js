@@ -203,6 +203,9 @@ class Plugin extends bibliograph.Plugin {
         const page = new qx.ui.tabview.Page(contribution.label);
         page.setLayout(new qx.ui.layout.Grow());
         page.add(contribution.widget);
+        const showTab = () => page.getChildControl("button").setVisibility(contribution.widget.getVisibility());
+        contribution.widget.addListener("changeVisibility", showTab);
+        showTab();
         this.tabs.add(page);
         this.tabs.addOwnedQxObject(contribution.widget, contribution.id);
         shown.push({ contribution, page });

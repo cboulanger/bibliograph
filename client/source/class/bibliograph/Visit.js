@@ -1,9 +1,12 @@
 /**
- * A visit of the user to zotero.org in a second window, from the first click to the answer that the server receives.
+ * A visit of the user to another web site in a second window, from the first click to the answer that the server receives.
+ * On the server, `SiteVisits` belongs to it. The plugin calls `check()` when the server reports that there is an answer, and
+ * when the connection with the server is back.
+ *
+ * The plugin decides what else is in `Progress`.
  *
  * @typedef {{id: string, address: string}} Started
- * @typedef {{state: "waiting"|"done"|"question"|"failed", message: string, username: string, user_id: number,
- *   libraries: string[]}} Progress
+ * @typedef {{state: "waiting"|"done"|"question"|"failed", message: string} & Record<string, unknown>} Progress
  */
 @qx.define.Class()
 class Visit extends qx.core.Object {
@@ -31,7 +34,7 @@ class Visit extends qx.core.Object {
     this.#options = options;
     this.#popup = window.open("about:blank", "_blank", "popup,width=960,height=820");
     if (this.#popup) {
-      // The page of Zotero must not reach this one
+      // The other page must not reach this one
       this.#popup.opener = null;
     }
   }
@@ -42,7 +45,7 @@ class Visit extends qx.core.Object {
   }
 
   /**
-   * Sends the user to Zotero
+   * Sends the user to the other site
    *
    * @returns {Promise<void>}
    */
@@ -93,7 +96,7 @@ class Visit extends qx.core.Object {
       if (error.code !== "not_found") {
         throw error;
       }
-      progress = { state: "failed", message: error.message, username: "", user_id: 0, libraries: [] };
+      progress = { state: "failed", message: error.message };
     }
     if (progress.state !== "waiting" && !this.isDisposed()) {
       this.#popup?.close();
@@ -101,7 +104,7 @@ class Visit extends qx.core.Object {
     }
   }
 
-  /** Stops waiting. If Zotero answers later, nothing happens */
+  /** Stops waiting. If the site answers later, nothing happens */
   stop() {
     this.#popup?.close();
     this.#answer.resolve(null);
